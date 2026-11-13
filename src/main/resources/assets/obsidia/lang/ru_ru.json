@@ -10,5 +10,22 @@
 	"item.obsidia.ballista_arrow": "Стрела баллисты",
 	"entity.obsidia.ballista_arrow": "Стрела баллисты",
 	"item.obsidia.wooden_beam": "Деревянная балка",
-	"item.obsidia.iron_ring": "Железное кольцо"
+	"item.obsidia.iron_ring": "Железное кольцо",
+	"config.obsidia.title": "Настройки Obsidia",
+	"config.obsidia.remote_server": "Изменения действуют в ваших мирах, а этот сервер использует свои настройки",
+	"config.obsidia.reset": "Сбросить",
+	"config.obsidia.range": "Допустимо: от %s до %s",
+	"config.obsidia.ballista": "Баллиста",
+	"config.obsidia.ballista.max_health": "Здоровье",
+	"config.obsidia.ballista.max_health.tooltip": "Сколько урона выдерживает баллиста, прежде чем сломаться.",
+	"config.obsidia.ballista.break_hardness": "Прочность при ломании",
+	"config.obsidia.ballista.break_hardness.tooltip": "Насколько долго нужно ломать баллисту вручную.",
+	"config.obsidia.ballista.bolt_speed": "Скорость снаряда",
+	"config.obsidia.ballista.bolt_speed.tooltip": "Как быстро летит снаряд. Чем выше скорость, тем дальше и прямее полёт.",
+	"config.obsidia.ballista.bolt_inaccuracy": "Разброс снаряда",
+	"config.obsidia.ballista.bolt_inaccuracy.tooltip": "Насколько сильно снаряд отклоняется от прицела.",
+	"config.obsidia.ballista.arrow_damage_multiplier": "Множитель урона стрелы",
+	"config.obsidia.ballista.arrow_damage_multiplier.tooltip": "Во сколько раз обычная стрела из баллисты бьёт сильнее, чем из лука.",
+	"config.obsidia.ballista.ballista_arrow_damage_multiplier": "Множитель урона стрелы баллисты",
+	"config.obsidia.ballista.ballista_arrow_damage_multiplier.tooltip": "Во сколько раз стрела баллисты бьёт сильнее, чем обычная стрела из лука."
 }

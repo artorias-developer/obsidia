@@ -15,8 +15,10 @@ package dev.artorias.obsidia.entity.siege;
  * @param pitchPivotHeight height of the {@code body} bone pivot above the weapon's feet, in blocks
  * @param ammoSlotForward  distance of the {@code bolt_slot} bone pivot in front of the body pivot, in blocks
  * @param ammoSlotUp       height of the {@code bolt_slot} bone pivot above the body pivot, in blocks
- * @param maxHealth        health points; 2 points are one heart in the HUD, 20 points are one row
- * @param breakHardness    block-like hardness for breaking by holding the attack key (oak planks are 2)
+ * @param maxHealth        health points; 2 points are one heart in the HUD, 20 points are one row; the default when
+ *                         the weapon reads it from its config, see {@link SiegeWeaponEntity#getConfiguredMaxHealth()}
+ * @param breakHardness    block-like hardness for breaking by holding the attack key (oak planks are 2); the default
+ *                         when the weapon reads it from its config, see {@link SiegeWeaponEntity#getBreakHardness()}
  */
 public record SiegeWeaponProperties(
 		String name,

@@ -1,5 +1,7 @@
 package dev.artorias.obsidia.entity.siege;
 
+import dev.artorias.obsidia.config.BallistaConfig;
+import dev.artorias.obsidia.config.ObsidiaConfig;
 import dev.artorias.obsidia.entity.projectile.BallistaArrowEntity;
 import dev.artorias.obsidia.entity.projectile.BallistaBoltEntity;
 import dev.artorias.obsidia.registry.ModEntities;
@@ -17,12 +19,13 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Ballista: 60 health (three rows of hearts), loads anything in the {@code obsidia:ballista_ammo} item tag
+ * Ballista: 60 health by default (three rows of hearts), loads anything in the {@code obsidia:ballista_ammo} item tag
  * (all vanilla arrows and the ballista arrow), reloads for 5 seconds and fires a {@link BallistaBoltEntity}.
+ * Health, break hardness, projectile speed, spread and damage come from {@link BallistaConfig}.
  */
 public class BallistaEntity extends SiegeWeaponEntity {
 	/**
-	 * Tuning of the ballista.
+	 * Tuning of the ballista; its health and break hardness are the defaults of {@link BallistaConfig}.
 	 */
 	public static final SiegeWeaponProperties PROPERTIES = SiegeWeaponProperties.builder("ballista")
 			.reloadSeconds(5)
@@ -35,25 +38,9 @@ public class BallistaEntity extends SiegeWeaponEntity {
 			.build();
 
 	/**
-	 * Launch speed of the projectile, in blocks per tick.
-	 */
-	public static final float BOLT_SPEED = 6.0F;
-	/**
-	 * Random spread of the projectile direction, same scale as vanilla bows; none, the bolt flies exactly along the aim.
-	 */
-	public static final float BOLT_INACCURACY = 0.0F;
-	/**
 	 * Damage of an arrow from a fully drawn bow, the reference for ballista damage.
 	 */
 	public static final double BOW_ARROW_DAMAGE = 6.0;
-	/**
-	 * Damage of a vanilla arrow fired by the ballista, relative to {@link #BOW_ARROW_DAMAGE}.
-	 */
-	public static final double ARROW_DAMAGE_MULTIPLIER = 3.0;
-	/**
-	 * Damage of a ballista arrow, relative to {@link #BOW_ARROW_DAMAGE}.
-	 */
-	public static final double BALLISTA_ARROW_DAMAGE_MULTIPLIER = 6.0;
 
 	/**
 	 * Creates a ballista with {@link #PROPERTIES}. The bolt leaves on the first tick of the fire animation, when the
@@ -104,22 +91,45 @@ public class BallistaEntity extends SiegeWeaponEntity {
 
 	/**
 	 * Base damage for the launched projectile. Damage is relative to an arrow from a fully drawn bow
-	 * ({@link #BOW_ARROW_DAMAGE}): a vanilla arrow fired by the ballista hits {@link #ARROW_DAMAGE_MULTIPLIER} times
-	 * harder (18), the ballista arrow {@link #BALLISTA_ARROW_DAMAGE_MULTIPLIER} times (36). Arrows multiply their base
-	 * damage by their speed, so it is divided by {@link #BOLT_SPEED} here.
+	 * ({@link #BOW_ARROW_DAMAGE}): a vanilla arrow fired by the ballista hits
+	 * {@link BallistaConfig#arrowDamageMultiplier} times harder (18 by default), the ballista arrow
+	 * {@link BallistaConfig#ballistaArrowDamageMultiplier} times (36 by default). Arrows multiply their base damage by
+	 * their speed, so it is divided by {@link BallistaConfig#boltSpeed} here.
 	 *
-	 * @param ammo ammo item being launched
+	 * @param ammo   ammo item being launched
+	 * @param config ballista settings the projectile is launched with
 	 * @return base damage to set on the projectile
 	 */
-	public static double baseDamageFor(ItemStack ammo) {
-		double multiplier = ammo.is(ModItems.BALLISTA_ARROW) ? BALLISTA_ARROW_DAMAGE_MULTIPLIER : ARROW_DAMAGE_MULTIPLIER;
+	public static double baseDamageFor(ItemStack ammo, BallistaConfig config) {
+		double multiplier = ammo.is(ModItems.BALLISTA_ARROW) ? config.ballistaArrowDamageMultiplier : config.arrowDamageMultiplier;
 
-		return multiplier * BOW_ARROW_DAMAGE / BOLT_SPEED;
+		return multiplier * BOW_ARROW_DAMAGE / config.boltSpeed;
 	}
 
 	/**
-	 * Launches the bolt with its tail at the given launch position. The bolt can be picked up again as its ammo item,
-	 * by anyone if fired by a survival player and only by creative players otherwise.
+	 * Takes the maximum health from {@link BallistaConfig#maxHealth}.
+	 *
+	 * @return maximum health points from the settings
+	 */
+	@Override
+	protected float getConfiguredMaxHealth() {
+		return ObsidiaConfig.get().ballista.maxHealth;
+	}
+
+	/**
+	 * Takes the break hardness from {@link BallistaConfig#breakHardness}.
+	 *
+	 * @return block-like hardness from the settings
+	 */
+	@Override
+	protected float getBreakHardness() {
+		return ObsidiaConfig.get().ballista.breakHardness;
+	}
+
+	/**
+	 * Launches the bolt with its tail at the given launch position, with the speed, spread and damage from
+	 * {@link BallistaConfig}. The bolt can be picked up again as its ammo item, by anyone if fired by a survival player
+	 * and only by creative players otherwise.
 	 *
 	 * @param gunner    the player who fired, may be null if they left the world meanwhile
 	 * @param ammo      the loaded ammo item
@@ -128,16 +138,17 @@ public class BallistaEntity extends SiegeWeaponEntity {
 	 */
 	@Override
 	protected void launch(@Nullable Player gunner, ItemStack ammo, Vec3 tail, Vec3 direction) {
+		BallistaConfig config = ObsidiaConfig.get().ballista;
 		BallistaBoltEntity bolt = createProjectile(ammo);
 		Vec3 origin = tail.add(direction.scale(bolt.getTailOffset()));
 
 		bolt.setPos(origin);
-		bolt.setBaseDamage(baseDamageFor(ammo));
+		bolt.setBaseDamage(baseDamageFor(ammo, config));
 		bolt.setOwner(gunner);
 		bolt.pickup = gunner == null || gunner.getAbilities().instabuild
 				? AbstractArrow.Pickup.CREATIVE_ONLY
 				: AbstractArrow.Pickup.ALLOWED;
-		bolt.shoot(direction.x, direction.y, direction.z, BOLT_SPEED, BOLT_INACCURACY);
+		bolt.shoot(direction.x, direction.y, direction.z, config.boltSpeed, config.boltInaccuracy);
 		level().addFreshEntity(bolt);
 		level().playSound(null, origin.x, origin.y, origin.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 1.5F, 0.6F);
 	}

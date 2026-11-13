@@ -10,5 +10,22 @@
 	"item.obsidia.ballista_arrow": "Ballista Arrow",
 	"entity.obsidia.ballista_arrow": "Ballista Arrow",
 	"item.obsidia.wooden_beam": "Wooden Beam",
-	"item.obsidia.iron_ring": "Iron Ring"
+	"item.obsidia.iron_ring": "Iron Ring",
+	"config.obsidia.title": "Obsidia Settings",
+	"config.obsidia.remote_server": "Changes apply to your own worlds, this server uses its own settings",
+	"config.obsidia.reset": "Reset to Defaults",
+	"config.obsidia.range": "Allowed: %s to %s",
+	"config.obsidia.ballista": "Ballista",
+	"config.obsidia.ballista.max_health": "Health",
+	"config.obsidia.ballista.max_health.tooltip": "How much damage a ballista can take before it breaks.",
+	"config.obsidia.ballista.break_hardness": "Break Hardness",
+	"config.obsidia.ballista.break_hardness.tooltip": "How long it takes to break a ballista by hand.",
+	"config.obsidia.ballista.bolt_speed": "Projectile Speed",
+	"config.obsidia.ballista.bolt_speed.tooltip": "How fast the projectile flies. Higher speed means a longer and flatter flight.",
+	"config.obsidia.ballista.bolt_inaccuracy": "Projectile Spread",
+	"config.obsidia.ballista.bolt_inaccuracy.tooltip": "How far the projectile strays from the aim.",
+	"config.obsidia.ballista.arrow_damage_multiplier": "Arrow Damage Multiplier",
+	"config.obsidia.ballista.arrow_damage_multiplier.tooltip": "How many times harder a regular arrow hits when fired from a ballista than from a bow.",
+	"config.obsidia.ballista.ballista_arrow_damage_multiplier": "Ballista Arrow Damage Multiplier",
+	"config.obsidia.ballista.ballista_arrow_damage_multiplier.tooltip": "How many times harder a ballista arrow hits than a regular arrow fired from a bow."
 }

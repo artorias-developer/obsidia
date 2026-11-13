@@ -16,6 +16,13 @@ repositories {
 			includeGroupAndSubgroups("software.bernie")
 		}
 	}
+	maven {
+		name = "TerraformersMC"
+		url = "https://maven.terraformersmc.com/releases/"
+		content {
+			includeGroup("com.terraformersmc")
+		}
+	}
 }
 
 loom {
@@ -53,6 +60,10 @@ dependencies {
 
 	// GeckoLib: animated entity/block/item models (Blockbench .geo.json + .animation.json)
 	modImplementation "software.bernie.geckolib:geckolib-fabric-${project.minecraft_version}:${project.geckolib_version}"
+
+	// Mod Menu: optional, opens the settings screen from the mod list
+	modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+	modLocalRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
 }
 
 processResources {
