@@ -10,6 +10,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
+/**
+ * Client HUD of an operated siege weapon: the ammo bar in place of the hotbar and the weapon health in place of the
+ * food bar, drawn with vanilla sprites.
+ */
 public final class SiegeWeaponHud {
 	private static final ResourceLocation HOTBAR = ResourceLocation.withDefaultNamespace("hud/hotbar");
 	private static final ResourceLocation HOTBAR_SELECTION = ResourceLocation.withDefaultNamespace("hud/hotbar_selection");
@@ -21,12 +25,19 @@ public final class SiegeWeaponHud {
 	private static final int HOTBAR_HEIGHT = 22;
 	private static final int CELL = 20;
 
+	/**
+	 * Prevents instantiation; the class only holds static drawing methods.
+	 */
 	private SiegeWeaponHud() {}
 
 	/**
 	 * Draws the ammo bar in place of the hotbar: {@link SiegeWeaponEntity#AMMO_BAR_SIZE} cells cut from the vanilla
 	 * hotbar texture, filled with the first matching ammo stacks of the inventory (cached per tick by
 	 * {@link SiegeWeaponControls#getAmmoSlots()}), with the vanilla selection frame.
+	 *
+	 * @param graphics GUI graphics to draw with
+	 * @param player   local player whose inventory stacks fill the cells
+	 * @param weapon   the weapon the player operates
 	 */
 	public static void renderAmmoBar(GuiGraphics graphics, Player player, SiegeWeaponEntity weapon) {
 		int cells = SiegeWeaponEntity.AMMO_BAR_SIZE;
@@ -58,6 +69,9 @@ public final class SiegeWeaponHud {
 	/**
 	 * Draws the weapon health with vanilla mount hearts in place of the food bar, exactly like a horse:
 	 * rows of 10 hearts growing upwards, 2 health points per heart.
+	 *
+	 * @param graphics GUI graphics to draw with
+	 * @param weapon   weapon whose current and maximum health are drawn
 	 */
 	public static void renderHealth(GuiGraphics graphics, SiegeWeaponEntity weapon) {
 		int health = Mth.ceil(weapon.getHealth());

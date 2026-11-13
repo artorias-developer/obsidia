@@ -6,7 +6,13 @@ import dev.artorias.obsidia.client.render.entity.siege.SiegeWeaponRenderer;
 import dev.artorias.obsidia.registry.ModEntities;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 
+/**
+ * Client registry of the renderers of the mod's entities.
+ */
 public final class ModEntityRenderers {
+	/**
+	 * Prevents instantiation; the class only holds the static registration.
+	 */
 	private ModEntityRenderers() {}
 
 	/**

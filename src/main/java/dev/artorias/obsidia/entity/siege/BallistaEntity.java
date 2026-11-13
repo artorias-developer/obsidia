@@ -16,7 +16,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+/**
+ * Ballista: 60 health (three rows of hearts), loads anything in the {@code obsidia:ballista_ammo} item tag
+ * (all vanilla arrows and the ballista arrow), reloads for 5 seconds and fires a {@link BallistaBoltEntity}.
+ */
 public class BallistaEntity extends SiegeWeaponEntity {
+	/**
+	 * Tuning of the ballista.
+	 */
 	public static final SiegeWeaponProperties PROPERTIES = SiegeWeaponProperties.builder("ballista")
 			.reloadSeconds(5)
 			.fireSeconds(0.05F)
@@ -27,22 +34,41 @@ public class BallistaEntity extends SiegeWeaponEntity {
 			.maxHealth(60)
 			.build();
 
+	/**
+	 * Launch speed of the projectile, in blocks per tick.
+	 */
 	public static final float BOLT_SPEED = 4.0F;
+	/**
+	 * Random spread of the projectile direction, same scale as vanilla bows.
+	 */
 	public static final float BOLT_INACCURACY = 0.5F;
+	/**
+	 * Damage of an arrow from a fully drawn bow, the reference for ballista damage.
+	 */
 	public static final double BOW_ARROW_DAMAGE = 6.0;
+	/**
+	 * Damage of a vanilla arrow fired by the ballista, relative to {@link #BOW_ARROW_DAMAGE}.
+	 */
 	public static final double ARROW_DAMAGE_MULTIPLIER = 3.0;
+	/**
+	 * Damage of a ballista arrow, relative to {@link #BOW_ARROW_DAMAGE}.
+	 */
 	public static final double BALLISTA_ARROW_DAMAGE_MULTIPLIER = 6.0;
 
 	/**
-	 * Ballista: 60 health (three rows of hearts), loads anything in the {@code obsidia:ballista_ammo} item tag
-	 * (all vanilla arrows and the ballista arrow), reloads for 5 seconds and fires a {@link BallistaBoltEntity}. The bolt leaves on the
-	 * first tick of the fire animation, when the string snaps forward; the fire animation itself is one tick long (0.0417 s).
+	 * Creates a ballista with {@link #PROPERTIES}. The bolt leaves on the first tick of the fire animation, when the
+	 * string snaps forward; the fire animation itself is one tick long (0.0417 s).
+	 *
+	 * @param type  entity type of the ballista
+	 * @param level level the ballista exists in
 	 */
 	public BallistaEntity(EntityType<? extends BallistaEntity> type, Level level) {
 		super(type, level, PROPERTIES);
 	}
 
 	/**
+	 * Returns the item that places a ballista.
+	 *
 	 * @return the ballista item
 	 */
 	@Override
@@ -52,6 +78,9 @@ public class BallistaEntity extends SiegeWeaponEntity {
 
 	/**
 	 * Accepts items from the {@code obsidia:ballista_ammo} tag.
+	 *
+	 * @param stack stack to check
+	 * @return whether the stack is not empty and is in the tag
 	 */
 	@Override
 	public boolean isAmmo(ItemStack stack) {
@@ -61,6 +90,9 @@ public class BallistaEntity extends SiegeWeaponEntity {
 	/**
 	 * The ballista arrow becomes a {@link BallistaArrowEntity} with its own model; vanilla arrows become a
 	 * {@link BallistaBoltEntity} carrying the arrow item (tipped and spectral effects included).
+	 *
+	 * @param ammo ammo item the projectile is made from
+	 * @return a new, not yet positioned or spawned projectile
 	 */
 	@Override
 	public BallistaBoltEntity createProjectile(ItemStack ammo) {
@@ -75,6 +107,9 @@ public class BallistaEntity extends SiegeWeaponEntity {
 	 * ({@link #BOW_ARROW_DAMAGE}): a vanilla arrow fired by the ballista hits {@link #ARROW_DAMAGE_MULTIPLIER} times
 	 * harder (18), the ballista arrow {@link #BALLISTA_ARROW_DAMAGE_MULTIPLIER} times (36). Arrows multiply their base
 	 * damage by their speed, so it is divided by {@link #BOLT_SPEED} here.
+	 *
+	 * @param ammo ammo item being launched
+	 * @return base damage to set on the projectile
 	 */
 	public static double baseDamageFor(ItemStack ammo) {
 		double multiplier = ammo.is(ModItems.BALLISTA_ARROW) ? BALLISTA_ARROW_DAMAGE_MULTIPLIER : ARROW_DAMAGE_MULTIPLIER;
@@ -85,6 +120,11 @@ public class BallistaEntity extends SiegeWeaponEntity {
 	/**
 	 * Launches the bolt with its tail on the ammo slot. The bolt can be picked up again as its ammo item,
 	 * by anyone if fired by a survival player and only by creative players otherwise.
+	 *
+	 * @param gunner    the player who fired, may be null if they left the world meanwhile
+	 * @param ammo      the loaded ammo item
+	 * @param tail      world position of the ammo slot, where the projectile's tail lies
+	 * @param direction normalized aim direction
 	 */
 	@Override
 	protected void launch(@Nullable Player gunner, ItemStack ammo, Vec3 tail, Vec3 direction) {

@@ -10,10 +10,17 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.EntityHitResult;
 import org.jetbrains.annotations.Nullable;
 
+/**
+ * Client side of breaking siege weapons by holding the attack key: tracks the targeted weapon and tells the server
+ * when breaking starts and stops.
+ */
 public final class SiegeWeaponBreaking {
 	@Nullable
 	private static SiegeWeaponEntity target;
 
+	/**
+	 * Prevents instantiation; the class only holds static client state.
+	 */
 	private SiegeWeaponBreaking() {}
 
 	/**
@@ -27,6 +34,8 @@ public final class SiegeWeaponBreaking {
 	 * Tells the server which siege weapon the player is breaking: the one under the crosshair while the attack key
 	 * is held by a survival player who is not operating it. Changes of target send a stop for the old weapon and a
 	 * start for the new one. The arm keeps swinging while breaking, like when mining a block.
+	 *
+	 * @param minecraft the client instance
 	 */
 	private static void tick(Minecraft minecraft) {
 		LocalPlayer player = minecraft.player;
