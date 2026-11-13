@@ -1,0 +1,150 @@
+package dev.artorias.obsidia.client.siege;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.artorias.obsidia.client.registry.ModKeyMappings;
+import dev.artorias.obsidia.entity.siege.SiegeWeaponEntity;
+import dev.artorias.obsidia.network.c2s.FireSiegeWeaponPayload;
+import dev.artorias.obsidia.network.c2s.ReloadSiegeWeaponPayload;
+import dev.artorias.obsidia.network.c2s.SelectAmmoCellPayload;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
+import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
+
+public final class SiegeWeaponControls {
+	private static int selectedAmmo;
+	private static boolean reloadWasDown;
+	private static boolean fireWasDown;
+	@Nullable
+	private static SiegeWeaponEntity lastWeapon;
+	private static final int[] NO_SLOTS = new int[0];
+
+	private static int[] ammoSlots = NO_SLOTS;
+
+	private SiegeWeaponControls() {}
+
+	/**
+	 * Hooks the controls into the start of every client tick, before vanilla processes key clicks.
+	 */
+	public static void init() {
+		ClientTickEvents.START_CLIENT_TICK.register(SiegeWeaponControls::tick);
+	}
+
+	/**
+	 * @return the weapon the local player is operating, or null
+	 */
+	@Nullable
+	public static SiegeWeaponEntity getOperatedWeapon() {
+		LocalPlayer player = Minecraft.getInstance().player;
+
+		return player != null && player.getVehicle() instanceof SiegeWeaponEntity weapon ? weapon : null;
+	}
+
+	/**
+	 * @return index of the selected cell in the ammo bar, 0 to {@link SiegeWeaponEntity#AMMO_BAR_SIZE} - 1
+	 */
+	public static int getSelectedAmmo() {
+		return selectedAmmo;
+	}
+
+	/**
+	 * @return inventory slots shown in the ammo bar, refreshed once per client tick so the HUD does not scan the
+	 * inventory every frame
+	 */
+	public static int[] getAmmoSlots() {
+		return ammoSlots;
+	}
+
+	/**
+	 * Moves the ammo bar selection like the mouse wheel moves the hotbar selection, wrapping around.
+	 */
+	public static void scroll(double direction) {
+		select(Mth.positiveModulo(selectedAmmo - (int)Math.signum(direction), SiegeWeaponEntity.AMMO_BAR_SIZE));
+	}
+
+	/**
+	 * Selects an ammo bar cell and tells the server, which swaps the ammo on a drawn weapon.
+	 */
+	public static void select(int cell) {
+		if (cell == selectedAmmo)
+			return;
+
+		selectedAmmo = cell;
+		ClientPlayNetworking.send(new SelectAmmoCellPayload(cell));
+	}
+
+	/**
+	 * While operating a weapon:
+	 * <ul>
+	 *     <li>right after mounting the current selection is sent to the server;</li>
+	 *     <li>hotbar keys 1-4 select an ammo bar cell, the other hotbar keys and swap-hands are swallowed;</li>
+	 *     <li>the reload key starts drawing the weapon; the server puts the selected ammo on it when drawing ends;</li>
+	 *     <li>the fire key fires.</li>
+	 * </ul>
+	 * Reload and fire are read from the physical key state instead of {@link KeyMapping#consumeClick()}:
+	 * vanilla allows only one mapping per key to receive clicks, and fire defaults to F, shared with swap-hands.
+	 */
+	private static void tick(Minecraft minecraft) {
+		SiegeWeaponEntity weapon = getOperatedWeapon();
+		LocalPlayer player = minecraft.player;
+
+		if (weapon == null || player == null) {
+			reloadWasDown = false;
+			fireWasDown = false;
+			lastWeapon = null;
+			ammoSlots = NO_SLOTS;
+			return;
+		}
+
+		ammoSlots = weapon.findAmmoSlots(player.getInventory());
+
+		if (weapon != lastWeapon) {
+			lastWeapon = weapon;
+			ClientPlayNetworking.send(new SelectAmmoCellPayload(selectedAmmo));
+		}
+
+		for (int i = 0; i < minecraft.options.keyHotbarSlots.length; i++) {
+			while (minecraft.options.keyHotbarSlots[i].consumeClick()) {
+				if (i < SiegeWeaponEntity.AMMO_BAR_SIZE)
+					select(i);
+			}
+		}
+
+		while (minecraft.options.keySwapOffhand.consumeClick()) {
+		}
+
+		boolean inGame = minecraft.screen == null;
+		boolean reloadDown = inGame && isPhysicallyDown(minecraft, ModKeyMappings.RELOAD);
+		boolean fireDown = inGame && isPhysicallyDown(minecraft, ModKeyMappings.FIRE);
+
+		if (reloadDown && !reloadWasDown)
+			ClientPlayNetworking.send(ReloadSiegeWeaponPayload.INSTANCE);
+
+		if (fireDown && !fireWasDown)
+			ClientPlayNetworking.send(FireSiegeWeaponPayload.INSTANCE);
+
+		reloadWasDown = reloadDown;
+		fireWasDown = fireDown;
+	}
+
+	/**
+	 * @return whether the key or mouse button bound to the mapping is held right now
+	 */
+	private static boolean isPhysicallyDown(Minecraft minecraft, KeyMapping mapping) {
+		InputConstants.Key key = KeyBindingHelper.getBoundKeyOf(mapping);
+		long window = minecraft.getWindow().getWindow();
+
+		if (key.equals(InputConstants.UNKNOWN))
+			return false;
+
+		if (key.getType() == InputConstants.Type.MOUSE)
+			return GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS;
+
+		return InputConstants.isKeyDown(window, key.getValue());
+	}
+}

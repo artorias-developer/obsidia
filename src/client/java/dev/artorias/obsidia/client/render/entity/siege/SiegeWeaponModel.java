@@ -1,0 +1,55 @@
+package dev.artorias.obsidia.client.render.entity.siege;
+
+import dev.artorias.obsidia.Obsidia;
+import dev.artorias.obsidia.entity.siege.SiegeWeaponEntity;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.model.DefaultedEntityGeoModel;
+
+public class SiegeWeaponModel<T extends SiegeWeaponEntity> extends DefaultedEntityGeoModel<T> {
+	public static final String TURRET_BONE = "turret";
+	public static final String BODY_BONE = "body";
+
+	/**
+	 * Model of any siege weapon. Assets are resolved by convention from the weapon name:
+	 * {@code geo/entity/<name>.geo.json}, {@code animations/entity/<name>.animation.json}, {@code textures/entity/<name>.png}.
+	 * The geometry must contain a {@value #TURRET_BONE} bone (yaw) and a {@value #BODY_BONE} bone (pitch).
+	 */
+	public SiegeWeaponModel(String name) {
+		super(Obsidia.id(name));
+	}
+
+	/**
+	 * Aims the weapon every frame: {@value #TURRET_BONE} rotates around Y to the gunner's yaw relative to the base
+	 * and {@value #BODY_BONE} tilts around X to the gunner's pitch, clamped to the weapon limits.
+	 * While mounted the gunner's interpolated rotation is used, so the turret moves smoothly between ticks;
+	 * without a gunner the last synced aim is kept. Angles are negated because GeckoLib bones face -Z.
+	 */
+	@Override
+	public void setCustomAnimations(T weapon, long instanceId, AnimationState<T> state) {
+		float partialTick = state.getPartialTick();
+		Entity gunner = weapon.getFirstPassenger();
+		float turretYaw;
+		float bodyPitch;
+
+		if (gunner != null) {
+			turretYaw = Mth.wrapDegrees(gunner.getViewYRot(partialTick) - weapon.getViewYRot(partialTick));
+			bodyPitch = weapon.clampPitch(gunner.getViewXRot(partialTick));
+		}
+		else {
+			turretYaw = weapon.getTurretYaw();
+			bodyPitch = weapon.getBodyPitch();
+		}
+
+		GeoBone turret = getAnimationProcessor().getBone(TURRET_BONE);
+		GeoBone body = getAnimationProcessor().getBone(BODY_BONE);
+
+		if (turret != null)
+			turret.setRotY(-turretYaw * Mth.DEG_TO_RAD);
+
+		if (body != null)
+			body.setRotX(-bodyPitch * Mth.DEG_TO_RAD);
+	}
+}

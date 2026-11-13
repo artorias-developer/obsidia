@@ -1,0 +1,14 @@
+{
+	"itemGroup.obsidia": "Obsidia",
+	"item.obsidia.ballista": "Баллиста",
+	"entity.obsidia.ballista": "Баллиста",
+	"entity.obsidia.ballista_bolt": "Болт баллисты",
+	"key.categories.obsidia": "Obsidia",
+	"key.obsidia.reload": "Натянуть осадное орудие",
+	"key.obsidia.fire": "Выстрел осадного орудия",
+	"message.obsidia.no_ammo_selected": "Снаряд не выбран",
+	"item.obsidia.ballista_arrow": "Стрела баллисты",
+	"entity.obsidia.ballista_arrow": "Стрела баллисты",
+	"item.obsidia.wooden_beam": "Деревянная балка",
+	"item.obsidia.iron_ring": "Железное кольцо"
+}

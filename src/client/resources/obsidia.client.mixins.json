@@ -3,7 +3,14 @@
 	"package": "dev.artorias.obsidia.client.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
-		"ExampleClientMixin"
+		"AbstractClientPlayerMixin",
+		"GuiMixin",
+		"InventoryMixin",
+		"ItemInHandLayerMixin",
+		"ItemInHandRendererMixin",
+		"KeyMappingMixin",
+		"LivingEntityRendererMixin",
+		"PlayerRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -22,7 +22,7 @@
 			"dev.artorias.obsidia.client.ObsidiaClient"
 		],
 		"fabric-datagen": [
-			"dev.artorias.obsidia.client.ObsidiaDataGenerator"
+			"dev.artorias.obsidia.client.datagen.ObsidiaDataGenerator"
 		]
 	},
 	"mixins": [
