@@ -4,6 +4,8 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -63,6 +65,11 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 	 */
 	public static final double NEGLIGIBLE_GAP = 0.1;
 
+	/**
+	 * Save data key of the exact velocity, see {@link #readAdditionalSaveData}.
+	 */
+	public static final String VELOCITY_TAG = "BoltVelocity";
+
 	private static final EntityDataAccessor<ItemStack> DATA_AMMO =
 			SynchedEntityData.defineId(BallistaBoltEntity.class, EntityDataSerializers.ITEM_STACK);
 	private static final EntityDataAccessor<Vector3f> DATA_VELOCITY =
@@ -117,7 +124,25 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 	}
 
 	/**
-	 * Restores the synced ammo from the pickup item saved by {@link AbstractArrow}.
+	 * Saves the velocity under {@link #VELOCITY_TAG} in addition to the vanilla data, see {@link #readAdditionalSaveData}.
+	 *
+	 * @param tag entity data being saved
+	 */
+	@Override
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+
+		Vec3 motion = getDeltaMovement();
+
+		tag.put(VELOCITY_TAG, newDoubleList(motion.x, motion.y, motion.z));
+	}
+
+	/**
+	 * Restores the synced ammo from the pickup item saved by {@link AbstractArrow} and the velocity saved under
+	 * {@link #VELOCITY_TAG}, then syncs it, see {@link #syncVelocity()}. Vanilla loading zeroes every saved velocity
+	 * component above 10 blocks per tick, which turns a fast bolt aside; a stuck bolt keeps the leftover of its last move
+	 * as velocity, and clients derive its rotation from it. Synced data is not saved, and without the sync a loaded bolt
+	 * whose velocity exceeds {@link #PACKET_VELOCITY_LIMIT} would get zero velocity on clients, see {@link #lerpMotion}.
 	 *
 	 * @param tag saved entity data
 	 */
@@ -125,6 +150,13 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
 		this.entityData.set(DATA_AMMO, getPickupItemStackOrigin().copy());
+
+		ListTag velocity = tag.getList(VELOCITY_TAG, Tag.TAG_DOUBLE);
+
+		if (velocity.size() == 3)
+			setDeltaMovement(velocity.getDouble(0), velocity.getDouble(1), velocity.getDouble(2));
+
+		syncVelocity();
 	}
 
 	/**
