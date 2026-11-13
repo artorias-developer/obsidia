@@ -26,9 +26,8 @@ public final class SiegeWeaponControls {
 	private static boolean fireWasDown;
 	@Nullable
 	private static SiegeWeaponEntity lastWeapon;
-	private static final int[] NO_SLOTS = new int[0];
-
-	private static int[] ammoSlots = NO_SLOTS;
+	private static final int[] AMMO_SLOTS = new int[SiegeWeaponEntity.AMMO_BAR_SIZE];
+	private static int ammoSlotCount;
 
 	/**
 	 * Prevents instantiation; the class only holds static client state.
@@ -64,13 +63,22 @@ public final class SiegeWeaponControls {
 	}
 
 	/**
-	 * Returns the inventory slots the ammo bar shows.
+	 * Returns the inventory slots the ammo bar shows; only the first {@link #getAmmoSlotCount()} entries are valid.
 	 *
-	 * @return inventory slots shown in the ammo bar, refreshed once per client tick so the HUD does not scan the
-	 * inventory every frame
+	 * @return reused array of inventory slots shown in the ammo bar, refreshed once per client tick so the HUD does not
+	 * scan the inventory every frame; callers must not modify it
 	 */
 	public static int[] getAmmoSlots() {
-		return ammoSlots;
+		return AMMO_SLOTS;
+	}
+
+	/**
+	 * Returns how many ammo bar cells are filled.
+	 *
+	 * @return number of valid entries in {@link #getAmmoSlots()}, 0 when no weapon is operated
+	 */
+	public static int getAmmoSlotCount() {
+		return ammoSlotCount;
 	}
 
 	/**
@@ -116,11 +124,11 @@ public final class SiegeWeaponControls {
 			reloadWasDown = false;
 			fireWasDown = false;
 			lastWeapon = null;
-			ammoSlots = NO_SLOTS;
+			ammoSlotCount = 0;
 			return;
 		}
 
-		ammoSlots = weapon.findAmmoSlots(player.getInventory());
+		ammoSlotCount = weapon.findAmmoSlots(player.getInventory(), AMMO_SLOTS);
 
 		if (weapon != lastWeapon) {
 			lastWeapon = weapon;

@@ -1,5 +1,6 @@
 package dev.artorias.obsidia;
 
+import dev.artorias.obsidia.config.ObsidiaConfig;
 import dev.artorias.obsidia.registry.ModCreativeTabs;
 import dev.artorias.obsidia.registry.ModEntities;
 import dev.artorias.obsidia.registry.ModItems;
@@ -10,7 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Common mod initializer: registers entities, items, creative tabs and network payloads, and holds the mod id and logger.
+ * Common mod initializer: loads the settings, registers entities, items, creative tabs and network payloads, and holds the mod id and logger.
  */
 public class Obsidia implements ModInitializer {
 	/**
@@ -28,11 +29,12 @@ public class Obsidia implements ModInitializer {
 	public Obsidia() {}
 
 	/**
-	 * Registers all content. Every registry class lives in {@code registry} and exposes an {@code init()}.
-	 * Entities go first because items reference their types.
+	 * Loads the settings from {@code config/obsidia.json}, then registers all content. Every registry class lives in
+	 * {@code registry} and exposes an {@code init()}. Entities go first because items reference their types.
 	 */
 	@Override
 	public void onInitialize() {
+		ObsidiaConfig.load();
 		ModEntities.init();
 		ModItems.init();
 		ModCreativeTabs.init();

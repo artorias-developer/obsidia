@@ -3,13 +3,14 @@
 	"id": "obsidia",
 	"version": "${version}",
 	"name": "Obsidia",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"description": "A medieval mod adding siege cannons, weapons, armor, blocks, and decorations.",
 	"authors": [
-		"Me!"
+		"artorias-developer"
 	],
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"homepage": "https://github.com/artorias-developer/obsidia",
+		"sources": "https://github.com/artorias-developer/obsidia",
+		"issues": "https://github.com/artorias-developer/obsidia/issues"
 	},
 	"license": "AGPL-3.0",
 	"icon": "assets/obsidia/icon.png",
@@ -23,6 +24,9 @@
 		],
 		"fabric-datagen": [
 			"dev.artorias.obsidia.client.datagen.ObsidiaDataGenerator"
+		],
+		"modmenu": [
+			"dev.artorias.obsidia.client.compat.ModMenuIntegration"
 		]
 	},
 	"mixins": [
@@ -38,5 +42,8 @@
 		"java": ">=21",
 		"fabric-api": "*",
 		"geckolib": ">=4.9.3"
+	},
+	"suggests": {
+		"modmenu": "*"
 	}
 }

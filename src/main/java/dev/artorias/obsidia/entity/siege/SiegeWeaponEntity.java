@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -42,7 +43,7 @@ import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-import java.util.Arrays;
+import java.util.List;
 
 /**
  * Base class for mountable, aimable weapons placed in the world (ballista, catapult, cannon...).
@@ -58,7 +59,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 */
 	public static final byte STATE_UNLOADED = 0;
 	/**
-	 * State: being drawn, lasts {@link SiegeWeaponProperties#reloadTicks()}.
+	 * State: being drawn, lasts {@link SiegeWeaponProperties#reloadTicks()} ticks with a gunner on it; drawing pauses
+	 * while nobody rides the weapon, see {@link #isDrawingPaused()}.
 	 */
 	public static final byte STATE_RELOADING = 1;
 	/**
@@ -83,6 +85,18 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 */
 	public static final int SWAP_SOUND_COOLDOWN = 4;
 	/**
+	 * Distance below the gunner's view line the projectile starts at, in blocks (as in Siege Machines).
+	 */
+	public static final double LAUNCH_BELOW_VIEW = 0.21;
+	/**
+	 * How often the drawing sound repeats while the weapon is being drawn, in ticks.
+	 */
+	public static final int DRAW_SOUND_INTERVAL = 15;
+	/**
+	 * How many ticks before drawing ends the closing ratchet sound plays.
+	 */
+	public static final int DRAW_END_SOUND_TICKS = 10;
+	/**
 	 * Number of crack stages drawn while the weapon is broken by hand, as for blocks.
 	 */
 	public static final int BREAK_STAGES = 10;
@@ -90,6 +104,10 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * How long the weapon flashes red after taking damage, in ticks, as long as mobs do.
 	 */
 	public static final int HURT_FLASH_TICKS = 10;
+	/**
+	 * How often a resting weapon checks whether it should start falling, in ticks; a weapon in motion moves every tick.
+	 */
+	public static final int REST_PHYSICS_INTERVAL = 4;
 	/**
 	 * How long the weapon stays red after being destroyed by damage before it vanishes in smoke, in ticks,
 	 * as long as the death of mobs.
@@ -109,6 +127,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	private static final EntityDataAccessor<Float> DATA_BODY_PITCH =
 			SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> DATA_HEALTH =
+			SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> DATA_MAX_HEALTH =
 			SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<ItemStack> DATA_AMMO =
 			SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.ITEM_STACK);
@@ -135,10 +155,14 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	@Nullable
 	private Player breaker;
 	private int lastHurtTick = -HURT_FLASH_TICKS;
+	private int lastHurtEffectTick = -HURT_FLASH_TICKS;
 	private int deathTicks = -1;
+	private byte lastSoundState = STATE_UNLOADED;
+	private int drawSoundTicks;
 
 	/**
-	 * Creates the weapon at full health and builds its reload and fire animations from the asset name.
+	 * Creates the weapon at full health (from {@link #getConfiguredMaxHealth()}, which subclasses may only base on the
+	 * properties and static data because it is called from this constructor) and builds its reload and fire animations from the asset name.
 	 *
 	 * @param type       entity type of the weapon
 	 * @param level      level the weapon exists in
@@ -150,7 +174,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 		this.reloadAnimation = RawAnimation.begin().thenPlayAndHold("animation." + properties.name() + ".reload");
 		this.fireAnimation = RawAnimation.begin().thenPlayAndHold("animation." + properties.name() + ".fire");
 		this.blocksBuilding = true;
-		this.entityData.set(DATA_HEALTH, properties.maxHealth());
+		this.entityData.set(DATA_MAX_HEALTH, getConfiguredMaxHealth());
+		this.entityData.set(DATA_HEALTH, getMaxHealth());
 	}
 
 	/**
@@ -182,14 +207,15 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 *
 	 * @param gunner    the player who fired, may be null if they left the world meanwhile
 	 * @param ammo      the loaded ammo item
-	 * @param tail      world position of the ammo slot, where the projectile's tail lies
+	 * @param tail      world position of the projectile's tail at launch, see {@link #getLaunchTail}
 	 * @param direction normalized aim direction
 	 */
 	protected abstract void launch(@Nullable Player gunner, ItemStack ammo, Vec3 tail, Vec3 direction);
 
 	/**
 	 * Defines synced data: loading state, the resting aim (turret yaw in world space and body pitch, degrees),
-	 * health, the ammo currently lying on the weapon and the breaking stage. All of it changes rarely, so with
+	 * health and maximum health (the server's settings may differ from the client's), the ammo currently lying on the
+	 * weapon and the breaking stage. All of it changes rarely, so with
 	 * vanilla's change-only syncing these cost almost no bandwidth.
 	 *
 	 * @param builder synced data builder the entries are added to
@@ -200,6 +226,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 		builder.define(DATA_TURRET_YAW, 0.0F);
 		builder.define(DATA_BODY_PITCH, 0.0F);
 		builder.define(DATA_HEALTH, 1.0F);
+		builder.define(DATA_MAX_HEALTH, 1.0F);
 		builder.define(DATA_AMMO, ItemStack.EMPTY);
 		builder.define(DATA_BREAK_STAGE, (byte)-1);
 	}
@@ -211,6 +238,16 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 */
 	public byte getState() {
 		return this.entityData.get(DATA_STATE);
+	}
+
+	/**
+	 * Checks whether drawing is paused because the gunner left the weapon in the middle of it. Derived from the synced
+	 * state and passengers, so clients freeze the animation and the drawing sounds without extra packets.
+	 *
+	 * @return whether the weapon is being drawn and nobody rides it
+	 */
+	public boolean isDrawingPaused() {
+		return getState() == STATE_RELOADING && !isVehicle();
 	}
 
 	/**
@@ -269,12 +306,47 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
-	 * Returns the maximum health from the weapon properties.
+	 * Returns the maximum health, synced to clients so that the HUD shows the server's value.
 	 *
 	 * @return maximum health points
 	 */
 	public float getMaxHealth() {
+		return this.entityData.get(DATA_MAX_HEALTH);
+	}
+
+	/**
+	 * Returns the maximum health the weapon should have according to the settings. Called on the server every tick
+	 * and from the constructor, so it must be cheap and must not read subclass fields.
+	 *
+	 * @return maximum health points; {@link SiegeWeaponProperties#maxHealth()} unless a subclass reads it from its config
+	 */
+	protected float getConfiguredMaxHealth() {
 		return this.properties.maxHealth();
+	}
+
+	/**
+	 * Returns the hardness used for breaking the weapon by hand, see {@link #tickBreaking()}.
+	 *
+	 * @return block-like hardness; {@link SiegeWeaponProperties#breakHardness()} unless a subclass reads it from its config
+	 */
+	protected float getBreakHardness() {
+		return this.properties.breakHardness();
+	}
+
+	/**
+	 * Applies a changed maximum health from the settings, lowering the current health if it is above the new maximum.
+	 * Synced data only sends a value when it changes, so this costs nothing while the settings stay the same.
+	 */
+	private void updateMaxHealth() {
+		float maxHealth = getConfiguredMaxHealth();
+
+		if (maxHealth == getMaxHealth())
+			return;
+
+		this.entityData.set(DATA_MAX_HEALTH, maxHealth);
+
+		if (getHealth() > maxHealth)
+			setHealth(maxHealth);
 	}
 
 	/**
@@ -321,22 +393,22 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
-	 * Finds the first {@link #AMMO_BAR_SIZE} inventory stacks this weapon accepts, in inventory order
-	 * (hotbar first, then the main inventory). This is what the gunner's ammo bar shows.
+	 * Finds the first inventory stacks this weapon accepts, in inventory order (hotbar first, then the main inventory).
+	 * This is what the gunner's ammo bar shows. Fills a caller-owned array so that it can be reused without allocating.
 	 *
 	 * @param inventory inventory to scan
-	 * @return inventory slot indices, at most {@link #AMMO_BAR_SIZE}
+	 * @param slots     array receiving the inventory slot indices; at most its length slots are found
+	 * @return number of slot indices written to the start of {@code slots}
 	 */
-	public int[] findAmmoSlots(Inventory inventory) {
-		int[] slots = new int[AMMO_BAR_SIZE];
+	public int findAmmoSlots(Inventory inventory, int[] slots) {
 		int count = 0;
 
-		for (int slot = 0; slot < inventory.items.size() && count < AMMO_BAR_SIZE; slot++) {
+		for (int slot = 0; slot < inventory.items.size() && count < slots.length; slot++) {
 			if (isAmmo(inventory.items.get(slot)))
 				slots[count++] = slot;
 		}
 
-		return Arrays.copyOf(slots, count);
+		return count;
 	}
 
 	/**
@@ -374,13 +446,16 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
-	 * Server side logic.
+	 * On the client only the drawing sounds are played, see {@link #tickDrawSounds()}. Server side logic:
 	 * <ul>
-	 *     <li>Simple gravity, so the weapon falls when the block below is removed.</li>
+	 *     <li>Applies a changed maximum health from the settings, see {@link #updateMaxHealth()}.</li>
+	 *     <li>Simple gravity, so the weapon falls when the block below is removed. A weapon resting on the ground
+	 *     with no motion runs the collision check only every {@link #REST_PHYSICS_INTERVAL} ticks.</li>
 	 *     <li>Advances breaking by a player holding the attack key, see {@link #startBreaking}.</li>
 	 *     <li>Copies the gunner's rotation into the server-side aim (see {@link #getTurretYaw()}).</li>
 	 *     <li>Applies at most one ammo swap per tick, however many selection packets arrived.</li>
-	 *     <li>Reloading draws the weapon empty; after {@link SiegeWeaponProperties#reloadTicks()} it is drawn
+	 *     <li>Reloading draws the weapon empty, pausing while nobody rides it; after
+	 *     {@link SiegeWeaponProperties#reloadTicks()} ticks of drawing it is drawn
 	 *     ({@link #STATE_LOADED}) and the ammo from the gunner's selected ammo bar cell is put on it.</li>
 	 *     <li>A drawn weapon without ammo tries to take ammo from the selected cell every {@link #AMMO_REFILL_INTERVAL}
 	 *     ticks, e.g. after the gunner picks up arrows or comes back.</li>
@@ -396,17 +471,23 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 		if (isDying())
 			this.deathTicks++;
 
-		if (level().isClientSide)
+		if (level().isClientSide) {
+			tickDrawSounds();
 			return;
+		}
 
-		if (!isNoGravity())
-			setDeltaMovement(getDeltaMovement().add(0, -0.04, 0));
+		updateMaxHealth();
 
-		move(MoverType.SELF, getDeltaMovement());
-		setDeltaMovement(getDeltaMovement().multiply(0.5, 0.98, 0.5));
+		if (!onGround() || getDeltaMovement().lengthSqr() > 0.0 || (this.tickCount + getId()) % REST_PHYSICS_INTERVAL == 0) {
+			if (!isNoGravity())
+				setDeltaMovement(getDeltaMovement().add(0, -0.04, 0));
 
-		if (onGround())
-			setDeltaMovement(Vec3.ZERO);
+			move(MoverType.SELF, getDeltaMovement());
+			setDeltaMovement(getDeltaMovement().multiply(0.5, 0.98, 0.5));
+
+			if (onGround())
+				setDeltaMovement(Vec3.ZERO);
+		}
 
 		if (isDying()) {
 			if (this.deathTicks >= DEATH_TICKS) {
@@ -441,13 +522,16 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 				swapToSelectedAmmo(player);
 		}
 
-		this.stateTicks++;
+		if (!isDrawingPaused())
+			this.stateTicks++;
 
 		switch (getState()) {
 			case STATE_RELOADING -> {
 				if (this.stateTicks >= this.properties.reloadTicks()) {
 					setState(STATE_LOADED);
-					level().playSound(null, getX(), getY(), getZ(), SoundEvents.CROSSBOW_LOADING_END, SoundSource.PLAYERS, 1.0F, 0.6F);
+
+					if (gunner instanceof Player player)
+						placeSelectedAmmo(player);
 				}
 			}
 			case STATE_LOADED -> {
@@ -463,6 +547,44 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 			}
 			default -> {}
 		}
+	}
+
+	/**
+	 * Client side drawing sounds, derived from the synced state so the server sends no sound packets for them.
+	 * While drawing the drawing sound repeats every {@link #DRAW_SOUND_INTERVAL} ticks from the moment drawing starts,
+	 * the ratchet sound plays {@link #DRAW_END_SOUND_TICKS} ticks before the end and the closing sound plays when the
+	 * state switches from drawing to drawn. Drawing seen from its middle (the weapon came into view) starts counting
+	 * from there, and all sounds may be shifted by the network delay, which is not noticeable. While drawing is paused
+	 * (see {@link #isDrawingPaused()}) the counter stands still and no sound plays.
+	 */
+	private void tickDrawSounds() {
+		byte state = getState();
+
+		if (state == STATE_RELOADING && this.lastSoundState == STATE_RELOADING && isDrawingPaused()) {
+			return;
+		} else if (state == STATE_RELOADING) {
+			this.drawSoundTicks = this.lastSoundState == STATE_RELOADING ? this.drawSoundTicks + 1 : 0;
+			int endSoundTick = this.properties.reloadTicks() - DRAW_END_SOUND_TICKS;
+
+			if (this.drawSoundTicks == endSoundTick)
+				playLocalSound(SoundEvents.CROSSBOW_LOADING_MIDDLE.value(), 0.8F);
+			else if (this.drawSoundTicks % DRAW_SOUND_INTERVAL == 0 && this.drawSoundTicks + DRAW_SOUND_INTERVAL <= endSoundTick)
+				playLocalSound(SoundEvents.CROSSBOW_LOADING_START.value(), 0.6F);
+		} else if (state == STATE_LOADED && this.lastSoundState == STATE_RELOADING) {
+			playLocalSound(SoundEvents.CROSSBOW_LOADING_END.value(), 0.6F);
+		}
+
+		this.lastSoundState = state;
+	}
+
+	/**
+	 * Plays a weapon sound at the weapon position for this client only.
+	 *
+	 * @param sound sound to play
+	 * @param pitch pitch of the sound
+	 */
+	private void playLocalSound(SoundEvent sound, float pitch) {
+		level().playLocalSound(getX(), getY(), getZ(), sound, SoundSource.PLAYERS, 1.0F, pitch, false);
 	}
 
 	/**
@@ -528,7 +650,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
-	 * Advances breaking at the speed a block of {@link SiegeWeaponProperties#breakHardness()} would break with the
+	 * Advances breaking at the speed a block of {@link #getBreakHardness()} would break with the
 	 * breaker's tool, effects and enchantments (the same formula as vanilla blocks). Plays hit sounds and wood
 	 * particles every 4 ticks. Breaking is cancelled when the breaker leaves reach or mounts the weapon; when it
 	 * completes the weapon drops as an item together with its loaded ammo.
@@ -545,7 +667,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 		}
 
 		BlockState reference = getBreakingReferenceState();
-		float perTick = player.getDestroySpeed(reference) / this.properties.breakHardness()
+		float perTick = player.getDestroySpeed(reference) / getBreakHardness()
 				/ (player.hasCorrectToolForDrops(reference) ? 30.0F : 100.0F);
 		float progress = this.breakProgress + perTick;
 
@@ -580,7 +702,6 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 		stopTriggeredAnim(CONTROLLER, FIRE_TRIGGER);
 		setState(STATE_RELOADING);
-		level().playSound(null, getX(), getY(), getZ(), SoundEvents.CROSSBOW_LOADING_START.value(), SoundSource.PLAYERS, 1.0F, 0.6F);
 
 		return true;
 	}
@@ -634,11 +755,20 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * @return the inventory stack in the gunner's selected ammo bar cell, or an empty stack
 	 */
 	private ItemStack getSelectedAmmoStack(Player gunner) {
-		int[] slots = findAmmoSlots(gunner.getInventory());
+		if (this.selectedCell < 0)
+			return ItemStack.EMPTY;
 
-		return this.selectedCell >= 0 && this.selectedCell < slots.length
-				? gunner.getInventory().items.get(slots[this.selectedCell])
-				: ItemStack.EMPTY;
+		List<ItemStack> items = gunner.getInventory().items;
+		int found = 0;
+
+		for (int slot = 0; slot < items.size(); slot++) {
+			ItemStack stack = items.get(slot);
+
+			if (isAmmo(stack) && found++ == this.selectedCell)
+				return stack;
+		}
+
+		return ItemStack.EMPTY;
 	}
 
 	/**
@@ -660,7 +790,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 		if (this.tickCount - this.lastSwapSoundTick >= SWAP_SOUND_COOLDOWN) {
 			this.lastSwapSoundTick = this.tickCount;
-			level().playSound(null, getX(), getY(), getZ(), SoundEvents.CROSSBOW_LOADING_MIDDLE.value(), SoundSource.PLAYERS, 1.0F, 0.8F);
+			level().playSound(null, getX(), getY(), getZ(), SoundEvents.CHISELED_BOOKSHELF_INSERT, SoundSource.PLAYERS, 1.0F, 0.8F);
 		}
 	}
 
@@ -712,8 +842,10 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	/**
 	 * Starts the fire animation if the weapon is drawn. The projectile stays on the weapon until the animation
 	 * releases it ({@link SiegeWeaponProperties#launchTicks()}) and is then launched by {@link #tick()}.
-	 * Firing a drawn weapon without ammo is a dry shot: the animation plays, the weapon ends up undrawn
-	 * and the gunner gets a red chat message. Called on the server when the gunner presses the fire key.
+	 * A drawn weapon without ammo first takes it from the selected cell, so firing between two refill attempts
+	 * ({@link #AMMO_REFILL_INTERVAL}) still launches it. If there is still no ammo, firing is a dry shot: the animation
+	 * plays, the weapon ends up undrawn and the gunner gets a red chat message. Called on the server when the gunner
+	 * presses the fire key.
 	 *
 	 * @param gunner player who pressed the fire key; must be riding this weapon
 	 * @return whether firing started
@@ -721,6 +853,9 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	public boolean tryFire(Player gunner) {
 		if (level().isClientSide || !isLoaded() || gunner.getVehicle() != this)
 			return false;
+
+		if (getLoadedAmmo().isEmpty())
+			placeSelectedAmmo(gunner);
 
 		if (getLoadedAmmo().isEmpty()) {
 			gunner.sendSystemMessage(Component.translatable("message.obsidia.no_ammo_selected").withStyle(ChatFormatting.RED));
@@ -735,14 +870,16 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
-	 * Launches the loaded ammo from the ammo slot along the current aim. The weapon stays in the firing state
-	 * until the fire animation ends.
+	 * Launches the loaded ammo along the current aim (parallel to the gunner's view). With a gunner riding the weapon
+	 * the projectile starts {@link #LAUNCH_BELOW_VIEW} below the gunner's view line, on the way from the ammo slot to
+	 * that line, so it flies just under the crosshair; without a gunner it starts on the ammo slot. The weapon stays in
+	 * the firing state until the fire animation ends.
 	 */
 	private void launchLoadedAmmo() {
 		ItemStack ammo = getLoadedAmmo();
 
 		if (!ammo.isEmpty())
-			launch(this.firingGunner, ammo, getAmmoSlotPosition(), getAimDirection());
+			launch(this.firingGunner, ammo, getLaunchTail(this.firingGunner), getAimDirection());
 
 		this.firingGunner = null;
 		setLoadedAmmo(ItemStack.EMPTY);
@@ -755,6 +892,37 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 */
 	public Vec3 getAimDirection() {
 		return Vec3.directionFromRotation(getBodyPitch(), getYRot() + getTurretYaw());
+	}
+
+	/**
+	 * Computes where the projectile's tail starts: the ammo slot moved towards the gunner's view line until it is
+	 * {@link #LAUNCH_BELOW_VIEW} away from it. A slot already that close, or no gunner, leaves the slot unchanged.
+	 * The view line is rebuilt from the seat at the current aim instead of the gunner's position: on the server the
+	 * gunner is moved around the weapon only after the weapon ticks, so while the gunner turns that position still
+	 * belongs to the previous yaw and would shift the line sideways.
+	 *
+	 * @param gunner the player who fired, may be null
+	 * @return world position of the projectile's tail at launch
+	 */
+	protected Vec3 getLaunchTail(@Nullable Player gunner) {
+		Vec3 slot = getAmmoSlotPosition();
+
+		if (gunner == null || gunner.getVehicle() != this)
+			return slot;
+
+		Vec3 view = getAimDirection();
+		Vec3 eye = position()
+				.add(getSeatOffset(getYRot() + getTurretYaw()))
+				.subtract(gunner.getVehicleAttachmentPoint(this))
+				.add(0, gunner.getEyeHeight(), 0);
+		Vec3 onView = eye.add(view.scale(slot.subtract(eye).dot(view)));
+		Vec3 toSlot = slot.subtract(onView);
+		double distance = toSlot.length();
+
+		if (distance <= LAUNCH_BELOW_VIEW)
+			return slot;
+
+		return onView.add(toSlot.scale(LAUNCH_BELOW_VIEW / distance));
 	}
 
 	/**
@@ -941,7 +1109,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * at zero the weapon dies ({@link #startDying}). A dying weapon takes no more damage. A survival player's melee
 	 * hit does no damage: players take the weapon apart by holding the attack key instead ({@link #startBreaking}).
 	 * A creative player's melee hit breaks it at once, dropping the weapon item and the loaded ammo. The gunner cannot
-	 * damage their own weapon.
+	 * damage their own weapon. The hurt flash event and sound are sent at most once per {@link #HURT_FLASH_TICKS}
+	 * ticks, so damage every tick (lava, cactus) or a volley of arrows does not flood clients with them.
 	 *
 	 * @param source source of the damage
 	 * @param amount amount of damage
@@ -971,8 +1140,12 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 		setHealth(getHealth() - amount);
 		gameEvent(GameEvent.ENTITY_DAMAGE, attacker);
-		level().broadcastEntityEvent(this, HURT_EVENT);
-		level().playSound(null, getX(), getY(), getZ(), SoundEvents.WOOD_HIT, SoundSource.NEUTRAL, 1.0F, 1.0F);
+
+		if (this.tickCount - this.lastHurtEffectTick >= HURT_FLASH_TICKS) {
+			this.lastHurtEffectTick = this.tickCount;
+			level().broadcastEntityEvent(this, HURT_EVENT);
+			level().playSound(null, getX(), getY(), getZ(), SoundEvents.WOOD_HIT, SoundSource.NEUTRAL, 1.0F, 1.0F);
+		}
 
 		if (getHealth() <= 0.0F)
 			startDying();
@@ -1083,7 +1256,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * A single controller drives both animations.
 	 * <ul>
 	 *     <li>{@link #STATE_UNLOADED}: no animation; the controller is reset so the next reload starts from the beginning.</li>
-	 *     <li>{@link #STATE_RELOADING}: plays the reload animation and holds its last frame.</li>
+	 *     <li>{@link #STATE_RELOADING}: plays the reload animation and holds its last frame. The animation freezes on
+	 *     its current frame while drawing is paused ({@link #isDrawingPaused()}) and continues from it afterwards.</li>
 	 *     <li>{@link #STATE_LOADED}: the same reload animation at a huge speed, so it jumps straight to the last frame.</li>
 	 *     <li>Firing: the fire animation is a GeckoLib triggered animation started on the server ({@link #tryFire}),
 	 *     the usual way to play one-shot animations: the trigger reaches clients as its own packet, while the firing
@@ -1098,7 +1272,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 */
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-		AnimationController<SiegeWeaponEntity> controller = new AnimationController<>(this, CONTROLLER, 0, state -> switch (getState()) {
+		AnimationController<SiegeWeaponEntity> controller = new PausableAnimationController<>(this, CONTROLLER, 0, SiegeWeaponEntity::isDrawingPaused, state -> switch (getState()) {
 			case STATE_RELOADING, STATE_LOADED -> state.setAndContinue(this.reloadAnimation);
 			case STATE_FIRING -> state.setAndContinue(this.fireAnimation);
 			default -> {
