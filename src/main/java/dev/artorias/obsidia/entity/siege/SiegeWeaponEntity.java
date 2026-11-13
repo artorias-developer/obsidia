@@ -124,6 +124,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 			SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> DATA_HEALTH =
 			SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> DATA_MAX_HEALTH =
+			SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<ItemStack> DATA_AMMO =
 			SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.ITEM_STACK);
 	private static final EntityDataAccessor<Byte> DATA_BREAK_STAGE =
@@ -154,7 +156,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	private int drawSoundTicks;
 
 	/**
-	 * Creates the weapon at full health and builds its reload and fire animations from the asset name.
+	 * Creates the weapon at full health (from {@link #getConfiguredMaxHealth()}, which subclasses may only base on the
+	 * properties and static data because it is called from this constructor) and builds its reload and fire animations from the asset name.
 	 *
 	 * @param type       entity type of the weapon
 	 * @param level      level the weapon exists in
@@ -166,7 +169,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 		this.reloadAnimation = RawAnimation.begin().thenPlayAndHold("animation." + properties.name() + ".reload");
 		this.fireAnimation = RawAnimation.begin().thenPlayAndHold("animation." + properties.name() + ".fire");
 		this.blocksBuilding = true;
-		this.entityData.set(DATA_HEALTH, properties.maxHealth());
+		this.entityData.set(DATA_MAX_HEALTH, getConfiguredMaxHealth());
+		this.entityData.set(DATA_HEALTH, getMaxHealth());
 	}
 
 	/**
@@ -205,7 +209,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 	/**
 	 * Defines synced data: loading state, the resting aim (turret yaw in world space and body pitch, degrees),
-	 * health, the ammo currently lying on the weapon and the breaking stage. All of it changes rarely, so with
+	 * health and maximum health (the server's settings may differ from the client's), the ammo currently lying on the
+	 * weapon and the breaking stage. All of it changes rarely, so with
 	 * vanilla's change-only syncing these cost almost no bandwidth.
 	 *
 	 * @param builder synced data builder the entries are added to
@@ -216,6 +221,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 		builder.define(DATA_TURRET_YAW, 0.0F);
 		builder.define(DATA_BODY_PITCH, 0.0F);
 		builder.define(DATA_HEALTH, 1.0F);
+		builder.define(DATA_MAX_HEALTH, 1.0F);
 		builder.define(DATA_AMMO, ItemStack.EMPTY);
 		builder.define(DATA_BREAK_STAGE, (byte)-1);
 	}
@@ -295,12 +301,47 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
-	 * Returns the maximum health from the weapon properties.
+	 * Returns the maximum health, synced to clients so that the HUD shows the server's value.
 	 *
 	 * @return maximum health points
 	 */
 	public float getMaxHealth() {
+		return this.entityData.get(DATA_MAX_HEALTH);
+	}
+
+	/**
+	 * Returns the maximum health the weapon should have according to the settings. Called on the server every tick
+	 * and from the constructor, so it must be cheap and must not read subclass fields.
+	 *
+	 * @return maximum health points; {@link SiegeWeaponProperties#maxHealth()} unless a subclass reads it from its config
+	 */
+	protected float getConfiguredMaxHealth() {
 		return this.properties.maxHealth();
+	}
+
+	/**
+	 * Returns the hardness used for breaking the weapon by hand, see {@link #tickBreaking()}.
+	 *
+	 * @return block-like hardness; {@link SiegeWeaponProperties#breakHardness()} unless a subclass reads it from its config
+	 */
+	protected float getBreakHardness() {
+		return this.properties.breakHardness();
+	}
+
+	/**
+	 * Applies a changed maximum health from the settings, lowering the current health if it is above the new maximum.
+	 * Synced data only sends a value when it changes, so this costs nothing while the settings stay the same.
+	 */
+	private void updateMaxHealth() {
+		float maxHealth = getConfiguredMaxHealth();
+
+		if (maxHealth == getMaxHealth())
+			return;
+
+		this.entityData.set(DATA_MAX_HEALTH, maxHealth);
+
+		if (getHealth() > maxHealth)
+			setHealth(maxHealth);
 	}
 
 	/**
@@ -402,6 +443,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	/**
 	 * On the client only the drawing sounds are played, see {@link #tickDrawSounds()}. Server side logic:
 	 * <ul>
+	 *     <li>Applies a changed maximum health from the settings, see {@link #updateMaxHealth()}.</li>
 	 *     <li>Simple gravity, so the weapon falls when the block below is removed.</li>
 	 *     <li>Advances breaking by a player holding the attack key, see {@link #startBreaking}.</li>
 	 *     <li>Copies the gunner's rotation into the server-side aim (see {@link #getTurretYaw()}).</li>
@@ -427,6 +469,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 			tickDrawSounds();
 			return;
 		}
+
+		updateMaxHealth();
 
 		if (!isNoGravity())
 			setDeltaMovement(getDeltaMovement().add(0, -0.04, 0));
@@ -598,7 +642,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
-	 * Advances breaking at the speed a block of {@link SiegeWeaponProperties#breakHardness()} would break with the
+	 * Advances breaking at the speed a block of {@link #getBreakHardness()} would break with the
 	 * breaker's tool, effects and enchantments (the same formula as vanilla blocks). Plays hit sounds and wood
 	 * particles every 4 ticks. Breaking is cancelled when the breaker leaves reach or mounts the weapon; when it
 	 * completes the weapon drops as an item together with its loaded ammo.
@@ -615,7 +659,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 		}
 
 		BlockState reference = getBreakingReferenceState();
-		float perTick = player.getDestroySpeed(reference) / this.properties.breakHardness()
+		float perTick = player.getDestroySpeed(reference) / getBreakHardness()
 				/ (player.hasCorrectToolForDrops(reference) ? 30.0F : 100.0F);
 		float progress = this.breakProgress + perTick;
 
