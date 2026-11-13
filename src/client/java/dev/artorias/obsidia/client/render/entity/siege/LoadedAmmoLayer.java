@@ -4,11 +4,14 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.artorias.obsidia.entity.projectile.SiegeProjectile;
 import dev.artorias.obsidia.entity.siege.SiegeWeaponEntity;
+import it.unimi.dsi.fastutil.Hash;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
@@ -30,11 +33,27 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer
 	 * Bone whose pivot holds the tail of the loaded ammo.
 	 */
 	public static final String AMMO_BONE = "bolt_slot";
+	/**
+	 * Maximum number of dummy projectiles cached per weapon type; the cache is cleared when it is reached,
+	 * so endless component variants cannot grow it without bound.
+	 */
+	public static final int MAX_DUMMIES_PER_WEAPON = 32;
 
-	private final Map<Item, Projectile> dummies = new HashMap<>();
-	private final Map<Item, ItemStack> dummyAmmo = new HashMap<>();
+	private static final Hash.Strategy<ItemStack> SAME_ITEM_SAME_COMPONENTS = new Hash.Strategy<>() {
+		@Override
+		public int hashCode(@Nullable ItemStack stack) {
+			return stack == null ? 0 : ItemStack.hashItemAndComponents(stack);
+		}
+
+		@Override
+		public boolean equals(@Nullable ItemStack a, @Nullable ItemStack b) {
+			return a == b || a != null && b != null && ItemStack.isSameItemSameComponents(a, b);
+		}
+	};
+
+	private static final Map<EntityType<?>, Map<ItemStack, Projectile>> DUMMIES = new HashMap<>();
 	@Nullable
-	private Level dummyLevel;
+	private static Level dummyLevel;
 
 	/**
 	 * Renders the loaded ammo on the {@value #AMMO_BONE} bone, from loading until the projectile is launched.
@@ -43,6 +62,14 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer
 	 */
 	public LoadedAmmoLayer(GeoRenderer<T> renderer) {
 		super(renderer);
+	}
+
+	/**
+	 * Clears the dummy projectile cache when the client leaves a world, so the cached projectiles do not keep
+	 * the old level and everything in it in memory.
+	 */
+	public static void init() {
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clearDummies());
 	}
 
 	/**
@@ -92,25 +119,45 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer
 	 *
 	 * @param weapon weapon that creates the projectile; a change of its level clears the cache
 	 * @param ammo   ammo lying on the weapon
-	 * @return a never-spawned projectile for the ammo, cached per ammo item so several loaded weapons do not keep
-	 * recreating it every frame; recreated when the stack's components change (e.g. another potion) or the level changes
+	 * @return a never-spawned projectile for the ammo, cached per weapon type and per item with its components,
+	 * so loaded weapons with different ammo (e.g. arrows with different potions) each reuse their own projectile
+	 * instead of recreating it every frame
 	 */
-	private Projectile getDummy(T weapon, ItemStack ammo) {
-		if (this.dummyLevel != weapon.level()) {
-			this.dummies.clear();
-			this.dummyAmmo.clear();
-			this.dummyLevel = weapon.level();
+	private static Projectile getDummy(SiegeWeaponEntity weapon, ItemStack ammo) {
+		if (dummyLevel != weapon.level()) {
+			clearDummies();
+			dummyLevel = weapon.level();
 		}
 
-		Item item = ammo.getItem();
-		Projectile projectile = this.dummies.get(item);
+		Map<ItemStack, Projectile> dummies = DUMMIES.computeIfAbsent(weapon.getType(), LoadedAmmoLayer::newDummyMap);
+		Projectile projectile = dummies.get(ammo);
 
-		if (projectile == null || !ItemStack.isSameItemSameComponents(this.dummyAmmo.get(item), ammo)) {
+		if (projectile == null) {
+			if (dummies.size() >= MAX_DUMMIES_PER_WEAPON)
+				dummies.clear();
+
 			projectile = weapon.createProjectile(ammo);
-			this.dummies.put(item, projectile);
-			this.dummyAmmo.put(item, ammo.copy());
+			dummies.put(ammo.copy(), projectile);
 		}
 
 		return projectile;
+	}
+
+	/**
+	 * Creates the dummy projectile map of one weapon type.
+	 *
+	 * @param type weapon type the map belongs to, unused
+	 * @return an empty map keyed by item and components, ignoring the stack count
+	 */
+	private static Map<ItemStack, Projectile> newDummyMap(EntityType<?> type) {
+		return new Object2ObjectOpenCustomHashMap<>(SAME_ITEM_SAME_COMPONENTS);
+	}
+
+	/**
+	 * Drops every cached dummy projectile and the level they were created in.
+	 */
+	private static void clearDummies() {
+		DUMMIES.clear();
+		dummyLevel = null;
 	}
 }

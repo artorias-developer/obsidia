@@ -55,8 +55,9 @@ public final class SiegeWeaponHud {
 		RenderSystem.disableBlend();
 
 		int[] slots = SiegeWeaponControls.getAmmoSlots();
+		int count = SiegeWeaponControls.getAmmoSlotCount();
 
-		for (int i = 0; i < slots.length; i++) {
+		for (int i = 0; i < count; i++) {
 			ItemStack stack = player.getInventory().getItem(slots[i]);
 			int x = left + 3 + i * CELL;
 			int y = top + 3;
