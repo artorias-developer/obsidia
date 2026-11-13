@@ -17,11 +17,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 /**
  * Projectile fired by a ballista, made from one arrow of any vanilla kind. The arrow is returned on pickup,
  * a tipped arrow applies its potion effects on hit and a spectral arrow makes the target glow.
- * It falls 3 times slower than an arrow ({@link #GRAVITY}).
+ * It falls 4 times slower than an arrow ({@link #GRAVITY}).
  */
 public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile {
 	/**
@@ -29,9 +31,9 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 	 */
 	public static final double ARROW_GRAVITY = 0.05;
 	/**
-	 * Gravity of the bolt: 3 times weaker than an arrow's.
+	 * Gravity of the bolt: 4 times weaker than an arrow's.
 	 */
-	public static final double GRAVITY = ARROW_GRAVITY / 3.0;
+	public static final double GRAVITY = ARROW_GRAVITY / 4.0;
 	/**
 	 * Distance from the origin back to the tail of the vanilla arrow model, in blocks.
 	 */
@@ -41,8 +43,30 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 	 */
 	public static final int SPECTRAL_GLOW_TICKS = 200;
 
+	/**
+	 * Largest velocity component vanilla motion packets can carry, in blocks per tick; faster components are clamped.
+	 */
+	public static final double PACKET_VELOCITY_LIMIT = 3.9;
+	/**
+	 * How many ticks of flight a server position may lag behind the client before the client accepts it anyway,
+	 * see {@link #lerpTo}.
+	 */
+	public static final int MAX_LAG_TICKS = 10;
+	/**
+	 * Minimal cosine of the angle between the flight direction and the way from a lagging server position to the
+	 * client position for that server position to count as lying on the client's trajectory, see {@link #lerpTo}.
+	 */
+	public static final double ON_TRAJECTORY_COS = 0.999;
+	/**
+	 * Distance between the client and server positions below which the server position is ignored in flight,
+	 * in blocks; the direction of such a short gap is too imprecise to compare.
+	 */
+	public static final double NEGLIGIBLE_GAP = 0.1;
+
 	private static final EntityDataAccessor<ItemStack> DATA_AMMO =
 			SynchedEntityData.defineId(BallistaBoltEntity.class, EntityDataSerializers.ITEM_STACK);
+	private static final EntityDataAccessor<Vector3f> DATA_VELOCITY =
+			SynchedEntityData.defineId(BallistaBoltEntity.class, EntityDataSerializers.VECTOR3);
 
 	/**
 	 * Constructor used by the entity type (client spawn packets, loading from disk).
@@ -69,7 +93,8 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 	}
 
 	/**
-	 * Adds the ammo item to the synced data, so the client knows which arrow to draw.
+	 * Adds the ammo item to the synced data, so the client knows which arrow to draw, and the exact velocity,
+	 * see {@link #syncVelocity()}.
 	 *
 	 * @param builder synced data builder the entries are added to
 	 */
@@ -77,6 +102,7 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_AMMO, ItemStack.EMPTY);
+		builder.define(DATA_VELOCITY, new Vector3f());
 	}
 
 	/**
@@ -109,11 +135,128 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 	}
 
 	/**
+	 * Shoots the bolt like an arrow and syncs the exact launch velocity, see {@link #syncVelocity()}.
+	 *
+	 * @param x            x component of the direction
+	 * @param y            y component of the direction
+	 * @param z            z component of the direction
+	 * @param velocity     speed in blocks per tick
+	 * @param inaccuracy   random spread of the direction
+	 */
+	@Override
+	public void shoot(double x, double y, double z, float velocity, float inaccuracy) {
+		super.shoot(x, y, z, velocity, inaccuracy);
+		syncVelocity();
+	}
+
+	/**
+	 * Copies the current velocity into synced data. Vanilla motion packets clamp every component to
+	 * {@link #PACKET_VELOCITY_LIMIT}, which turns a faster bolt sideways on clients; the synced value is exact.
+	 * The server calls it at launch and then once per update interval of the entity type, the same moments vanilla
+	 * sends motion, so clients that start tracking the bolt in flight get a recent value.
+	 */
+	private void syncVelocity() {
+		Vec3 motion = getDeltaMovement();
+
+		this.entityData.set(DATA_VELOCITY, new Vector3f((float) motion.x, (float) motion.y, (float) motion.z));
+	}
+
+	/**
+	 * Applies the exact synced velocity on the client.
+	 *
+	 * @param key synced data entry that changed
+	 */
+	@Override
+	public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+		super.onSyncedDataUpdated(key);
+
+		if (DATA_VELOCITY.equals(key) && level().isClientSide && !this.inGround) {
+			Vector3f velocity = this.entityData.get(DATA_VELOCITY);
+
+			setDeltaMovement(velocity.x(), velocity.y(), velocity.z());
+		}
+	}
+
+	/**
+	 * Applies a motion packet as for any arrow, except that a packet whose components were clamped to
+	 * {@link #PACKET_VELOCITY_LIMIT} is replaced by the current velocity, which is the exact one from synced data.
+	 * Vanilla is still called in that case: on spawn it also turns the bolt along its velocity and sets the previous
+	 * rotation, otherwise the first frames would turn the bolt from yaw and pitch 0 and its tail would stick out sideways.
+	 *
+	 * @param x x component of the received velocity
+	 * @param y y component of the received velocity
+	 * @param z z component of the received velocity
+	 */
+	@Override
+	public void lerpMotion(double x, double y, double z) {
+		double limit = PACKET_VELOCITY_LIMIT - 1.0E-3;
+
+		if (Math.abs(x) >= limit || Math.abs(y) >= limit || Math.abs(z) >= limit) {
+			Vec3 motion = getDeltaMovement();
+
+			super.lerpMotion(motion.x, motion.y, motion.z);
+			return;
+		}
+
+		super.lerpMotion(x, y, z);
+	}
+
+	/**
+	 * Applies a position packet as for any arrow, except in flight when the server position lies on the client's
+	 * trajectory behind the client. The server sends positions before it moves its entities and the packet arrives
+	 * later still, so its position is older than the client's own simulation; a vanilla arrow is snapped back to it,
+	 * which at the bolt's speed shows as a jerk right after launch and once per update interval. Such a position and
+	 * its rotation are skipped; a position off the trajectory or lagging more than {@link #MAX_LAG_TICKS} ticks of
+	 * flight is applied.
+	 *
+	 * @param x     x of the received position
+	 * @param y     y of the received position
+	 * @param z     z of the received position
+	 * @param yRot  received yaw
+	 * @param xRot  received pitch
+	 * @param steps interpolation steps requested by the packet, unused by arrows
+	 */
+	@Override
+	public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+		if (!this.inGround && isBehindOnTrajectory(new Vec3(x, y, z)))
+			return;
+
+		super.lerpTo(x, y, z, yRot, xRot, steps);
+	}
+
+	/**
+	 * Checks whether a server position lies behind the client position on the current flight path.
+	 *
+	 * @param serverPos position received from the server
+	 * @return whether the gap is negligible or points along the velocity and is at most {@link #MAX_LAG_TICKS} ticks
+	 * of flight long
+	 */
+	private boolean isBehindOnTrajectory(Vec3 serverPos) {
+		Vec3 gap = position().subtract(serverPos);
+		double length = gap.length();
+
+		if (length < NEGLIGIBLE_GAP)
+			return true;
+
+		Vec3 motion = getDeltaMovement();
+		double speed = motion.length();
+
+		if (speed < 1.0E-3 || length > speed * MAX_LAG_TICKS)
+			return false;
+
+		return gap.dot(motion) / (length * speed) >= ON_TRAJECTORY_COS;
+	}
+
+	/**
 	 * Spawns potion-colored particles on the client while a tipped bolt flies, like a vanilla tipped arrow.
+	 * On the server re-syncs the velocity once per update interval while flying, see {@link #syncVelocity()}.
 	 */
 	@Override
 	public void tick() {
 		super.tick();
+
+		if (!level().isClientSide && !this.inGround && this.tickCount % getType().updateInterval() == 0)
+			syncVelocity();
 
 		if (!level().isClientSide || this.inGround && this.inGroundTime % 5 != 0)
 			return;
@@ -160,7 +303,7 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 	}
 
 	/**
-	 * Falls 3 times slower than an arrow.
+	 * Falls 4 times slower than an arrow.
 	 *
 	 * @return the downward acceleration per tick, {@link #GRAVITY}
 	 */
