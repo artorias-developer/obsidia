@@ -48,8 +48,8 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 	 */
 	public static final double PACKET_VELOCITY_LIMIT = 3.9;
 	/**
-	 * How many ticks of flight a server position may lag behind the client before the client accepts it anyway,
-	 * see {@link #lerpTo}.
+	 * How many ticks of flight a server position may lag behind the client before the client accepts it anyway, and how
+	 * many ticks after sticking into a block such positions are still skipped, see {@link #lerpTo}.
 	 */
 	public static final int MAX_LAG_TICKS = 10;
 	/**
@@ -67,6 +67,8 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 			SynchedEntityData.defineId(BallistaBoltEntity.class, EntityDataSerializers.ITEM_STACK);
 	private static final EntityDataAccessor<Vector3f> DATA_VELOCITY =
 			SynchedEntityData.defineId(BallistaBoltEntity.class, EntityDataSerializers.VECTOR3);
+
+	private boolean serverMotionCurrent = true;
 
 	/**
 	 * Constructor used by the entity type (client spawn packets, loading from disk).
@@ -162,7 +164,8 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 	}
 
 	/**
-	 * Applies the exact synced velocity on the client.
+	 * Applies the exact synced velocity on the client, unless the position sent with it was skipped as lagging behind
+	 * the client, see {@link #lerpTo}.
 	 *
 	 * @param key synced data entry that changed
 	 */
@@ -170,7 +173,7 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 	public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
 		super.onSyncedDataUpdated(key);
 
-		if (DATA_VELOCITY.equals(key) && level().isClientSide && !this.inGround) {
+		if (DATA_VELOCITY.equals(key) && level().isClientSide && !this.inGround && this.serverMotionCurrent) {
 			Vector3f velocity = this.entityData.get(DATA_VELOCITY);
 
 			setDeltaMovement(velocity.x(), velocity.y(), velocity.z());
@@ -180,6 +183,8 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 	/**
 	 * Applies a motion packet as for any arrow, except that a packet whose components were clamped to
 	 * {@link #PACKET_VELOCITY_LIMIT} is replaced by the current velocity, which is the exact one from synced data.
+	 * A packet following a position skipped as lagging behind the client (see {@link #lerpTo}) is ignored: its velocity
+	 * is as old as that position, and setting it on the bolt that is already further would lift its trajectory.
 	 * Vanilla is still called in that case: on spawn it also turns the bolt along its velocity and sets the previous
 	 * rotation, otherwise the first frames would turn the bolt from yaw and pitch 0 and its tail would stick out sideways.
 	 *
@@ -189,6 +194,9 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 	 */
 	@Override
 	public void lerpMotion(double x, double y, double z) {
+		if (!this.serverMotionCurrent)
+			return;
+
 		double limit = PACKET_VELOCITY_LIMIT - 1.0E-3;
 
 		if (Math.abs(x) >= limit || Math.abs(y) >= limit || Math.abs(z) >= limit) {
@@ -202,26 +210,33 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 	}
 
 	/**
-	 * Applies a position packet as for any arrow, except in flight when the server position lies on the client's
-	 * trajectory behind the client. The server sends positions before it moves its entities and the packet arrives
+	 * Applies a position packet as for any arrow, except when the server position lies on the client's trajectory
+	 * behind the client, in flight or during the first {@link #MAX_LAG_TICKS} ticks after sticking into a block. The server sends positions before it moves its entities and the packet arrives
 	 * later still, so its position is older than the client's own simulation; a vanilla arrow is snapped back to it,
-	 * which at the bolt's speed shows as a jerk right after launch and once per update interval. Such a position and
-	 * its rotation are skipped; a position off the trajectory or lagging more than {@link #MAX_LAG_TICKS} ticks of
-	 * flight is applied.
+	 * which at the bolt's speed shows as a jerk right after launch and once per update interval. Such a position is
+	 * skipped together with the velocity sent after it; a position off the trajectory or lagging more than
+	 * {@link #MAX_LAG_TICKS} ticks of flight is applied, and so is the velocity after it. A fast bolt often sticks on
+	 * its first tick, before the packet with the launch position arrives; applying it would pull the stuck bolt back
+	 * into the air in front of the weapon, where it starts falling and turns, and the next packet would stick it back
+	 * at a wrong angle. Later in the block every server position is applied.
+	 * The received rotation is never applied: packets round yaw and pitch down to 1/256 of a turn, which turns the bolt
+	 * up to 1.4 degrees left and down; the client keeps the rotation it derives from the exact velocity like the server.
 	 *
 	 * @param x     x of the received position
 	 * @param y     y of the received position
 	 * @param z     z of the received position
-	 * @param yRot  received yaw
-	 * @param xRot  received pitch
+	 * @param yRot  received yaw, unused
+	 * @param xRot  received pitch, unused
 	 * @param steps interpolation steps requested by the packet, unused by arrows
 	 */
 	@Override
 	public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
-		if (!this.inGround && isBehindOnTrajectory(new Vec3(x, y, z)))
-			return;
+		boolean checkLag = !this.inGround || this.inGroundTime < MAX_LAG_TICKS;
 
-		super.lerpTo(x, y, z, yRot, xRot, steps);
+		this.serverMotionCurrent = !checkLag || !isBehindOnTrajectory(new Vec3(x, y, z));
+
+		if (this.serverMotionCurrent)
+			super.lerpTo(x, y, z, getYRot(), getXRot(), steps);
 	}
 
 	/**
