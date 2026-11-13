@@ -17,11 +17,17 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+/**
+ * Item that places a {@link SiegeWeaponEntity} of the given type. One class serves every siege weapon.
+ */
 public class SiegeWeaponItem extends Item {
 	private final EntityType<? extends SiegeWeaponEntity> entityType;
 
 	/**
-	 * Item that places a {@link SiegeWeaponEntity} of the given type. One class serves every siege weapon.
+	 * Creates the item placing weapons of the given type.
+	 *
+	 * @param entityType type of the weapon entity the item places
+	 * @param properties item properties
 	 */
 	public SiegeWeaponItem(EntityType<? extends SiegeWeaponEntity> entityType, Properties properties) {
 		super(properties);
@@ -31,6 +37,9 @@ public class SiegeWeaponItem extends Item {
 	/**
 	 * Places the weapon on top of the clicked block (or into it, if the block is replaceable like grass),
 	 * facing the direction the player looks. Fails on the bottom face or when the spot is obstructed.
+	 *
+	 * @param context context of the click: level, block, face, player and the item stack
+	 * @return {@code FAIL} when the weapon cannot be placed, otherwise success (one item is consumed)
 	 */
 	@Override
 	public InteractionResult useOn(UseOnContext context) {

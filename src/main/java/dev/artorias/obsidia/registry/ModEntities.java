@@ -10,29 +10,49 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 
+/**
+ * Registry of the mod's entity types: the ballista and its projectiles.
+ */
 public final class ModEntities {
+	/**
+	 * Ballista siege weapon.
+	 */
 	public static final EntityType<BallistaEntity> BALLISTA = register("ballista",
 			EntityType.Builder.<BallistaEntity>of(BallistaEntity::new, MobCategory.MISC)
 					.sized(1.6F, 1.2F)
 					.clientTrackingRange(10)
 					.updateInterval(1));
 
+	/**
+	 * Bolt fired by a ballista from a vanilla arrow.
+	 */
 	public static final EntityType<BallistaBoltEntity> BALLISTA_BOLT = register("ballista_bolt",
 			EntityType.Builder.<BallistaBoltEntity>of(BallistaBoltEntity::new, MobCategory.MISC)
 					.sized(0.5F, 0.5F)
 					.clientTrackingRange(8)
 					.updateInterval(20));
 
+	/**
+	 * Ballista arrow in flight.
+	 */
 	public static final EntityType<BallistaArrowEntity> BALLISTA_ARROW = register("ballista_arrow",
 			EntityType.Builder.<BallistaArrowEntity>of(BallistaArrowEntity::new, MobCategory.MISC)
 					.sized(0.5F, 0.5F)
 					.clientTrackingRange(8)
 					.updateInterval(20));
 
+	/**
+	 * Prevents instantiation; the class only holds static registrations.
+	 */
 	private ModEntities() {}
 
 	/**
 	 * Builds and registers an entity type under the mod namespace.
+	 *
+	 * @param <T>     entity class
+	 * @param name    id path of the entity type
+	 * @param builder builder of the entity type
+	 * @return the registered entity type
 	 */
 	private static <T extends Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
 		return Registry.register(BuiltInRegistries.ENTITY_TYPE, Obsidia.id(name), builder.build(name));

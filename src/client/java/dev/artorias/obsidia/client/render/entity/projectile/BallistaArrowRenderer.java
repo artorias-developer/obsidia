@@ -13,13 +13,27 @@ import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
+/**
+ * GeckoLib renderer of the ballista arrow projectile, pointed along its flight direction like a vanilla arrow.
+ */
 public class BallistaArrowRenderer extends GeoEntityRenderer<BallistaArrowEntity> {
+	/**
+	 * Height of the shaft in the model, in blocks.
+	 */
 	public static final float SHAFT_HEIGHT = 8.0F / 16.0F;
+	/**
+	 * Z coordinate of the tip in the model, in blocks.
+	 */
 	public static final float TIP_Z = -16.0F / 16.0F;
+	/**
+	 * How far the tip is in front of the entity position, in blocks.
+	 */
 	public static final float TIP_LEAD = 2.0F / 16.0F;
 
 	/**
 	 * GeckoLib renderer of the ballista arrow, model {@code geo/entity/ballista_arrow.geo.json}.
+	 *
+	 * @param context renderer provider context supplied by vanilla
 	 */
 	public BallistaArrowRenderer(EntityRendererProvider.Context context) {
 		super(context, new DefaultedEntityGeoModel<>(Obsidia.id("ballista_arrow")));
@@ -30,6 +44,12 @@ public class BallistaArrowRenderer extends GeoEntityRenderer<BallistaArrowEntity
 	 * Uses back-face culling like the vanilla arrow. The model is made of zero-thickness planes whose up and down
 	 * faces lie in the same plane; GeckoLib's default no-cull render type draws both of them everywhere, so they
 	 * z-fight and flicker. With culling each face is only drawn from its own side.
+	 *
+	 * @param arrow        arrow being rendered, unused
+	 * @param texture      texture of the arrow model
+	 * @param bufferSource render buffers, unused
+	 * @param partialTick  fraction of the current tick, unused
+	 * @return the cutout render type with back-face culling
 	 */
 	@Override
 	public RenderType getRenderType(BallistaArrowEntity arrow, ResourceLocation texture, @Nullable MultiBufferSource bufferSource, float partialTick) {
@@ -43,6 +63,13 @@ public class BallistaArrowRenderer extends GeoEntityRenderer<BallistaArrowEntity
 	 * by {@link #TIP_LEAD}, like the vanilla arrow, so it sticks into blocks and mobs by the tip.
 	 * The tail ends up {@link dev.artorias.obsidia.entity.projectile.BallistaArrowEntity#TAIL_OFFSET} blocks behind
 	 * the origin.
+	 *
+	 * @param arrow       arrow being rendered
+	 * @param poseStack   pose stack the rotation and shift are applied to
+	 * @param ageInTicks  entity age in ticks, unused
+	 * @param rotationYaw body yaw computed by GeckoLib, ignored
+	 * @param partialTick fraction of the current tick, used to interpolate the rotation
+	 * @param nativeScale model scale, unused
 	 */
 	@Override
 	protected void applyRotations(BallistaArrowEntity arrow, PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTick, float nativeScale) {

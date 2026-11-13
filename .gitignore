@@ -31,3 +31,10 @@ hs_err_*.log
 replay_*.log
 *.hprof
 *.jfr
+
+# fabric datagen
+src/main/generated/.cache/
+
+# python
+__pycache__/
+*.pyc
