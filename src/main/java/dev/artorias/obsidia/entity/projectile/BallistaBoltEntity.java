@@ -18,10 +18,27 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.level.Level;
 
+/**
+ * Projectile fired by a ballista, made from one arrow of any vanilla kind. The arrow is returned on pickup,
+ * a tipped arrow applies its potion effects on hit and a spectral arrow makes the target glow.
+ * It falls 3 times slower than an arrow ({@link #GRAVITY}).
+ */
 public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile {
+	/**
+	 * Gravity of a vanilla arrow, in blocks per tick squared.
+	 */
 	public static final double ARROW_GRAVITY = 0.05;
+	/**
+	 * Gravity of the bolt: 3 times weaker than an arrow's.
+	 */
 	public static final double GRAVITY = ARROW_GRAVITY / 3.0;
+	/**
+	 * Distance from the origin back to the tail of the vanilla arrow model, in blocks.
+	 */
 	public static final double TAIL_OFFSET = 0.675;
+	/**
+	 * Duration of the glowing effect applied by a spectral bolt, in ticks.
+	 */
 	public static final int SPECTRAL_GLOW_TICKS = 200;
 
 	private static final EntityDataAccessor<ItemStack> DATA_AMMO =
@@ -29,16 +46,22 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 
 	/**
 	 * Constructor used by the entity type (client spawn packets, loading from disk).
+	 *
+	 * @param type  entity type of the bolt
+	 * @param level level the bolt exists in
 	 */
 	public BallistaBoltEntity(EntityType<? extends BallistaBoltEntity> type, Level level) {
 		super(type, level);
 	}
 
 	/**
-	 * Projectile fired by a ballista, made from one arrow of any vanilla kind. The arrow is returned on pickup,
-	 * a tipped arrow applies its potion effects on hit and a spectral arrow makes the target glow.
-	 * It falls 3 times slower than an arrow ({@link #GRAVITY}); the ballista sets its base damage when launching it,
-	 * and like any arrow the final damage scales with the current speed.
+	 * Creates a bolt made from one item of the given ammo, which is also its pickup item and is synced to clients.
+	 * The ballista sets its base damage when launching it, and like any arrow the final damage scales with the
+	 * current speed.
+	 *
+	 * @param type  entity type of the bolt
+	 * @param level level the bolt is created in
+	 * @param ammo  ammo stack the bolt is made from; one item of it is copied
 	 */
 	public BallistaBoltEntity(EntityType<? extends BallistaBoltEntity> type, Level level, ItemStack ammo) {
 		super(type, 0, 0, 0, level, ammo.copyWithCount(1), null);
@@ -47,6 +70,8 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 
 	/**
 	 * Adds the ammo item to the synced data, so the client knows which arrow to draw.
+	 *
+	 * @param builder synced data builder the entries are added to
 	 */
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
@@ -55,6 +80,8 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 	}
 
 	/**
+	 * Returns the ammo item of this bolt.
+	 *
 	 * @return the item this bolt was made from, synced to the client
 	 */
 	public ItemStack getAmmo() {
@@ -63,6 +90,8 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 
 	/**
 	 * Restores the synced ammo from the pickup item saved by {@link AbstractArrow}.
+	 *
+	 * @param tag saved entity data
 	 */
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
@@ -71,6 +100,8 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 	}
 
 	/**
+	 * Returns the potion carried by the ammo item.
+	 *
 	 * @return the potion carried by a tipped arrow, or empty contents for other arrows
 	 */
 	public PotionContents getPotionContents() {
@@ -103,6 +134,8 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 	/**
 	 * Applies the effects of the ammo after a hit: potion effects of a tipped arrow (base potion at 1/8 duration,
 	 * like vanilla arrows, custom effects as is) and glowing from a spectral arrow.
+	 *
+	 * @param target living entity that was hit
 	 */
 	@Override
 	protected void doPostHurtEffects(LivingEntity target) {
@@ -128,6 +161,8 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 
 	/**
 	 * Falls 3 times slower than an arrow.
+	 *
+	 * @return the downward acceleration per tick, {@link #GRAVITY}
 	 */
 	@Override
 	protected double getDefaultGravity() {
@@ -136,6 +171,8 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 
 	/**
 	 * The arrow model spans from 0.675 blocks behind its origin to 0.225 in front of it.
+	 *
+	 * @return {@link #TAIL_OFFSET}, in blocks
 	 */
 	@Override
 	public double getTailOffset() {
@@ -144,6 +181,9 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 
 	/**
 	 * Never hits the weapon it was fired from or anything riding it.
+	 *
+	 * @param target entity the bolt is about to hit
+	 * @return whether the bolt may hit the entity
 	 */
 	@Override
 	protected boolean canHitEntity(Entity target) {
@@ -157,6 +197,8 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 
 	/**
 	 * Fallback pickup item when the bolt was created without ammo.
+	 *
+	 * @return a single vanilla arrow
 	 */
 	@Override
 	protected ItemStack getDefaultPickupItem() {

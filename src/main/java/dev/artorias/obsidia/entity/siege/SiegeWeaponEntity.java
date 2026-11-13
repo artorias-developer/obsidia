@@ -44,19 +44,63 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.Arrays;
 
+/**
+ * Base class for mountable, aimable weapons placed in the world (ballista, catapult, cannon...).
+ * <p>
+ * It handles mounting, aiming ({@code turret} bone follows the gunner's yaw, {@code body} bone the pitch),
+ * health, manual loading from the gunner's inventory, the reload/fire state machine with its animations,
+ * breaking by hand, dismounting behind the weapon and saving. Subclasses provide the item, the accepted ammo and
+ * the projectile.
+ */
 public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
+	/**
+	 * State: not drawn; the gunner can start reloading.
+	 */
 	public static final byte STATE_UNLOADED = 0;
+	/**
+	 * State: being drawn, lasts {@link SiegeWeaponProperties#reloadTicks()}.
+	 */
 	public static final byte STATE_RELOADING = 1;
+	/**
+	 * State: drawn; ammo is put on it and it can fire.
+	 */
 	public static final byte STATE_LOADED = 2;
+	/**
+	 * State: playing the fire animation; the projectile leaves at {@link SiegeWeaponProperties#launchTicks()}.
+	 */
 	public static final byte STATE_FIRING = 3;
 
+	/**
+	 * Number of cells in the gunner's ammo bar.
+	 */
 	public static final int AMMO_BAR_SIZE = 4;
+	/**
+	 * How often a drawn weapon without ammo retries taking ammo from the selected cell, in ticks.
+	 */
 	public static final int AMMO_REFILL_INTERVAL = 5;
+	/**
+	 * Minimum interval between two ammo placing sounds, in ticks.
+	 */
 	public static final int SWAP_SOUND_COOLDOWN = 4;
+	/**
+	 * Number of crack stages drawn while the weapon is broken by hand, as for blocks.
+	 */
 	public static final int BREAK_STAGES = 10;
+	/**
+	 * How long the weapon flashes red after taking damage, in ticks, as long as mobs do.
+	 */
+	public static final int HURT_FLASH_TICKS = 10;
+	/**
+	 * How long the weapon stays red after being destroyed by damage before it vanishes in smoke, in ticks,
+	 * as long as the death of mobs.
+	 */
+	public static final int DEATH_TICKS = 20;
 
 	private static final String CONTROLLER = "main";
 	private static final String FIRE_TRIGGER = "fire";
+	private static final byte HURT_EVENT = 2;
+	private static final byte DEATH_EVENT = 3;
+	private static final byte POOF_EVENT = 60;
 
 	private static final EntityDataAccessor<Byte> DATA_STATE =
 			SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.BYTE);
@@ -71,6 +115,9 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	private static final EntityDataAccessor<Byte> DATA_BREAK_STAGE =
 			SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.BYTE);
 
+	/**
+	 * Tuning of this weapon.
+	 */
 	protected final SiegeWeaponProperties properties;
 	private final RawAnimation reloadAnimation;
 	private final RawAnimation fireAnimation;
@@ -87,13 +134,15 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	private Player firingGunner;
 	@Nullable
 	private Player breaker;
+	private int lastHurtTick = -HURT_FLASH_TICKS;
+	private int deathTicks = -1;
 
 	/**
-	 * Base class for mountable, aimable weapons placed in the world (ballista, catapult, cannon...).
-	 * <p>
-	 * It handles mounting, aiming ({@code turret} bone follows the gunner's yaw, {@code body} bone the pitch),
-	 * health, manual loading from the gunner's inventory, the reload/fire state machine with its animations,
-	 * dismounting behind the weapon and saving. Subclasses provide the item, the accepted ammo and the projectile.
+	 * Creates the weapon at full health and builds its reload and fire animations from the asset name.
+	 *
+	 * @param type       entity type of the weapon
+	 * @param level      level the weapon exists in
+	 * @param properties tuning of the weapon
 	 */
 	protected SiegeWeaponEntity(EntityType<? extends SiegeWeaponEntity> type, Level level, SiegeWeaponProperties properties) {
 		super(type, level);
@@ -105,11 +154,16 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
+	 * Returns the item of this weapon.
+	 *
 	 * @return the item that places this weapon; dropped when broken and given by middle click
 	 */
 	protected abstract Item getItem();
 
 	/**
+	 * Checks whether a stack is accepted ammo.
+	 *
+	 * @param stack stack to check
 	 * @return whether the stack can be loaded into this weapon
 	 */
 	public abstract boolean isAmmo(ItemStack stack);
@@ -117,6 +171,9 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	/**
 	 * Creates the projectile for one item of ammo without positioning or spawning it.
 	 * Also used on the client to render the ammo lying on the weapon, so it must not have side effects.
+	 *
+	 * @param ammo ammo item the projectile is made from
+	 * @return a new, not yet positioned or spawned projectile
 	 */
 	public abstract Projectile createProjectile(ItemStack ammo);
 
@@ -134,6 +191,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * Defines synced data: loading state, the resting aim (turret yaw in world space and body pitch, degrees),
 	 * health, the ammo currently lying on the weapon and the breaking stage. All of it changes rarely, so with
 	 * vanilla's change-only syncing these cost almost no bandwidth.
+	 *
+	 * @param builder synced data builder the entries are added to
 	 */
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
@@ -146,6 +205,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
+	 * Returns the loading state, synced to clients.
+	 *
 	 * @return one of {@link #STATE_UNLOADED}, {@link #STATE_RELOADING}, {@link #STATE_LOADED}, {@link #STATE_FIRING}
 	 */
 	public byte getState() {
@@ -154,6 +215,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 	/**
 	 * Switches the state and restarts the tick counter of the new state.
+	 *
+	 * @param state new state, one of the {@code STATE_*} constants
 	 */
 	protected void setState(byte state) {
 		this.entityData.set(DATA_STATE, state);
@@ -161,6 +224,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
+	 * Checks whether the weapon is drawn.
+	 *
 	 * @return whether the weapon is drawn; it can fire once ammo is on it
 	 */
 	public boolean isLoaded() {
@@ -168,6 +233,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
+	 * Returns the ammo lying on the weapon, synced to clients.
+	 *
 	 * @return the ammo lying on the weapon from the end of drawing until it is launched, or an empty stack
 	 */
 	public ItemStack getLoadedAmmo() {
@@ -176,12 +243,16 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 	/**
 	 * Sets the ammo lying on the weapon.
+	 *
+	 * @param ammo ammo to put on the weapon, or an empty stack to clear it
 	 */
 	protected void setLoadedAmmo(ItemStack ammo) {
 		this.entityData.set(DATA_AMMO, ammo);
 	}
 
 	/**
+	 * Returns the health, synced to clients.
+	 *
 	 * @return current health points
 	 */
 	public float getHealth() {
@@ -190,12 +261,16 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 	/**
 	 * Sets health, clamped between 0 and the maximum.
+	 *
+	 * @param health new health points
 	 */
 	public void setHealth(float health) {
 		this.entityData.set(DATA_HEALTH, Mth.clamp(health, 0.0F, getMaxHealth()));
 	}
 
 	/**
+	 * Returns the maximum health from the weapon properties.
+	 *
 	 * @return maximum health points
 	 */
 	public float getMaxHealth() {
@@ -210,6 +285,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * The synced value is the turret's world yaw, not the relative one: clients receive the base yaw rounded to
 	 * 1/256 of a turn, so a relative yaw computed against the server's exact base yaw would turn the turret by up to
 	 * 1.4 degrees once the gunner leaves.
+	 *
+	 * @return turret yaw relative to the base, in degrees
 	 */
 	public float getTurretYaw() {
 		return level().isClientSide ? Mth.wrapDegrees(this.entityData.get(DATA_TURRET_YAW) - getYRot()) : this.turretYaw;
@@ -217,6 +294,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 	/**
 	 * Body pitch in degrees, negative is up. Synced like {@link #getTurretYaw()}.
+	 *
+	 * @return body pitch in degrees
 	 */
 	public float getBodyPitch() {
 		return level().isClientSide ? this.entityData.get(DATA_BODY_PITCH) : this.bodyPitch;
@@ -233,6 +312,9 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 	/**
 	 * Clamps a pitch to this weapon's limits.
+	 *
+	 * @param pitch pitch in degrees, negative is up
+	 * @return the pitch clamped to {@link SiegeWeaponProperties#minPitch()} and {@link SiegeWeaponProperties#maxPitch()}
 	 */
 	public float clampPitch(float pitch) {
 		return Mth.clamp(pitch, this.properties.minPitch(), this.properties.maxPitch());
@@ -242,6 +324,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * Finds the first {@link #AMMO_BAR_SIZE} inventory stacks this weapon accepts, in inventory order
 	 * (hotbar first, then the main inventory). This is what the gunner's ammo bar shows.
 	 *
+	 * @param inventory inventory to scan
 	 * @return inventory slot indices, at most {@link #AMMO_BAR_SIZE}
 	 */
 	public int[] findAmmoSlots(Inventory inventory) {
@@ -259,6 +342,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	/**
 	 * Restores health, whether the weapon is drawn, the ammo on it and the aim.
 	 * A reload in progress is not saved, the weapon comes back undrawn.
+	 *
+	 * @param tag saved entity data
 	 */
 	@Override
 	protected void readAdditionalSaveData(CompoundTag tag) {
@@ -276,6 +361,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 	/**
 	 * Saves health, whether the weapon is drawn, the ammo on it and the aim.
+	 *
+	 * @param tag entity data to write into
 	 */
 	@Override
 	protected void addAdditionalSaveData(CompoundTag tag) {
@@ -306,6 +393,9 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	public void tick() {
 		super.tick();
 
+		if (isDying())
+			this.deathTicks++;
+
 		if (level().isClientSide)
 			return;
 
@@ -317,6 +407,20 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 		if (onGround())
 			setDeltaMovement(Vec3.ZERO);
+
+		if (isDying()) {
+			if (this.deathTicks >= DEATH_TICKS) {
+				level().broadcastEntityEvent(this, POOF_EVENT);
+
+				if (!getLoadedAmmo().isEmpty())
+					spawnAtLocation(getLoadedAmmo().copy());
+
+				setLoadedAmmo(ItemStack.EMPTY);
+				discard();
+			}
+
+			return;
+		}
 
 		Entity gunner = getFirstPassenger();
 
@@ -362,8 +466,10 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
-	 * @return the crack stage to draw, 0 to {@link #BREAK_STAGES} - 1, or -1 when nobody is breaking the weapon.
+	 * Returns the crack stage synced to clients.
 	 * Only the stage is synced, not the exact progress, so breaking sends at most {@link #BREAK_STAGES} updates.
+	 *
+	 * @return the crack stage to draw, 0 to {@link #BREAK_STAGES} - 1, or -1 when nobody is breaking the weapon
 	 */
 	public int getBreakStage() {
 		return this.entityData.get(DATA_BREAK_STAGE);
@@ -371,6 +477,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 	/**
 	 * Stores the breaking progress on the server and syncs the matching crack stage.
+	 *
+	 * @param progress breaking progress from 0 to 1, or a negative value when nobody is breaking the weapon
 	 */
 	private void setBreakProgress(float progress) {
 		this.breakProgress = progress;
@@ -378,6 +486,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
+	 * Returns the block the weapon behaves like when broken by hand.
+	 *
 	 * @return the block whose tool rules and particles the weapon uses when broken by hand (axes are the effective tool)
 	 */
 	protected BlockState getBreakingReferenceState() {
@@ -387,9 +497,11 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	/**
 	 * Starts breaking the weapon like a block while the player holds the attack key. Another player taking over
 	 * restarts the progress. Called on the server from the client's breaking packets, so reach is checked right away.
+	 *
+	 * @param player player holding the attack key on the weapon
 	 */
 	public void startBreaking(Player player) {
-		if (level().isClientSide || player.isCreative() || player.isSpectator() || player.getVehicle() == this
+		if (level().isClientSide || isDying() || player.isCreative() || player.isSpectator() || player.getVehicle() == this
 				|| this.breaker == player || !player.canInteractWithEntity(this, 1.0))
 			return;
 
@@ -399,6 +511,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 	/**
 	 * Stops breaking and resets the progress, like releasing the attack key on a block.
+	 *
+	 * @param player player who released the attack key; ignored unless it is the current breaker
 	 */
 	public void stopBreaking(Player player) {
 		if (this.breaker == player)
@@ -457,6 +571,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * the previous shot first, so the state-driven reload animation takes over (see {@link #registerControllers}).
 	 * Called on the server when the gunner presses the reload key.
 	 *
+	 * @param gunner player who pressed the reload key; must be riding this weapon
 	 * @return whether drawing started
 	 */
 	public boolean tryReload(Player gunner) {
@@ -479,7 +594,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * The first selection after mounting only syncs the cell, so a new gunner does not swap the ammo left by the previous one.
 	 * Called on the server when the gunner changes the selection and right after mounting.
 	 *
-	 * @param cell ammo bar cell, 0 to {@link #AMMO_BAR_SIZE} - 1
+	 * @param gunner player who selected the cell; must be riding this weapon
+	 * @param cell   ammo bar cell, 0 to {@link #AMMO_BAR_SIZE} - 1
 	 */
 	public void selectAmmoCell(Player gunner, int cell) {
 		if (level().isClientSide || gunner.getVehicle() != this || cell < 0 || cell >= AMMO_BAR_SIZE)
@@ -495,6 +611,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 	/**
 	 * Swaps the ammo on a drawn weapon for one item from the selected cell, unless it is already the same ammo.
+	 *
+	 * @param gunner gunner whose inventory takes back the old ammo and provides the new one
 	 */
 	private void swapToSelectedAmmo(Player gunner) {
 		if (!isLoaded())
@@ -510,6 +628,9 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
+	 * Resolves the selected ammo bar cell to the gunner's inventory stack.
+	 *
+	 * @param gunner gunner whose inventory is searched
 	 * @return the inventory stack in the gunner's selected ammo bar cell, or an empty stack
 	 */
 	private ItemStack getSelectedAmmoStack(Player gunner) {
@@ -523,6 +644,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	/**
 	 * Takes one item from the selected ammo bar cell and puts it on the weapon. Creative players do not spend ammo.
 	 * The sound plays at most once per {@link #SWAP_SOUND_COOLDOWN} ticks, so fast swapping cannot spam nearby players.
+	 *
+	 * @param gunner gunner whose inventory provides the ammo
 	 */
 	private void placeSelectedAmmo(Player gunner) {
 		ItemStack stack = getSelectedAmmoStack(gunner);
@@ -544,6 +667,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	/**
 	 * Gives the ammo on the weapon back to the gunner (dropped if the inventory is full).
 	 * Creative players get nothing back, since they did not spend it.
+	 *
+	 * @param gunner gunner who receives the ammo
 	 */
 	private void returnLoadedAmmo(Player gunner) {
 		ItemStack ammo = getLoadedAmmo();
@@ -559,6 +684,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 	/**
 	 * Forgets the ammo bar selection when the gunner changes, see {@link #selectAmmoCell}.
+	 *
+	 * @param passenger entity that mounts the weapon
 	 */
 	@Override
 	protected void addPassenger(Entity passenger) {
@@ -569,6 +696,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	/**
 	 * Forgets the ammo bar selection when the gunner leaves (see {@link #selectAmmoCell}) and publishes the final aim,
 	 * since clients stop following the gunner's rotation now.
+	 *
+	 * @param passenger entity that leaves the weapon
 	 */
 	@Override
 	protected void removePassenger(Entity passenger) {
@@ -586,6 +715,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * Firing a drawn weapon without ammo is a dry shot: the animation plays, the weapon ends up undrawn
 	 * and the gunner gets a red chat message. Called on the server when the gunner presses the fire key.
 	 *
+	 * @param gunner player who pressed the fire key; must be riding this weapon
 	 * @return whether firing started
 	 */
 	public boolean tryFire(Player gunner) {
@@ -619,6 +749,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
+	 * Computes the aim direction from the base yaw, turret yaw and body pitch.
+	 *
 	 * @return normalized direction the weapon is aimed at
 	 */
 	public Vec3 getAimDirection() {
@@ -626,6 +758,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
+	 * Computes where the ammo lies in the world from the properties and the current aim.
+	 *
 	 * @return world position of the {@code bolt_slot} bone, following the turret yaw and body pitch
 	 */
 	public Vec3 getAmmoSlotPosition() {
@@ -640,11 +774,16 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
-	 * Right click mounts the weapon. Sneaking players and an occupied weapon are ignored.
+	 * Right click mounts the weapon. Sneaking players, an occupied weapon and a dying weapon are ignored.
+	 *
+	 * @param player player who right clicked the weapon
+	 * @param hand   hand used for the click, unused
+	 * @return {@code PASS} when ignored or mounting failed, {@code CONSUME} when mounted on the server,
+	 * {@code SUCCESS} on the client
 	 */
 	@Override
 	public InteractionResult interact(Player player, InteractionHand hand) {
-		if (player.isSecondaryUseActive() || isVehicle())
+		if (player.isSecondaryUseActive() || isVehicle() || isDying())
 			return InteractionResult.PASS;
 
 		if (!level().isClientSide)
@@ -654,14 +793,20 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
-	 * Only a single player can operate the weapon.
+	 * Only a single player can operate the weapon, and not while it is dying.
+	 *
+	 * @param passenger entity trying to mount
+	 * @return whether the weapon is free and not dying and the entity is a player
 	 */
 	@Override
 	protected boolean canAddPassenger(Entity passenger) {
-		return !isVehicle() && passenger instanceof Player;
+		return !isVehicle() && !isDying() && passenger instanceof Player;
 	}
 
 	/**
+	 * Computes where the gunner stands relative to the weapon's position.
+	 *
+	 * @param yaw yaw in degrees the seat is placed behind
 	 * @return the gunner's position offset: behind the turret along the given yaw
 	 */
 	protected Vec3 getSeatOffset(float yaw) {
@@ -674,6 +819,9 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * The riding position is chosen for the camera (see {@link SiegeWeaponProperties#seatHeight()}) and, together with
 	 * the passenger's vehicle attachment (0.6 for players), leaves the feet below the ground; renderers lift the model
 	 * by this amount without moving the entity or its camera.
+	 *
+	 * @param passenger the gunner being rendered
+	 * @return the upward render offset, in blocks
 	 */
 	public double getStandingGunnerRenderOffset(Entity passenger) {
 		double feetY = getY() + this.properties.seatHeight() - passenger.getVehicleAttachmentPoint(this).y;
@@ -683,6 +831,11 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 	/**
 	 * Places the gunner behind the turret, so the gunner walks around the weapon together with the turret.
+	 *
+	 * @param passenger  the gunner
+	 * @param dimensions dimensions of the weapon, unused
+	 * @param scale      scale of the weapon, unused
+	 * @return the seat offset behind the turret along the gunner's yaw
 	 */
 	@Override
 	protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
@@ -692,6 +845,9 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	/**
 	 * Puts the dismounting gunner on the ground behind the weapon, at the seat position. Tries the seat block,
 	 * one above and one below; falls back to vanilla behaviour if all of them are obstructed.
+	 *
+	 * @param passenger the dismounting gunner; its pose is set to the one that fits
+	 * @return world position the gunner is put at
 	 */
 	@Override
 	public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
@@ -719,6 +875,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 	/**
 	 * Clamps the gunner's pitch to the weapon limits. Called on the client when the gunner moves the mouse.
+	 *
+	 * @param passenger the gunner whose pitch is clamped
 	 */
 	@Override
 	public void onPassengerTurned(Entity passenger) {
@@ -728,6 +886,9 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 	/**
 	 * Positions the gunner and keeps the pitch clamp applied on both sides.
+	 *
+	 * @param passenger    the gunner
+	 * @param moveFunction function that moves the passenger to its attachment position
 	 */
 	@Override
 	protected void positionRider(Entity passenger, MoveFunction moveFunction) {
@@ -737,14 +898,18 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 	/**
 	 * Lets players target the weapon to mount or damage it.
+	 *
+	 * @return whether the weapon is neither removed nor dying
 	 */
 	@Override
 	public boolean isPickable() {
-		return !isRemoved();
+		return !isRemoved() && !isDying();
 	}
 
 	/**
 	 * The weapon is solid, like a boat.
+	 *
+	 * @return always {@code true}
 	 */
 	@Override
 	public boolean canBeCollidedWith() {
@@ -753,6 +918,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 	/**
 	 * The weapon cannot be pushed by entities.
+	 *
+	 * @return always {@code false}
 	 */
 	@Override
 	public boolean isPushable() {
@@ -761,6 +928,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 	/**
 	 * Middle click in creative gives the weapon item.
+	 *
+	 * @return a new stack of the weapon item
 	 */
 	@Override
 	public ItemStack getPickResult() {
@@ -768,14 +937,20 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
-	 * Damage from projectiles, explosions, mobs, fire and so on reduces health; at zero the weapon is destroyed
-	 * completely and drops nothing. A survival player's melee hit does no damage: players take the weapon apart
-	 * by holding the attack key instead ({@link #startBreaking}). A creative player breaks it with one hit,
-	 * dropping the weapon item and the loaded ammo. The gunner cannot damage their own weapon.
+	 * Damage from projectiles, explosions, mobs, fire and so on reduces health, also when caused by a creative player;
+	 * at zero the weapon dies ({@link #startDying}). A dying weapon takes no more damage. A survival player's melee
+	 * hit does no damage: players take the weapon apart by holding the attack key instead ({@link #startBreaking}).
+	 * A creative player's melee hit breaks it at once, dropping the weapon item and the loaded ammo. The gunner cannot
+	 * damage their own weapon.
+	 *
+	 * @param source source of the damage
+	 * @param amount amount of damage
+	 * @return whether the damage was accepted: {@code false} for invulnerability, a dying weapon, the gunner's own hits
+	 * and survival melee hits, {@code true} otherwise
 	 */
 	@Override
 	public boolean hurt(DamageSource source, float amount) {
-		if (isInvulnerableTo(source))
+		if (isInvulnerableTo(source) || isDying())
 			return false;
 
 		if (level().isClientSide || isRemoved())
@@ -786,7 +961,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 		if (attacker != null && hasPassenger(attacker))
 			return false;
 
-		if (attacker instanceof Player player && player.getAbilities().instabuild) {
+		if (attacker instanceof Player player && player.getAbilities().instabuild && source.isDirect()) {
 			destroy(true);
 			return true;
 		}
@@ -796,12 +971,91 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 		setHealth(getHealth() - amount);
 		gameEvent(GameEvent.ENTITY_DAMAGE, attacker);
+		level().broadcastEntityEvent(this, HURT_EVENT);
 		level().playSound(null, getX(), getY(), getZ(), SoundEvents.WOOD_HIT, SoundSource.NEUTRAL, 1.0F, 1.0F);
 
 		if (getHealth() <= 0.0F)
-			destroy(false);
+			startDying();
 
 		return true;
+	}
+
+	/**
+	 * Starts the death of a weapon destroyed by damage, like the death of a mob without the fall over: the gunner is
+	 * dismounted, the weapon stays red for {@link #DEATH_TICKS} ticks and then vanishes in a puff of smoke, dropping
+	 * only its loaded ammo, if any ({@link #tick}).
+	 */
+	private void startDying() {
+		this.deathTicks = 0;
+		resetBreaking();
+		ejectPassengers();
+		level().broadcastEntityEvent(this, DEATH_EVENT);
+		level().playSound(null, getX(), getY(), getZ(), SoundEvents.WOOD_BREAK, SoundSource.NEUTRAL, 1.0F, 1.0F);
+	}
+
+	/**
+	 * Checks whether the weapon was destroyed by damage and is playing its death. Known to clients through an entity
+	 * event.
+	 *
+	 * @return whether the weapon is dying
+	 */
+	public boolean isDying() {
+		return this.deathTicks >= 0;
+	}
+
+	/**
+	 * A dying weapon no longer counts as alive, so projectiles fly through it as through a dying mob.
+	 *
+	 * @return whether the weapon is neither removed nor dying
+	 */
+	@Override
+	public boolean isAlive() {
+		return super.isAlive() && !isDying();
+	}
+
+	/**
+	 * A dying weapon is not saved, so it does not come back with zero health after the chunk reloads.
+	 *
+	 * @return whether the weapon should be saved
+	 */
+	@Override
+	public boolean shouldBeSaved() {
+		return super.shouldBeSaved() && !isDying();
+	}
+
+	/**
+	 * Handles entity events sent by the server: the hurt event starts the red damage flash, the death event starts
+	 * the death on clients and the poof event spawns the smoke the weapon vanishes in, as for mobs.
+	 *
+	 * @param id event id
+	 */
+	@Override
+	public void handleEntityEvent(byte id) {
+		switch (id) {
+			case HURT_EVENT -> this.lastHurtTick = this.tickCount;
+			case DEATH_EVENT -> this.deathTicks = 0;
+			case POOF_EVENT -> makePoofParticles();
+			default -> super.handleEntityEvent(id);
+		}
+	}
+
+	/**
+	 * Spawns the smoke a dead mob vanishes in, over the weapon's bounding box.
+	 */
+	private void makePoofParticles() {
+		for (int i = 0; i < 20; i++) {
+			level().addParticle(ParticleTypes.POOF, getRandomX(1.0), getRandomY(), getRandomZ(1.0),
+					this.random.nextGaussian() * 0.02, this.random.nextGaussian() * 0.02, this.random.nextGaussian() * 0.02);
+		}
+	}
+
+	/**
+	 * Checks whether the weapon is flashing red after taking damage. Only meaningful on clients.
+	 *
+	 * @return whether damage was taken less than {@link #HURT_FLASH_TICKS} ticks ago
+	 */
+	public boolean isHurtFlashing() {
+		return this.tickCount - this.lastHurtTick < HURT_FLASH_TICKS;
 	}
 
 	/**
@@ -839,6 +1093,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 *     controller afterwards makes GeckoLib ease the bones back to rest over several ticks, a slowed down ending.
 	 *     The speed-up is off while the triggered animation plays, for the same reason.</li>
 	 * </ul>
+	 *
+	 * @param controllers registrar the animation controller is added to
 	 */
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
@@ -861,6 +1117,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * which is frozen on pause anyway, so nothing moves; but without it GeckoLib stops updating the time shared by the
 	 * model of all weapons of a type, and every weapon is posed with the time of the last one drawn before the pause
 	 * (a drawn weapon could show its relaxed pose behind the pause menu).
+	 *
+	 * @return always {@code true}
 	 */
 	@Override
 	public boolean shouldPlayAnimsWhileGamePaused() {
@@ -868,6 +1126,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
+	 * Returns the GeckoLib animation cache.
+	 *
 	 * @return the GeckoLib animation cache of this weapon
 	 */
 	@Override

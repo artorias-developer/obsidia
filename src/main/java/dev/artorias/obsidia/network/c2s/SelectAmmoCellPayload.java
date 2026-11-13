@@ -8,6 +8,12 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
+/**
+ * Client-to-server packet sent when the gunner selects another ammo bar cell, and right after mounting a weapon.
+ * The server resolves the cell to an inventory slot itself.
+ *
+ * @param cell selected ammo bar cell; validated by the server
+ */
 public record SelectAmmoCellPayload(int cell) implements CustomPacketPayload {
 	public static final Type<SelectAmmoCellPayload> TYPE = new Type<>(Obsidia.id("select_ammo_cell"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, SelectAmmoCellPayload> CODEC = StreamCodec.composite(
@@ -16,8 +22,9 @@ public record SelectAmmoCellPayload(int cell) implements CustomPacketPayload {
 	);
 
 	/**
-	 * Sent by the client when the gunner selects another ammo bar cell, and right after mounting a weapon.
-	 * The server resolves the cell to an inventory slot itself.
+	 * Identifies this payload for Fabric networking.
+	 *
+	 * @return {@link #TYPE}
 	 */
 	@Override
 	public Type<? extends CustomPacketPayload> type() {
@@ -26,6 +33,9 @@ public record SelectAmmoCellPayload(int cell) implements CustomPacketPayload {
 
 	/**
 	 * Passes the selection to the weapon the sender is riding. Fabric runs this on the server thread.
+	 *
+	 * @param payload received payload with the selected cell
+	 * @param context Fabric networking context giving the sending player
 	 */
 	public static void handle(SelectAmmoCellPayload payload, ServerPlayNetworking.Context context) {
 		if (context.player().getVehicle() instanceof SiegeWeaponEntity weapon)

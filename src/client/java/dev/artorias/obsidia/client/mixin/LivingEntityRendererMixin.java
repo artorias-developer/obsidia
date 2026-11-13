@@ -7,14 +7,25 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
+/**
+ * Client mixin into the living entity renderer that draws gunners of siege weapons standing instead of sitting.
+ */
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin {
+	/**
+	 * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
+	 */
+	private LivingEntityRendererMixin() {}
+
 	/**
 	 * Gunners of siege weapons are drawn standing. In 1.21.1 the sitting pose comes from
 	 * {@code model.riding = entity.isPassenger()} (the first {@code isPassenger} call in {@code render}); only that
 	 * call is changed, so the legs still do not play the walking animation while riding.
 	 * Only the drawn pose changes, the position and camera stay the same; {@code PlayerRendererMixin} lifts the model
 	 * onto the ground.
+	 *
+	 * @param entity the entity being rendered
+	 * @return whether the entity is drawn sitting: it rides something that is not a siege weapon
 	 */
 	@Redirect(
 			method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",

@@ -8,7 +8,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 
+/**
+ * Registry of the Obsidia creative mode tab holding all mod items.
+ */
 public final class ModCreativeTabs {
+	/**
+	 * Creative tab with all mod items.
+	 */
 	public static final CreativeModeTab OBSIDIA = Registry.register(
 			BuiltInRegistries.CREATIVE_MODE_TAB,
 			Obsidia.id("obsidia"),
@@ -24,6 +30,9 @@ public final class ModCreativeTabs {
 					.build()
 	);
 
+	/**
+	 * Prevents instantiation; the class only holds static registrations.
+	 */
 	private ModCreativeTabs() {}
 
 	/**

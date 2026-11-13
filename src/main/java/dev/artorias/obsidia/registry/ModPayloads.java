@@ -7,7 +7,13 @@ import dev.artorias.obsidia.network.c2s.SelectAmmoCellPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
+/**
+ * Registry of the mod's custom network payloads and the server handlers of client-to-server payloads.
+ */
 public final class ModPayloads {
+	/**
+	 * Prevents instantiation; the class only holds static registration.
+	 */
 	private ModPayloads() {}
 
 	/**

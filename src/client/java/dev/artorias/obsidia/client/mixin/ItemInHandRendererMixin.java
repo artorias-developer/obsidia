@@ -10,10 +10,25 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/**
+ * Client mixin into the first person hand renderer that hides the hands while the player operates a siege weapon.
+ */
 @Mixin(ItemInHandRenderer.class)
 public abstract class ItemInHandRendererMixin {
 	/**
+	 * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
+	 */
+	private ItemInHandRendererMixin() {}
+
+	/**
 	 * Hides both first person hands, with their items, while operating a siege weapon, so only the weapon is in view.
+	 *
+	 * @param partialTick fraction of the current tick, unused
+	 * @param poseStack   pose stack of the hands, unused
+	 * @param buffers     render buffers, unused
+	 * @param player      local player whose hands are drawn
+	 * @param light       packed light, unused
+	 * @param ci          callback used to cancel drawing the hands
 	 */
 	@Inject(
 			method = "renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/player/LocalPlayer;I)V",

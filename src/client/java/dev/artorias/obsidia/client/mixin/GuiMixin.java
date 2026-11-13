@@ -15,6 +15,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/**
+ * Client mixin into the in-game HUD: while the local player operates a siege weapon the hotbar becomes the ammo bar
+ * and the food bar is replaced by the weapon health.
+ */
 @Mixin(Gui.class)
 public abstract class GuiMixin {
 	@Shadow
@@ -22,7 +26,16 @@ public abstract class GuiMixin {
 	private Minecraft minecraft;
 
 	/**
+	 * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
+	 */
+	private GuiMixin() {}
+
+	/**
 	 * Replaces the hotbar with the ammo bar while operating a siege weapon.
+	 *
+	 * @param graphics     GUI graphics to draw with
+	 * @param deltaTracker frame timing passed by vanilla, unused
+	 * @param ci           callback used to cancel the vanilla hotbar
 	 */
 	@Inject(method = "renderItemHotbar", at = @At("HEAD"), cancellable = true)
 	private void obsidia$renderAmmoBar(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
@@ -36,6 +49,12 @@ public abstract class GuiMixin {
 
 	/**
 	 * Hides the food bar while operating a siege weapon, the weapon health is drawn there instead.
+	 *
+	 * @param graphics GUI graphics passed by vanilla, unused
+	 * @param player   player whose food would be drawn, unused
+	 * @param y        vertical position of the food bar, unused
+	 * @param x        horizontal position of the food bar, unused
+	 * @param ci       callback used to cancel the vanilla food bar
 	 */
 	@Inject(method = "renderFood", at = @At("HEAD"), cancellable = true)
 	private void obsidia$hideFood(GuiGraphics graphics, Player player, int y, int x, CallbackInfo ci) {
@@ -46,6 +65,9 @@ public abstract class GuiMixin {
 	/**
 	 * Draws the siege weapon health where vanilla draws mount health. Vanilla draws nothing itself here,
 	 * since a siege weapon is not a living entity.
+	 *
+	 * @param graphics GUI graphics to draw with
+	 * @param ci       callback of the injected method, never cancelled
 	 */
 	@Inject(method = "renderVehicleHealth", at = @At("HEAD"))
 	private void obsidia$renderWeaponHealth(GuiGraphics graphics, CallbackInfo ci) {

@@ -16,6 +16,10 @@ import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
+/**
+ * Client controls of the operated siege weapon: ammo bar selection, the reload and fire keys, and the ammo slots
+ * cached once per tick for the HUD.
+ */
 public final class SiegeWeaponControls {
 	private static int selectedAmmo;
 	private static boolean reloadWasDown;
@@ -26,6 +30,9 @@ public final class SiegeWeaponControls {
 
 	private static int[] ammoSlots = NO_SLOTS;
 
+	/**
+	 * Prevents instantiation; the class only holds static client state.
+	 */
 	private SiegeWeaponControls() {}
 
 	/**
@@ -36,6 +43,8 @@ public final class SiegeWeaponControls {
 	}
 
 	/**
+	 * Returns the siege weapon the local player is riding.
+	 *
 	 * @return the weapon the local player is operating, or null
 	 */
 	@Nullable
@@ -46,6 +55,8 @@ public final class SiegeWeaponControls {
 	}
 
 	/**
+	 * Returns the selected ammo bar cell.
+	 *
 	 * @return index of the selected cell in the ammo bar, 0 to {@link SiegeWeaponEntity#AMMO_BAR_SIZE} - 1
 	 */
 	public static int getSelectedAmmo() {
@@ -53,6 +64,8 @@ public final class SiegeWeaponControls {
 	}
 
 	/**
+	 * Returns the inventory slots the ammo bar shows.
+	 *
 	 * @return inventory slots shown in the ammo bar, refreshed once per client tick so the HUD does not scan the
 	 * inventory every frame
 	 */
@@ -62,6 +75,8 @@ public final class SiegeWeaponControls {
 
 	/**
 	 * Moves the ammo bar selection like the mouse wheel moves the hotbar selection, wrapping around.
+	 *
+	 * @param direction scroll amount from the mouse wheel; its sign gives the direction
 	 */
 	public static void scroll(double direction) {
 		select(Mth.positiveModulo(selectedAmmo - (int)Math.signum(direction), SiegeWeaponEntity.AMMO_BAR_SIZE));
@@ -69,6 +84,8 @@ public final class SiegeWeaponControls {
 
 	/**
 	 * Selects an ammo bar cell and tells the server, which swaps the ammo on a drawn weapon.
+	 *
+	 * @param cell ammo bar cell, 0 to {@link SiegeWeaponEntity#AMMO_BAR_SIZE} - 1
 	 */
 	public static void select(int cell) {
 		if (cell == selectedAmmo)
@@ -88,6 +105,8 @@ public final class SiegeWeaponControls {
 	 * </ul>
 	 * Reload and fire are read from the physical key state instead of {@link KeyMapping#consumeClick()}:
 	 * vanilla allows only one mapping per key to receive clicks, and fire defaults to F, shared with swap-hands.
+	 *
+	 * @param minecraft the client instance
 	 */
 	private static void tick(Minecraft minecraft) {
 		SiegeWeaponEntity weapon = getOperatedWeapon();
@@ -133,6 +152,10 @@ public final class SiegeWeaponControls {
 	}
 
 	/**
+	 * Reads the physical state of the key or mouse button bound to a mapping, bypassing vanilla click handling.
+	 *
+	 * @param minecraft the client instance, provides the window handle
+	 * @param mapping   key mapping whose bound key is checked
 	 * @return whether the key or mouse button bound to the mapping is held right now
 	 */
 	private static boolean isPhysicallyDown(Minecraft minecraft, KeyMapping mapping) {

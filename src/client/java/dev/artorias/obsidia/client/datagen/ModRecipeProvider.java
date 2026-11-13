@@ -12,9 +12,15 @@ import net.minecraft.world.item.Items;
 
 import java.util.concurrent.CompletableFuture;
 
+/**
+ * Data generator provider of the mod's crafting recipes: the ballista, the ballista arrow and their intermediate parts.
+ */
 public class ModRecipeProvider extends FabricRecipeProvider {
 	/**
 	 * Creates the provider for the mod's crafting recipes.
+	 *
+	 * @param output           data output the recipes are written to
+	 * @param registriesFuture lookup of the game registries, resolved asynchronously by Fabric
 	 */
 	public ModRecipeProvider(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
 		super(output, registriesFuture);
@@ -23,6 +29,8 @@ public class ModRecipeProvider extends FabricRecipeProvider {
 	/**
 	 * Generates the recipes and their recipe book unlock advancements. Beams and rings are intermediate parts:
 	 * the ballista is assembled from them, a crossbow as the firing mechanism and string for the bow.
+	 *
+	 * @param output receiver of the generated recipes and their advancements
 	 */
 	@Override
 	public void buildRecipes(RecipeOutput output) {

@@ -8,6 +8,12 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
+/**
+ * Client-to-server packet sent when a player starts or stops holding the attack key on a siege weapon.
+ *
+ * @param entityId network id of the targeted weapon
+ * @param breaking {@code true} when breaking starts, {@code false} when it stops
+ */
 public record BreakSiegeWeaponPayload(int entityId, boolean breaking) implements CustomPacketPayload {
 	public static final Type<BreakSiegeWeaponPayload> TYPE = new Type<>(Obsidia.id("break_siege_weapon"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, BreakSiegeWeaponPayload> CODEC = StreamCodec.composite(
@@ -17,7 +23,9 @@ public record BreakSiegeWeaponPayload(int entityId, boolean breaking) implements
 	);
 
 	/**
-	 * Sent by the client when a player starts or stops holding the attack key on a siege weapon.
+	 * Identifies this payload for Fabric networking.
+	 *
+	 * @return {@link #TYPE}
 	 */
 	@Override
 	public Type<? extends CustomPacketPayload> type() {
@@ -26,6 +34,9 @@ public record BreakSiegeWeaponPayload(int entityId, boolean breaking) implements
 
 	/**
 	 * Starts or stops breaking the targeted weapon. The weapon itself validates reach and game mode every tick.
+	 *
+	 * @param payload received payload
+	 * @param context Fabric networking context giving the sending player; runs on the server thread
 	 */
 	public static void handle(BreakSiegeWeaponPayload payload, ServerPlayNetworking.Context context) {
 		if (!(context.player().level().getEntity(payload.entityId()) instanceof SiegeWeaponEntity weapon))

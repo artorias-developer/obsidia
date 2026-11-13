@@ -20,7 +20,15 @@ import software.bernie.geckolib.util.RenderUtil;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * GeckoLib render layer that draws the ammo loaded on a siege weapon with the renderer of the projectile it becomes.
+ *
+ * @param <T> siege weapon entity class
+ */
 public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer<T> {
+	/**
+	 * Bone whose pivot holds the tail of the loaded ammo.
+	 */
 	public static final String AMMO_BONE = "bolt_slot";
 
 	private final Map<Item, Projectile> dummies = new HashMap<>();
@@ -30,6 +38,8 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer
 
 	/**
 	 * Renders the loaded ammo on the {@value #AMMO_BONE} bone, from loading until the projectile is launched.
+	 *
+	 * @param renderer the weapon renderer this layer belongs to
 	 */
 	public LoadedAmmoLayer(GeoRenderer<T> renderer) {
 		super(renderer);
@@ -39,6 +49,16 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer
 	 * Draws the ammo with the renderer of the projectile it will become, so loaded and flying ammo look the same.
 	 * A never-spawned projectile is created by the weapon and pointed along the barrel (-Z in bone space,
 	 * which is yaw 180 for arrow-like renderers), shifted forward so its tail sits on the bone pivot.
+	 *
+	 * @param poseStack     pose stack positioned at the current bone
+	 * @param weapon        weapon being rendered
+	 * @param bone          bone currently rendered; only {@value #AMMO_BONE} gets the ammo
+	 * @param renderType    render type of the weapon, unused
+	 * @param bufferSource  render buffers the projectile renderer draws into
+	 * @param buffer        vertex buffer of the weapon, unused
+	 * @param partialTick   fraction of the current tick
+	 * @param packedLight   packed light
+	 * @param packedOverlay packed overlay, unused
 	 */
 	@Override
 	public void renderForBone(PoseStack poseStack, T weapon, GeoBone bone, RenderType renderType, MultiBufferSource bufferSource,
@@ -68,6 +88,10 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer
 	}
 
 	/**
+	 * Returns the projectile used only for drawing the loaded ammo.
+	 *
+	 * @param weapon weapon that creates the projectile; a change of its level clears the cache
+	 * @param ammo   ammo lying on the weapon
 	 * @return a never-spawned projectile for the ammo, cached per ammo item so several loaded weapons do not keep
 	 * recreating it every frame; recreated when the stack's components change (e.g. another potion) or the level changes
 	 */
