@@ -3,7 +3,7 @@
 	"id": "obsidia",
 	"version": "${version}",
 	"name": "Obsidia",
-	"description": "Medieval content for Minecraft: siege weapons such as the ballista and their ammo, with more medieval blocks, interiors and weapons to come.",
+	"description": "A medieval mod adding siege cannons, weapons, armor, blocks, and decorations.",
 	"authors": [
 		"artorias-developer"
 	],
