@@ -1,0 +1,14 @@
+{
+	"itemGroup.obsidia": "Obsidia",
+	"item.obsidia.ballista": "Ballista",
+	"entity.obsidia.ballista": "Ballista",
+	"entity.obsidia.ballista_bolt": "Ballista Bolt",
+	"key.categories.obsidia": "Obsidia",
+	"key.obsidia.reload": "Draw Siege Weapon",
+	"key.obsidia.fire": "Fire Siege Weapon",
+	"message.obsidia.no_ammo_selected": "No ammo selected",
+	"item.obsidia.ballista_arrow": "Ballista Arrow",
+	"entity.obsidia.ballista_arrow": "Ballista Arrow",
+	"item.obsidia.wooden_beam": "Wooden Beam",
+	"item.obsidia.iron_ring": "Iron Ring"
+}

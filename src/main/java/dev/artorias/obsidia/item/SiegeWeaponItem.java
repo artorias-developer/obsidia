@@ -1,0 +1,71 @@
+package dev.artorias.obsidia.item;
+
+import dev.artorias.obsidia.entity.siege.SiegeWeaponEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+public class SiegeWeaponItem extends Item {
+	private final EntityType<? extends SiegeWeaponEntity> entityType;
+
+	/**
+	 * Item that places a {@link SiegeWeaponEntity} of the given type. One class serves every siege weapon.
+	 */
+	public SiegeWeaponItem(EntityType<? extends SiegeWeaponEntity> entityType, Properties properties) {
+		super(properties);
+		this.entityType = entityType;
+	}
+
+	/**
+	 * Places the weapon on top of the clicked block (or into it, if the block is replaceable like grass),
+	 * facing the direction the player looks. Fails on the bottom face or when the spot is obstructed.
+	 */
+	@Override
+	public InteractionResult useOn(UseOnContext context) {
+		if (context.getClickedFace() == Direction.DOWN)
+			return InteractionResult.FAIL;
+
+		Level level = context.getLevel();
+		BlockPos pos = context.getClickedPos();
+
+		if (!level.getBlockState(pos).canBeReplaced(new BlockPlaceContext(context)))
+			pos = pos.relative(context.getClickedFace());
+
+		Vec3 spawnPos = Vec3.atBottomCenterOf(pos);
+		AABB box = this.entityType.getDimensions().makeBoundingBox(spawnPos);
+
+		if (!level.noCollision(null, box) || !level.getEntities(null, box).isEmpty())
+			return InteractionResult.FAIL;
+
+		if (level instanceof ServerLevel serverLevel) {
+			SiegeWeaponEntity weapon = this.entityType.create(serverLevel);
+
+			if (weapon == null)
+				return InteractionResult.FAIL;
+
+			Player player = context.getPlayer();
+			float yaw = player != null ? player.getYRot() : context.getRotation();
+
+			weapon.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, yaw, 0);
+			serverLevel.addFreshEntity(weapon);
+			level.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 1.0F, 0.8F);
+			weapon.gameEvent(GameEvent.ENTITY_PLACE, player);
+		}
+
+		context.getItemInHand().consume(1, context.getPlayer());
+
+		return InteractionResult.sidedSuccess(level.isClientSide);
+	}
+}
