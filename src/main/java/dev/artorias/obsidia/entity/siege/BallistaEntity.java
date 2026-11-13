@@ -37,11 +37,11 @@ public class BallistaEntity extends SiegeWeaponEntity {
 	/**
 	 * Launch speed of the projectile, in blocks per tick.
 	 */
-	public static final float BOLT_SPEED = 4.0F;
+	public static final float BOLT_SPEED = 6.0F;
 	/**
-	 * Random spread of the projectile direction, same scale as vanilla bows.
+	 * Random spread of the projectile direction, same scale as vanilla bows; none, the bolt flies exactly along the aim.
 	 */
-	public static final float BOLT_INACCURACY = 0.5F;
+	public static final float BOLT_INACCURACY = 0.0F;
 	/**
 	 * Damage of an arrow from a fully drawn bow, the reference for ballista damage.
 	 */
@@ -118,12 +118,12 @@ public class BallistaEntity extends SiegeWeaponEntity {
 	}
 
 	/**
-	 * Launches the bolt with its tail on the ammo slot. The bolt can be picked up again as its ammo item,
+	 * Launches the bolt with its tail at the given launch position. The bolt can be picked up again as its ammo item,
 	 * by anyone if fired by a survival player and only by creative players otherwise.
 	 *
 	 * @param gunner    the player who fired, may be null if they left the world meanwhile
 	 * @param ammo      the loaded ammo item
-	 * @param tail      world position of the ammo slot, where the projectile's tail lies
+	 * @param tail      world position of the projectile's tail at launch
 	 * @param direction normalized aim direction
 	 */
 	@Override

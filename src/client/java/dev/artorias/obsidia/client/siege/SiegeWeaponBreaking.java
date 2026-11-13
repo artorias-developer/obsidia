@@ -32,8 +32,8 @@ public final class SiegeWeaponBreaking {
 
 	/**
 	 * Tells the server which siege weapon the player is breaking: the one under the crosshair while the attack key
-	 * is held by a survival player who is not operating it. Changes of target send a stop for the old weapon and a
-	 * start for the new one. The arm keeps swinging while breaking, like when mining a block.
+	 * is held by a survival player who is not operating any siege weapon. Changes of target send a stop for the old
+	 * weapon and a start for the new one. The arm keeps swinging while breaking, like when mining a block.
 	 *
 	 * @param minecraft the client instance
 	 */
@@ -44,7 +44,7 @@ public final class SiegeWeaponBreaking {
 		if (player != null && minecraft.screen == null && minecraft.options.keyAttack.isDown()
 				&& !player.isCreative() && !player.isSpectator()
 				&& minecraft.hitResult instanceof EntityHitResult hit
-				&& hit.getEntity() instanceof SiegeWeaponEntity weapon && player.getVehicle() != weapon) {
+				&& hit.getEntity() instanceof SiegeWeaponEntity weapon && !(player.getVehicle() instanceof SiegeWeaponEntity)) {
 			current = weapon;
 		}
 
