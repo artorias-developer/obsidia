@@ -187,12 +187,27 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 	 * Copies the current velocity into synced data. Vanilla motion packets clamp every component to
 	 * {@link #PACKET_VELOCITY_LIMIT}, which turns a faster bolt sideways on clients; the synced value is exact.
 	 * The server calls it at launch and then once per update interval of the entity type, the same moments vanilla
-	 * sends motion, so clients that start tracking the bolt in flight get a recent value.
+	 * sends motion, so clients that start tracking the bolt in flight get a recent value; in flight only while the
+	 * velocity is too fast for motion packets (see {@link #exceedsPacketLimit}), since slower motion arrives exact.
 	 */
 	private void syncVelocity() {
 		Vec3 motion = getDeltaMovement();
 
 		this.entityData.set(DATA_VELOCITY, new Vector3f((float) motion.x, (float) motion.y, (float) motion.z));
+	}
+
+	/**
+	 * Checks whether a velocity reaches the clamp of vanilla motion packets on any axis.
+	 *
+	 * @param x x component of the velocity
+	 * @param y y component of the velocity
+	 * @param z z component of the velocity
+	 * @return whether any component reaches {@link #PACKET_VELOCITY_LIMIT}, so a motion packet would not carry it exactly
+	 */
+	private static boolean exceedsPacketLimit(double x, double y, double z) {
+		double limit = PACKET_VELOCITY_LIMIT - 1.0E-3;
+
+		return Math.abs(x) >= limit || Math.abs(y) >= limit || Math.abs(z) >= limit;
 	}
 
 	/**
@@ -229,9 +244,7 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 		if (!this.serverMotionCurrent)
 			return;
 
-		double limit = PACKET_VELOCITY_LIMIT - 1.0E-3;
-
-		if (Math.abs(x) >= limit || Math.abs(y) >= limit || Math.abs(z) >= limit) {
+		if (exceedsPacketLimit(x, y, z)) {
 			Vec3 motion = getDeltaMovement();
 
 			super.lerpMotion(motion.x, motion.y, motion.z);
@@ -296,14 +309,19 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 
 	/**
 	 * Spawns potion-colored particles on the client while a tipped bolt flies, like a vanilla tipped arrow.
-	 * On the server re-syncs the velocity once per update interval while flying, see {@link #syncVelocity()}.
+	 * On the server re-syncs the velocity once per update interval while flying faster than motion packets allow,
+	 * see {@link #syncVelocity()}.
 	 */
 	@Override
 	public void tick() {
 		super.tick();
 
-		if (!level().isClientSide && !this.inGround && this.tickCount % getType().updateInterval() == 0)
-			syncVelocity();
+		if (!level().isClientSide && !this.inGround && this.tickCount % getType().updateInterval() == 0) {
+			Vec3 motion = getDeltaMovement();
+
+			if (exceedsPacketLimit(motion.x, motion.y, motion.z))
+				syncVelocity();
+		}
 
 		if (!level().isClientSide || this.inGround && this.inGroundTime % 5 != 0)
 			return;

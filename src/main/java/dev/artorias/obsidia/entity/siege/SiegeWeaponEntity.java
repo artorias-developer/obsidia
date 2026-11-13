@@ -43,7 +43,7 @@ import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-import java.util.Arrays;
+import java.util.List;
 
 /**
  * Base class for mountable, aimable weapons placed in the world (ballista, catapult, cannon...).
@@ -105,6 +105,10 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 */
 	public static final int HURT_FLASH_TICKS = 10;
 	/**
+	 * How often a resting weapon checks whether it should start falling, in ticks; a weapon in motion moves every tick.
+	 */
+	public static final int REST_PHYSICS_INTERVAL = 4;
+	/**
 	 * How long the weapon stays red after being destroyed by damage before it vanishes in smoke, in ticks,
 	 * as long as the death of mobs.
 	 */
@@ -151,6 +155,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	@Nullable
 	private Player breaker;
 	private int lastHurtTick = -HURT_FLASH_TICKS;
+	private int lastHurtEffectTick = -HURT_FLASH_TICKS;
 	private int deathTicks = -1;
 	private byte lastSoundState = STATE_UNLOADED;
 	private int drawSoundTicks;
@@ -388,22 +393,22 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
-	 * Finds the first {@link #AMMO_BAR_SIZE} inventory stacks this weapon accepts, in inventory order
-	 * (hotbar first, then the main inventory). This is what the gunner's ammo bar shows.
+	 * Finds the first inventory stacks this weapon accepts, in inventory order (hotbar first, then the main inventory).
+	 * This is what the gunner's ammo bar shows. Fills a caller-owned array so that it can be reused without allocating.
 	 *
 	 * @param inventory inventory to scan
-	 * @return inventory slot indices, at most {@link #AMMO_BAR_SIZE}
+	 * @param slots     array receiving the inventory slot indices; at most its length slots are found
+	 * @return number of slot indices written to the start of {@code slots}
 	 */
-	public int[] findAmmoSlots(Inventory inventory) {
-		int[] slots = new int[AMMO_BAR_SIZE];
+	public int findAmmoSlots(Inventory inventory, int[] slots) {
 		int count = 0;
 
-		for (int slot = 0; slot < inventory.items.size() && count < AMMO_BAR_SIZE; slot++) {
+		for (int slot = 0; slot < inventory.items.size() && count < slots.length; slot++) {
 			if (isAmmo(inventory.items.get(slot)))
 				slots[count++] = slot;
 		}
 
-		return Arrays.copyOf(slots, count);
+		return count;
 	}
 
 	/**
@@ -444,7 +449,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * On the client only the drawing sounds are played, see {@link #tickDrawSounds()}. Server side logic:
 	 * <ul>
 	 *     <li>Applies a changed maximum health from the settings, see {@link #updateMaxHealth()}.</li>
-	 *     <li>Simple gravity, so the weapon falls when the block below is removed.</li>
+	 *     <li>Simple gravity, so the weapon falls when the block below is removed. A weapon resting on the ground
+	 *     with no motion runs the collision check only every {@link #REST_PHYSICS_INTERVAL} ticks.</li>
 	 *     <li>Advances breaking by a player holding the attack key, see {@link #startBreaking}.</li>
 	 *     <li>Copies the gunner's rotation into the server-side aim (see {@link #getTurretYaw()}).</li>
 	 *     <li>Applies at most one ammo swap per tick, however many selection packets arrived.</li>
@@ -472,14 +478,16 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 		updateMaxHealth();
 
-		if (!isNoGravity())
-			setDeltaMovement(getDeltaMovement().add(0, -0.04, 0));
+		if (!onGround() || getDeltaMovement().lengthSqr() > 0.0 || (this.tickCount + getId()) % REST_PHYSICS_INTERVAL == 0) {
+			if (!isNoGravity())
+				setDeltaMovement(getDeltaMovement().add(0, -0.04, 0));
 
-		move(MoverType.SELF, getDeltaMovement());
-		setDeltaMovement(getDeltaMovement().multiply(0.5, 0.98, 0.5));
+			move(MoverType.SELF, getDeltaMovement());
+			setDeltaMovement(getDeltaMovement().multiply(0.5, 0.98, 0.5));
 
-		if (onGround())
-			setDeltaMovement(Vec3.ZERO);
+			if (onGround())
+				setDeltaMovement(Vec3.ZERO);
+		}
 
 		if (isDying()) {
 			if (this.deathTicks >= DEATH_TICKS) {
@@ -747,11 +755,20 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * @return the inventory stack in the gunner's selected ammo bar cell, or an empty stack
 	 */
 	private ItemStack getSelectedAmmoStack(Player gunner) {
-		int[] slots = findAmmoSlots(gunner.getInventory());
+		if (this.selectedCell < 0)
+			return ItemStack.EMPTY;
 
-		return this.selectedCell >= 0 && this.selectedCell < slots.length
-				? gunner.getInventory().items.get(slots[this.selectedCell])
-				: ItemStack.EMPTY;
+		List<ItemStack> items = gunner.getInventory().items;
+		int found = 0;
+
+		for (int slot = 0; slot < items.size(); slot++) {
+			ItemStack stack = items.get(slot);
+
+			if (isAmmo(stack) && found++ == this.selectedCell)
+				return stack;
+		}
+
+		return ItemStack.EMPTY;
 	}
 
 	/**
@@ -1092,7 +1109,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * at zero the weapon dies ({@link #startDying}). A dying weapon takes no more damage. A survival player's melee
 	 * hit does no damage: players take the weapon apart by holding the attack key instead ({@link #startBreaking}).
 	 * A creative player's melee hit breaks it at once, dropping the weapon item and the loaded ammo. The gunner cannot
-	 * damage their own weapon.
+	 * damage their own weapon. The hurt flash event and sound are sent at most once per {@link #HURT_FLASH_TICKS}
+	 * ticks, so damage every tick (lava, cactus) or a volley of arrows does not flood clients with them.
 	 *
 	 * @param source source of the damage
 	 * @param amount amount of damage
@@ -1122,8 +1140,12 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 		setHealth(getHealth() - amount);
 		gameEvent(GameEvent.ENTITY_DAMAGE, attacker);
-		level().broadcastEntityEvent(this, HURT_EVENT);
-		level().playSound(null, getX(), getY(), getZ(), SoundEvents.WOOD_HIT, SoundSource.NEUTRAL, 1.0F, 1.0F);
+
+		if (this.tickCount - this.lastHurtEffectTick >= HURT_FLASH_TICKS) {
+			this.lastHurtEffectTick = this.tickCount;
+			level().broadcastEntityEvent(this, HURT_EVENT);
+			level().playSound(null, getX(), getY(), getZ(), SoundEvents.WOOD_HIT, SoundSource.NEUTRAL, 1.0F, 1.0F);
+		}
 
 		if (getHealth() <= 0.0F)
 			startDying();

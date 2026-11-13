@@ -2,12 +2,14 @@ package dev.artorias.obsidia.client;
 
 import dev.artorias.obsidia.client.registry.ModEntityRenderers;
 import dev.artorias.obsidia.client.registry.ModKeyMappings;
+import dev.artorias.obsidia.client.render.entity.siege.LoadedAmmoLayer;
 import dev.artorias.obsidia.client.siege.SiegeWeaponBreaking;
 import dev.artorias.obsidia.client.siege.SiegeWeaponControls;
 import net.fabricmc.api.ClientModInitializer;
 
 /**
- * Client mod initializer: registers entity renderers, key mappings and the client-side siege weapon controls and breaking.
+ * Client mod initializer: registers entity renderers, key mappings, the client-side siege weapon controls and breaking,
+ * and clearing of the loaded ammo render cache on disconnect.
  */
 public class ObsidiaClient implements ClientModInitializer {
 	/**
@@ -25,5 +27,6 @@ public class ObsidiaClient implements ClientModInitializer {
 		ModKeyMappings.init();
 		SiegeWeaponControls.init();
 		SiegeWeaponBreaking.init();
+		LoadedAmmoLayer.init();
 	}
 }
