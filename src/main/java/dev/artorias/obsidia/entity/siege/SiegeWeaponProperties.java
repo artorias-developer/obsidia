@@ -12,9 +12,9 @@ package dev.artorias.obsidia.entity.siege;
  * @param maxPitch         lowest aim in degrees
  * @param seatDistance     how far behind the turret pivot the gunner stands, in blocks
  * @param seatHeight       gunner attachment height above the weapon's feet, in blocks
- * @param pitchPivotHeight height of the {@code body} bone pivot above the weapon's feet, in blocks
- * @param ammoSlotForward  distance of the {@code bolt_slot} bone pivot in front of the body pivot, in blocks
- * @param ammoSlotUp       height of the {@code bolt_slot} bone pivot above the body pivot, in blocks
+ * @param pitchPivotHeight height of the {@code trough} bone pivot above the weapon's feet, in blocks
+ * @param ammoSlotForward  distance of the {@code bolt_slot} bone pivot in front of the trough pivot, in blocks
+ * @param ammoSlotUp       height of the {@code bolt_slot} bone pivot above the trough pivot, in blocks
  * @param maxHealth        health points; 2 points are one heart in the HUD, 20 points are one row; the default when
  *                         the weapon reads it from its config, see {@link SiegeWeaponEntity#getConfiguredMaxHealth()}
  * @param breakHardness    block-like hardness for breaking by holding the attack key (oak planks are 2); the default
@@ -139,12 +139,12 @@ public record SiegeWeaponProperties(
 		}
 
 		/**
-		 * Sets where the ammo lies, matching the model in Blockbench pixels: the {@code body} pivot height
+		 * Sets where the ammo lies, matching the model in Blockbench pixels: the {@code trough} pivot height
 		 * and the {@code bolt_slot} pivot offset from it (forward along the barrel and up).
 		 *
-		 * @param pitchPivotHeight height of the {@code body} pivot above the weapon's feet, in pixels
-		 * @param forward          distance of the {@code bolt_slot} pivot in front of the body pivot, in pixels
-		 * @param up               height of the {@code bolt_slot} pivot above the body pivot, in pixels
+		 * @param pitchPivotHeight height of the {@code trough} pivot above the weapon's feet, in pixels
+		 * @param forward          distance of the {@code bolt_slot} pivot in front of the trough pivot, in pixels
+		 * @param up               height of the {@code bolt_slot} pivot above the trough pivot, in pixels
 		 * @return this builder
 		 */
 		public Builder ammoSlotPixels(double pitchPivotHeight, double forward, double up) {
