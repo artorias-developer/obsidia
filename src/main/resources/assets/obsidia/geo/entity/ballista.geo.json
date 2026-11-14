@@ -109,7 +109,7 @@
 					]
 				},
 				{
-					"name": "body",
+					"name": "trough",
 					"parent": "turret",
 					"pivot": [0, 18.4, 0],
 					"cubes": [
@@ -203,12 +203,12 @@
 				},
 				{
 					"name": "bolt_slot",
-					"parent": "body",
+					"parent": "trough",
 					"pivot": [0, 19.5, -8]
 				},
 				{
 					"name": "bow",
-					"parent": "body",
+					"parent": "trough",
 					"pivot": [3, 19.225, -15.375],
 					"cubes": [
 						{
@@ -389,7 +389,7 @@
 				},
 				{
 					"name": "winch",
-					"parent": "body",
+					"parent": "trough",
 					"pivot": [0, 19, 14.5],
 					"cubes": [
 						{

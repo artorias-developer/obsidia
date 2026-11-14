@@ -48,7 +48,7 @@ import java.util.List;
 /**
  * Base class for mountable, aimable weapons placed in the world (ballista, catapult, cannon...).
  * <p>
- * It handles mounting, aiming ({@code turret} bone follows the gunner's yaw, {@code body} bone the pitch),
+ * It handles mounting, aiming ({@code turret} bone follows the gunner's yaw, {@code trough} bone the pitch),
  * health, manual loading from the gunner's inventory, the reload/fire state machine with its animations,
  * breaking by hand, dismounting behind the weapon and saving. Subclasses provide the item, the accepted ammo and
  * the projectile.
