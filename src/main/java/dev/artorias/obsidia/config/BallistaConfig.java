@@ -4,7 +4,7 @@ import dev.artorias.obsidia.entity.siege.BallistaEntity;
 import net.minecraft.util.Mth;
 
 /**
- * Ballista section of {@link ObsidiaConfig}: durability, projectile speed and spread, and damage. Field initializers
+ * Ballista section of {@link ObsidiaConfig}: durability, reload length, projectile speed and spread, and damage. Field initializers
  * are the defaults, so values missing from the file keep them. Instances are never changed after they are applied,
  * see {@link ObsidiaConfig#apply}.
  */
@@ -26,6 +26,14 @@ public final class BallistaConfig {
 	 */
 	public static final float MAX_BREAK_HARDNESS = 100.0F;
 	/**
+	 * Lowest allowed {@link #reloadSeconds}.
+	 */
+	public static final float MIN_RELOAD_SECONDS = 0.5F;
+	/**
+	 * Highest allowed {@link #reloadSeconds}.
+	 */
+	public static final float MAX_RELOAD_SECONDS = 60.0F;
+	/**
 	 * Lowest allowed {@link #boltSpeed}; damage is divided by the speed, so it cannot be zero.
 	 */
 	public static final float MIN_BOLT_SPEED = 0.5F;
@@ -42,13 +50,13 @@ public final class BallistaConfig {
 	 */
 	public static final float MAX_BOLT_INACCURACY = 10.0F;
 	/**
-	 * Lowest allowed damage multiplier.
+	 * Lowest allowed damage.
 	 */
-	public static final float MIN_DAMAGE_MULTIPLIER = 0.0F;
+	public static final float MIN_DAMAGE = 0.0F;
 	/**
-	 * Highest allowed damage multiplier.
+	 * Highest allowed damage.
 	 */
-	public static final float MAX_DAMAGE_MULTIPLIER = 100.0F;
+	public static final float MAX_DAMAGE = 1000.0F;
 
 	/**
 	 * Health points of a ballista; 2 points are one heart in the HUD.
@@ -59,6 +67,10 @@ public final class BallistaConfig {
 	 */
 	public float breakHardness = BallistaEntity.PROPERTIES.breakHardness();
 	/**
+	 * Length of the reload in seconds, rounded to whole ticks; the reload animation is played faster or slower to match.
+	 */
+	public float reloadSeconds = BallistaEntity.PROPERTIES.reloadTicks() / 20.0F;
+	/**
 	 * Launch speed of the projectile, in blocks per tick.
 	 */
 	public float boltSpeed = 6.0F;
@@ -67,13 +79,13 @@ public final class BallistaConfig {
 	 */
 	public float boltInaccuracy = 0.0F;
 	/**
-	 * Damage of a vanilla arrow fired by the ballista, relative to {@link BallistaEntity#BOW_ARROW_DAMAGE}.
+	 * Damage of a vanilla arrow fired by the ballista, in health points.
 	 */
-	public float arrowDamageMultiplier = 3.0F;
+	public float arrowDamage = 18.0F;
 	/**
-	 * Damage of a ballista arrow, relative to {@link BallistaEntity#BOW_ARROW_DAMAGE}.
+	 * Damage of a ballista arrow, in health points.
 	 */
-	public float ballistaArrowDamageMultiplier = 6.0F;
+	public float ballistaArrowDamage = 36.0F;
 
 	/**
 	 * Creates the section with default values. Also used by Gson when reading the file.
@@ -88,12 +100,11 @@ public final class BallistaConfig {
 
 		this.maxHealth = clamp(this.maxHealth, defaults.maxHealth, MIN_MAX_HEALTH, MAX_MAX_HEALTH);
 		this.breakHardness = clamp(this.breakHardness, defaults.breakHardness, MIN_BREAK_HARDNESS, MAX_BREAK_HARDNESS);
+		this.reloadSeconds = clamp(this.reloadSeconds, defaults.reloadSeconds, MIN_RELOAD_SECONDS, MAX_RELOAD_SECONDS);
 		this.boltSpeed = clamp(this.boltSpeed, defaults.boltSpeed, MIN_BOLT_SPEED, MAX_BOLT_SPEED);
 		this.boltInaccuracy = clamp(this.boltInaccuracy, defaults.boltInaccuracy, MIN_BOLT_INACCURACY, MAX_BOLT_INACCURACY);
-		this.arrowDamageMultiplier = clamp(this.arrowDamageMultiplier, defaults.arrowDamageMultiplier,
-				MIN_DAMAGE_MULTIPLIER, MAX_DAMAGE_MULTIPLIER);
-		this.ballistaArrowDamageMultiplier = clamp(this.ballistaArrowDamageMultiplier, defaults.ballistaArrowDamageMultiplier,
-				MIN_DAMAGE_MULTIPLIER, MAX_DAMAGE_MULTIPLIER);
+		this.arrowDamage = clamp(this.arrowDamage, defaults.arrowDamage, MIN_DAMAGE, MAX_DAMAGE);
+		this.ballistaArrowDamage = clamp(this.ballistaArrowDamage, defaults.ballistaArrowDamage, MIN_DAMAGE, MAX_DAMAGE);
 	}
 
 	/**

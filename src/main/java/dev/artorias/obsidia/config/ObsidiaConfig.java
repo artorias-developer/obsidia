@@ -29,6 +29,10 @@ public final class ObsidiaConfig {
 	 * Ballista settings.
 	 */
 	public BallistaConfig ballista = new BallistaConfig();
+	/**
+	 * Cannon settings.
+	 */
+	public CannonConfig cannon = new CannonConfig();
 
 	/**
 	 * Creates settings with default values. Also used by Gson when reading the file.
@@ -95,6 +99,11 @@ public final class ObsidiaConfig {
 			this.ballista = new BallistaConfig();
 
 		this.ballista.validate();
+
+		if (this.cannon == null)
+			this.cannon = new CannonConfig();
+
+		this.cannon.validate();
 	}
 
 	/**

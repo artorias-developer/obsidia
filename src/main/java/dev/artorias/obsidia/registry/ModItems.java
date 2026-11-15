@@ -7,7 +7,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 
 /**
- * Registry of the mod's items: the ballista, its ammo and crafting parts.
+ * Registry of the mod's items: the siege weapons, their ammo and crafting parts.
  */
 public final class ModItems {
 	/**
@@ -20,6 +20,17 @@ public final class ModItems {
 	 * Dedicated ballista ammo.
 	 */
 	public static final Item BALLISTA_ARROW = register("ballista_arrow", new Item(new Item.Properties()));
+
+	/**
+	 * Item that places a cannon.
+	 */
+	public static final SiegeWeaponItem CANNON = register("cannon",
+			new SiegeWeaponItem(ModEntities.CANNON, new Item.Properties().stacksTo(1)));
+
+	/**
+	 * Cannon ammo.
+	 */
+	public static final Item CANNON_BALL = register("cannon_ball", new Item(new Item.Properties()));
 
 	/**
 	 * Crafting part of siege weapons.

@@ -21,10 +21,12 @@ public final class ModCreativeTabs {
 			FabricItemGroup.builder()
 					.title(Component.translatable("itemGroup.obsidia"))
 					.displayItems((params, output) -> {
-						output.accept(ModItems.BALLISTA);
-						output.accept(ModItems.BALLISTA_ARROW);
 						output.accept(ModItems.WOODEN_BEAM);
 						output.accept(ModItems.IRON_RING);
+						output.accept(ModItems.BALLISTA);
+						output.accept(ModItems.CANNON);
+						output.accept(ModItems.BALLISTA_ARROW);
+						output.accept(ModItems.CANNON_BALL);
 					})
 					.build()
 	);

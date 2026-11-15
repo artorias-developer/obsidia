@@ -32,7 +32,7 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer
 	/**
 	 * Bone whose pivot holds the tail of the loaded ammo.
 	 */
-	public static final String AMMO_BONE = "bolt_slot";
+	public static final String AMMO_BONE = "projectile_slot";
 	/**
 	 * Maximum number of dummy projectiles cached per weapon type; the cache is cleared when it is reached,
 	 * so endless component variants cannot grow it without bound.
@@ -74,6 +74,7 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer
 
 	/**
 	 * Draws the ammo with the renderer of the projectile it will become, so loaded and flying ammo look the same.
+	 * Weapons that keep their ammo out of sight ({@link SiegeWeaponEntity#showsLoadedAmmo()}) draw nothing.
 	 * A never-spawned projectile is created by the weapon and pointed along the barrel (-Z in bone space,
 	 * which is yaw 180 for arrow-like renderers), shifted forward so its tail sits on the bone pivot.
 	 *
@@ -90,7 +91,7 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer
 	@Override
 	public void renderForBone(PoseStack poseStack, T weapon, GeoBone bone, RenderType renderType, MultiBufferSource bufferSource,
 							  VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-		if (!AMMO_BONE.equals(bone.getName()))
+		if (!AMMO_BONE.equals(bone.getName()) || !weapon.showsLoadedAmmo())
 			return;
 
 		ItemStack ammo = weapon.getLoadedAmmo();

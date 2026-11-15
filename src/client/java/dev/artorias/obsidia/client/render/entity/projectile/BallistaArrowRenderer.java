@@ -20,11 +20,11 @@ public class BallistaArrowRenderer extends GeoEntityRenderer<BallistaArrowEntity
 	/**
 	 * Height of the shaft in the model, in blocks.
 	 */
-	public static final float SHAFT_HEIGHT = 8.0F / 16.0F;
+	public static final float SHAFT_HEIGHT = 2.0F / 16.0F;
 	/**
 	 * Z coordinate of the tip in the model, in blocks.
 	 */
-	public static final float TIP_Z = -16.0F / 16.0F;
+	public static final float TIP_Z = -16.5F / 16.0F;
 	/**
 	 * How far the tip is in front of the entity position, in blocks.
 	 */

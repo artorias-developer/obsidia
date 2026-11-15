@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": {
+      "item": "obsidia:wooden_beam"
+    },
+    "F": {
+      "item": "minecraft:flint_and_steel"
+    },
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "R": {
+      "item": "obsidia:iron_ring"
+    }
+  },
+  "pattern": [
+    "III",
+    "RFR",
+    "B B"
+  ],
+  "result": {
+    "count": 1,
+    "id": "obsidia:cannon"
+  }
+}

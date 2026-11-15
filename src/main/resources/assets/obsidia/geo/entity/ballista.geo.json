@@ -202,7 +202,7 @@
 					]
 				},
 				{
-					"name": "bolt_slot",
+					"name": "projectile_slot",
 					"parent": "trough",
 					"pivot": [0, 19.5, -8]
 				},

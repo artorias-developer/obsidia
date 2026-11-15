@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -48,10 +49,12 @@ import java.util.List;
 /**
  * Base class for mountable, aimable weapons placed in the world (ballista, catapult, cannon...).
  * <p>
- * It handles mounting, aiming ({@code turret} bone follows the gunner's yaw, {@code trough} bone the pitch),
+ * It handles mounting, aiming (the yaw bone follows the gunner's yaw, the pitch bone the pitch, instantly or at the
+ * limited speed of {@link SiegeWeaponProperties#yawSpeed()} and {@link SiegeWeaponProperties#pitchSpeed()}),
  * health, manual loading from the gunner's inventory, the reload/fire state machine with its animations,
  * breaking by hand, dismounting behind the weapon and saving. Subclasses provide the item, the accepted ammo and
- * the projectile.
+ * the projectile, and may change how ammo is taken (see {@link #loadsAmmoWhenDrawn()}, {@link #prepareShot}).
+ * Weapons with a {@link SiegeWeaponProperties#rollSpeed()} are rolled by the gunner's movement keys.
  */
 public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	/**
@@ -59,7 +62,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 */
 	public static final byte STATE_UNLOADED = 0;
 	/**
-	 * State: being drawn, lasts {@link SiegeWeaponProperties#reloadTicks()} ticks with a gunner on it; drawing pauses
+	 * State: being drawn, lasts {@link #getReloadTicks()} ticks with a gunner on it; drawing pauses
 	 * while nobody rides the weapon, see {@link #isDrawingPaused()}.
 	 */
 	public static final byte STATE_RELOADING = 1;
@@ -113,6 +116,14 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * as long as the death of mobs.
 	 */
 	public static final int DEATH_TICKS = 20;
+	/**
+	 * Minimum interval between two "something is missing" messages and sounds, in ticks.
+	 */
+	public static final int MISSING_FEEDBACK_COOLDOWN = 4;
+	/**
+	 * Highest step a rolling weapon climbs, in blocks: a full block.
+	 */
+	public static final float ROLL_STEP_HEIGHT = 1.0F;
 
 	private static final String CONTROLLER = "main";
 	private static final String FIRE_TRIGGER = "fire";
@@ -130,6 +141,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 			SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> DATA_MAX_HEALTH =
 			SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Integer> DATA_RELOAD_TICKS =
+			SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<ItemStack> DATA_AMMO =
 			SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.ITEM_STACK);
 	private static final EntityDataAccessor<Byte> DATA_BREAK_STAGE =
@@ -144,6 +157,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
 	private int stateTicks;
+	private boolean propellantLoaded;
 	private int selectedCell = -1;
 	private boolean ammoSwapPending;
 	private int lastSwapSoundTick = -SWAP_SOUND_COOLDOWN;
@@ -157,12 +171,27 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	private int lastHurtTick = -HURT_FLASH_TICKS;
 	private int lastHurtEffectTick = -HURT_FLASH_TICKS;
 	private int deathTicks = -1;
-	private byte lastSoundState = STATE_UNLOADED;
-	private int drawSoundTicks;
+	private int lastMissingFeedbackTick = -MISSING_FEEDBACK_COOLDOWN;
+	private float clientWheelAngle;
+	private float clientWheelAngleO;
+	private int lerpSteps;
+	private double lerpX;
+	private double lerpY;
+	private double lerpZ;
+	private double lerpYRot;
+	private double lerpXRot;
+	private byte lastClientState = STATE_UNLOADED;
+	private int clientReloadTicks;
+	private boolean clientAimFollowing;
+	private float clientTurretYaw;
+	private float clientTurretYawO;
+	private float clientBodyPitch;
+	private float clientBodyPitchO;
 
 	/**
-	 * Creates the weapon at full health (from {@link #getConfiguredMaxHealth()}, which subclasses may only base on the
-	 * properties and static data because it is called from this constructor) and builds its reload and fire animations from the asset name.
+	 * Creates the weapon at full health (from {@link #getConfiguredMaxHealth()}) with the reload length of
+	 * {@link #getConfiguredReloadTicks()}; subclasses may base both only on the properties and static data because they
+	 * are called from this constructor. Builds the reload and fire animations from the asset name.
 	 *
 	 * @param type       entity type of the weapon
 	 * @param level      level the weapon exists in
@@ -176,6 +205,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 		this.blocksBuilding = true;
 		this.entityData.set(DATA_MAX_HEALTH, getConfiguredMaxHealth());
 		this.entityData.set(DATA_HEALTH, getMaxHealth());
+		this.entityData.set(DATA_RELOAD_TICKS, getConfiguredReloadTicks());
 	}
 
 	/**
@@ -213,8 +243,56 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	protected abstract void launch(@Nullable Player gunner, ItemStack ammo, Vec3 tail, Vec3 direction);
 
 	/**
+	 * Returns the tuning of this weapon.
+	 *
+	 * @return the properties the weapon was created with
+	 */
+	public SiegeWeaponProperties getProperties() {
+		return this.properties;
+	}
+
+	/**
+	 * Tells whether ammo is put on the weapon when drawing ends, taken again while it is drawn but empty and swapped
+	 * when the gunner selects another cell (the ballista). Weapons that take their ammo only at the moment of the shot
+	 * return {@code false} and take it in {@link #prepareShot}.
+	 *
+	 * @return {@code true} unless a subclass takes its ammo at the shot
+	 */
+	protected boolean loadsAmmoWhenDrawn() {
+		return true;
+	}
+
+	/**
+	 * Tells whether the ammo lying on the weapon is drawn on its {@code projectile_slot} bone.
+	 *
+	 * @return {@code true} unless a subclass keeps its ammo out of sight, e.g. inside a barrel
+	 */
+	public boolean showsLoadedAmmo() {
+		return true;
+	}
+
+	/**
+	 * Tells whether clients play the drawing sounds of a string weapon while it reloads, see {@link #tickClientState()}.
+	 *
+	 * @return {@code true} unless a subclass has no drawing to hear
+	 */
+	protected boolean playsDrawSounds() {
+		return true;
+	}
+
+	/**
+	 * Returns the item spent besides the ammo on every shot; the HUD shows how much of it the gunner carries.
+	 *
+	 * @return the propellant item, or null when the weapon needs none
+	 */
+	@Nullable
+	public Item getPropellant() {
+		return null;
+	}
+
+	/**
 	 * Defines synced data: loading state, the resting aim (turret yaw in world space and body pitch, degrees),
-	 * health and maximum health (the server's settings may differ from the client's), the ammo currently lying on the
+	 * health, maximum health and reload length (the server's settings may differ from the client's), the ammo currently lying on the
 	 * weapon and the breaking stage. All of it changes rarely, so with
 	 * vanilla's change-only syncing these cost almost no bandwidth.
 	 *
@@ -227,6 +305,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 		builder.define(DATA_BODY_PITCH, 0.0F);
 		builder.define(DATA_HEALTH, 1.0F);
 		builder.define(DATA_MAX_HEALTH, 1.0F);
+		builder.define(DATA_RELOAD_TICKS, 1);
 		builder.define(DATA_AMMO, ItemStack.EMPTY);
 		builder.define(DATA_BREAK_STAGE, (byte)-1);
 	}
@@ -285,6 +364,16 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 */
 	protected void setLoadedAmmo(ItemStack ammo) {
 		this.entityData.set(DATA_AMMO, ammo);
+	}
+
+	/**
+	 * Tells whether the weapon holds the propellant for its next shot. Known only on the server.
+	 *
+	 * @return {@code true} for a weapon without a {@link #getPropellant() propellant}, otherwise whether one was loaded
+	 * and not yet fired
+	 */
+	protected boolean isPropellantLoaded() {
+		return getPropellant() == null || this.propellantLoaded;
 	}
 
 	/**
@@ -350,9 +439,37 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
+	 * Returns the length of the reload, synced to clients so that the reload ring, the drawing sounds and the reload
+	 * animation follow the server's settings.
+	 *
+	 * @return ticks of drawing from {@link #STATE_RELOADING} to {@link #STATE_LOADED}, at least 1
+	 */
+	public int getReloadTicks() {
+		return Math.max(1, this.entityData.get(DATA_RELOAD_TICKS));
+	}
+
+	/**
+	 * Returns the length of the reload according to the settings. Called on the server every tick and from the
+	 * constructor, so it must be cheap and must not read subclass fields.
+	 *
+	 * @return reload length in ticks; {@link SiegeWeaponProperties#reloadTicks()} unless a subclass reads it from its config
+	 */
+	protected int getConfiguredReloadTicks() {
+		return this.properties.reloadTicks();
+	}
+
+	/**
+	 * Applies a changed reload length from the settings. Synced data only sends a value when it changes, so this costs
+	 * nothing while the settings stay the same.
+	 */
+	private void updateReloadTicks() {
+		this.entityData.set(DATA_RELOAD_TICKS, getConfiguredReloadTicks());
+	}
+
+	/**
 	 * Turret yaw relative to the base, in degrees. The server tracks the live aim every tick; clients only receive it
-	 * when the gunner leaves (while someone is mounted, clients draw the turret from the gunner's own rotation,
-	 * which they already get), so aiming does not cost a packet per tick.
+	 * when the gunner leaves (while someone is mounted, clients derive the aim from the gunner's own rotation,
+	 * which they already get, see {@link #tickClientAim()}), so aiming does not cost a packet per tick.
 	 * <p>
 	 * The synced value is the turret's world yaw, not the relative one: clients receive the base yaw rounded to
 	 * 1/256 of a turn, so a relative yaw computed against the server's exact base yaw would turn the turret by up to
@@ -361,7 +478,10 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * @return turret yaw relative to the base, in degrees
 	 */
 	public float getTurretYaw() {
-		return level().isClientSide ? Mth.wrapDegrees(this.entityData.get(DATA_TURRET_YAW) - getYRot()) : this.turretYaw;
+		if (!level().isClientSide)
+			return this.turretYaw;
+
+		return this.clientAimFollowing ? this.clientTurretYaw : Mth.wrapDegrees(this.entityData.get(DATA_TURRET_YAW) - getYRot());
 	}
 
 	/**
@@ -370,7 +490,86 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * @return body pitch in degrees
 	 */
 	public float getBodyPitch() {
-		return level().isClientSide ? this.entityData.get(DATA_BODY_PITCH) : this.bodyPitch;
+		if (!level().isClientSide)
+			return this.bodyPitch;
+
+		return this.clientAimFollowing ? this.clientBodyPitch : this.entityData.get(DATA_BODY_PITCH);
+	}
+
+	/**
+	 * Turret yaw relative to the base for rendering, interpolated between the last two ticks while a gunner turns
+	 * the weapon.
+	 *
+	 * @param partialTick fraction of the current tick
+	 * @return turret yaw relative to the base, in degrees
+	 */
+	public float getTurretYaw(float partialTick) {
+		return this.clientAimFollowing ? Mth.rotLerp(partialTick, this.clientTurretYawO, this.clientTurretYaw) : getTurretYaw();
+	}
+
+	/**
+	 * Body pitch for rendering, interpolated between the last two ticks while a gunner tilts the weapon.
+	 *
+	 * @param partialTick fraction of the current tick
+	 * @return body pitch in degrees, negative is up
+	 */
+	public float getBodyPitch(float partialTick) {
+		return this.clientAimFollowing ? Mth.lerp(partialTick, this.clientBodyPitchO, this.clientBodyPitch) : getBodyPitch();
+	}
+
+	/**
+	 * Moves a turret yaw towards the gunner's view by at most {@link SiegeWeaponProperties#yawSpeed()}.
+	 *
+	 * @param current turret yaw relative to the base, in degrees
+	 * @param gunner  gunner whose view yaw is followed
+	 * @return the new turret yaw relative to the base, in degrees
+	 */
+	private float followYaw(float current, Entity gunner) {
+		float target = Mth.wrapDegrees(gunner.getYRot() - getYRot());
+		float speed = this.properties.yawSpeed();
+
+		return speed > 0.0F ? Mth.wrapDegrees(Mth.approachDegrees(current, target, speed)) : target;
+	}
+
+	/**
+	 * Moves a body pitch towards the gunner's view, clamped to the limits, by at most
+	 * {@link SiegeWeaponProperties#pitchSpeed()}.
+	 *
+	 * @param current body pitch in degrees
+	 * @param gunner  gunner whose view pitch is followed
+	 * @return the new body pitch in degrees
+	 */
+	private float followPitch(float current, Entity gunner) {
+		float target = clampPitch(gunner.getXRot());
+		float speed = this.properties.pitchSpeed();
+
+		return speed > 0.0F ? Mth.approach(current, target, speed) : target;
+	}
+
+	/**
+	 * Client side aim while a gunner rides the weapon: the same steps the server takes ({@link #followYaw},
+	 * {@link #followPitch}) from the gunner's rotation, which every client already has, starting from the synced
+	 * resting aim when the gunner mounts. A weapon that turns at a limited speed is drawn from these values, so its
+	 * delayed turning costs no packets; once the gunner stops, both sides end on the same aim.
+	 */
+	private void tickClientAim() {
+		Entity gunner = getFirstPassenger();
+
+		if (gunner == null) {
+			this.clientAimFollowing = false;
+			return;
+		}
+
+		if (!this.clientAimFollowing) {
+			this.clientTurretYaw = Mth.wrapDegrees(this.entityData.get(DATA_TURRET_YAW) - getYRot());
+			this.clientBodyPitch = this.entityData.get(DATA_BODY_PITCH);
+			this.clientAimFollowing = true;
+		}
+
+		this.clientTurretYawO = this.clientTurretYaw;
+		this.clientBodyPitchO = this.clientBodyPitch;
+		this.clientTurretYaw = followYaw(this.clientTurretYaw, gunner);
+		this.clientBodyPitch = followPitch(this.clientBodyPitch, gunner);
 	}
 
 	/**
@@ -425,6 +624,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 		boolean drawn = tag.getBoolean("Drawn");
 
 		setLoadedAmmo(drawn ? ItemStack.parseOptional(registryAccess(), tag.getCompound("Ammo")) : ItemStack.EMPTY);
+		this.propellantLoaded = drawn && tag.getBoolean("Propellant");
 		this.entityData.set(DATA_STATE, drawn ? STATE_LOADED : STATE_UNLOADED);
 		this.turretYaw = tag.getFloat("TurretYaw");
 		this.bodyPitch = tag.getFloat("BodyPitch");
@@ -432,7 +632,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
-	 * Saves health, whether the weapon is drawn, the ammo on it and the aim.
+	 * Saves health, whether the weapon is drawn, the ammo and propellant in it and the aim.
 	 *
 	 * @param tag entity data to write into
 	 */
@@ -441,24 +641,32 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 		tag.putFloat("Health", getHealth());
 		tag.putBoolean("Drawn", isLoaded());
 		tag.put("Ammo", getLoadedAmmo().saveOptional(registryAccess()));
+		tag.putBoolean("Propellant", this.propellantLoaded);
 		tag.putFloat("TurretYaw", getTurretYaw());
 		tag.putFloat("BodyPitch", getBodyPitch());
 	}
 
 	/**
-	 * On the client only the drawing sounds are played, see {@link #tickDrawSounds()}. Server side logic:
+	 * On the client the position is interpolated towards the last one received ({@link #lerpTo}), the wheels are turned
+	 * by the distance rolled ({@link #tickClientWheels()}), the aim is derived ({@link #tickClientAim()}) and the reload
+	 * progress counted with its drawing sounds ({@link #tickClientState()}).
+	 * Server side logic:
 	 * <ul>
-	 *     <li>Applies a changed maximum health from the settings, see {@link #updateMaxHealth()}.</li>
-	 *     <li>Simple gravity, so the weapon falls when the block below is removed. A weapon resting on the ground
-	 *     with no motion runs the collision check only every {@link #REST_PHYSICS_INTERVAL} ticks.</li>
+	 *     <li>Applies a changed maximum health and reload length from the settings, see {@link #updateMaxHealth()} and
+	 *     {@link #updateReloadTicks()}.</li>
+	 *     <li>Simple gravity, so the weapon falls when the block below is removed, and rolling by the gunner's movement
+	 *     keys, see {@link #getRollMotion}. A weapon resting on the ground with no motion and nobody rolling it runs the
+	 *     collision check only every {@link #REST_PHYSICS_INTERVAL} ticks.</li>
 	 *     <li>Advances breaking by a player holding the attack key, see {@link #startBreaking}.</li>
-	 *     <li>Copies the gunner's rotation into the server-side aim (see {@link #getTurretYaw()}).</li>
+	 *     <li>Turns the server-side aim towards the gunner's rotation (see {@link #getTurretYaw()}), at once or at the
+	 *     limited turning speed of the properties.</li>
 	 *     <li>Applies at most one ammo swap per tick, however many selection packets arrived.</li>
 	 *     <li>Reloading draws the weapon empty, pausing while nobody rides it; after
-	 *     {@link SiegeWeaponProperties#reloadTicks()} ticks of drawing it is drawn
-	 *     ({@link #STATE_LOADED}) and the ammo from the gunner's selected ammo bar cell is put on it.</li>
-	 *     <li>A drawn weapon without ammo tries to take ammo from the selected cell every {@link #AMMO_REFILL_INTERVAL}
-	 *     ticks, e.g. after the gunner picks up arrows or comes back.</li>
+	 *     {@link #getReloadTicks()} ticks of drawing it is drawn
+	 *     ({@link #STATE_LOADED}) and, if it {@link #loadsAmmoWhenDrawn()}, the ammo from the gunner's selected ammo bar
+	 *     cell is put on it.</li>
+	 *     <li>Such a drawn weapon without ammo tries to take ammo from the selected cell every
+	 *     {@link #AMMO_REFILL_INTERVAL} ticks, e.g. after the gunner picks up arrows or comes back.</li>
 	 *     <li>Firing launches the projectile at {@link SiegeWeaponProperties#launchTicks()}, the moment the fire animation
 	 *     releases it, and after {@link SiegeWeaponProperties#fireTicks()} leaves the weapon unloaded until the gunner
 	 *     loads it again. The fire animation itself is triggered in {@link #tryFire}.</li>
@@ -472,15 +680,25 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 			this.deathTicks++;
 
 		if (level().isClientSide) {
-			tickDrawSounds();
+			tickLerp();
+			tickClientAim();
+			tickClientWheels();
+			tickClientState();
 			return;
 		}
 
 		updateMaxHealth();
+		updateReloadTicks();
 
-		if (!onGround() || getDeltaMovement().lengthSqr() > 0.0 || (this.tickCount + getId()) % REST_PHYSICS_INTERVAL == 0) {
+		Vec3 roll = isDying() ? Vec3.ZERO : getRollMotion(getFirstPassenger());
+
+		if (!onGround() || getDeltaMovement().lengthSqr() > 0.0 || roll != Vec3.ZERO
+				|| (this.tickCount + getId()) % REST_PHYSICS_INTERVAL == 0) {
 			if (!isNoGravity())
 				setDeltaMovement(getDeltaMovement().add(0, -0.04, 0));
+
+			if (roll != Vec3.ZERO && onGround())
+				setDeltaMovement(roll.x, getDeltaMovement().y, roll.z);
 
 			move(MoverType.SELF, getDeltaMovement());
 			setDeltaMovement(getDeltaMovement().multiply(0.5, 0.98, 0.5));
@@ -492,11 +710,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 		if (isDying()) {
 			if (this.deathTicks >= DEATH_TICKS) {
 				level().broadcastEntityEvent(this, POOF_EVENT);
-
-				if (!getLoadedAmmo().isEmpty())
-					spawnAtLocation(getLoadedAmmo().copy());
-
-				setLoadedAmmo(ItemStack.EMPTY);
+				dropLoadedItems();
 				discard();
 			}
 
@@ -511,8 +725,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 			return;
 
 		if (gunner != null) {
-			this.turretYaw = Mth.wrapDegrees(gunner.getYRot() - getYRot());
-			this.bodyPitch = clampPitch(gunner.getXRot());
+			this.turretYaw = followYaw(this.turretYaw, gunner);
+			this.bodyPitch = followPitch(this.bodyPitch, gunner);
 		}
 
 		if (this.ammoSwapPending) {
@@ -527,16 +741,17 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 		switch (getState()) {
 			case STATE_RELOADING -> {
-				if (this.stateTicks >= this.properties.reloadTicks()) {
+				if (this.stateTicks >= getReloadTicks()) {
 					setState(STATE_LOADED);
 
-					if (gunner instanceof Player player)
-						placeSelectedAmmo(player);
+					if (loadsAmmoWhenDrawn() && gunner instanceof Player player)
+						loadMissing(player);
 				}
 			}
 			case STATE_LOADED -> {
-				if (getLoadedAmmo().isEmpty() && gunner instanceof Player player && this.tickCount % AMMO_REFILL_INTERVAL == 0)
-					placeSelectedAmmo(player);
+				if (loadsAmmoWhenDrawn() && (getLoadedAmmo().isEmpty() || !isPropellantLoaded()) && gunner instanceof Player player
+						&& this.tickCount % AMMO_REFILL_INTERVAL == 0)
+					loadMissing(player);
 			}
 			case STATE_FIRING -> {
 				if (this.stateTicks >= this.properties.launchTicks() && !getLoadedAmmo().isEmpty())
@@ -550,31 +765,220 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
-	 * Client side drawing sounds, derived from the synced state so the server sends no sound packets for them.
-	 * While drawing the drawing sound repeats every {@link #DRAW_SOUND_INTERVAL} ticks from the moment drawing starts,
-	 * the ratchet sound plays {@link #DRAW_END_SOUND_TICKS} ticks before the end and the closing sound plays when the
-	 * state switches from drawing to drawn. Drawing seen from its middle (the weapon came into view) starts counting
-	 * from there, and all sounds may be shifted by the network delay, which is not noticeable. While drawing is paused
-	 * (see {@link #isDrawingPaused()}) the counter stands still and no sound plays.
+	 * Computes the horizontal motion the gunner gives a rolling weapon this tick from their forward and back keys,
+	 * which the server already knows: vanilla clients send them every tick while riding
+	 * ({@code ServerboundPlayerInputPacket}), clamped to -1..1 by the server. The weapon rolls only along the direction
+	 * it faces, at {@link SiegeWeaponProperties#rollSpeed()}, like a real gun carriage; to go elsewhere the gunner
+	 * turns it first. The left and right keys do nothing. The server moves the weapon and clients receive its
+	 * position, so a client cannot move it on its own.
+	 *
+	 * @param gunner the entity riding the weapon, may be null
+	 * @return motion in blocks per tick, or {@link Vec3#ZERO} (the same instance) when the weapon does not roll now
 	 */
-	private void tickDrawSounds() {
+	private Vec3 getRollMotion(@Nullable Entity gunner) {
+		float speed = this.properties.rollSpeed();
+
+		if (speed <= 0.0F || !(gunner instanceof Player player))
+			return Vec3.ZERO;
+
+		float input = player.zza;
+
+		if (Math.abs(input) < 0.01F)
+			return Vec3.ZERO;
+
+		return Vec3.directionFromRotation(0.0F, getYRot() + getTurretYaw()).scale(Math.signum(input) * speed);
+	}
+
+	/**
+	 * Lets a rolling weapon climb a step of up to {@link #ROLL_STEP_HEIGHT} as it rolls into it, as a horse does.
+	 *
+	 * @return {@link #ROLL_STEP_HEIGHT} for weapons that roll, otherwise 0 like a plain entity
+	 */
+	@Override
+	public float maxUpStep() {
+		return this.properties.rollSpeed() > 0.0F ? ROLL_STEP_HEIGHT : 0.0F;
+	}
+
+	/**
+	 * Remembers a position received from the server and moves there over the given number of ticks
+	 * ({@link #tickLerp()}), like a boat, instead of jumping there at once as a plain entity does: a rolling weapon gets
+	 * a new position every tick, and irregular packet arrival would otherwise make it jerk.
+	 *
+	 * @param x     target x
+	 * @param y     target y
+	 * @param z     target z
+	 * @param yRot  target yaw in degrees
+	 * @param xRot  target pitch in degrees
+	 * @param steps number of ticks to reach the target in
+	 */
+	@Override
+	public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+		this.lerpX = x;
+		this.lerpY = y;
+		this.lerpZ = z;
+		this.lerpYRot = yRot;
+		this.lerpXRot = xRot;
+		this.lerpSteps = steps;
+	}
+
+	/**
+	 * Returns the x the weapon is moving to on the client.
+	 *
+	 * @return the target x while interpolating, otherwise the current x
+	 */
+	@Override
+	public double lerpTargetX() {
+		return this.lerpSteps > 0 ? this.lerpX : getX();
+	}
+
+	/**
+	 * Returns the y the weapon is moving to on the client.
+	 *
+	 * @return the target y while interpolating, otherwise the current y
+	 */
+	@Override
+	public double lerpTargetY() {
+		return this.lerpSteps > 0 ? this.lerpY : getY();
+	}
+
+	/**
+	 * Returns the z the weapon is moving to on the client.
+	 *
+	 * @return the target z while interpolating, otherwise the current z
+	 */
+	@Override
+	public double lerpTargetZ() {
+		return this.lerpSteps > 0 ? this.lerpZ : getZ();
+	}
+
+	/**
+	 * Returns the pitch the weapon is moving to on the client.
+	 *
+	 * @return the target pitch while interpolating, otherwise the current pitch
+	 */
+	@Override
+	public float lerpTargetXRot() {
+		return this.lerpSteps > 0 ? (float)this.lerpXRot : getXRot();
+	}
+
+	/**
+	 * Returns the yaw the weapon is moving to on the client.
+	 *
+	 * @return the target yaw while interpolating, otherwise the current yaw
+	 */
+	@Override
+	public float lerpTargetYRot() {
+		return this.lerpSteps > 0 ? (float)this.lerpYRot : getYRot();
+	}
+
+	/**
+	 * Makes one client step towards the position received in {@link #lerpTo}.
+	 */
+	private void tickLerp() {
+		if (this.lerpSteps <= 0)
+			return;
+
+		lerpPositionAndRotationStep(this.lerpSteps, this.lerpX, this.lerpY, this.lerpZ, this.lerpYRot, this.lerpXRot);
+		this.lerpSteps--;
+	}
+
+	/**
+	 * Turns the wheels of a weapon with a {@link SiegeWeaponProperties#wheelRadius()} on the client by the distance it
+	 * moved this tick along the direction it faces, so they roll without slipping. Derived from the positions clients
+	 * already receive, so it costs no packets. The angle is kept within one turn
+	 * in both directions, shifting the previous angle with it so the interpolation does not jump.
+	 */
+	private void tickClientWheels() {
+		double radius = this.properties.wheelRadius();
+
+		this.clientWheelAngleO = this.clientWheelAngle;
+
+		if (radius <= 0.0)
+			return;
+
+		Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot() + getTurretYaw());
+		double distance = (getX() - this.xo) * forward.x + (getZ() - this.zo) * forward.z;
+
+		this.clientWheelAngle += (float)(distance / radius);
+
+		if (Math.abs(this.clientWheelAngle) > Mth.TWO_PI) {
+			float shift = Math.copySign(Mth.TWO_PI, this.clientWheelAngle);
+
+			this.clientWheelAngle -= shift;
+			this.clientWheelAngleO -= shift;
+		}
+	}
+
+	/**
+	 * Returns how far the wheels have turned, as counted by this client (see {@link #tickClientWheels()}).
+	 * Only meaningful on clients.
+	 *
+	 * @param partialTick fraction of the current tick, so the wheels turn smoothly between ticks
+	 * @return wheel angle in radians, growing while the weapon rolls forward
+	 */
+	public float getWheelAngle(float partialTick) {
+		return Mth.lerp(partialTick, this.clientWheelAngleO, this.clientWheelAngle);
+	}
+
+	/**
+	 * Client side reload progress and drawing sounds, derived from the synced state so the server sends no packets for
+	 * them. The reload is counted in ticks from the moment drawing starts (see {@link #getReloadProgress}).
+	 * If the weapon {@link #playsDrawSounds()}, the drawing sound repeats every {@link #DRAW_SOUND_INTERVAL} ticks
+	 * while drawing, the ratchet sound plays {@link #DRAW_END_SOUND_TICKS} ticks before the end and the closing sound
+	 * plays when the state switches from drawing to drawn. Drawing seen from its middle (the weapon came into view)
+	 * starts counting from there, and the count and sounds may be shifted by the network delay, which is not
+	 * noticeable. While drawing is paused (see {@link #isDrawingPaused()}) the counter stands still and no sound plays.
+	 */
+	private void tickClientState() {
 		byte state = getState();
 
-		if (state == STATE_RELOADING && this.lastSoundState == STATE_RELOADING && isDrawingPaused()) {
+		if (state == STATE_RELOADING && this.lastClientState == STATE_RELOADING && isDrawingPaused())
 			return;
-		} else if (state == STATE_RELOADING) {
-			this.drawSoundTicks = this.lastSoundState == STATE_RELOADING ? this.drawSoundTicks + 1 : 0;
-			int endSoundTick = this.properties.reloadTicks() - DRAW_END_SOUND_TICKS;
 
-			if (this.drawSoundTicks == endSoundTick)
+		if (state == STATE_RELOADING)
+			this.clientReloadTicks = this.lastClientState == STATE_RELOADING ? this.clientReloadTicks + 1 : 0;
+
+		if (playsDrawSounds())
+			playDrawSounds(state);
+
+		this.lastClientState = state;
+	}
+
+	/**
+	 * Plays the drawing sounds for the current client state, see {@link #tickClientState()}.
+	 *
+	 * @param state current synced state; the previous one is still in {@code lastClientState}
+	 */
+	private void playDrawSounds(byte state) {
+		if (state == STATE_RELOADING) {
+			int endSoundTick = getReloadTicks() - DRAW_END_SOUND_TICKS;
+
+			if (this.clientReloadTicks == endSoundTick)
 				playLocalSound(SoundEvents.CROSSBOW_LOADING_MIDDLE.value(), 0.8F);
-			else if (this.drawSoundTicks % DRAW_SOUND_INTERVAL == 0 && this.drawSoundTicks + DRAW_SOUND_INTERVAL <= endSoundTick)
+			else if (this.clientReloadTicks % DRAW_SOUND_INTERVAL == 0 && this.clientReloadTicks + DRAW_SOUND_INTERVAL <= endSoundTick)
 				playLocalSound(SoundEvents.CROSSBOW_LOADING_START.value(), 0.6F);
-		} else if (state == STATE_LOADED && this.lastSoundState == STATE_RELOADING) {
+		} else if (state == STATE_LOADED && this.lastClientState == STATE_RELOADING) {
 			playLocalSound(SoundEvents.CROSSBOW_LOADING_END.value(), 0.6F);
 		}
+	}
 
-		this.lastSoundState = state;
+	/**
+	 * Returns how far the reload has come, as counted by this client (see {@link #tickClientState()}).
+	 * Only meaningful on clients.
+	 *
+	 * @param partialTick fraction of the current tick, so the progress moves smoothly between ticks
+	 * @return 1 when drawn, the drawn fraction from 0 to 1 while reloading, 0 when unloaded or firing
+	 */
+	public float getReloadProgress(float partialTick) {
+		return switch (getState()) {
+			case STATE_LOADED -> 1.0F;
+			case STATE_RELOADING -> {
+				float ticks = this.clientReloadTicks + (isDrawingPaused() ? 0.0F : partialTick);
+
+				yield Mth.clamp(ticks / getReloadTicks(), 0.0F, 1.0F);
+			}
+			default -> 0.0F;
+		};
 	}
 
 	/**
@@ -689,7 +1093,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
-	 * Starts drawing the empty weapon. The ammo is put on it only when drawing ends. Releases the held last frame of
+	 * Starts drawing (reloading) the empty weapon. The ammo is put on it only when drawing ends. Releases the held last frame of
 	 * the previous shot first, so the state-driven reload animation takes over (see {@link #registerControllers}).
 	 * Called on the server when the gunner presses the reload key.
 	 *
@@ -726,7 +1130,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 		this.selectedCell = cell;
 
-		if (!firstSync && isLoaded())
+		if (!firstSync && isLoaded() && loadsAmmoWhenDrawn())
 			this.ammoSwapPending = true;
 	}
 
@@ -754,7 +1158,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * @param gunner gunner whose inventory is searched
 	 * @return the inventory stack in the gunner's selected ammo bar cell, or an empty stack
 	 */
-	private ItemStack getSelectedAmmoStack(Player gunner) {
+	protected ItemStack getSelectedAmmoStack(Player gunner) {
 		if (this.selectedCell < 0)
 			return ItemStack.EMPTY;
 
@@ -792,6 +1196,72 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 			this.lastSwapSoundTick = this.tickCount;
 			level().playSound(null, getX(), getY(), getZ(), SoundEvents.CHISELED_BOOKSHELF_INSERT, SoundSource.PLAYERS, 1.0F, 0.8F);
 		}
+	}
+
+	/**
+	 * Puts whatever the next shot still lacks on the weapon: one item from the selected ammo bar cell if no ammo lies on
+	 * it, and one {@link #getPropellant() propellant} from the inventory if the weapon needs one and holds none. Each is
+	 * taken on its own, so a missing ball does not stop the powder from being loaded and the other way round.
+	 *
+	 * @param gunner gunner whose inventory provides the ammo and the propellant
+	 */
+	protected void loadMissing(Player gunner) {
+		if (getLoadedAmmo().isEmpty())
+			placeSelectedAmmo(gunner);
+
+		if (isPropellantLoaded())
+			return;
+
+		ItemStack propellant = findPropellant(gunner.getInventory());
+
+		if (propellant.isEmpty())
+			return;
+
+		this.propellantLoaded = true;
+
+		if (!gunner.getAbilities().instabuild)
+			propellant.shrink(1);
+	}
+
+	/**
+	 * Finds the first {@link #getPropellant() propellant} stack, in inventory order (hotbar first), the offhand last.
+	 *
+	 * @param inventory inventory to search
+	 * @return the inventory stack to take the propellant from, or an empty stack (also for a weapon without one)
+	 */
+	protected ItemStack findPropellant(Inventory inventory) {
+		Item propellant = getPropellant();
+
+		if (propellant == null)
+			return ItemStack.EMPTY;
+
+		for (ItemStack stack : inventory.items) {
+			if (stack.is(propellant))
+				return stack;
+		}
+
+		for (ItemStack stack : inventory.offhand) {
+			if (stack.is(propellant))
+				return stack;
+		}
+
+		return ItemStack.EMPTY;
+	}
+
+	/**
+	 * Drops the ammo and the propellant loaded in the weapon and clears both.
+	 */
+	private void dropLoadedItems() {
+		if (!getLoadedAmmo().isEmpty())
+			spawnAtLocation(getLoadedAmmo().copy());
+
+		Item propellant = getPropellant();
+
+		if (this.propellantLoaded && propellant != null)
+			spawnAtLocation(new ItemStack(propellant));
+
+		setLoadedAmmo(ItemStack.EMPTY);
+		this.propellantLoaded = false;
 	}
 
 	/**
@@ -840,33 +1310,95 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
-	 * Starts the fire animation if the weapon is drawn. The projectile stays on the weapon until the animation
-	 * releases it ({@link SiegeWeaponProperties#launchTicks()}) and is then launched by {@link #tick()}.
-	 * A drawn weapon without ammo first takes it from the selected cell, so firing between two refill attempts
-	 * ({@link #AMMO_REFILL_INTERVAL}) still launches it. If there is still no ammo, firing is a dry shot: the animation
-	 * plays, the weapon ends up undrawn and the gunner gets a red chat message. Called on the server when the gunner
-	 * presses the fire key.
+	 * Starts the fire animation if the weapon is drawn and {@link #prepareShot} allows the shot. The projectile stays
+	 * on the weapon until the animation releases it ({@link SiegeWeaponProperties#launchTicks()}) and is then launched
+	 * by {@link #tick()}. Called on the server when the gunner presses the fire key.
 	 *
 	 * @param gunner player who pressed the fire key; must be riding this weapon
 	 * @return whether firing started
 	 */
 	public boolean tryFire(Player gunner) {
-		if (level().isClientSide || !isLoaded() || gunner.getVehicle() != this)
+		if (level().isClientSide || !isLoaded() || gunner.getVehicle() != this || !prepareShot(gunner))
 			return false;
-
-		if (getLoadedAmmo().isEmpty())
-			placeSelectedAmmo(gunner);
-
-		if (getLoadedAmmo().isEmpty()) {
-			gunner.sendSystemMessage(Component.translatable("message.obsidia.no_ammo_selected").withStyle(ChatFormatting.RED));
-			level().playSound(null, getX(), getY(), getZ(), SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 0.8F, 1.2F);
-		}
 
 		this.firingGunner = gunner;
 		setState(STATE_FIRING);
 		triggerAnim(CONTROLLER, FIRE_TRIGGER);
 
 		return true;
+	}
+
+	/**
+	 * Makes the ammo ready right before a shot of a drawn weapon. A drawn weapon without ammo first takes it from the
+	 * selected cell (and a missing propellant from the inventory, see {@link #loadMissing}), so firing between two
+	 * refill attempts ({@link #AMMO_REFILL_INTERVAL}) still launches it. If there
+	 * is still no ammo, firing is a dry shot: the animation plays, the weapon ends up undrawn and the gunner sees what is
+	 * missing above the hotbar ({@link #reportMissing}). Weapons that take their ammo at the shot override this to take
+	 * it and put it on the weapon with {@link #setLoadedAmmo}, or to refuse the shot.
+	 *
+	 * @param gunner player who pressed the fire key, riding this weapon
+	 * @return whether the shot goes ahead; always {@code true} here, dry shots included
+	 */
+	protected boolean prepareShot(Player gunner) {
+		loadMissing(gunner);
+
+		if (getLoadedAmmo().isEmpty()) {
+			reportMissing(gunner, true, false);
+			level().playSound(null, getX(), getY(), getZ(), SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 0.8F, 1.2F);
+		}
+
+		return true;
+	}
+
+	/**
+	 * Tells the gunner what is missing for a shot, in red above the hotbar with a failure click, both only for the
+	 * gunner and at most once per {@link #MISSING_FEEDBACK_COOLDOWN} ticks. The messages are
+	 * {@code message.obsidia.<name>.no_ammo} (no accepted ammo in the inventory at all),
+	 * {@code .ammo_not_selected} (the selected ammo bar cell is empty), {@code .no_propellant} and {@code .missing_both}
+	 * (an ammo message and the propellant message joined), where {@code <name>} is
+	 * {@link SiegeWeaponProperties#name()}.
+	 *
+	 * @param gunner            gunner who tried to fire
+	 * @param missingAmmo       whether the selected ammo bar cell holds no ammo
+	 * @param missingPropellant whether the inventory holds no {@link #getPropellant() propellant}
+	 */
+	protected void reportMissing(Player gunner, boolean missingAmmo, boolean missingPropellant) {
+		if (this.tickCount - this.lastMissingFeedbackTick < MISSING_FEEDBACK_COOLDOWN)
+			return;
+
+		this.lastMissingFeedbackTick = this.tickCount;
+
+		String prefix = "message.obsidia." + this.properties.name() + ".";
+		MutableComponent message = null;
+
+		if (missingAmmo)
+			message = Component.translatable(prefix + (hasAnyAmmo(gunner.getInventory()) ? "ammo_not_selected" : "no_ammo"));
+
+		if (missingPropellant) {
+			MutableComponent propellant = Component.translatable(prefix + "no_propellant");
+
+			message = message == null ? propellant : Component.translatable(prefix + "missing_both", message, propellant);
+		}
+
+		if (message != null) {
+			gunner.displayClientMessage(message.withStyle(ChatFormatting.RED), true);
+			gunner.playNotifySound(SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 1.0F, 1.2F);
+		}
+	}
+
+	/**
+	 * Checks whether the inventory holds any ammo this weapon accepts.
+	 *
+	 * @param inventory inventory to search
+	 * @return whether any main inventory stack is ammo
+	 */
+	private boolean hasAnyAmmo(Inventory inventory) {
+		for (ItemStack stack : inventory.items) {
+			if (isAmmo(stack))
+				return true;
+		}
+
+		return false;
 	}
 
 	/**
@@ -883,6 +1415,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 		this.firingGunner = null;
 		setLoadedAmmo(ItemStack.EMPTY);
+		this.propellantLoaded = false;
 	}
 
 	/**
@@ -928,17 +1461,29 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	/**
 	 * Computes where the ammo lies in the world from the properties and the current aim.
 	 *
-	 * @return world position of the {@code bolt_slot} bone, following the turret yaw and body pitch
+	 * @return world position of the {@code projectile_slot} bone, following the turret yaw and body pitch
 	 */
 	public Vec3 getAmmoSlotPosition() {
 		float yaw = getYRot() + getTurretYaw();
 		Vec3 forward = Vec3.directionFromRotation(getBodyPitch(), yaw);
 		Vec3 up = Vec3.directionFromRotation(getBodyPitch() - 90.0F, yaw);
+		Vec3 back = Vec3.directionFromRotation(0.0F, yaw).scale(-this.properties.pitchPivotBack());
 
 		return position()
+				.add(getYawPivotOffset())
 				.add(0, this.properties.pitchPivotHeight(), 0)
+				.add(back)
 				.add(forward.scale(this.properties.ammoSlotForward()))
 				.add(up.scale(this.properties.ammoSlotUp()));
+	}
+
+	/**
+	 * Computes where the yaw bone turns, relative to the weapon's position; it turns with the base only.
+	 *
+	 * @return offset of the yaw pivot, {@link SiegeWeaponProperties#yawPivotBack()} behind the origin along the base yaw
+	 */
+	private Vec3 getYawPivotOffset() {
+		return new Vec3(0, 0, -this.properties.yawPivotBack()).yRot(-getYRot() * Mth.DEG_TO_RAD);
 	}
 
 	/**
@@ -975,10 +1520,23 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * Computes where the gunner stands relative to the weapon's position.
 	 *
 	 * @param yaw yaw in degrees the seat is placed behind
-	 * @return the gunner's position offset: behind the turret along the given yaw
+	 * @return the gunner's position offset: behind the yaw pivot along the given yaw
 	 */
 	protected Vec3 getSeatOffset(float yaw) {
-		return new Vec3(0, this.properties.seatHeight(), -this.properties.seatDistance()).yRot(-yaw * Mth.DEG_TO_RAD);
+		return getYawPivotOffset()
+				.add(new Vec3(0, this.properties.seatHeight(), -this.properties.seatDistance()).yRot(-yaw * Mth.DEG_TO_RAD));
+	}
+
+	/**
+	 * Returns the yaw the gunner stands behind. A weapon following the view instantly keeps the gunner behind their
+	 * own view, as before; one turning at a limited speed keeps the gunner behind the turret, which lags behind the
+	 * view, so the gunner walks around the weapon together with it.
+	 *
+	 * @param passenger the gunner
+	 * @return yaw in degrees the seat is placed behind
+	 */
+	private float getSeatYaw(Entity passenger) {
+		return this.properties.yawSpeed() > 0.0F ? getYRot() + getTurretYaw() : passenger.getYRot();
 	}
 
 	/**
@@ -1003,11 +1561,11 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * @param passenger  the gunner
 	 * @param dimensions dimensions of the weapon, unused
 	 * @param scale      scale of the weapon, unused
-	 * @return the seat offset behind the turret along the gunner's yaw
+	 * @return the seat offset behind the turret, see {@link #getSeatYaw}
 	 */
 	@Override
 	protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
-		return getSeatOffset(passenger.getYRot());
+		return getSeatOffset(getSeatYaw(passenger));
 	}
 
 	/**
@@ -1019,7 +1577,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 */
 	@Override
 	public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
-		Vec3 seat = position().add(getSeatOffset(passenger.getYRot()).multiply(1, 0, 1));
+		Vec3 seat = position().add(getSeatOffset(getSeatYaw(passenger)).multiply(1, 0, 1));
 		BlockPos seatPos = BlockPos.containing(seat);
 
 		for (BlockPos pos : new BlockPos[] {seatPos, seatPos.above(), seatPos.below()}) {
@@ -1053,7 +1611,10 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
-	 * Positions the gunner and keeps the pitch clamp applied on both sides.
+	 * Positions the gunner and keeps the pitch clamp applied on both sides. On clients the gunner's body is also
+	 * turned to the yaw the seat lies behind ({@link #getSeatYaw}), so the gunner stands squarely behind the weapon:
+	 * vanilla turns a standing body only once the head is far off, which left it at an angle to the weapon. This
+	 * runs after the gunner's own tick, so it overrides that turn every tick; the head still follows the view.
 	 *
 	 * @param passenger    the gunner
 	 * @param moveFunction function that moves the passenger to its attachment position
@@ -1062,6 +1623,9 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	protected void positionRider(Entity passenger, MoveFunction moveFunction) {
 		super.positionRider(passenger, moveFunction);
 		onPassengerTurned(passenger);
+
+		if (level().isClientSide && passenger instanceof LivingEntity living)
+			living.setYBodyRot(getSeatYaw(passenger));
 	}
 
 	/**
@@ -1234,19 +1798,18 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	/**
 	 * Removes the weapon and dismounts the gunner.
 	 *
-	 * @param dropItems whether to drop the weapon item and the loaded ammo, if any
+	 * @param dropItems whether to drop the weapon item and the loaded ammo and propellant, if any
 	 */
 	protected void destroy(boolean dropItems) {
 		level().playSound(null, getX(), getY(), getZ(), SoundEvents.WOOD_BREAK, SoundSource.NEUTRAL, 1.0F, 1.0F);
 
 		if (dropItems) {
 			spawnAtLocation(new ItemStack(getItem()));
-
-			if (!getLoadedAmmo().isEmpty())
-				spawnAtLocation(getLoadedAmmo().copy());
+			dropLoadedItems();
 		}
 
 		setLoadedAmmo(ItemStack.EMPTY);
+		this.propellantLoaded = false;
 
 		ejectPassengers();
 		discard();
@@ -1256,8 +1819,10 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	 * A single controller drives both animations.
 	 * <ul>
 	 *     <li>{@link #STATE_UNLOADED}: no animation; the controller is reset so the next reload starts from the beginning.</li>
-	 *     <li>{@link #STATE_RELOADING}: plays the reload animation and holds its last frame. The animation freezes on
-	 *     its current frame while drawing is paused ({@link #isDrawingPaused()}) and continues from it afterwards.</li>
+	 *     <li>{@link #STATE_RELOADING}: plays the reload animation and holds its last frame. The animation is made
+	 *     {@link SiegeWeaponProperties#reloadTicks()} long and is played faster or slower so that it lasts
+	 *     {@link #getReloadTicks()}. It freezes on its current frame while drawing is paused ({@link #isDrawingPaused()})
+	 *     and continues from it afterwards.</li>
 	 *     <li>{@link #STATE_LOADED}: the same reload animation at a huge speed, so it jumps straight to the last frame.</li>
 	 *     <li>Firing: the fire animation is a GeckoLib triggered animation started on the server ({@link #tryFire}),
 	 *     the usual way to play one-shot animations: the trigger reaches clients as its own packet, while the firing
@@ -1282,7 +1847,16 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 		});
 
 		controller.triggerableAnim(FIRE_TRIGGER, this.fireAnimation);
-		controller.setAnimationSpeedHandler(weapon -> weapon.isLoaded() && !controller.isPlayingTriggeredAnimation() ? 10000.0 : 1.0);
+		controller.setAnimationSpeedHandler(weapon -> {
+			if (controller.isPlayingTriggeredAnimation())
+				return 1.0;
+
+			return switch (weapon.getState()) {
+				case STATE_LOADED -> 10000.0;
+				case STATE_RELOADING -> (double)weapon.properties.reloadTicks() / weapon.getReloadTicks();
+				default -> 1.0;
+			};
+		});
 		controllers.add(controller);
 	}
 

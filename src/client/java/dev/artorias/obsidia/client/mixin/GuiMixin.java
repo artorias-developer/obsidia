@@ -16,8 +16,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Client mixin into the in-game HUD: while the local player operates a siege weapon the hotbar becomes the ammo bar
- * and the food bar is replaced by the weapon health.
+ * Client mixin into the in-game HUD: while the local player operates a siege weapon the hotbar becomes the ammo bar,
+ * the food bar is replaced by the weapon health and the crosshair shows the reload.
  */
 @Mixin(Gui.class)
 public abstract class GuiMixin {
@@ -45,6 +45,27 @@ public abstract class GuiMixin {
 			SiegeWeaponHud.renderAmmoBar(graphics, this.minecraft.player, weapon);
 			ci.cancel();
 		}
+	}
+
+	/**
+	 * Replaces the vanilla crosshair with the reload crosshair while operating any siege weapon.
+	 * Like vanilla, it is drawn only in first person.
+	 *
+	 * @param graphics     GUI graphics to draw with
+	 * @param deltaTracker frame timing, provides the partial tick
+	 * @param ci           callback used to cancel the vanilla crosshair
+	 */
+	@Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
+	private void obsidia$renderReloadCrosshair(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+		SiegeWeaponEntity weapon = SiegeWeaponControls.getOperatedWeapon();
+
+		if (weapon == null)
+			return;
+
+		if (this.minecraft.options.getCameraType().isFirstPerson())
+			SiegeWeaponHud.renderReloadCrosshair(graphics, weapon, deltaTracker.getGameTimeDeltaPartialTick(false));
+
+		ci.cancel();
 	}
 
 	/**

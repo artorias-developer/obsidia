@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.client.config;
 
 import dev.artorias.obsidia.config.BallistaConfig;
+import dev.artorias.obsidia.config.CannonConfig;
 import dev.artorias.obsidia.config.ObsidiaConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -97,16 +98,31 @@ public class ObsidiaConfigScreen extends Screen {
 				BallistaConfig.MIN_MAX_HEALTH, BallistaConfig.MAX_MAX_HEALTH);
 		addNumber("ballista.break_hardness", c -> c.ballista.breakHardness, (c, v) -> c.ballista.breakHardness = v,
 				BallistaConfig.MIN_BREAK_HARDNESS, BallistaConfig.MAX_BREAK_HARDNESS);
+		addNumber("ballista.reload_seconds", c -> c.ballista.reloadSeconds, (c, v) -> c.ballista.reloadSeconds = v,
+				BallistaConfig.MIN_RELOAD_SECONDS, BallistaConfig.MAX_RELOAD_SECONDS);
 		addNumber("ballista.bolt_speed", c -> c.ballista.boltSpeed, (c, v) -> c.ballista.boltSpeed = v,
 				BallistaConfig.MIN_BOLT_SPEED, BallistaConfig.MAX_BOLT_SPEED);
 		addNumber("ballista.bolt_inaccuracy", c -> c.ballista.boltInaccuracy, (c, v) -> c.ballista.boltInaccuracy = v,
 				BallistaConfig.MIN_BOLT_INACCURACY, BallistaConfig.MAX_BOLT_INACCURACY);
-		addNumber("ballista.arrow_damage_multiplier", c -> c.ballista.arrowDamageMultiplier,
-				(c, v) -> c.ballista.arrowDamageMultiplier = v,
-				BallistaConfig.MIN_DAMAGE_MULTIPLIER, BallistaConfig.MAX_DAMAGE_MULTIPLIER);
-		addNumber("ballista.ballista_arrow_damage_multiplier", c -> c.ballista.ballistaArrowDamageMultiplier,
-				(c, v) -> c.ballista.ballistaArrowDamageMultiplier = v,
-				BallistaConfig.MIN_DAMAGE_MULTIPLIER, BallistaConfig.MAX_DAMAGE_MULTIPLIER);
+		addNumber("ballista.arrow_damage", c -> c.ballista.arrowDamage, (c, v) -> c.ballista.arrowDamage = v,
+				BallistaConfig.MIN_DAMAGE, BallistaConfig.MAX_DAMAGE);
+		addNumber("ballista.ballista_arrow_damage", c -> c.ballista.ballistaArrowDamage, (c, v) -> c.ballista.ballistaArrowDamage = v,
+				BallistaConfig.MIN_DAMAGE, BallistaConfig.MAX_DAMAGE);
+		this.list.addSection(Component.translatable("config.obsidia.cannon"));
+		addNumber("cannon.max_health", c -> c.cannon.maxHealth, (c, v) -> c.cannon.maxHealth = v,
+				CannonConfig.MIN_MAX_HEALTH, CannonConfig.MAX_MAX_HEALTH);
+		addNumber("cannon.break_hardness", c -> c.cannon.breakHardness, (c, v) -> c.cannon.breakHardness = v,
+				CannonConfig.MIN_BREAK_HARDNESS, CannonConfig.MAX_BREAK_HARDNESS);
+		addNumber("cannon.reload_seconds", c -> c.cannon.reloadSeconds, (c, v) -> c.cannon.reloadSeconds = v,
+				CannonConfig.MIN_RELOAD_SECONDS, CannonConfig.MAX_RELOAD_SECONDS);
+		addNumber("cannon.ball_speed", c -> c.cannon.ballSpeed, (c, v) -> c.cannon.ballSpeed = v,
+				CannonConfig.MIN_BALL_SPEED, CannonConfig.MAX_BALL_SPEED);
+		addNumber("cannon.ball_inaccuracy", c -> c.cannon.ballInaccuracy, (c, v) -> c.cannon.ballInaccuracy = v,
+				CannonConfig.MIN_BALL_INACCURACY, CannonConfig.MAX_BALL_INACCURACY);
+		addNumber("cannon.ball_damage", c -> c.cannon.ballDamage, (c, v) -> c.cannon.ballDamage = v,
+				CannonConfig.MIN_DAMAGE, CannonConfig.MAX_DAMAGE);
+		addNumber("cannon.crater_size", c -> c.cannon.craterSize, (c, v) -> c.cannon.craterSize = v,
+				CannonConfig.MIN_CRATER_SIZE, CannonConfig.MAX_CRATER_SIZE);
 	}
 
 	/**
