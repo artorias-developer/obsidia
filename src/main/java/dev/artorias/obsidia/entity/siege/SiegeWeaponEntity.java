@@ -1135,15 +1135,20 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
 	/**
 	 * Stops the player's breaking and drops their progress, like releasing the attack key on a block.
-	 * The progress of other players breaking the weapon is kept.
+	 * The progress of other players breaking the weapon is kept; when nobody is left breaking, the cracks disappear.
 	 *
 	 * @param player player who released the attack key; ignored unless they are breaking the weapon
 	 */
 	public void stopBreaking(Player player) {
 		Breaker breaker = findBreaker(player);
 
-		if (breaker != null)
-			this.breakers.remove(breaker);
+		if (breaker == null)
+			return;
+
+		this.breakers.remove(breaker);
+
+		if (this.breakers.isEmpty())
+			setBreakStage(-1.0F);
 	}
 
 	/**
@@ -1574,7 +1579,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	/**
 	 * Computes where the projectile's tail starts: the ammo slot moved towards the gunner's view line until it is
 	 * {@link #LAUNCH_BELOW_VIEW} away from it. A slot already that close, or no gunner, leaves the slot unchanged.
-	 * The view line is rebuilt from the seat at the current aim instead of the gunner's position: on the server the
+	 * The view line is rebuilt from the seat at the current aim, moved back to the camera (see
+	 * {@link SiegeWeaponProperties#cameraOffset()}), instead of the gunner's position: on the server the
 	 * gunner is moved around the weapon only after the weapon ticks, so while the gunner turns that position still
 	 * belongs to the previous yaw and would shift the line sideways.
 	 *
@@ -1588,8 +1594,10 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 			return slot;
 
 		Vec3 view = getAimDirection();
+		float seatYaw = getYRot() + getTurretYaw();
 		Vec3 eye = position()
-				.add(getSeatOffset(getYRot() + getTurretYaw()))
+				.add(getSeatOffset(seatYaw))
+				.add(getCameraOffset(seatYaw))
 				.subtract(gunner.getVehicleAttachmentPoint(this))
 				.add(0, gunner.getEyeHeight(), 0);
 		Vec3 onView = eye.add(view.scale(slot.subtract(eye).dot(view)));
@@ -1669,6 +1677,38 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	protected Vec3 getSeatOffset(float yaw) {
 		return getYawPivotOffset()
 				.add(new Vec3(0, this.properties.seatHeight(), -this.properties.seatDistance()).yRot(-yaw * Mth.DEG_TO_RAD));
+	}
+
+	/**
+	 * Computes how far the gunner's first-person camera is moved from the gunner's eyes.
+	 *
+	 * @param yaw yaw in degrees the seat is placed behind
+	 * @return world offset of {@link SiegeWeaponProperties#cameraOffset()} turned to the given yaw
+	 */
+	private Vec3 getCameraOffset(float yaw) {
+		Vec3 offset = this.properties.cameraOffset();
+
+		return new Vec3(-offset.x, offset.y, offset.z).yRot(-yaw * Mth.DEG_TO_RAD);
+	}
+
+	/**
+	 * Computes the offset of the gunner's first-person camera from the gunner's eyes for rendering, so the view stays
+	 * {@link SiegeWeaponProperties#cameraOffset()} away from the gunner, who is drawn elsewhere. Interpolated like
+	 * the gunner's position, so the camera moves smoothly while the weapon turns.
+	 *
+	 * @param passenger   the gunner
+	 * @param partialTick fraction of the current tick
+	 * @return world offset to add to the camera position; zero when the weapon has no camera offset
+	 */
+	public Vec3 getGunnerCameraOffset(Entity passenger, float partialTick) {
+		if (this.properties.cameraOffset().equals(Vec3.ZERO))
+			return Vec3.ZERO;
+
+		float yaw = this.properties.yawSpeed() > 0.0F
+				? Mth.rotLerp(partialTick, this.yRotO, getYRot()) + getTurretYaw(partialTick)
+				: passenger.getViewYRot(partialTick);
+
+		return getCameraOffset(yaw);
 	}
 
 	/**

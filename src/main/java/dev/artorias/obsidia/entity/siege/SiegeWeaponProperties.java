@@ -1,5 +1,7 @@
 package dev.artorias.obsidia.entity.siege;
 
+import net.minecraft.world.phys.Vec3;
+
 /**
  * Immutable tuning of a {@link SiegeWeaponEntity}: timings, aim limits and turning speed, rolling speed, gunner seat,
  * aim pivots, ammo slot position, health and break hardness. Created with {@link #builder(String)}.
@@ -14,6 +16,9 @@ package dev.artorias.obsidia.entity.siege;
  * @param maxPitch         lowest aim in degrees
  * @param seatDistance     how far behind the turret pivot the gunner stands, in blocks
  * @param seatHeight       gunner attachment height above the weapon's feet, in blocks
+ * @param cameraOffset     offset of the gunner's first-person camera from the gunner's eyes, in blocks, relative to
+ *                         the seat yaw: x to the right, y up, z forward; lets the gunner stand elsewhere than the
+ *                         view
  * @param yawSpeed         highest turning speed around the vertical axis in degrees per tick; 0 or less turns
  *                         instantly to the gunner's view
  * @param pitchSpeed       highest tilting speed in degrees per tick; 0 or less tilts instantly to the gunner's view
@@ -43,6 +48,7 @@ public record SiegeWeaponProperties(
 		double wheelRadius,
 		double seatDistance,
 		double seatHeight,
+		Vec3 cameraOffset,
 		double yawPivotBack,
 		double pitchPivotHeight,
 		double pitchPivotBack,
@@ -84,6 +90,7 @@ public record SiegeWeaponProperties(
 		private double wheelRadius = 0.0;
 		private double seatDistance = 1.6;
 		private double seatHeight = 0.3;
+		private Vec3 cameraOffset = Vec3.ZERO;
 		private double yawPivotBack = 0.0;
 		private double pitchPivotHeight = 0.9;
 		private double pitchPivotBack = 0.0;
@@ -190,6 +197,21 @@ public record SiegeWeaponProperties(
 		}
 
 		/**
+		 * Moves the gunner's first-person camera away from the gunner's eyes, relative to the yaw the gunner stands
+		 * behind, so the gunner can be drawn elsewhere than the view, e.g. closer to the weapon. Without this the
+		 * camera stays at the gunner's eyes.
+		 *
+		 * @param right   distance to the right, in blocks; negative moves left
+		 * @param up      distance upwards, in blocks; negative moves down
+		 * @param forward distance forwards, in blocks; negative moves back
+		 * @return this builder
+		 */
+		public Builder cameraOffset(double right, double up, double forward) {
+			this.cameraOffset = new Vec3(right, up, forward);
+			return this;
+		}
+
+		/**
 		 * Sets where the ammo lies, matching the model in Blockbench pixels: the pitch bone pivot height
 		 * and the {@code projectile_slot} pivot offset from it (forward along the barrel and up).
 		 *
@@ -250,7 +272,7 @@ public record SiegeWeaponProperties(
 		 */
 		public SiegeWeaponProperties build() {
 			return new SiegeWeaponProperties(this.name, this.reloadTicks, this.fireTicks, this.launchTicks, this.minPitch, this.maxPitch,
-					this.yawSpeed, this.pitchSpeed, this.rollSpeed, this.wheelRadius, this.seatDistance, this.seatHeight, this.yawPivotBack, this.pitchPivotHeight,
+					this.yawSpeed, this.pitchSpeed, this.rollSpeed, this.wheelRadius, this.seatDistance, this.seatHeight, this.cameraOffset, this.yawPivotBack, this.pitchPivotHeight,
 					this.pitchPivotBack, this.ammoSlotForward, this.ammoSlotUp, this.maxHealth, this.breakHardness);
 		}
 	}
