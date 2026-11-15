@@ -15,7 +15,13 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * @param breaking {@code true} when breaking starts, {@code false} when it stops
  */
 public record BreakSiegeWeaponPayload(int entityId, boolean breaking) implements CustomPacketPayload {
+	/**
+	 * Payload type, registered in {@code ModPayloads}.
+	 */
 	public static final Type<BreakSiegeWeaponPayload> TYPE = new Type<>(Obsidia.id("break_siege_weapon"));
+	/**
+	 * Codec of the payload: the weapon id and whether breaking starts.
+	 */
 	public static final StreamCodec<RegistryFriendlyByteBuf, BreakSiegeWeaponPayload> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, BreakSiegeWeaponPayload::entityId,
 			ByteBufCodecs.BOOL, BreakSiegeWeaponPayload::breaking,

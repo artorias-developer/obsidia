@@ -40,11 +40,25 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer
 	public static final int MAX_DUMMIES_PER_WEAPON = 32;
 
 	private static final Hash.Strategy<ItemStack> SAME_ITEM_SAME_COMPONENTS = new Hash.Strategy<>() {
+		/**
+		 * Hashes a stack by its item and components, ignoring the count, matching {@link #equals}.
+		 *
+		 * @param stack stack to hash, may be null
+		 * @return the hash of the item and components, 0 for null
+		 */
 		@Override
 		public int hashCode(@Nullable ItemStack stack) {
 			return stack == null ? 0 : ItemStack.hashItemAndComponents(stack);
 		}
 
+		/**
+		 * Compares two stacks by item and components, ignoring the count, so every stack of the same ammo shares one
+		 * dummy projectile.
+		 *
+		 * @param a first stack, may be null
+		 * @param b second stack, may be null
+		 * @return whether both are the same stack, or both are not null with the same item and components
+		 */
 		@Override
 		public boolean equals(@Nullable ItemStack a, @Nullable ItemStack b) {
 			return a == b || a != null && b != null && ItemStack.isSameItemSameComponents(a, b);

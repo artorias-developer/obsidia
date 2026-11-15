@@ -44,6 +44,14 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 	 * Duration of the glowing effect applied by a spectral bolt, in ticks.
 	 */
 	public static final int SPECTRAL_GLOW_TICKS = 200;
+	/**
+	 * How often a tipped bolt stuck in a block spawns its potion particles, in ticks, like a vanilla tipped arrow.
+	 */
+	public static final int STUCK_PARTICLE_INTERVAL = 5;
+	/**
+	 * Number of potion particles a tipped bolt spawns at a time, like a vanilla tipped arrow.
+	 */
+	public static final int POTION_PARTICLES = 2;
 
 	/**
 	 * Largest velocity component vanilla motion packets can carry, in blocks per tick; faster components are clamped.
@@ -323,7 +331,7 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 				syncVelocity();
 		}
 
-		if (!level().isClientSide || this.inGround && this.inGroundTime % 5 != 0)
+		if (!level().isClientSide || this.inGround && this.inGroundTime % STUCK_PARTICLE_INTERVAL != 0)
 			return;
 
 		PotionContents potion = getPotionContents();
@@ -333,7 +341,7 @@ public class BallistaBoltEntity extends AbstractArrow implements SiegeProjectile
 
 		int color = potion.getColor();
 
-		for (int i = 0; i < 2; i++) {
+		for (int i = 0; i < POTION_PARTICLES; i++) {
 			level().addParticle(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, color),
 					getRandomX(0.5), getRandomY(), getRandomZ(0.5), 0.0, 0.0, 0.0);
 		}

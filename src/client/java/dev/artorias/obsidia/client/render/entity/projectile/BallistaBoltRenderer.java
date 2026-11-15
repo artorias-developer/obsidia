@@ -1,8 +1,6 @@
 package dev.artorias.obsidia.client.render.entity.projectile;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import dev.artorias.obsidia.entity.projectile.BallistaBoltEntity;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.ArrowRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
@@ -26,36 +24,13 @@ public class BallistaBoltRenderer extends ArrowRenderer<BallistaBoltEntity> {
 	 */
 	public static final ResourceLocation SPECTRAL_ARROW_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/projectiles/spectral_arrow.png");
 	/**
-	 * Scale of the arrow model.
-	 */
-	public static final float SCALE = 1.0F;
-
-	/**
-	 * Renders the bolt as the vanilla arrow it was made from (regular, tipped or spectral), scaled by {@link #SCALE}.
-	 * Changing the scale requires scaling {@link BallistaBoltEntity#TAIL_OFFSET} too.
+	 * Renders the bolt as the vanilla arrow it was made from (regular, tipped or spectral), at the vanilla size that
+	 * {@link BallistaBoltEntity#TAIL_OFFSET} is measured on.
 	 *
 	 * @param context renderer provider context supplied by vanilla
 	 */
 	public BallistaBoltRenderer(EntityRendererProvider.Context context) {
 		super(context);
-	}
-
-	/**
-	 * Renders the vanilla arrow model scaled by {@link #SCALE}.
-	 *
-	 * @param bolt        bolt being rendered
-	 * @param yaw         entity yaw passed by vanilla
-	 * @param partialTick fraction of the current tick
-	 * @param poseStack   pose stack the scale is applied to
-	 * @param buffers     render buffers to draw into
-	 * @param light       packed light
-	 */
-	@Override
-	public void render(BallistaBoltEntity bolt, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
-		poseStack.pushPose();
-		poseStack.scale(SCALE, SCALE, SCALE);
-		super.render(bolt, yaw, partialTick, poseStack, buffers, light);
-		poseStack.popPose();
 	}
 
 	/**

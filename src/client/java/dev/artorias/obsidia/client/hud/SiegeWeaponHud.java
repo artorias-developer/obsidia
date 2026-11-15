@@ -41,6 +41,16 @@ public final class SiegeWeaponHud {
 	private static final int HOTBAR_TEXTURE_WIDTH = 182;
 	private static final int HOTBAR_HEIGHT = 22;
 	private static final int CELL = 20;
+	private static final int HOTBAR_BORDER = 1;
+	private static final int SELECTION_OVERHANG = 1;
+	private static final int SELECTION_WIDTH = 24;
+	private static final int SELECTION_HEIGHT = 23;
+	private static final int ITEM_INSET = 3;
+	private static final float BACKGROUND_Z = -90.0F;
+	private static final float COUNT_TEXT_Z = 200.0F;
+	private static final int COUNT_TEXT_RIGHT = 17;
+	private static final int COUNT_TEXT_TOP = 9;
+	private static final int COUNT_COLOR = 0xFFFFFF;
 	private static final int PROPELLANT_SLOT_WIDTH = 29;
 	private static final int PROPELLANT_SLOT_HEIGHT = 24;
 	private static final int PROPELLANT_ITEM_X = 10;
@@ -49,6 +59,14 @@ public final class SiegeWeaponHud {
 	private static final int RING_DONE_COLOR = 0xFFFFFFFF;
 	private static final int RING_PENDING_COLOR = 0xFF404040;
 	private static final int EMPTY_COUNT_COLOR = 0xFF5555;
+	private static final int HEALTH_RIGHT_OFFSET = 91;
+	private static final int HEALTH_BOTTOM_OFFSET = 39;
+	private static final int HEART_SIZE = 9;
+	private static final int HEART_SPACING = 8;
+	private static final int HEART_ROW_SPACING = 10;
+	private static final int HEARTS_PER_ROW = 10;
+	private static final int MAX_HEART_ROWS = 2;
+	private static final int HEALTH_PER_HEART = 2;
 	private static final int[] RING = buildRing();
 	private static ItemStack propellantIcon = ItemStack.EMPTY;
 
@@ -68,16 +86,18 @@ public final class SiegeWeaponHud {
 	 */
 	public static void renderAmmoBar(GuiGraphics graphics, Player player, SiegeWeaponEntity weapon) {
 		int cells = SiegeWeaponEntity.AMMO_BAR_SIZE;
-		int width = cells * CELL + 2;
+		int width = cells * CELL + 2 * HOTBAR_BORDER;
 		int left = graphics.guiWidth() / 2 - width / 2;
 		int top = graphics.guiHeight() - HOTBAR_HEIGHT;
 
 		RenderSystem.enableBlend();
 		graphics.pose().pushPose();
-		graphics.pose().translate(0.0F, 0.0F, -90.0F);
-		graphics.blitSprite(HOTBAR, HOTBAR_TEXTURE_WIDTH, HOTBAR_HEIGHT, 0, 0, left, top, width - 1, HOTBAR_HEIGHT);
-		graphics.blitSprite(HOTBAR, HOTBAR_TEXTURE_WIDTH, HOTBAR_HEIGHT, HOTBAR_TEXTURE_WIDTH - 1, 0, left + width - 1, top, 1, HOTBAR_HEIGHT);
-		graphics.blitSprite(HOTBAR_SELECTION, left - 1 + SiegeWeaponControls.getSelectedAmmo() * CELL, top - 1, 24, 23);
+		graphics.pose().translate(0.0F, 0.0F, BACKGROUND_Z);
+		graphics.blitSprite(HOTBAR, HOTBAR_TEXTURE_WIDTH, HOTBAR_HEIGHT, 0, 0, left, top, width - HOTBAR_BORDER, HOTBAR_HEIGHT);
+		graphics.blitSprite(HOTBAR, HOTBAR_TEXTURE_WIDTH, HOTBAR_HEIGHT, HOTBAR_TEXTURE_WIDTH - HOTBAR_BORDER, 0,
+				left + width - HOTBAR_BORDER, top, HOTBAR_BORDER, HOTBAR_HEIGHT);
+		graphics.blitSprite(HOTBAR_SELECTION, left - SELECTION_OVERHANG + SiegeWeaponControls.getSelectedAmmo() * CELL,
+				top - SELECTION_OVERHANG, SELECTION_WIDTH, SELECTION_HEIGHT);
 		graphics.pose().popPose();
 		RenderSystem.disableBlend();
 
@@ -86,8 +106,8 @@ public final class SiegeWeaponHud {
 
 		for (int i = 0; i < count; i++) {
 			ItemStack stack = player.getInventory().getItem(slots[i]);
-			int x = left + 3 + i * CELL;
-			int y = top + 3;
+			int x = left + ITEM_INSET + i * CELL;
+			int y = top + ITEM_INSET;
 
 			graphics.renderItem(player, stack, x, y, i + 1);
 			graphics.renderItemDecorations(Minecraft.getInstance().font, stack, x, y);
@@ -115,7 +135,7 @@ public final class SiegeWeaponHud {
 		Font font = Minecraft.getInstance().font;
 		int count = SiegeWeaponControls.getPropellantCount();
 		int x = left + PROPELLANT_ITEM_X;
-		int y = barTop + 3;
+		int y = barTop + ITEM_INSET;
 		String text = Integer.toString(count);
 
 		if (!propellantIcon.is(propellant))
@@ -123,15 +143,16 @@ public final class SiegeWeaponHud {
 
 		RenderSystem.enableBlend();
 		graphics.pose().pushPose();
-		graphics.pose().translate(0.0F, 0.0F, -90.0F);
-		graphics.blitSprite(HOTBAR_OFFHAND_RIGHT, left, barTop - 1, PROPELLANT_SLOT_WIDTH, PROPELLANT_SLOT_HEIGHT);
+		graphics.pose().translate(0.0F, 0.0F, BACKGROUND_Z);
+		graphics.blitSprite(HOTBAR_OFFHAND_RIGHT, left, barTop - SELECTION_OVERHANG, PROPELLANT_SLOT_WIDTH, PROPELLANT_SLOT_HEIGHT);
 		graphics.pose().popPose();
 		RenderSystem.disableBlend();
 
 		graphics.renderItem(player, propellantIcon, x, y, SiegeWeaponEntity.AMMO_BAR_SIZE + 1);
 		graphics.pose().pushPose();
-		graphics.pose().translate(0.0F, 0.0F, 200.0F);
-		graphics.drawString(font, text, x + 19 - 2 - font.width(text), y + 6 + 3, count > 0 ? 0xFFFFFF : EMPTY_COUNT_COLOR, true);
+		graphics.pose().translate(0.0F, 0.0F, COUNT_TEXT_Z);
+		graphics.drawString(font, text, x + COUNT_TEXT_RIGHT - font.width(text), y + COUNT_TEXT_TOP,
+				count > 0 ? COUNT_COLOR : EMPTY_COUNT_COLOR, true);
 		graphics.pose().popPose();
 	}
 
@@ -212,38 +233,45 @@ public final class SiegeWeaponHud {
 	}
 
 	/**
-	 * Draws the weapon health with vanilla mount hearts in place of the food bar, exactly like a horse:
-	 * rows of 10 hearts growing upwards, 2 health points per heart.
+	 * Draws the weapon health with vanilla mount hearts in place of the food bar, like a horse: rows of
+	 * {@link #HEARTS_PER_ROW} hearts growing upwards, 2 health points per heart, but at most {@link #MAX_HEART_ROWS}
+	 * rows, so a weapon with a large maximum health from the settings does not cover the screen. Above that each
+	 * half heart stands for an equal share of the maximum health, so the hearts still show the share of health left;
+	 * any health left shows at least half a heart.
 	 *
 	 * @param graphics GUI graphics to draw with
 	 * @param weapon   weapon whose current and maximum health are drawn
 	 */
 	public static void renderHealth(GuiGraphics graphics, SiegeWeaponEntity weapon) {
-		int health = Mth.ceil(weapon.getHealth());
-		int hearts = Mth.ceil(weapon.getMaxHealth() / 2.0F);
-		int right = graphics.guiWidth() / 2 + 91;
-		int y = graphics.guiHeight() - 39;
+		float maxHealth = weapon.getMaxHealth();
+		int hearts = Math.min(Mth.ceil(maxHealth / HEALTH_PER_HEART), MAX_HEART_ROWS * HEARTS_PER_ROW);
+		int shownPoints = hearts * HEALTH_PER_HEART;
+		int health = maxHealth > shownPoints
+				? Mth.ceil(weapon.getHealth() * shownPoints / maxHealth)
+				: Mth.ceil(weapon.getHealth());
+		int right = graphics.guiWidth() / 2 + HEALTH_RIGHT_OFFSET;
+		int y = graphics.guiHeight() - HEALTH_BOTTOM_OFFSET;
 
 		RenderSystem.enableBlend();
 
-		for (int rowStart = 0; hearts > 0; rowStart += 20) {
-			int inRow = Math.min(hearts, 10);
+		for (int rowStart = 0; hearts > 0; rowStart += HEARTS_PER_ROW * HEALTH_PER_HEART) {
+			int inRow = Math.min(hearts, HEARTS_PER_ROW);
 
 			hearts -= inRow;
 
 			for (int i = 0; i < inRow; i++) {
-				int x = right - i * 8 - 9;
-				int point = i * 2 + 1 + rowStart;
+				int x = right - i * HEART_SPACING - HEART_SIZE;
+				int point = i * HEALTH_PER_HEART + 1 + rowStart;
 
-				graphics.blitSprite(HEART_CONTAINER, x, y, 9, 9);
+				graphics.blitSprite(HEART_CONTAINER, x, y, HEART_SIZE, HEART_SIZE);
 
 				if (point < health)
-					graphics.blitSprite(HEART_FULL, x, y, 9, 9);
+					graphics.blitSprite(HEART_FULL, x, y, HEART_SIZE, HEART_SIZE);
 				else if (point == health)
-					graphics.blitSprite(HEART_HALF, x, y, 9, 9);
+					graphics.blitSprite(HEART_HALF, x, y, HEART_SIZE, HEART_SIZE);
 			}
 
-			y -= 10;
+			y -= HEART_ROW_SPACING;
 		}
 
 		RenderSystem.disableBlend();
