@@ -14,22 +14,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(PlayerRenderer.class)
 public abstract class PlayerRendererMixin {
-	/**
-	 * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
-	 */
-	private PlayerRendererMixin() {}
+    /**
+     * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
+     */
+    private PlayerRendererMixin() {
+    }
 
-	/**
-	 * Lifts the model of a player operating a siege weapon so they stand on the ground. Only the drawn model moves,
-	 * the player's position and first person camera stay unchanged.
-	 *
-	 * @param player      player being rendered
-	 * @param partialTick fraction of the current tick, unused
-	 * @param cir         callback holding the vanilla render offset, replaced with the lifted one
-	 */
-	@Inject(method = "getRenderOffset(Lnet/minecraft/client/player/AbstractClientPlayer;F)Lnet/minecraft/world/phys/Vec3;", at = @At("RETURN"), cancellable = true)
-	private void obsidia$standOnGround(AbstractClientPlayer player, float partialTick, CallbackInfoReturnable<Vec3> cir) {
-		if (player.getVehicle() instanceof SiegeWeaponEntity weapon)
-			cir.setReturnValue(cir.getReturnValue().add(0.0, weapon.getStandingGunnerRenderOffset(player), 0.0));
-	}
+    /**
+     * Lifts the model of a player operating a siege weapon so they stand on the ground. Only the drawn model moves,
+     * the player's position and first person camera stay unchanged.
+     *
+     * @param player      player being rendered
+     * @param partialTick fraction of the current tick, unused
+     * @param cir         callback holding the vanilla render offset, replaced with the lifted one
+     */
+    @Inject(method = "getRenderOffset(Lnet/minecraft/client/player/AbstractClientPlayer;F)Lnet/minecraft/world/phys/Vec3;", at = @At("RETURN"), cancellable = true)
+    private void obsidia$standOnGround(AbstractClientPlayer player, float partialTick, CallbackInfoReturnable<Vec3> cir) {
+        if (player.getVehicle() instanceof SiegeWeaponEntity weapon)
+            cir.setReturnValue(cir.getReturnValue().add(0.0, weapon.getStandingGunnerRenderOffset(player), 0.0));
+    }
 }

@@ -19,31 +19,32 @@ import java.util.Map;
  */
 @Mixin(KeyMapping.class)
 public abstract class KeyMappingMixin {
-	@Shadow
-	@Final
-	private static Map<String, KeyMapping> ALL;
+    @Shadow
+    @Final
+    private static Map<String, KeyMapping> ALL;
 
-	@Shadow
-	@Final
-	private static Map<InputConstants.Key, KeyMapping> MAP;
+    @Shadow
+    @Final
+    private static Map<InputConstants.Key, KeyMapping> MAP;
 
-	/**
-	 * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
-	 */
-	private KeyMappingMixin() {}
+    /**
+     * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
+     */
+    private KeyMappingMixin() {
+    }
 
-	/**
-	 * Vanilla keeps one mapping per physical key, so a mod binding on the same key (fire on F) could steal it from
-	 * a vanilla one (swap hands) at random. After every rebuild the non-Obsidia mappings are put back on top.
-	 * Obsidia mappings do not need the map: they read the physical key state.
-	 *
-	 * @param ci callback of the injected method, unused
-	 */
-	@Inject(method = "resetMapping", at = @At("TAIL"))
-	private static void obsidia$keepVanillaPriority(CallbackInfo ci) {
-		for (KeyMapping mapping : ALL.values()) {
-			if (!mapping.getName().startsWith(ModKeyMappings.PREFIX))
-				MAP.put(KeyBindingHelper.getBoundKeyOf(mapping), mapping);
-		}
-	}
+    /**
+     * Vanilla keeps one mapping per physical key, so a mod binding on the same key (fire on F) could steal it from
+     * a vanilla one (swap hands) at random. After every rebuild the non-Obsidia mappings are put back on top.
+     * Obsidia mappings do not need the map: they read the physical key state.
+     *
+     * @param ci callback of the injected method, unused
+     */
+    @Inject(method = "resetMapping", at = @At("TAIL"))
+    private static void obsidia$keepVanillaPriority(CallbackInfo ci) {
+        for (KeyMapping mapping : ALL.values()) {
+            if (!mapping.getName().startsWith(ModKeyMappings.PREFIX))
+                MAP.put(KeyBindingHelper.getBoundKeyOf(mapping), mapping);
+        }
+    }
 }

@@ -1,190 +1,295 @@
 package dev.artorias.obsidia.entity.siege;
 
+import net.minecraft.world.phys.Vec3;
+
 /**
- * Immutable tuning of a {@link SiegeWeaponEntity}: timings, aim limits, gunner seat, ammo slot position, health and
- * break hardness. Created with {@link #builder(String)}.
+ * Immutable tuning of a {@link SiegeWeaponEntity}: timings, aim limits and turning speed, rolling speed, gunner seat,
+ * aim pivots, ammo slot position, health and break hardness. Created with {@link #builder(String)}.
  *
- * @param name             asset name; animations are looked up as {@code animation.<name>.reload} and {@code animation.<name>.fire}
- * @param reloadTicks      length of the reload, should match the reload animation
- * @param fireTicks        how long the weapon stays in the firing state, should match the fire animation
- * @param launchTicks      tick of the firing state at which the projectile leaves, i.e. when the fire animation releases it
- * @param minPitch         highest aim in degrees (negative is up)
- * @param maxPitch         lowest aim in degrees
- * @param seatDistance     how far behind the turret pivot the gunner stands, in blocks
- * @param seatHeight       gunner attachment height above the weapon's feet, in blocks
- * @param pitchPivotHeight height of the {@code body} bone pivot above the weapon's feet, in blocks
- * @param ammoSlotForward  distance of the {@code bolt_slot} bone pivot in front of the body pivot, in blocks
- * @param ammoSlotUp       height of the {@code bolt_slot} bone pivot above the body pivot, in blocks
- * @param maxHealth        health points; 2 points are one heart in the HUD, 20 points are one row; the default when
- *                         the weapon reads it from its config, see {@link SiegeWeaponEntity#getConfiguredMaxHealth()}
- * @param breakHardness    block-like hardness for breaking by holding the attack key (oak planks are 2); the default
- *                         when the weapon reads it from its config, see {@link SiegeWeaponEntity#getBreakHardness()}
+ * @param name               asset name; animations are looked up as {@code animation.<name>.reload} and {@code animation.<name>.fire}
+ * @param reloadTicks        length of the reload, should match the reload animation; the default when the weapon reads
+ *                           it from its config, see {@link SiegeWeaponEntity#getConfiguredReloadTicks()}, in which case
+ *                           the animation is played faster or slower to last the configured time
+ * @param fireTicks          how long the weapon stays in the firing state, should match the fire animation
+ * @param launchTicks        tick of the firing state at which the projectile leaves, i.e. when the fire animation releases it
+ * @param minPitch           highest aim in degrees (negative is up)
+ * @param maxPitch           lowest aim in degrees
+ * @param seatDistance       how far behind the turret pivot the gunner stands, in blocks
+ * @param seatHeight         gunner attachment height above the weapon's feet, in blocks
+ * @param cameraOffset       offset of the gunner's first-person camera from the gunner's eyes, in blocks, relative to
+ *                           the seat yaw: x to the right, y up, z forward; lets the gunner stand elsewhere than the
+ *                           view
+ * @param cameraFollowsPitch whether the gunner's first-person camera turns around the pitch pivot together with the
+ *                           weapon body, keeping the same place relative to the ammo slot at every pitch
+ * @param yawSpeed           highest turning speed around the vertical axis in degrees per tick; 0 or less turns
+ *                           instantly to the gunner's view
+ * @param pitchSpeed         highest tilting speed in degrees per tick; 0 or less tilts instantly to the gunner's view
+ * @param rollSpeed          speed the gunner rolls the weapon at with the movement keys, in blocks per tick; 0 or less
+ *                           keeps the weapon in place
+ * @param wheelRadius        radius of the wheels turned while the weapon rolls, in blocks; 0 or less for no wheels
+ * @param yawPivotBack       distance of the yaw bone pivot behind the weapon's origin, in blocks
+ * @param pitchPivotHeight   height of the pitch bone pivot above the weapon's feet, in blocks
+ * @param pitchPivotBack     distance of the pitch bone pivot behind the yaw bone pivot at rest, in blocks
+ * @param ammoSlotForward    distance of the {@code projectile_slot} bone pivot in front of the pitch pivot, in blocks
+ * @param ammoSlotUp         height of the {@code projectile_slot} bone pivot above the pitch pivot, in blocks
+ * @param maxHealth          health points; 2 points are one heart in the HUD, 20 points are one row; the default when
+ *                           the weapon reads it from its config, see {@link SiegeWeaponEntity#getConfiguredMaxHealth()}
+ * @param breakHardness      block-like hardness for breaking by holding the attack key (oak planks are 2); the default
+ *                           when the weapon reads it from its config, see {@link SiegeWeaponEntity#getBreakHardness()}
  */
 public record SiegeWeaponProperties(
-		String name,
-		int reloadTicks,
-		int fireTicks,
-		int launchTicks,
-		float minPitch,
-		float maxPitch,
-		double seatDistance,
-		double seatHeight,
-		double pitchPivotHeight,
-		double ammoSlotForward,
-		double ammoSlotUp,
-		float maxHealth,
-		float breakHardness
+        String name,
+        int reloadTicks,
+        int fireTicks,
+        int launchTicks,
+        float minPitch,
+        float maxPitch,
+        float yawSpeed,
+        float pitchSpeed,
+        float rollSpeed,
+        double wheelRadius,
+        double seatDistance,
+        double seatHeight,
+        Vec3 cameraOffset,
+        boolean cameraFollowsPitch,
+        double yawPivotBack,
+        double pitchPivotHeight,
+        double pitchPivotBack,
+        double ammoSlotForward,
+        double ammoSlotUp,
+        float maxHealth,
+        float breakHardness
 ) {
-	/**
-	 * Creates the tuning of a {@link SiegeWeaponEntity}; the components are described on the record.
-	 */
-	public SiegeWeaponProperties {
-	}
+    /**
+     * Creates the tuning of a {@link SiegeWeaponEntity}; the components are described on the record.
+     */
+    public SiegeWeaponProperties {
+    }
 
-	/**
-	 * Starts building the properties of a weapon.
-	 *
-	 * @param name asset name of the weapon
-	 * @return a builder with defaults suitable for a medium sized weapon
-	 */
-	public static Builder builder(String name) {
-		return new Builder(name);
-	}
+    /**
+     * Starts building the properties of a weapon.
+     *
+     * @param name asset name of the weapon
+     * @return a builder with defaults suitable for a medium sized weapon
+     */
+    public static Builder builder(String name) {
+        return new Builder(name);
+    }
 
-	/**
-	 * Fluent builder of {@link SiegeWeaponProperties}, starting from defaults suitable for a medium sized weapon.
-	 * Time values are given in seconds and model positions in Blockbench pixels, then converted to ticks and blocks.
-	 */
-	public static final class Builder {
-		private final String name;
-		private int reloadTicks = 100;
-		private int fireTicks = 20;
-		private int launchTicks = 1;
-		private float minPitch = -30.0F;
-		private float maxPitch = 20.0F;
-		private double seatDistance = 1.6;
-		private double seatHeight = 0.3;
-		private double pitchPivotHeight = 0.9;
-		private double ammoSlotForward = 0.5;
-		private double ammoSlotUp = 0.0;
-		private float maxHealth = 40.0F;
-		private float breakHardness = 3.0F;
+    /**
+     * Fluent builder of {@link SiegeWeaponProperties}, starting from defaults suitable for a medium sized weapon.
+     * Time values are given in seconds and model positions in Blockbench pixels, then converted to ticks and blocks.
+     */
+    public static final class Builder {
+        private final String name;
+        private int reloadTicks = 100;
+        private int fireTicks = 20;
+        private int launchTicks = 1;
+        private float minPitch = -30.0F;
+        private float maxPitch = 20.0F;
+        private float yawSpeed = 0.0F;
+        private float pitchSpeed = 0.0F;
+        private float rollSpeed = 0.0F;
+        private double wheelRadius = 0.0;
+        private double seatDistance = 1.6;
+        private double seatHeight = 0.3;
+        private Vec3 cameraOffset = Vec3.ZERO;
+        private boolean cameraFollowsPitch = false;
+        private double yawPivotBack = 0.0;
+        private double pitchPivotHeight = 0.9;
+        private double pitchPivotBack = 0.0;
+        private double ammoSlotForward = 0.5;
+        private double ammoSlotUp = 0.0;
+        private float maxHealth = 40.0F;
+        private float breakHardness = 3.0F;
 
-		/**
-		 * Starts a builder for the weapon with the given asset name.
-		 *
-		 * @param name asset name of the weapon
-		 */
-		private Builder(String name) {
-			this.name = name;
-		}
+        /**
+         * Starts a builder for the weapon with the given asset name.
+         *
+         * @param name asset name of the weapon
+         */
+        private Builder(String name) {
+            this.name = name;
+        }
 
-		/**
-		 * Sets the reload duration in seconds.
-		 *
-		 * @param seconds reload duration, rounded to whole ticks
-		 * @return this builder
-		 */
-		public Builder reloadSeconds(float seconds) {
-			this.reloadTicks = Math.round(seconds * 20);
-			return this;
-		}
+        /**
+         * Sets the reload duration in seconds.
+         *
+         * @param seconds reload duration, rounded to whole ticks
+         * @return this builder
+         */
+        public Builder reloadSeconds(float seconds) {
+            this.reloadTicks = Math.round(seconds * 20);
+            return this;
+        }
 
-		/**
-		 * Sets the firing state duration in seconds.
-		 *
-		 * @param seconds firing state duration, rounded to whole ticks
-		 * @return this builder
-		 */
-		public Builder fireSeconds(float seconds) {
-			this.fireTicks = Math.round(seconds * 20);
-			return this;
-		}
+        /**
+         * Sets the firing state duration in seconds.
+         *
+         * @param seconds firing state duration, rounded to whole ticks
+         * @return this builder
+         */
+        public Builder fireSeconds(float seconds) {
+            this.fireTicks = Math.round(seconds * 20);
+            return this;
+        }
 
-		/**
-		 * Sets the moment the projectile leaves, in seconds after firing starts, rounded to whole ticks (minimum 1).
-		 *
-		 * @param seconds delay from the start of firing to the launch
-		 * @return this builder
-		 */
-		public Builder launchSeconds(float seconds) {
-			this.launchTicks = Math.max(1, Math.round(seconds * 20));
-			return this;
-		}
+        /**
+         * Sets the moment the projectile leaves, in seconds after firing starts, rounded to whole ticks (minimum 1).
+         *
+         * @param seconds delay from the start of firing to the launch
+         * @return this builder
+         */
+        public Builder launchSeconds(float seconds) {
+            this.launchTicks = Math.max(1, Math.round(seconds * 20));
+            return this;
+        }
 
-		/**
-		 * Sets the pitch limits in degrees, negative is up.
-		 *
-		 * @param min highest aim in degrees
-		 * @param max lowest aim in degrees
-		 * @return this builder
-		 */
-		public Builder pitch(float min, float max) {
-			this.minPitch = min;
-			this.maxPitch = max;
-			return this;
-		}
+        /**
+         * Sets the pitch limits in degrees, negative is up.
+         *
+         * @param min highest aim in degrees
+         * @param max lowest aim in degrees
+         * @return this builder
+         */
+        public Builder pitch(float min, float max) {
+            this.minPitch = min;
+            this.maxPitch = max;
+            return this;
+        }
 
-		/**
-		 * Sets where the gunner stands: distance behind the turret pivot and height, in blocks.
-		 *
-		 * @param distance distance behind the turret pivot, in blocks
-		 * @param height   attachment height above the weapon's feet, in blocks
-		 * @return this builder
-		 */
-		public Builder seat(double distance, double height) {
-			this.seatDistance = distance;
-			this.seatHeight = height;
-			return this;
-		}
+        /**
+         * Limits how fast the weapon follows the gunner's view, so it turns after the view with a delay. Without this
+         * call the weapon follows the view instantly.
+         *
+         * @param yawDegreesPerSecond   highest turning speed around the vertical axis, in degrees per second
+         * @param pitchDegreesPerSecond highest tilting speed, in degrees per second
+         * @return this builder
+         */
+        public Builder turnSpeed(float yawDegreesPerSecond, float pitchDegreesPerSecond) {
+            this.yawSpeed = yawDegreesPerSecond / 20.0F;
+            this.pitchSpeed = pitchDegreesPerSecond / 20.0F;
+            return this;
+        }
 
-		/**
-		 * Sets where the ammo lies, matching the model in Blockbench pixels: the {@code body} pivot height
-		 * and the {@code bolt_slot} pivot offset from it (forward along the barrel and up).
-		 *
-		 * @param pitchPivotHeight height of the {@code body} pivot above the weapon's feet, in pixels
-		 * @param forward          distance of the {@code bolt_slot} pivot in front of the body pivot, in pixels
-		 * @param up               height of the {@code bolt_slot} pivot above the body pivot, in pixels
-		 * @return this builder
-		 */
-		public Builder ammoSlotPixels(double pitchPivotHeight, double forward, double up) {
-			this.pitchPivotHeight = pitchPivotHeight / 16.0;
-			this.ammoSlotForward = forward / 16.0;
-			this.ammoSlotUp = up / 16.0;
-			return this;
-		}
+        /**
+         * Lets the gunner roll the weapon with the movement keys; its {@code wheels} bone turns as it rolls. Without this
+         * call the weapon stays in place.
+         *
+         * @param blocksPerSecond   rolling speed, in blocks per second
+         * @param wheelRadiusPixels radius of the wheels from their axle (the {@code wheels} bone pivot) to the rim, in
+         *                          pixels
+         * @return this builder
+         */
+        public Builder rolling(float blocksPerSecond, double wheelRadiusPixels) {
+            this.rollSpeed = blocksPerSecond / 20.0F;
+            this.wheelRadius = wheelRadiusPixels / 16.0;
+            return this;
+        }
 
-		/**
-		 * Sets the health in points; 20 points are one row of hearts in the HUD.
-		 *
-		 * @param health maximum health points
-		 * @return this builder
-		 */
-		public Builder maxHealth(float health) {
-			this.maxHealth = health;
-			return this;
-		}
+        /**
+         * Sets where the gunner stands: distance behind the turret pivot and height, in blocks.
+         *
+         * @param distance distance behind the turret pivot, in blocks
+         * @param height   attachment height above the weapon's feet, in blocks
+         * @return this builder
+         */
+        public Builder seat(double distance, double height) {
+            this.seatDistance = distance;
+            this.seatHeight = height;
+            return this;
+        }
 
-		/**
-		 * Sets the hardness used when a survival player breaks the weapon by holding the attack key.
-		 * Breaking takes as long as a wooden block of this hardness: 1.5 * hardness seconds by hand, faster with an axe.
-		 *
-		 * @param hardness block-like hardness
-		 * @return this builder
-		 */
-		public Builder breakHardness(float hardness) {
-			this.breakHardness = hardness;
-			return this;
-		}
+        /**
+         * Moves the gunner's first-person camera away from the gunner's eyes, relative to the yaw the gunner stands
+         * behind, so the gunner can be drawn elsewhere than the view, e.g. closer to the weapon. Without this the
+         * camera stays at the gunner's eyes.
+         *
+         * @param right   distance to the right, in blocks; negative moves left
+         * @param up      distance upwards, in blocks; negative moves down
+         * @param forward distance forwards, in blocks; negative moves back
+         * @return this builder
+         */
+        public Builder cameraOffset(double right, double up, double forward) {
+            this.cameraOffset = new Vec3(right, up, forward);
+            return this;
+        }
 
-		/**
-		 * Creates the properties from the values set so far.
-		 *
-		 * @return the immutable properties
-		 */
-		public SiegeWeaponProperties build() {
-			return new SiegeWeaponProperties(this.name, this.reloadTicks, this.fireTicks, this.launchTicks, this.minPitch, this.maxPitch,
-					this.seatDistance, this.seatHeight, this.pitchPivotHeight, this.ammoSlotForward, this.ammoSlotUp, this.maxHealth, this.breakHardness);
-		}
-	}
+        /**
+         * Makes the gunner's first-person camera turn around the pitch pivot together with the weapon body, so the
+         * view line keeps the same place relative to the ammo slot at every pitch. The camera then rises and moves
+         * forwards when aiming down and the other way when aiming up. Without this the camera tilts in place.
+         *
+         * @return this builder
+         */
+        public Builder cameraFollowsPitch() {
+            this.cameraFollowsPitch = true;
+            return this;
+        }
+
+        /**
+         * Sets where the ammo lies, matching the model in Blockbench pixels: the pitch bone pivot height
+         * and the {@code projectile_slot} pivot offset from it (forward along the barrel and up).
+         *
+         * @param pitchPivotHeight height of the pitch bone pivot above the weapon's feet, in pixels
+         * @param forward          distance of the {@code projectile_slot} pivot in front of the pitch pivot, in pixels
+         * @param up               height of the {@code projectile_slot} pivot above the pitch pivot, in pixels
+         * @return this builder
+         */
+        public Builder ammoSlotPixels(double pitchPivotHeight, double forward, double up) {
+            this.pitchPivotHeight = pitchPivotHeight / 16.0;
+            this.ammoSlotForward = forward / 16.0;
+            this.ammoSlotUp = up / 16.0;
+            return this;
+        }
+
+        /**
+         * Sets where the aim pivots lie along the weapon, in Blockbench pixels, for models whose yaw bone does not
+         * turn around the origin or whose pitch bone does not lie on the yaw axis; both are 0 by default. Measured in
+         * the rest pose of the model, after the rotations of the parent bones.
+         *
+         * @param yawPivotBack   distance of the yaw bone pivot behind the origin (+Z in the model), in pixels
+         * @param pitchPivotBack distance of the pitch bone pivot behind the yaw bone pivot (+Z in the model), in pixels
+         * @return this builder
+         */
+        public Builder pivotOffsetPixels(double yawPivotBack, double pitchPivotBack) {
+            this.yawPivotBack = yawPivotBack / 16.0;
+            this.pitchPivotBack = pitchPivotBack / 16.0;
+            return this;
+        }
+
+        /**
+         * Sets the health in points; 20 points are one row of hearts in the HUD.
+         *
+         * @param health maximum health points
+         * @return this builder
+         */
+        public Builder maxHealth(float health) {
+            this.maxHealth = health;
+            return this;
+        }
+
+        /**
+         * Sets the hardness used when a survival player breaks the weapon by holding the attack key.
+         * Breaking takes as long as a wooden block of this hardness: 1.5 * hardness seconds by hand, faster with an axe.
+         *
+         * @param hardness block-like hardness
+         * @return this builder
+         */
+        public Builder breakHardness(float hardness) {
+            this.breakHardness = hardness;
+            return this;
+        }
+
+        /**
+         * Creates the properties from the values set so far.
+         *
+         * @return the immutable properties
+         */
+        public SiegeWeaponProperties build() {
+            return new SiegeWeaponProperties(this.name, this.reloadTicks, this.fireTicks, this.launchTicks, this.minPitch, this.maxPitch,
+                    this.yawSpeed, this.pitchSpeed, this.rollSpeed, this.wheelRadius, this.seatDistance, this.seatHeight, this.cameraOffset, this.cameraFollowsPitch, this.yawPivotBack, this.pitchPivotHeight,
+                    this.pitchPivotBack, this.ammoSlotForward, this.ammoSlotUp, this.maxHealth, this.breakHardness);
+        }
+    }
 }

@@ -20,136 +20,140 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Ballista: 60 health by default (three rows of hearts), loads anything in the {@code obsidia:ballista_ammo} item tag
- * (all vanilla arrows and the ballista arrow), reloads for 5 seconds and fires a {@link BallistaBoltEntity}.
- * Health, break hardness, projectile speed, spread and damage come from {@link BallistaConfig}.
+ * (all vanilla arrows and the ballista arrow), reloads for 3 seconds by default and fires a {@link BallistaBoltEntity}.
+ * Health, break hardness, reload length, projectile speed, spread and damage come from {@link BallistaConfig}.
  */
 public class BallistaEntity extends SiegeWeaponEntity {
-	/**
-	 * Tuning of the ballista; its health and break hardness are the defaults of {@link BallistaConfig}.
-	 */
-	public static final SiegeWeaponProperties PROPERTIES = SiegeWeaponProperties.builder("ballista")
-			.reloadSeconds(5)
-			.fireSeconds(0.05F)
-			.launchSeconds(0.05F)
-			.pitch(-30, 20)
-			.seat(1.3, 0.4)
-			.ammoSlotPixels(14.4, 8, 1.1)
-			.maxHealth(60)
-			.build();
+    /**
+     * Tuning of the ballista; its health, break hardness and reload length are the defaults of {@link BallistaConfig}.
+     */
+    public static final SiegeWeaponProperties PROPERTIES = SiegeWeaponProperties.builder("ballista")
+            .reloadSeconds(3)
+            .fireSeconds(0.05F)
+            .launchSeconds(0.05F)
+            .pitch(-30, 20)
+            .seat(1.3, 0.4)
+            .cameraFollowsPitch()
+            .ammoSlotPixels(14.4, 8, 1.1)
+            .maxHealth(60)
+            .build();
 
-	/**
-	 * Damage of an arrow from a fully drawn bow, the reference for ballista damage.
-	 */
-	public static final double BOW_ARROW_DAMAGE = 6.0;
+    /**
+     * Creates a ballista with {@link #PROPERTIES}. The bolt leaves on the first tick of the fire animation, when the
+     * string snaps forward; the fire animation itself is one tick long (0.0417 s).
+     *
+     * @param type  entity type of the ballista
+     * @param level level the ballista exists in
+     */
+    public BallistaEntity(EntityType<? extends BallistaEntity> type, Level level) {
+        super(type, level, PROPERTIES);
+    }
 
-	/**
-	 * Creates a ballista with {@link #PROPERTIES}. The bolt leaves on the first tick of the fire animation, when the
-	 * string snaps forward; the fire animation itself is one tick long (0.0417 s).
-	 *
-	 * @param type  entity type of the ballista
-	 * @param level level the ballista exists in
-	 */
-	public BallistaEntity(EntityType<? extends BallistaEntity> type, Level level) {
-		super(type, level, PROPERTIES);
-	}
+    /**
+     * Returns the item that places a ballista.
+     *
+     * @return the ballista item
+     */
+    @Override
+    protected Item getItem() {
+        return ModItems.BALLISTA;
+    }
 
-	/**
-	 * Returns the item that places a ballista.
-	 *
-	 * @return the ballista item
-	 */
-	@Override
-	protected Item getItem() {
-		return ModItems.BALLISTA;
-	}
+    /**
+     * Accepts items from the {@code obsidia:ballista_ammo} tag.
+     *
+     * @param stack stack to check
+     * @return whether the stack is not empty and is in the tag
+     */
+    @Override
+    public boolean isAmmo(ItemStack stack) {
+        return !stack.isEmpty() && stack.is(ModTags.BALLISTA_AMMO);
+    }
 
-	/**
-	 * Accepts items from the {@code obsidia:ballista_ammo} tag.
-	 *
-	 * @param stack stack to check
-	 * @return whether the stack is not empty and is in the tag
-	 */
-	@Override
-	public boolean isAmmo(ItemStack stack) {
-		return !stack.isEmpty() && stack.is(ModTags.BALLISTA_AMMO);
-	}
+    /**
+     * The ballista arrow becomes a {@link BallistaArrowEntity} with its own model; vanilla arrows become a
+     * {@link BallistaBoltEntity} carrying the arrow item (tipped and spectral effects included).
+     *
+     * @param ammo ammo item the projectile is made from
+     * @return a new, not yet positioned or spawned projectile
+     */
+    @Override
+    public BallistaBoltEntity createProjectile(ItemStack ammo) {
+        if (ammo.is(ModItems.BALLISTA_ARROW))
+            return new BallistaArrowEntity(ModEntities.BALLISTA_ARROW, level(), ammo);
 
-	/**
-	 * The ballista arrow becomes a {@link BallistaArrowEntity} with its own model; vanilla arrows become a
-	 * {@link BallistaBoltEntity} carrying the arrow item (tipped and spectral effects included).
-	 *
-	 * @param ammo ammo item the projectile is made from
-	 * @return a new, not yet positioned or spawned projectile
-	 */
-	@Override
-	public BallistaBoltEntity createProjectile(ItemStack ammo) {
-		if (ammo.is(ModItems.BALLISTA_ARROW))
-			return new BallistaArrowEntity(ModEntities.BALLISTA_ARROW, level(), ammo);
+        return new BallistaBoltEntity(ModEntities.BALLISTA_BOLT, level(), ammo);
+    }
 
-		return new BallistaBoltEntity(ModEntities.BALLISTA_BOLT, level(), ammo);
-	}
+    /**
+     * Base damage for the launched projectile: {@link BallistaConfig#arrowDamage} for a vanilla arrow (18 by default),
+     * {@link BallistaConfig#ballistaArrowDamage} for the ballista arrow (36 by default). Arrows multiply their base
+     * damage by their speed, so it is divided by {@link BallistaConfig#boltSpeed} here.
+     *
+     * @param ammo   ammo item being launched
+     * @param config ballista settings the projectile is launched with
+     * @return base damage to set on the projectile
+     */
+    public static double baseDamageFor(ItemStack ammo, BallistaConfig config) {
+        double damage = ammo.is(ModItems.BALLISTA_ARROW) ? config.ballistaArrowDamage : config.arrowDamage;
 
-	/**
-	 * Base damage for the launched projectile. Damage is relative to an arrow from a fully drawn bow
-	 * ({@link #BOW_ARROW_DAMAGE}): a vanilla arrow fired by the ballista hits
-	 * {@link BallistaConfig#arrowDamageMultiplier} times harder (18 by default), the ballista arrow
-	 * {@link BallistaConfig#ballistaArrowDamageMultiplier} times (36 by default). Arrows multiply their base damage by
-	 * their speed, so it is divided by {@link BallistaConfig#boltSpeed} here.
-	 *
-	 * @param ammo   ammo item being launched
-	 * @param config ballista settings the projectile is launched with
-	 * @return base damage to set on the projectile
-	 */
-	public static double baseDamageFor(ItemStack ammo, BallistaConfig config) {
-		double multiplier = ammo.is(ModItems.BALLISTA_ARROW) ? config.ballistaArrowDamageMultiplier : config.arrowDamageMultiplier;
+        return damage / config.boltSpeed;
+    }
 
-		return multiplier * BOW_ARROW_DAMAGE / config.boltSpeed;
-	}
+    /**
+     * Takes the maximum health from {@link BallistaConfig#maxHealth}.
+     *
+     * @return maximum health points from the settings
+     */
+    @Override
+    protected float getConfiguredMaxHealth() {
+        return ObsidiaConfig.get().ballista.maxHealth;
+    }
 
-	/**
-	 * Takes the maximum health from {@link BallistaConfig#maxHealth}.
-	 *
-	 * @return maximum health points from the settings
-	 */
-	@Override
-	protected float getConfiguredMaxHealth() {
-		return ObsidiaConfig.get().ballista.maxHealth;
-	}
+    /**
+     * Takes the break hardness from {@link BallistaConfig#breakHardness}.
+     *
+     * @return block-like hardness from the settings
+     */
+    @Override
+    protected float getBreakHardness() {
+        return ObsidiaConfig.get().ballista.breakHardness;
+    }
 
-	/**
-	 * Takes the break hardness from {@link BallistaConfig#breakHardness}.
-	 *
-	 * @return block-like hardness from the settings
-	 */
-	@Override
-	protected float getBreakHardness() {
-		return ObsidiaConfig.get().ballista.breakHardness;
-	}
+    /**
+     * Takes the reload length from {@link BallistaConfig#reloadSeconds}.
+     *
+     * @return reload length in ticks from the settings, at least 1
+     */
+    @Override
+    protected int getConfiguredReloadTicks() {
+        return Math.max(1, Math.round(ObsidiaConfig.get().ballista.reloadSeconds * 20.0F));
+    }
 
-	/**
-	 * Launches the bolt with its tail at the given launch position, with the speed, spread and damage from
-	 * {@link BallistaConfig}. The bolt can be picked up again as its ammo item, by anyone if fired by a survival player
-	 * and only by creative players otherwise.
-	 *
-	 * @param gunner    the player who fired, may be null if they left the world meanwhile
-	 * @param ammo      the loaded ammo item
-	 * @param tail      world position of the projectile's tail at launch
-	 * @param direction normalized aim direction
-	 */
-	@Override
-	protected void launch(@Nullable Player gunner, ItemStack ammo, Vec3 tail, Vec3 direction) {
-		BallistaConfig config = ObsidiaConfig.get().ballista;
-		BallistaBoltEntity bolt = createProjectile(ammo);
-		Vec3 origin = tail.add(direction.scale(bolt.getTailOffset()));
+    /**
+     * Launches the bolt with its tail at the given launch position, with the speed, spread and damage from
+     * {@link BallistaConfig}. The bolt can be picked up again as its ammo item, by anyone if fired by a survival player
+     * and only by creative players otherwise.
+     *
+     * @param gunner    the player who fired, may be null if they left the world meanwhile
+     * @param ammo      the loaded ammo item
+     * @param tail      world position of the projectile's tail at launch
+     * @param direction normalized aim direction
+     */
+    @Override
+    protected void launch(@Nullable Player gunner, ItemStack ammo, Vec3 tail, Vec3 direction) {
+        BallistaConfig config = ObsidiaConfig.get().ballista;
+        BallistaBoltEntity bolt = createProjectile(ammo);
+        Vec3 origin = tail.add(direction.scale(bolt.getTailOffset()));
 
-		bolt.setPos(origin);
-		bolt.setBaseDamage(baseDamageFor(ammo, config));
-		bolt.setOwner(gunner);
-		bolt.pickup = gunner == null || gunner.getAbilities().instabuild
-				? AbstractArrow.Pickup.CREATIVE_ONLY
-				: AbstractArrow.Pickup.ALLOWED;
-		bolt.shoot(direction.x, direction.y, direction.z, config.boltSpeed, config.boltInaccuracy);
-		level().addFreshEntity(bolt);
-		level().playSound(null, origin.x, origin.y, origin.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 1.5F, 0.6F);
-	}
+        bolt.setPos(origin);
+        bolt.setBaseDamage(baseDamageFor(ammo, config));
+        bolt.setOwner(gunner);
+        bolt.pickup = gunner == null || gunner.getAbilities().instabuild
+                ? AbstractArrow.Pickup.CREATIVE_ONLY
+                : AbstractArrow.Pickup.ALLOWED;
+        bolt.shoot(direction.x, direction.y, direction.z, config.boltSpeed, config.boltInaccuracy);
+        level().addFreshEntity(bolt);
+        level().playSound(null, origin.x, origin.y, origin.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 1.5F, 0.6F);
+    }
 }

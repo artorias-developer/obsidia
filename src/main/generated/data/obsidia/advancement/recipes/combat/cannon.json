@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_iron_ring": {
+      "conditions": {
+        "items": [
+          {
+            "items": "obsidia:iron_ring"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "obsidia:cannon"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_iron_ring"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "obsidia:cannon"
+    ]
+  }
+}
