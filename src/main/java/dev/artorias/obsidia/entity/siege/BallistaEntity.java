@@ -131,6 +131,16 @@ public class BallistaEntity extends SiegeWeaponEntity {
     }
 
     /**
+     * Takes auto reload from {@link BallistaConfig#autoReload}.
+     *
+     * @return whether the ballista reloads by itself, from the settings
+     */
+    @Override
+    protected boolean isAutoReloadEnabled() {
+        return ObsidiaConfig.get().ballista.autoReload;
+    }
+
+    /**
      * Launches the bolt with its tail at the given launch position, with the speed, spread and damage from
      * {@link BallistaConfig}. The bolt can be picked up again as its ammo item, by anyone if fired by a survival player
      * and only by creative players otherwise.
