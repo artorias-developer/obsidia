@@ -11,8 +11,17 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * Client-to-server packet sent when the gunner presses the fire key while mounted on a siege weapon. Carries no data.
  */
 public record FireSiegeWeaponPayload() implements CustomPacketPayload {
+	/**
+	 * The only instance; the payload carries no data.
+	 */
 	public static final FireSiegeWeaponPayload INSTANCE = new FireSiegeWeaponPayload();
+	/**
+	 * Payload type, registered in {@code ModPayloads}.
+	 */
 	public static final Type<FireSiegeWeaponPayload> TYPE = new Type<>(Obsidia.id("fire_siege_weapon"));
+	/**
+	 * Codec of the payload; it writes nothing.
+	 */
 	public static final StreamCodec<RegistryFriendlyByteBuf, FireSiegeWeaponPayload> CODEC = StreamCodec.unit(INSTANCE);
 
 	/**

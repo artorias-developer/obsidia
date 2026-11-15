@@ -11,8 +11,17 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * Client-to-server packet sent when the gunner presses the reload key. Carries no data.
  */
 public record ReloadSiegeWeaponPayload() implements CustomPacketPayload {
+	/**
+	 * The only instance; the payload carries no data.
+	 */
 	public static final ReloadSiegeWeaponPayload INSTANCE = new ReloadSiegeWeaponPayload();
+	/**
+	 * Payload type, registered in {@code ModPayloads}.
+	 */
 	public static final Type<ReloadSiegeWeaponPayload> TYPE = new Type<>(Obsidia.id("reload_siege_weapon"));
+	/**
+	 * Codec of the payload; it writes nothing.
+	 */
 	public static final StreamCodec<RegistryFriendlyByteBuf, ReloadSiegeWeaponPayload> CODEC = StreamCodec.unit(INSTANCE);
 
 	/**

@@ -44,7 +44,7 @@ public class CannonEntity extends SiegeWeaponEntity {
 			.pitch(-30, 10)
 			.turnSpeed(90, 45)
 			.rolling(1.5F, 8.5)
-			.seat(1.7, 0.4)
+			.seat(1.7, 0.5)
 			.pivotOffsetPixels(3.275, 2.2)
 			.ammoSlotPixels(16.78, 22, 0)
 			.maxHealth(80)

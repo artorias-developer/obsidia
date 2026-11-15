@@ -1,20 +1,22 @@
 package dev.artorias.obsidia.entity.siege;
 
-import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 
 import software.bernie.geckolib.animatable.GeoAnimatable;
 import software.bernie.geckolib.animation.AnimationController;
 
 /**
- * Animation controller whose animation can be frozen on its current frame and later continued from it.
- * GeckoLib multiplies the whole elapsed animation time by the speed modifier, so a zero speed would jump back to the
- * first frame instead; this controller shifts its time offset by the time spent paused instead.
+ * Animation controller whose animation time can follow an external clock, e.g. the ticks of an action counted by the
+ * client from synced state. While the clock gives a time, the animation shows exactly that moment: it stands still on
+ * its frame while the clock is paused, continues from it afterwards, and starts from the middle on a client that sees
+ * the action from its middle. GeckoLib's own clock only runs while the animatable is rendered and multiplies the whole
+ * elapsed time by the speed modifier (a zero speed would jump back to the first frame), so it cannot do either;
+ * without a time from the clock, and for triggered animations, the controller uses GeckoLib's clock as usual.
  *
  * @param <T> type of the animated object
  */
 public class PausableAnimationController<T extends GeoAnimatable> extends AnimationController<T> {
-	private final Predicate<T> pausePredicate;
-	private double lastSeekTime = -1;
+	private final ToDoubleFunction<T> clock;
 
 	/**
 	 * Creates the controller.
@@ -22,29 +24,35 @@ public class PausableAnimationController<T extends GeoAnimatable> extends Animat
 	 * @param animatable         object animated by this controller
 	 * @param name               name of the controller
 	 * @param transitionTickTime ticks the controller takes to transition between animations
-	 * @param pausePredicate     whether the animation is frozen at the moment
+	 * @param clock              ticks, before the speed modifier, the current animation has played at this frame, or a
+	 *                           negative value when GeckoLib's own clock applies
 	 * @param animationHandler   handler deciding which animations to play
 	 */
-	public PausableAnimationController(T animatable, String name, int transitionTickTime, Predicate<T> pausePredicate,
+	public PausableAnimationController(T animatable, String name, int transitionTickTime, ToDoubleFunction<T> clock,
 			AnimationStateHandler<T> animationHandler) {
 		super(animatable, name, transitionTickTime, animationHandler);
-		this.pausePredicate = pausePredicate;
+		this.clock = clock;
 	}
 
 	/**
-	 * Moves the time offset forward by the time passed since the previous call while the animation is paused, so the
-	 * elapsed animation time stays the same and the animation continues from that frame once it is no longer paused.
+	 * Sets the time offset so the elapsed time is the one of the clock. A call that restarts the time of a starting
+	 * animation still returns 0, which GeckoLib's transition into the new animation relies on; the following calls
+	 * return the clock's time adjusted by the speed modifier.
 	 *
 	 * @param tick current animation time
 	 * @return elapsed animation time adjusted by the speed modifier
 	 */
 	@Override
 	protected double adjustTick(double tick) {
-		if (!this.shouldResetTick && this.lastSeekTime >= 0 && this.pausePredicate.test(this.animatable))
-			this.tickOffset += tick - this.lastSeekTime;
+		boolean reset = this.shouldResetTick;
+		double adjusted = super.adjustTick(tick);
+		double elapsed = isPlayingTriggeredAnimation() ? -1.0 : this.clock.applyAsDouble(this.animatable);
 
-		this.lastSeekTime = tick;
+		if (elapsed < 0.0)
+			return adjusted;
 
-		return super.adjustTick(tick);
+		this.tickOffset = tick - elapsed;
+
+		return reset ? adjusted : super.adjustTick(tick);
 	}
 }

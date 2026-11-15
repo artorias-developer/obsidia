@@ -15,7 +15,13 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * @param cell selected ammo bar cell; validated by the server
  */
 public record SelectAmmoCellPayload(int cell) implements CustomPacketPayload {
+	/**
+	 * Payload type, registered in {@code ModPayloads}.
+	 */
 	public static final Type<SelectAmmoCellPayload> TYPE = new Type<>(Obsidia.id("select_ammo_cell"));
+	/**
+	 * Codec of the payload: the selected cell.
+	 */
 	public static final StreamCodec<RegistryFriendlyByteBuf, SelectAmmoCellPayload> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, SelectAmmoCellPayload::cell,
 			SelectAmmoCellPayload::new
