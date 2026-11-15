@@ -4,7 +4,7 @@ import dev.artorias.obsidia.entity.siege.CannonEntity;
 import net.minecraft.util.Mth;
 
 /**
- * Cannon section of {@link ObsidiaConfig}: durability, reload length, ball speed and spread, damage and crater size. Field initializers are the
+ * Cannon section of {@link ObsidiaConfig}: durability, reload length and auto reload, ball speed and spread, damage, crater size and recoil. Field initializers are the
  * defaults, so values missing from the file keep them. Instances are never changed after they are applied, see
  * {@link ObsidiaConfig#apply}.
  */
@@ -65,6 +65,14 @@ public final class CannonConfig {
      * Highest allowed {@link #craterSize}: the crater of TNT; the ball never breaks more.
      */
     public static final float MAX_CRATER_SIZE = 100.0F;
+    /**
+     * Lowest allowed {@link #recoilDistance}: the cannon stays in place when it fires.
+     */
+    public static final float MIN_RECOIL_DISTANCE = 0.0F;
+    /**
+     * Highest allowed {@link #recoilDistance}.
+     */
+    public static final float MAX_RECOIL_DISTANCE = 2.0F;
 
     /**
      * Health points of a cannon; 2 points are one heart in the HUD.
@@ -78,6 +86,11 @@ public final class CannonConfig {
      * Length of the reload in seconds, rounded to whole ticks; the reload animation is played faster or slower to match.
      */
     public float reloadSeconds = CannonEntity.PROPERTIES.reloadTicks() / 20.0F;
+    /**
+     * Whether the cannon starts reloading by itself whenever it is unloaded and a player operates it, after every shot
+     * and when mounted; otherwise the gunner reloads with the reload key.
+     */
+    public boolean autoReload = false;
     /**
      * Launch speed of the cannon ball, in blocks per tick.
      */
@@ -96,6 +109,10 @@ public final class CannonConfig {
      * explosion's damage to entities is TNT's regardless.
      */
     public float craterSize = 50.0F;
+    /**
+     * How far every shot pushes the cannon back, in blocks.
+     */
+    public float recoilDistance = (float) CannonEntity.PROPERTIES.recoilDistance();
 
     /**
      * Creates the section with default values. Also used by Gson when reading the file.
@@ -116,6 +133,7 @@ public final class CannonConfig {
         this.ballInaccuracy = clamp(this.ballInaccuracy, defaults.ballInaccuracy, MIN_BALL_INACCURACY, MAX_BALL_INACCURACY);
         this.ballDamage = clamp(this.ballDamage, defaults.ballDamage, MIN_DAMAGE, MAX_DAMAGE);
         this.craterSize = clamp(this.craterSize, defaults.craterSize, MIN_CRATER_SIZE, MAX_CRATER_SIZE);
+        this.recoilDistance = clamp(this.recoilDistance, defaults.recoilDistance, MIN_RECOIL_DISTANCE, MAX_RECOIL_DISTANCE);
     }
 
     /**

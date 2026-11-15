@@ -3,7 +3,8 @@
   "package": "dev.artorias.obsidia.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "ExplosionMixin"
+    "ExplosionMixin",
+    "ServerEntityAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

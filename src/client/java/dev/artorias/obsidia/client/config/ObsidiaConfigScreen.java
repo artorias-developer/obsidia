@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
+import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
@@ -24,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Settings screen of the mod, opened from Mod Menu. Edits a copy of {@link ObsidiaConfig} and applies it on Done,
@@ -100,6 +102,7 @@ public class ObsidiaConfigScreen extends Screen {
                 BallistaConfig.MIN_BREAK_HARDNESS, BallistaConfig.MAX_BREAK_HARDNESS);
         addNumber("ballista.reload_seconds", c -> c.ballista.reloadSeconds, (c, v) -> c.ballista.reloadSeconds = v,
                 BallistaConfig.MIN_RELOAD_SECONDS, BallistaConfig.MAX_RELOAD_SECONDS);
+        addToggle("ballista.auto_reload", c -> c.ballista.autoReload, (c, v) -> c.ballista.autoReload = v);
         addNumber("ballista.bolt_speed", c -> c.ballista.boltSpeed, (c, v) -> c.ballista.boltSpeed = v,
                 BallistaConfig.MIN_BOLT_SPEED, BallistaConfig.MAX_BOLT_SPEED);
         addNumber("ballista.bolt_inaccuracy", c -> c.ballista.boltInaccuracy, (c, v) -> c.ballista.boltInaccuracy = v,
@@ -115,6 +118,7 @@ public class ObsidiaConfigScreen extends Screen {
                 CannonConfig.MIN_BREAK_HARDNESS, CannonConfig.MAX_BREAK_HARDNESS);
         addNumber("cannon.reload_seconds", c -> c.cannon.reloadSeconds, (c, v) -> c.cannon.reloadSeconds = v,
                 CannonConfig.MIN_RELOAD_SECONDS, CannonConfig.MAX_RELOAD_SECONDS);
+        addToggle("cannon.auto_reload", c -> c.cannon.autoReload, (c, v) -> c.cannon.autoReload = v);
         addNumber("cannon.ball_speed", c -> c.cannon.ballSpeed, (c, v) -> c.cannon.ballSpeed = v,
                 CannonConfig.MIN_BALL_SPEED, CannonConfig.MAX_BALL_SPEED);
         addNumber("cannon.ball_inaccuracy", c -> c.cannon.ballInaccuracy, (c, v) -> c.cannon.ballInaccuracy = v,
@@ -123,6 +127,8 @@ public class ObsidiaConfigScreen extends Screen {
                 CannonConfig.MIN_DAMAGE, CannonConfig.MAX_DAMAGE);
         addNumber("cannon.crater_size", c -> c.cannon.craterSize, (c, v) -> c.cannon.craterSize = v,
                 CannonConfig.MIN_CRATER_SIZE, CannonConfig.MAX_CRATER_SIZE);
+        addNumber("cannon.recoil_distance", c -> c.cannon.recoilDistance, (c, v) -> c.cannon.recoilDistance = v,
+                CannonConfig.MIN_RECOIL_DISTANCE, CannonConfig.MAX_RECOIL_DISTANCE);
     }
 
     /**
@@ -160,6 +166,25 @@ public class ObsidiaConfigScreen extends Screen {
         });
         this.numberEntries.add(entry);
         this.list.addRow(entry);
+    }
+
+    /**
+     * Adds a row with an on/off button bound to one setting of {@link #config}. The label is
+     * {@code config.obsidia.<key>}, the tooltip {@code config.obsidia.<key>.tooltip}.
+     *
+     * @param key    translation key suffix of the setting
+     * @param getter reads the setting from the edited settings
+     * @param setter writes the new value into the edited settings
+     */
+    private void addToggle(String key, Predicate<ObsidiaConfig> getter, BiConsumer<ObsidiaConfig, Boolean> setter) {
+        Component label = Component.translatable("config.obsidia." + key);
+        Tooltip tooltip = Tooltip.create(Component.translatable("config.obsidia." + key + ".tooltip"));
+        CycleButton<Boolean> button = CycleButton.onOffBuilder(getter.test(this.config))
+                .displayOnlyValue()
+                .withTooltip(value -> tooltip)
+                .create(0, 0, FIELD_WIDTH, FIELD_HEIGHT, label, (cycle, value) -> setter.accept(this.config, value));
+
+        this.list.addRow(new ToggleEntry(label, button));
     }
 
     /**
@@ -348,6 +373,68 @@ public class ObsidiaConfigScreen extends Screen {
         @Override
         public List<? extends NarratableEntry> narratables() {
             return List.of();
+        }
+    }
+
+    /**
+     * Row with a setting label on the left and an on/off button on the right.
+     */
+    private class ToggleEntry extends SettingsList.Entry {
+        private final Component label;
+        private final CycleButton<Boolean> button;
+
+        /**
+         * Creates the row.
+         *
+         * @param label  setting name
+         * @param button on/off button
+         */
+        ToggleEntry(Component label, CycleButton<Boolean> button) {
+            this.label = label;
+            this.button = button;
+        }
+
+        /**
+         * Draws the label and the button, which is moved to the row's right edge.
+         *
+         * @param graphics    graphics to draw with
+         * @param index       unused
+         * @param top         top of the row
+         * @param left        left edge of the row
+         * @param width       width of the row
+         * @param height      height of the row
+         * @param mouseX      mouse x, for hover highlighting of the button
+         * @param mouseY      mouse y, for hover highlighting of the button
+         * @param hovering    unused
+         * @param partialTick partial tick, passed to the button
+         */
+        @Override
+        public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY,
+                           boolean hovering, float partialTick) {
+            graphics.drawString(ObsidiaConfigScreen.this.font, this.label, left,
+                    top + (height - ObsidiaConfigScreen.this.font.lineHeight) / 2, 0xFFFFFF);
+            this.button.setPosition(left + width - FIELD_WIDTH, top + (height - FIELD_HEIGHT) / 2);
+            this.button.render(graphics, mouseX, mouseY, partialTick);
+        }
+
+        /**
+         * Returns the button as the only child, so it receives clicks and keys.
+         *
+         * @return the button
+         */
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return List.of(this.button);
+        }
+
+        /**
+         * Returns the button for narration.
+         *
+         * @return the button
+         */
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return List.of(this.button);
         }
     }
 

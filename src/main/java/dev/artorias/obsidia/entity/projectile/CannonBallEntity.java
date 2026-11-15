@@ -36,6 +36,11 @@ public class CannonBallEntity extends BallistaBoltEntity implements GeoEntity {
      * Power of the explosion on hit, the same as TNT's, so it deals the same damage to entities.
      */
     public static final float EXPLOSION_POWER = 4.0F;
+    /**
+     * Margin around an entity's hitbox within which vanilla arrows hit it, in blocks; the explosion after a direct hit
+     * goes off where the ball's path enters this enlarged hitbox.
+     */
+    public static final double ENTITY_HIT_MARGIN = 0.3;
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
@@ -81,37 +86,50 @@ public class CannonBallEntity extends BallistaBoltEntity implements GeoEntity {
     }
 
     /**
-     * Deals the direct hit damage like an arrow, then explodes, see {@link #explode()}.
+     * Deals the direct hit damage like an arrow, then explodes where the ball meets the entity's hitbox, see
+     * {@link #explode}. The point is found before the arrow logic runs, because it may bounce the ball off and change
+     * its velocity.
      *
      * @param result the entity that was hit
      */
     @Override
     protected void onHitEntity(EntityHitResult result) {
+        Vec3 from = position();
+        Vec3 impact = result.getEntity().getBoundingBox().inflate(ENTITY_HIT_MARGIN)
+                .clip(from, from.add(getDeltaMovement()))
+                .orElse(from);
+
         super.onHitEntity(result);
-        explode();
+        explode(impact);
     }
 
     /**
-     * Explodes instead of sticking into the block, see {@link #explode()}.
+     * Explodes instead of sticking into the block, with the centre where the ball touches the block, see {@link #explode}.
      *
-     * @param result the block that was hit, unused
+     * @param result the block that was hit
      */
     @Override
     protected void onHitBlock(BlockHitResult result) {
-        explode();
+        Vec3 back = getDeltaMovement().normalize().scale(TAIL_OFFSET);
+
+        explode(result.getLocation().subtract(back));
     }
 
     /**
-     * Explodes at the ball's position with {@link #EXPLOSION_POWER}, breaking blocks like TNT (a smaller crater, see
-     * {@link #limitBlocksToBlow}), and removes the ball.
+     * Explodes at the impact point with {@link #EXPLOSION_POWER}, breaking blocks like TNT (a smaller crater, see
+     * {@link #limitBlocksToBlow}), and removes the ball. Vanilla arrows handle a hit before moving, so the ball's own
+     * position is still the one of the previous tick, up to a whole tick of flight short of the target; an explosion
+     * there would go off in the air, too far away to break the blocks.
      * Runs on the server only; clients get the explosion and the removal from it. The ball is the explosion's source,
      * so the explosion does not push it and its damage is credited to whoever fired it.
+     *
+     * @param center centre of the explosion
      */
-    private void explode() {
+    private void explode(Vec3 center) {
         if (level().isClientSide)
             return;
 
-        level().explode(this, getX(), getY(), getZ(), EXPLOSION_POWER, Level.ExplosionInteraction.TNT);
+        level().explode(this, center.x, center.y, center.z, EXPLOSION_POWER, Level.ExplosionInteraction.TNT);
         discard();
     }
 

@@ -3,7 +3,7 @@ package dev.artorias.obsidia.entity.siege;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Immutable tuning of a {@link SiegeWeaponEntity}: timings, aim limits and turning speed, rolling speed, gunner seat,
+ * Immutable tuning of a {@link SiegeWeaponEntity}: timings, aim limits and turning speed, rolling speed, recoil, gunner seat,
  * aim pivots, ammo slot position, health and break hardness. Created with {@link #builder(String)}.
  *
  * @param name               asset name; animations are looked up as {@code animation.<name>.reload} and {@code animation.<name>.fire}
@@ -27,6 +27,8 @@ import net.minecraft.world.phys.Vec3;
  * @param rollSpeed          speed the gunner rolls the weapon at with the movement keys, in blocks per tick; 0 or less
  *                           keeps the weapon in place
  * @param wheelRadius        radius of the wheels turned while the weapon rolls, in blocks; 0 or less for no wheels
+ * @param recoilDistance     how far every shot pushes the weapon back along its aim, in blocks; 0 or less for no recoil
+ * @param recoilTicks        how many ticks the recoil lasts, slowing down to the end
  * @param yawPivotBack       distance of the yaw bone pivot behind the weapon's origin, in blocks
  * @param pitchPivotHeight   height of the pitch bone pivot above the weapon's feet, in blocks
  * @param pitchPivotBack     distance of the pitch bone pivot behind the yaw bone pivot at rest, in blocks
@@ -48,6 +50,8 @@ public record SiegeWeaponProperties(
         float pitchSpeed,
         float rollSpeed,
         double wheelRadius,
+        double recoilDistance,
+        int recoilTicks,
         double seatDistance,
         double seatHeight,
         Vec3 cameraOffset,
@@ -91,6 +95,8 @@ public record SiegeWeaponProperties(
         private float pitchSpeed = 0.0F;
         private float rollSpeed = 0.0F;
         private double wheelRadius = 0.0;
+        private double recoilDistance = 0.0;
+        private int recoilTicks = 1;
         private double seatDistance = 1.6;
         private double seatHeight = 0.3;
         private Vec3 cameraOffset = Vec3.ZERO;
@@ -184,6 +190,20 @@ public record SiegeWeaponProperties(
         public Builder rolling(float blocksPerSecond, double wheelRadiusPixels) {
             this.rollSpeed = blocksPerSecond / 20.0F;
             this.wheelRadius = wheelRadiusPixels / 16.0;
+            return this;
+        }
+
+        /**
+         * Makes every shot push the weapon back along its aim, slowing down until it stops, like a gun carriage
+         * rolling back after the shot. Without this call the weapon stays in place when it fires.
+         *
+         * @param blocks  distance the weapon is pushed back, in blocks
+         * @param seconds how long the recoil lasts, rounded to whole ticks (minimum 1)
+         * @return this builder
+         */
+        public Builder recoil(double blocks, float seconds) {
+            this.recoilDistance = blocks;
+            this.recoilTicks = Math.max(1, Math.round(seconds * 20));
             return this;
         }
 
@@ -288,7 +308,7 @@ public record SiegeWeaponProperties(
          */
         public SiegeWeaponProperties build() {
             return new SiegeWeaponProperties(this.name, this.reloadTicks, this.fireTicks, this.launchTicks, this.minPitch, this.maxPitch,
-                    this.yawSpeed, this.pitchSpeed, this.rollSpeed, this.wheelRadius, this.seatDistance, this.seatHeight, this.cameraOffset, this.cameraFollowsPitch, this.yawPivotBack, this.pitchPivotHeight,
+                    this.yawSpeed, this.pitchSpeed, this.rollSpeed, this.wheelRadius, this.recoilDistance, this.recoilTicks, this.seatDistance, this.seatHeight, this.cameraOffset, this.cameraFollowsPitch, this.yawPivotBack, this.pitchPivotHeight,
                     this.pitchPivotBack, this.ammoSlotForward, this.ammoSlotUp, this.maxHealth, this.breakHardness);
         }
     }
