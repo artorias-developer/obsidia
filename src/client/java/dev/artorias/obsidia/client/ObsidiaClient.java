@@ -12,21 +12,22 @@ import net.fabricmc.api.ClientModInitializer;
  * and clearing of the loaded ammo render cache on disconnect.
  */
 public class ObsidiaClient implements ClientModInitializer {
-	/**
-	 * Creates the initializer. Fabric instantiates it through the {@code client} entrypoint in {@code fabric.mod.json}.
-	 */
-	public ObsidiaClient() {}
+    /**
+     * Creates the initializer. Fabric instantiates it through the {@code client} entrypoint in {@code fabric.mod.json}.
+     */
+    public ObsidiaClient() {
+    }
 
-	/**
-	 * Registers client-only content. Every client registry class lives in {@code client.registry}
-	 * and exposes an {@code init()}.
-	 */
-	@Override
-	public void onInitializeClient() {
-		ModEntityRenderers.init();
-		ModKeyMappings.init();
-		SiegeWeaponControls.init();
-		SiegeWeaponBreaking.init();
-		LoadedAmmoLayer.init();
-	}
+    /**
+     * Registers client-only content. Every client registry class lives in {@code client.registry}
+     * and exposes an {@code init()}.
+     */
+    @Override
+    public void onInitializeClient() {
+        ModEntityRenderers.init();
+        ModKeyMappings.init();
+        SiegeWeaponControls.init();
+        SiegeWeaponBreaking.init();
+        LoadedAmmoLayer.init();
+    }
 }

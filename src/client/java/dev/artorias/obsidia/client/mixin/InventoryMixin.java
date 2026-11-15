@@ -17,29 +17,30 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(Inventory.class)
 public abstract class InventoryMixin {
-	/**
-	 * Owner of the inventory, shadowed from the target class.
-	 */
-	@Shadow
-	@Final
-	public Player player;
+    /**
+     * Owner of the inventory, shadowed from the target class.
+     */
+    @Shadow
+    @Final
+    public Player player;
 
-	/**
-	 * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
-	 */
-	private InventoryMixin() {}
+    /**
+     * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
+     */
+    private InventoryMixin() {
+    }
 
-	/**
-	 * While operating a siege weapon the mouse wheel scrolls the ammo bar instead of the hotbar.
-	 *
-	 * @param direction scroll amount from the mouse wheel; its sign gives the direction
-	 * @param ci        callback used to cancel the vanilla hotbar scroll
-	 */
-	@Inject(method = "swapPaint", at = @At("HEAD"), cancellable = true)
-	private void obsidia$scrollAmmoBar(double direction, CallbackInfo ci) {
-		if (this.player.getVehicle() instanceof SiegeWeaponEntity) {
-			SiegeWeaponControls.scroll(direction);
-			ci.cancel();
-		}
-	}
+    /**
+     * While operating a siege weapon the mouse wheel scrolls the ammo bar instead of the hotbar.
+     *
+     * @param direction scroll amount from the mouse wheel; its sign gives the direction
+     * @param ci        callback used to cancel the vanilla hotbar scroll
+     */
+    @Inject(method = "swapPaint", at = @At("HEAD"), cancellable = true)
+    private void obsidia$scrollAmmoBar(double direction, CallbackInfo ci) {
+        if (this.player.getVehicle() instanceof SiegeWeaponEntity) {
+            SiegeWeaponControls.scroll(direction);
+            ci.cancel();
+        }
+    }
 }

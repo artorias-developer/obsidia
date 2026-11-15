@@ -1,49 +1,49 @@
 {
-	"schemaVersion": 1,
-	"id": "obsidia",
-	"version": "${version}",
-	"name": "Obsidia",
-	"description": "A medieval mod adding siege cannons, weapons, armor, blocks, and decorations.",
-	"authors": [
-		"artorias-developer"
-	],
-	"contact": {
-		"homepage": "https://github.com/artorias-developer/obsidia",
-		"sources": "https://github.com/artorias-developer/obsidia",
-		"issues": "https://github.com/artorias-developer/obsidia/issues"
-	},
-	"license": "AGPL-3.0",
-	"icon": "assets/obsidia/icon.png",
-	"environment": "*",
-	"entrypoints": {
-		"main": [
-			"dev.artorias.obsidia.Obsidia"
-		],
-		"client": [
-			"dev.artorias.obsidia.client.ObsidiaClient"
-		],
-		"fabric-datagen": [
-			"dev.artorias.obsidia.client.datagen.ObsidiaDataGenerator"
-		],
-		"modmenu": [
-			"dev.artorias.obsidia.client.compat.ModMenuIntegration"
-		]
-	},
-	"mixins": [
-		"obsidia.mixins.json",
-		{
-			"config": "obsidia.client.mixins.json",
-			"environment": "client"
-		}
-	],
-	"depends": {
-		"fabricloader": ">=0.20.1",
-		"minecraft": "~1.21.1",
-		"java": ">=21",
-		"fabric-api": "*",
-		"geckolib": ">=4.9.3"
-	},
-	"suggests": {
-		"modmenu": "*"
-	}
+  "schemaVersion": 1,
+  "id": "obsidia",
+  "version": "${version}",
+  "name": "Obsidia",
+  "description": "A medieval mod adding siege cannons, weapons, armor, blocks, and decorations.",
+  "authors": [
+    "artorias-developer"
+  ],
+  "contact": {
+    "homepage": "https://github.com/artorias-developer/obsidia",
+    "sources": "https://github.com/artorias-developer/obsidia",
+    "issues": "https://github.com/artorias-developer/obsidia/issues"
+  },
+  "license": "AGPL-3.0",
+  "icon": "assets/obsidia/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.artorias.obsidia.Obsidia"
+    ],
+    "client": [
+      "dev.artorias.obsidia.client.ObsidiaClient"
+    ],
+    "fabric-datagen": [
+      "dev.artorias.obsidia.client.datagen.ObsidiaDataGenerator"
+    ],
+    "modmenu": [
+      "dev.artorias.obsidia.client.compat.ModMenuIntegration"
+    ]
+  },
+  "mixins": [
+    "obsidia.mixins.json",
+    {
+      "config": "obsidia.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "geckolib": ">=4.9.3"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
 }

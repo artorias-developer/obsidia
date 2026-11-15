@@ -17,41 +17,42 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(Camera.class)
 public abstract class CameraMixin {
-	/**
-	 * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
-	 */
-	private CameraMixin() {}
+    /**
+     * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
+     */
+    private CameraMixin() {
+    }
 
-	/**
-	 * Shadow of the camera's current position.
-	 *
-	 * @return the camera position in the world
-	 */
-	@Shadow
-	public abstract Vec3 getPosition();
+    /**
+     * Shadow of the camera's current position.
+     *
+     * @return the camera position in the world
+     */
+    @Shadow
+    public abstract Vec3 getPosition();
 
-	/**
-	 * Shadow of the setter of the camera's position.
-	 *
-	 * @param position new camera position in the world
-	 */
-	@Shadow
-	protected abstract void setPosition(Vec3 position);
+    /**
+     * Shadow of the setter of the camera's position.
+     *
+     * @param position new camera position in the world
+     */
+    @Shadow
+    protected abstract void setPosition(Vec3 position);
 
-	/**
-	 * Moves the first-person camera of a siege weapon gunner by the weapon's camera offset once vanilla has
-	 * placed it at the gunner's eyes. Third-person views orbit the gunner as usual.
-	 *
-	 * @param level       level the camera is in, unused
-	 * @param entity      entity the camera follows
-	 * @param detached    whether the camera is in a third-person view
-	 * @param mirror      whether the third-person view faces the entity, unused
-	 * @param partialTick fraction of the current tick
-	 * @param ci          callback, unused
-	 */
-	@Inject(method = "setup", at = @At("TAIL"))
-	private void obsidia$gunnerCameraOffset(BlockGetter level, Entity entity, boolean detached, boolean mirror, float partialTick, CallbackInfo ci) {
-		if (!detached && entity.getVehicle() instanceof SiegeWeaponEntity weapon)
-			setPosition(getPosition().add(weapon.getGunnerCameraOffset(entity, partialTick)));
-	}
+    /**
+     * Moves the first-person camera of a siege weapon gunner by the weapon's camera offset once vanilla has
+     * placed it at the gunner's eyes. Third-person views orbit the gunner as usual.
+     *
+     * @param level       level the camera is in, unused
+     * @param entity      entity the camera follows
+     * @param detached    whether the camera is in a third-person view
+     * @param mirror      whether the third-person view faces the entity, unused
+     * @param partialTick fraction of the current tick
+     * @param ci          callback, unused
+     */
+    @Inject(method = "setup", at = @At("TAIL"))
+    private void obsidia$gunnerCameraOffset(BlockGetter level, Entity entity, boolean detached, boolean mirror, float partialTick, CallbackInfo ci) {
+        if (!detached && entity.getVehicle() instanceof SiegeWeaponEntity weapon)
+            setPosition(getPosition().add(weapon.getGunnerCameraOffset(entity, partialTick)));
+    }
 }
