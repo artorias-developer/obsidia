@@ -4,7 +4,7 @@ import dev.artorias.obsidia.entity.siege.BallistaEntity;
 import net.minecraft.util.Mth;
 
 /**
- * Ballista section of {@link ObsidiaConfig}: durability, reload length, projectile speed and spread, and damage. Field initializers
+ * Ballista section of {@link ObsidiaConfig}: durability, reload length and auto reload, projectile speed and spread, and damage. Field initializers
  * are the defaults, so values missing from the file keep them. Instances are never changed after they are applied,
  * see {@link ObsidiaConfig#apply}.
  */
@@ -70,6 +70,11 @@ public final class BallistaConfig {
      * Length of the reload in seconds, rounded to whole ticks; the reload animation is played faster or slower to match.
      */
     public float reloadSeconds = BallistaEntity.PROPERTIES.reloadTicks() / 20.0F;
+    /**
+     * Whether the ballista starts reloading by itself whenever it is unloaded and a player operates it, after every shot
+     * and when mounted; otherwise the gunner reloads with the reload key.
+     */
+    public boolean autoReload = false;
     /**
      * Launch speed of the projectile, in blocks per tick.
      */

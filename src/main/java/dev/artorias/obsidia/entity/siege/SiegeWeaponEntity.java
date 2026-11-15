@@ -1,10 +1,12 @@
 package dev.artorias.obsidia.entity.siege;
 
+import dev.artorias.obsidia.mixin.ServerEntityAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.ChatFormatting;
@@ -219,6 +221,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     private int lastHurtTick = -HURT_FLASH_TICKS;
     private int lastHurtEffectTick = -HURT_FLASH_TICKS;
     private int deathTicks;
+    private int recoilTicksLeft;
+    private Vec3 recoilDirection = Vec3.ZERO;
     private int lastMissingFeedbackTick = -MISSING_FEEDBACK_COOLDOWN;
     private float clientWheelAngle;
     private float clientWheelAngleO;
@@ -523,6 +527,27 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     }
 
     /**
+     * Checks whether the weapon starts reloading by itself whenever it is unloaded and a player operates it. Called on the
+     * server every tick, so it must be cheap.
+     *
+     * @return false, the gunner reloads with the reload key, unless a subclass reads it from its config
+     */
+    protected boolean isAutoReloadEnabled() {
+        return false;
+    }
+
+    /**
+     * Returns how far every shot pushes the weapon back according to the settings, see {@link #startRecoil}. Called on
+     * the server once per shot.
+     *
+     * @return distance in blocks; {@link SiegeWeaponProperties#recoilDistance()} unless a subclass reads it from its
+     *         config
+     */
+    protected double getConfiguredRecoilDistance() {
+        return this.properties.recoilDistance();
+    }
+
+    /**
      * Applies a changed reload length from the settings. Synced data only sends a value when it changes, so this costs
      * nothing while the settings stay the same.
      */
@@ -646,22 +671,81 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     }
 
     /**
+     * Places the weapon and, on the server, syncs its aim along the new base yaw at once. The synced aim is the
+     * turret's world yaw (see {@link #getTurretYaw()}), and a weapon placed by {@code SiegeWeaponItem} facing where the
+     * player looks would otherwise keep the default world yaw 0 and show its turret turned south. Vanilla sends a new
+     * client the synced data cached when the weapon starts being tracked, so the aim must be right before it is added to
+     * the level; a value set later arrives a tick after the spawn and the turret visibly turns into place.
+     *
+     * @param x    x of the new position
+     * @param y    y of the new position
+     * @param z    z of the new position
+     * @param yRot base yaw in degrees
+     * @param xRot pitch in degrees
+     */
+    @Override
+    public void moveTo(double x, double y, double z, float yRot, float xRot) {
+        super.moveTo(x, y, z, yRot, xRot);
+
+        if (!level().isClientSide)
+            syncAim();
+    }
+
+    /**
+     * Sets the base yaw, kept within 0..360 degrees on the server. Vanilla rounds the yaw down to 1/256 of a turn in
+     * the spawn and rotation packets but towards zero in the teleport packet, which the tracker sends when the weapon
+     * lands on its first tick and every 400 ticks; for a negative yaw the two differ by one step and clients would turn
+     * the base by 1.4 degrees after placing. Clients keep the received yaw as it is, because the base is drawn with
+     * the yaw interpolated linearly ({@link #getViewYRot}) and wrapping it would spin the base.
+     *
+     * @param yRot base yaw in degrees
+     */
+    @Override
+    public void setYRot(float yRot) {
+        super.setYRot(level().isClientSide ? yRot : Mth.positiveModulo(yRot, 360.0F));
+    }
+
+    /**
+     * Sets up the weapon on a client from its spawn packet and makes the previous rotation equal to the received one.
+     * Vanilla sets only the current rotation and leaves the previous one at 0, so during the first tick the base,
+     * drawn with the rotation interpolated between the two ({@link #getViewYRot}), would turn from south to where the
+     * weapon faces.
+     *
+     * @param packet spawn packet received from the server
+     */
+    @Override
+    public void recreateFromPacket(ClientboundAddEntityPacket packet) {
+        super.recreateFromPacket(packet);
+        this.yRotO = getYRot();
+        this.xRotO = getXRot();
+    }
+
+    /**
      * Creates the spawn packet for a player who starts tracking the weapon. While a gunner is mounted the synced aim
      * is not updated (clients follow the gunner themselves), so it is refreshed here: vanilla packs the synced data
      * right after this packet, and the new client starts from the server's current aim instead of the aim the weapon
      * had when the gunner mounted, which it would otherwise turn away from at the limited turn speed while shots
      * already fly along the real aim. The ticks already drawn are refreshed the same way, see {@link #syncDrawTicks()}.
+     * The tracker does not pack the current synced data but a copy cached when it last sent changed data, so after a
+     * refresh the cache is rebuilt; otherwise the new client would get the refreshed values a tick after the spawn and
+     * show the old aim and reload progress until then.
      *
      * @param serverEntity server-side tracker of this weapon
      * @return the spawn packet
      */
     @Override
     public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity serverEntity) {
-        if (isVehicle())
+        boolean vehicle = isVehicle();
+        boolean reloading = getState() == STATE_RELOADING;
+
+        if (vehicle)
             syncAim();
 
-        if (getState() == STATE_RELOADING)
+        if (reloading)
             syncDrawTicks();
+
+        if (vehicle || reloading)
+            ((ServerEntityAccessor) serverEntity).obsidia$setTrackedDataValues(this.entityData.getNonDefaultValues());
 
         return super.getAddEntityPacket(serverEntity);
     }
@@ -740,12 +824,15 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      *     <li>Applies a changed maximum health and reload length from the settings, see {@link #updateMaxHealth()} and
      *     {@link #updateReloadTicks()}.</li>
      *     <li>Simple gravity, so the weapon falls when the block below is removed, and rolling by the gunner's movement
-     *     keys, see {@link #getRollMotion}. A weapon resting on the ground with no motion and nobody rolling it runs the
+     *     keys, see {@link #getRollMotion}, which the recoil of a shot replaces while it lasts, see
+     *     {@link #getRecoilMotion}. A weapon resting on the ground with no motion and nobody rolling it runs the
      *     collision check only every {@link #REST_PHYSICS_INTERVAL} ticks.</li>
      *     <li>Advances breaking by a player holding the attack key, see {@link #startBreaking}.</li>
      *     <li>Turns the server-side aim towards the gunner's rotation (see {@link #getTurretYaw()}), at once or at the
      *     limited turning speed of the properties.</li>
      *     <li>Applies at most one ammo swap per tick, however many selection packets arrived.</li>
+     *     <li>With auto reload on ({@link #isAutoReloadEnabled()}) an unloaded weapon with a player gunner starts reloading
+     *     by itself, as if the gunner pressed the reload key: after every shot and when a player mounts it unloaded.</li>
      *     <li>Reloading draws the weapon empty, pausing while nobody rides it; after
      *     {@link #getReloadTicks()} ticks of drawing it is drawn
      *     ({@link #STATE_LOADED}) and, if it {@link #loadsAmmoWhenDrawn()}, the ammo from the gunner's selected ammo bar
@@ -772,7 +859,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         updateMaxHealth();
         updateReloadTicks();
 
-        Vec3 roll = isDying() ? Vec3.ZERO : getRollMotion(getFirstPassenger());
+        Vec3 recoil = getRecoilMotion();
+        Vec3 roll = isDying() ? Vec3.ZERO : recoil != Vec3.ZERO ? recoil : getRollMotion(getFirstPassenger());
 
         if (!onGround() || getDeltaMovement().lengthSqr() > 0.0 || roll != Vec3.ZERO
                 || (this.tickCount + getId()) % REST_PHYSICS_INTERVAL == 0) {
@@ -822,6 +910,10 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
             this.stateTicks++;
 
         switch (getState()) {
+            case STATE_UNLOADED -> {
+                if (isAutoReloadEnabled() && gunner instanceof Player player)
+                    tryReload(player);
+            }
             case STATE_RELOADING -> {
                 if (this.stateTicks >= getReloadTicks()) {
                     setState(STATE_LOADED);
@@ -872,6 +964,39 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
             return Vec3.ZERO;
 
         return Vec3.directionFromRotation(0.0F, getYRot() + getTurretYaw()).scale(Math.signum(input) * speed);
+    }
+
+    /**
+     * Computes the horizontal motion of the recoil this tick and counts the recoil down. The speed falls linearly over
+     * {@link SiegeWeaponProperties#recoilTicks()}, so the weapon is pushed back the whole distance taken in
+     * {@link #startRecoil} and stops smoothly. The server moves the weapon and
+     * clients receive its position like any rolling, so the recoil looks the same for everyone.
+     *
+     * @return motion in blocks per tick, or {@link Vec3#ZERO} (the same instance) when the weapon is not recoiling
+     */
+    private Vec3 getRecoilMotion() {
+        if (this.recoilTicksLeft <= 0)
+            return Vec3.ZERO;
+
+        int ticks = this.properties.recoilTicks();
+        double share = 2.0 * this.recoilTicksLeft / (ticks * (ticks + 1.0));
+
+        this.recoilTicksLeft--;
+        return this.recoilDirection.scale(share);
+    }
+
+    /**
+     * Starts the recoil of a shot, see {@link #getRecoilMotion}: the weapon will be pushed back horizontally, opposite
+     * to where it is aimed, by {@link #getConfiguredRecoilDistance()} in total. Does nothing when that distance is 0.
+     */
+    private void startRecoil() {
+        double distance = getConfiguredRecoilDistance();
+
+        if (distance <= 0.0)
+            return;
+
+        this.recoilDirection = Vec3.directionFromRotation(0.0F, getYRot() + getTurretYaw()).scale(-distance);
+        this.recoilTicksLeft = this.properties.recoilTicks();
     }
 
     /**
@@ -1564,7 +1689,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
     /**
      * Launches the loaded ammo from the ammo slot towards the point the weapon is aimed at, see
-     * {@link #getLaunchDirection}. The weapon stays in the firing state until the fire animation ends.
+     * {@link #getLaunchDirection}, and starts the recoil ({@link #startRecoil}). The weapon stays in the firing state
+     * until the fire animation ends.
      */
     private void launchLoadedAmmo() {
         ItemStack ammo = getLoadedAmmo();
@@ -1572,6 +1698,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         if (!ammo.isEmpty()) {
             Vec3 slot = getAmmoSlotPosition();
             launch(this.firingGunner, ammo, slot, getLaunchDirection(this.firingGunner, slot));
+            startRecoil();
         }
 
         this.firingGunner = null;

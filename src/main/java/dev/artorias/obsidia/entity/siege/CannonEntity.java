@@ -26,8 +26,9 @@ import software.bernie.geckolib.animation.AnimatableManager;
  * it takes one ammo item from the selected ammo bar cell and one {@link #PROPELLANT} from anywhere in the inventory,
  * which stay inside until the shot and drop when the cannon is destroyed. It has no animations, the reload shows only
  * on the gunner's crosshair, and the loaded ball is hidden in the barrel. The cannon turns and
- * tilts after the gunner's view at a limited speed, and the gunner rolls it with the movement keys. Health, break
- * hardness, reload length, projectile speed, spread and damage come from {@link CannonConfig}.
+ * tilts after the gunner's view at a limited speed, the gunner rolls it with the movement keys and every shot pushes
+ * it back, half a block by default. Health, break
+ * hardness, reload length, projectile speed, spread, damage and recoil come from {@link CannonConfig}.
  */
 public class CannonEntity extends SiegeWeaponEntity {
     /**
@@ -44,8 +45,9 @@ public class CannonEntity extends SiegeWeaponEntity {
             .pitch(-30, 10)
             .turnSpeed(90, 45)
             .rolling(1.5F, 8.5)
+            .recoil(0.5, 0.25F)
             .seat(1.2, 0.5)
-            .cameraOffset(0, 0, -0.4)
+            .cameraOffset(0, 0.1, -0.2)
             .cameraFollowsPitch()
             .pivotOffsetPixels(3.275, 2.2)
             .ammoSlotPixels(16.78, 22, 0)
@@ -194,6 +196,26 @@ public class CannonEntity extends SiegeWeaponEntity {
     @Override
     protected int getConfiguredReloadTicks() {
         return Math.max(1, Math.round(ObsidiaConfig.get().cannon.reloadSeconds * 20.0F));
+    }
+
+    /**
+     * Takes the recoil distance from {@link CannonConfig#recoilDistance}.
+     *
+     * @return distance every shot pushes the cannon back, in blocks, from the settings
+     */
+    @Override
+    protected double getConfiguredRecoilDistance() {
+        return ObsidiaConfig.get().cannon.recoilDistance;
+    }
+
+    /**
+     * Takes auto reload from {@link CannonConfig#autoReload}.
+     *
+     * @return whether the cannon reloads by itself, from the settings
+     */
+    @Override
+    protected boolean isAutoReloadEnabled() {
+        return ObsidiaConfig.get().cannon.autoReload;
     }
 
     /**
