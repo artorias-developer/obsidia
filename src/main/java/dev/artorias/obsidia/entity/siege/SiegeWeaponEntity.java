@@ -3,6 +3,9 @@ package dev.artorias.obsidia.entity.siege;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -44,6 +47,7 @@ import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -163,11 +167,10 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	private int lastSwapSoundTick = -SWAP_SOUND_COOLDOWN;
 	private float turretYaw;
 	private float bodyPitch;
-	private float breakProgress = -1.0F;
 	@Nullable
 	private Player firingGunner;
-	@Nullable
-	private Player breaker;
+	private int lastFireAttemptTick = -1;
+	private final List<Breaker> breakers = new ArrayList<>(1);
 	private int lastHurtTick = -HURT_FLASH_TICKS;
 	private int lastHurtEffectTick = -HURT_FLASH_TICKS;
 	private int deathTicks = -1;
@@ -582,6 +585,24 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
+	 * Creates the spawn packet for a player who starts tracking the weapon. While a gunner is mounted the synced aim
+	 * is not updated (clients follow the gunner themselves), so it is refreshed here: vanilla packs the synced data
+	 * right after this packet, and the new client starts from the server's current aim instead of the aim the weapon
+	 * had when the gunner mounted, which it would otherwise turn away from at the limited turn speed while shots
+	 * already fly along the real aim.
+	 *
+	 * @param serverEntity server-side tracker of this weapon
+	 * @return the spawn packet
+	 */
+	@Override
+	public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity serverEntity) {
+		if (isVehicle())
+			syncAim();
+
+		return super.getAddEntityPacket(serverEntity);
+	}
+
+	/**
 	 * Clamps a pitch to this weapon's limits.
 	 *
 	 * @param pitch pitch in degrees, negative is up
@@ -757,8 +778,10 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 				if (this.stateTicks >= this.properties.launchTicks() && !getLoadedAmmo().isEmpty())
 					launchLoadedAmmo();
 
-				if (this.stateTicks >= this.properties.fireTicks())
+				if (this.stateTicks >= this.properties.fireTicks()) {
+					this.firingGunner = null;
 					setState(STATE_UNLOADED);
+				}
 			}
 			default -> {}
 		}
@@ -1002,12 +1025,11 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
-	 * Stores the breaking progress on the server and syncs the matching crack stage.
+	 * Syncs the crack stage matching a breaking progress.
 	 *
 	 * @param progress breaking progress from 0 to 1, or a negative value when nobody is breaking the weapon
 	 */
-	private void setBreakProgress(float progress) {
-		this.breakProgress = progress;
+	private void setBreakStage(float progress) {
 		this.entityData.set(DATA_BREAK_STAGE, (byte)(progress < 0.0F ? -1 : Math.min((int)(progress * BREAK_STAGES), BREAK_STAGES - 1)));
 	}
 
@@ -1021,59 +1043,97 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	}
 
 	/**
-	 * Starts breaking the weapon like a block while the player holds the attack key. Another player taking over
-	 * restarts the progress. Called on the server from the client's breaking packets, so reach is checked right away.
+	 * Starts breaking the weapon like a block while the player holds the attack key. As with vanilla blocks, every
+	 * player has their own progress: several players break the weapon independently and the first one to finish
+	 * breaks it. Called on the server from the client's breaking packets, so the game mode and reach are checked
+	 * right away.
 	 *
 	 * @param player player holding the attack key on the weapon
 	 */
 	public void startBreaking(Player player) {
-		if (level().isClientSide || isDying() || player.isCreative() || player.isSpectator() || player.getVehicle() == this
-				|| this.breaker == player || !player.canInteractWithEntity(this, 1.0))
+		if (level().isClientSide || isDying() || player.isCreative() || findBreaker(player) != null || !canKeepBreaking(player))
 			return;
 
-		this.breaker = player;
-		setBreakProgress(0.0F);
+		this.breakers.add(new Breaker(player));
 	}
 
 	/**
-	 * Stops breaking and resets the progress, like releasing the attack key on a block.
+	 * Stops the player's breaking and drops their progress, like releasing the attack key on a block.
+	 * The progress of other players breaking the weapon is kept.
 	 *
-	 * @param player player who released the attack key; ignored unless it is the current breaker
+	 * @param player player who released the attack key; ignored unless they are breaking the weapon
 	 */
 	public void stopBreaking(Player player) {
-		if (this.breaker == player)
-			resetBreaking();
+		Breaker breaker = findBreaker(player);
+
+		if (breaker != null)
+			this.breakers.remove(breaker);
 	}
 
 	/**
-	 * Clears the breaker and the progress.
+	 * Finds the breaking state of a player.
+	 *
+	 * @param player player to look for
+	 * @return the player's breaking state, or {@code null} when they are not breaking the weapon
+	 */
+	@Nullable
+	private Breaker findBreaker(Player player) {
+		for (Breaker breaker : this.breakers) {
+			if (breaker.player == player)
+				return breaker;
+		}
+
+		return null;
+	}
+
+	/**
+	 * Checks whether a player may go on breaking the weapon: alive, allowed to build (not in adventure or spectator
+	 * mode), not riding it and within reach.
+	 *
+	 * @param player player breaking the weapon
+	 * @return whether the player's breaking continues
+	 */
+	private boolean canKeepBreaking(Player player) {
+		return player.isAlive() && !player.isRemoved() && !player.isSpectator() && player.mayBuild()
+				&& player.getVehicle() != this && player.canInteractWithEntity(this, 1.0);
+	}
+
+	/**
+	 * Drops the progress of every player breaking the weapon.
 	 */
 	private void resetBreaking() {
-		this.breaker = null;
-		setBreakProgress(-1.0F);
+		this.breakers.clear();
+		setBreakStage(-1.0F);
 	}
 
 	/**
-	 * Advances breaking at the speed a block of {@link #getBreakHardness()} would break with the
-	 * breaker's tool, effects and enchantments (the same formula as vanilla blocks). Plays hit sounds and wood
-	 * particles every 4 ticks. Breaking is cancelled when the breaker leaves reach or mounts the weapon; when it
-	 * completes the weapon drops as an item together with its loaded ammo.
+	 * Advances every player's breaking at the speed a block of {@link #getBreakHardness()} would break with that
+	 * player's tool, effects and enchantments (the same formula as vanilla blocks). A player's breaking is cancelled
+	 * when they leave reach, mount the weapon or may no longer build. The cracks show the largest progress, like
+	 * vanilla blocks broken by several players. Plays hit sounds and wood particles every 4 ticks while anyone is
+	 * breaking, once for all breakers. When any progress completes the weapon drops as an item together with its
+	 * loaded ammo.
 	 */
 	private void tickBreaking() {
-		Player player = this.breaker;
-
-		if (player == null)
+		if (this.breakers.isEmpty())
 			return;
 
-		if (!player.isAlive() || player.isRemoved() || player.getVehicle() == this || !player.canInteractWithEntity(this, 1.0)) {
-			resetBreaking();
+		this.breakers.removeIf(breaker -> !canKeepBreaking(breaker.player));
+
+		if (this.breakers.isEmpty()) {
+			setBreakStage(-1.0F);
 			return;
 		}
 
 		BlockState reference = getBreakingReferenceState();
-		float perTick = player.getDestroySpeed(reference) / getBreakHardness()
-				/ (player.hasCorrectToolForDrops(reference) ? 30.0F : 100.0F);
-		float progress = this.breakProgress + perTick;
+		float maxProgress = 0.0F;
+
+		for (Breaker breaker : this.breakers) {
+			Player player = breaker.player;
+			breaker.progress += player.getDestroySpeed(reference) / getBreakHardness()
+					/ (player.hasCorrectToolForDrops(reference) ? 30.0F : 100.0F);
+			maxProgress = Math.max(maxProgress, breaker.progress);
+		}
 
 		if (this.tickCount % 4 == 0) {
 			level().playSound(null, getX(), getY(), getZ(), SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.5F, 0.6F);
@@ -1084,12 +1144,13 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 			}
 		}
 
-		if (progress >= 1.0F) {
+		if (maxProgress >= 1.0F) {
+			this.breakers.clear();
 			destroy(true);
 			return;
 		}
 
-		setBreakProgress(progress);
+		setBreakStage(maxProgress);
 	}
 
 	/**
@@ -1312,13 +1373,19 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	/**
 	 * Starts the fire animation if the weapon is drawn and {@link #prepareShot} allows the shot. The projectile stays
 	 * on the weapon until the animation releases it ({@link SiegeWeaponProperties#launchTicks()}) and is then launched
-	 * by {@link #tick()}. Called on the server when the gunner presses the fire key.
+	 * by {@link #tick()}. Called on the server when the gunner presses the fire key; only the first attempt in a tick
+	 * is handled, so spammed fire packets do not repeat the inventory search of {@link #prepareShot}.
 	 *
 	 * @param gunner player who pressed the fire key; must be riding this weapon
 	 * @return whether firing started
 	 */
 	public boolean tryFire(Player gunner) {
-		if (level().isClientSide || !isLoaded() || gunner.getVehicle() != this || !prepareShot(gunner))
+		if (level().isClientSide || !isLoaded() || gunner.getVehicle() != this || this.lastFireAttemptTick == this.tickCount)
+			return false;
+
+		this.lastFireAttemptTick = this.tickCount;
+
+		if (!prepareShot(gunner))
 			return false;
 
 		this.firingGunner = gunner;
@@ -1881,5 +1948,29 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 	@Override
 	public AnimatableInstanceCache getAnimatableInstanceCache() {
 		return this.geoCache;
+	}
+
+	/**
+	 * Server-side breaking state of one player holding the attack key on the weapon.
+	 */
+	private static final class Breaker {
+		/**
+		 * Player breaking the weapon.
+		 */
+		private final Player player;
+
+		/**
+		 * The player's breaking progress from 0 to 1.
+		 */
+		private float progress;
+
+		/**
+		 * Creates the state of a player who has just started breaking the weapon.
+		 *
+		 * @param player player breaking the weapon
+		 */
+		private Breaker(Player player) {
+			this.player = player;
+		}
 	}
 }

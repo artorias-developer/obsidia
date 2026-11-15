@@ -42,7 +42,7 @@ public final class SiegeWeaponBreaking {
 		SiegeWeaponEntity current = null;
 
 		if (player != null && minecraft.screen == null && minecraft.options.keyAttack.isDown()
-				&& !player.isCreative() && !player.isSpectator()
+				&& !player.isCreative() && !player.isSpectator() && player.mayBuild()
 				&& minecraft.hitResult instanceof EntityHitResult hit
 				&& hit.getEntity() instanceof SiegeWeaponEntity weapon && !(player.getVehicle() instanceof SiegeWeaponEntity)) {
 			current = weapon;
