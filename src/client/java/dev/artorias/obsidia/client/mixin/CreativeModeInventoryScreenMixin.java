@@ -21,37 +21,38 @@ import org.spongepowered.asm.mixin.injection.At;
  */
 @Mixin(CreativeModeInventoryScreen.class)
 public abstract class CreativeModeInventoryScreenMixin {
-	@Unique
-	private static final ResourceLocation OBSIDIA$TAB_ICON = Obsidia.id("creative_tab");
+    @Unique
+    private static final ResourceLocation OBSIDIA$TAB_ICON = Obsidia.id("creative_tab");
 
-	@Unique
-	private static final int OBSIDIA$ICON_SIZE = 16;
+    @Unique
+    private static final int OBSIDIA$ICON_SIZE = 16;
 
-	/**
-	 * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
-	 */
-	private CreativeModeInventoryScreenMixin() {}
+    /**
+     * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
+     */
+    private CreativeModeInventoryScreenMixin() {
+    }
 
-	/**
-	 * Draws the emblem sprite at the icon position of the Obsidia tab button and keeps the vanilla item icon of every
-	 * other tab. Wrapping the item call reuses the position vanilla has already computed for the tab.
-	 *
-	 * @param graphics GUI graphics the icon is drawn with
-	 * @param stack    icon item of the tab, empty for the Obsidia tab
-	 * @param x        left edge of the icon
-	 * @param y        top edge of the icon
-	 * @param original vanilla item rendering call
-	 * @param tab      tab whose button is being drawn
-	 */
-	@WrapOperation(
-			method = "renderTabButton",
-			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;renderItem(Lnet/minecraft/world/item/ItemStack;II)V")
-	)
-	private void obsidia$renderTabIcon(GuiGraphics graphics, ItemStack stack, int x, int y, Operation<Void> original,
-			@Local(argsOnly = true) CreativeModeTab tab) {
-		if (tab == ModCreativeTabs.OBSIDIA)
-			graphics.blitSprite(OBSIDIA$TAB_ICON, x, y, OBSIDIA$ICON_SIZE, OBSIDIA$ICON_SIZE);
-		else
-			original.call(graphics, stack, x, y);
-	}
+    /**
+     * Draws the emblem sprite at the icon position of the Obsidia tab button and keeps the vanilla item icon of every
+     * other tab. Wrapping the item call reuses the position vanilla has already computed for the tab.
+     *
+     * @param graphics GUI graphics the icon is drawn with
+     * @param stack    icon item of the tab, empty for the Obsidia tab
+     * @param x        left edge of the icon
+     * @param y        top edge of the icon
+     * @param original vanilla item rendering call
+     * @param tab      tab whose button is being drawn
+     */
+    @WrapOperation(
+            method = "renderTabButton",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;renderItem(Lnet/minecraft/world/item/ItemStack;II)V")
+    )
+    private void obsidia$renderTabIcon(GuiGraphics graphics, ItemStack stack, int x, int y, Operation<Void> original,
+                                       @Local(argsOnly = true) CreativeModeTab tab) {
+        if (tab == ModCreativeTabs.OBSIDIA)
+            graphics.blitSprite(OBSIDIA$TAB_ICON, x, y, OBSIDIA$ICON_SIZE, OBSIDIA$ICON_SIZE);
+        else
+            original.call(graphics, stack, x, y);
+    }
 }

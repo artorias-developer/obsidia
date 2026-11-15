@@ -1,24 +1,25 @@
 {
-	"required": true,
-	"package": "dev.artorias.obsidia.client.mixin",
-	"compatibilityLevel": "JAVA_21",
-	"client": [
-		"AbstractClientPlayerMixin",
-		"CreativeModeInventoryScreenMixin",
-		"GuiMixin",
-		"InventoryMixin",
-		"ItemInHandLayerMixin",
-		"ItemInHandRendererMixin",
-		"KeyMappingMixin",
-		"LivingEntityMixin",
-		"LivingEntityRendererMixin",
-		"MinecraftMixin",
-		"PlayerRendererMixin"
-	],
-	"injectors": {
-		"defaultRequire": 1
-	},
-	"overwrites": {
-		"requireAnnotations": true
-	}
+  "required": true,
+  "package": "dev.artorias.obsidia.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AbstractClientPlayerMixin",
+    "CameraMixin",
+    "CreativeModeInventoryScreenMixin",
+    "GuiMixin",
+    "InventoryMixin",
+    "ItemInHandLayerMixin",
+    "ItemInHandRendererMixin",
+    "KeyMappingMixin",
+    "LivingEntityMixin",
+    "LivingEntityRendererMixin",
+    "MinecraftMixin",
+    "PlayerRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
 }
