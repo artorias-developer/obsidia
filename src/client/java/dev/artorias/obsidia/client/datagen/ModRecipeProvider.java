@@ -13,7 +13,7 @@ import net.minecraft.world.item.Items;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Data generator provider of the mod's crafting recipes: the ballista, the ballista arrow and their intermediate parts.
+ * Data generator provider of the mod's crafting recipes: the siege weapons, their ammo and their intermediate parts.
  */
 public class ModRecipeProvider extends FabricRecipeProvider {
 	/**
@@ -28,7 +28,8 @@ public class ModRecipeProvider extends FabricRecipeProvider {
 
 	/**
 	 * Generates the recipes and their recipe book unlock advancements. Beams and rings are intermediate parts:
-	 * the ballista is assembled from them, a crossbow as the firing mechanism and string for the bow.
+	 * the ballista is assembled from them, a crossbow as the firing mechanism and string for the bow; the cannon from
+	 * them with iron blocks as the barrel and a flint and steel to light the charge. Cannon balls are cast from iron.
 	 *
 	 * @param output receiver of the generated recipes and their advancements
 	 */
@@ -69,6 +70,24 @@ public class ModRecipeProvider extends FabricRecipeProvider {
 				.define('R', ModItems.IRON_RING)
 				.define('B', ModItems.WOODEN_BEAM)
 				.unlockedBy(getHasName(ModItems.WOODEN_BEAM), has(ModItems.WOODEN_BEAM))
+				.save(output);
+
+		ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CANNON)
+				.pattern("III")
+				.pattern("RFR")
+				.pattern("B B")
+				.define('I', Items.IRON_BLOCK)
+				.define('R', ModItems.IRON_RING)
+				.define('F', Items.FLINT_AND_STEEL)
+				.define('B', ModItems.WOODEN_BEAM)
+				.unlockedBy(getHasName(ModItems.IRON_RING), has(ModItems.IRON_RING))
+				.save(output);
+
+		ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CANNON_BALL, 2)
+				.pattern("II")
+				.pattern("II")
+				.define('I', Items.IRON_INGOT)
+				.unlockedBy(getHasName(Items.IRON_INGOT), has(Items.IRON_INGOT))
 				.save(output);
 	}
 }

@@ -13,12 +13,13 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Client controls of the operated siege weapon: ammo bar selection, the reload and fire keys, and the ammo slots
- * cached once per tick for the HUD.
+ * Client controls of the operated siege weapon: ammo bar selection, the reload and fire keys, and the ammo slots and
+ * propellant count cached once per tick for the HUD.
  */
 public final class SiegeWeaponControls {
 	private static int selectedAmmo;
@@ -28,6 +29,7 @@ public final class SiegeWeaponControls {
 	private static SiegeWeaponEntity lastWeapon;
 	private static final int[] AMMO_SLOTS = new int[SiegeWeaponEntity.AMMO_BAR_SIZE];
 	private static int ammoSlotCount;
+	private static int propellantCount;
 
 	/**
 	 * Prevents instantiation; the class only holds static client state.
@@ -82,6 +84,16 @@ public final class SiegeWeaponControls {
 	}
 
 	/**
+	 * Returns how much propellant the local player carries for the operated weapon.
+	 *
+	 * @return total count of the weapon's {@link SiegeWeaponEntity#getPropellant() propellant} in the inventory,
+	 * refreshed once per client tick; 0 when no weapon is operated or it needs none
+	 */
+	public static int getPropellantCount() {
+		return propellantCount;
+	}
+
+	/**
 	 * Moves the ammo bar selection like the mouse wheel moves the hotbar selection, wrapping around.
 	 *
 	 * @param direction scroll amount from the mouse wheel; its sign gives the direction
@@ -125,10 +137,14 @@ public final class SiegeWeaponControls {
 			fireWasDown = false;
 			lastWeapon = null;
 			ammoSlotCount = 0;
+			propellantCount = 0;
 			return;
 		}
 
+		Item propellant = weapon.getPropellant();
+
 		ammoSlotCount = weapon.findAmmoSlots(player.getInventory(), AMMO_SLOTS);
+		propellantCount = propellant != null ? player.getInventory().countItem(propellant) : 0;
 
 		if (weapon != lastWeapon) {
 			lastWeapon = weapon;

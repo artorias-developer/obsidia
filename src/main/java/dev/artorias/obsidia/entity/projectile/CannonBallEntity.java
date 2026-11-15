@@ -1,0 +1,170 @@
+package dev.artorias.obsidia.entity.projectile;
+
+import dev.artorias.obsidia.config.ObsidiaConfig;
+import dev.artorias.obsidia.registry.ModItems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * Cannon ball in flight: the arrow physics of {@link BallistaBoltEntity} (exact fast velocity sync, entity hits),
+ * falling half as fast as an arrow and drawn with its own GeckoLib model. On its first hit, an entity or a block, it
+ * explodes with the power of TNT, leaving a crater of a configured share of TNT's size, and vanishes.
+ */
+public class CannonBallEntity extends BallistaBoltEntity implements GeoEntity {
+	/**
+	 * Gravity of the ball: half of an arrow's.
+	 */
+	public static final double GRAVITY = ARROW_GRAVITY / 2.0;
+	/**
+	 * Distance from the origin, the centre of the ball, back to its surface, in blocks (the model is 4 pixels across).
+	 */
+	public static final double TAIL_OFFSET = 2.0 / 16.0;
+	/**
+	 * Power of the explosion on hit, the same as TNT's, so it deals the same damage to entities.
+	 */
+	public static final float EXPLOSION_POWER = 4.0F;
+
+	private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+
+	/**
+	 * Constructor used by the entity type (client spawn packets, loading from disk).
+	 *
+	 * @param type  entity type of the ball
+	 * @param level level the ball exists in
+	 */
+	public CannonBallEntity(EntityType<? extends CannonBallEntity> type, Level level) {
+		super(type, level);
+	}
+
+	/**
+	 * Creates a cannon ball made from one item of the given ammo. Its damage is set by the cannon when launched.
+	 *
+	 * @param type  entity type of the ball
+	 * @param level level the ball is created in
+	 * @param ammo  ammo stack the ball is made from; one item of it is copied
+	 */
+	public CannonBallEntity(EntityType<? extends CannonBallEntity> type, Level level, ItemStack ammo) {
+		super(type, level, ammo);
+	}
+
+	/**
+	 * Falls half as fast as an arrow.
+	 *
+	 * @return the downward acceleration per tick, {@link #GRAVITY}
+	 */
+	@Override
+	protected double getDefaultGravity() {
+		return GRAVITY;
+	}
+
+	/**
+	 * The ball's back lies its radius behind the centre.
+	 *
+	 * @return {@link #TAIL_OFFSET}, in blocks
+	 */
+	@Override
+	public double getTailOffset() {
+		return TAIL_OFFSET;
+	}
+
+	/**
+	 * Deals the direct hit damage like an arrow, then explodes, see {@link #explode()}.
+	 *
+	 * @param result the entity that was hit
+	 */
+	@Override
+	protected void onHitEntity(EntityHitResult result) {
+		super.onHitEntity(result);
+		explode();
+	}
+
+	/**
+	 * Explodes instead of sticking into the block, see {@link #explode()}.
+	 *
+	 * @param result the block that was hit, unused
+	 */
+	@Override
+	protected void onHitBlock(BlockHitResult result) {
+		explode();
+	}
+
+	/**
+	 * Explodes at the ball's position with {@link #EXPLOSION_POWER}, breaking blocks like TNT (a smaller crater, see
+	 * {@link #limitBlocksToBlow}), and removes the ball.
+	 * Runs on the server only; clients get the explosion and the removal from it. The ball is the explosion's source,
+	 * so the explosion does not push it and its damage is credited to whoever fired it.
+	 */
+	private void explode() {
+		if (level().isClientSide)
+			return;
+
+		level().explode(this, getX(), getY(), getZ(), EXPLOSION_POWER, Level.ExplosionInteraction.TNT);
+		discard();
+	}
+
+	/**
+	 * Keeps only the blocks of the explosion closest to its centre and drops the rest, so the crater's size is
+	 * {@link dev.artorias.obsidia.config.CannonConfig#craterSize} percent of TNT's. The crater's volume goes with the
+	 * cube of its size, so the cube of that share of the blocks is kept (an eighth for half the size), rounded up; at
+	 * 100 percent the ball breaks exactly what TNT would. Vanilla has already picked the blocks exactly as for
+	 * TNT (same power, blast resistance and protected blocks), so the ball destroys the same kinds of blocks as TNT, in
+	 * a smaller crater of the same shape. Damage and knockback to entities are untouched.
+	 * Called by {@code ExplosionMixin} when the explosion of this ball has computed its blocks.
+	 *
+	 * @param explosion the explosion caused by this ball
+	 */
+	public void limitBlocksToBlow(Explosion explosion) {
+		List<BlockPos> toBlow = explosion.getToBlow();
+		double scale = ObsidiaConfig.get().cannon.craterSize / 100.0;
+		int keep = (int) Math.ceil(toBlow.size() * scale * scale * scale);
+
+		if (keep >= toBlow.size())
+			return;
+
+		Vec3 center = explosion.center();
+		toBlow.sort(Comparator.comparingDouble(pos -> pos.distToCenterSqr(center)));
+		toBlow.subList(keep, toBlow.size()).clear();
+	}
+
+	/**
+	 * Fallback ammo item when the ball was created without ammo.
+	 *
+	 * @return a single cannon ball item
+	 */
+	@Override
+	protected ItemStack getDefaultPickupItem() {
+		return new ItemStack(ModItems.CANNON_BALL);
+	}
+
+	/**
+	 * The ball has no animations.
+	 *
+	 * @param controllers registrar of animation controllers, left empty
+	 */
+	@Override
+	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+	}
+
+	/**
+	 * Returns the GeckoLib animation cache.
+	 *
+	 * @return the GeckoLib animation cache of this ball
+	 */
+	@Override
+	public AnimatableInstanceCache getAnimatableInstanceCache() {
+		return this.geoCache;
+	}
+}

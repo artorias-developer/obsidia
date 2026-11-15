@@ -8,7 +8,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
- * Client mixin into the living entity renderer that draws gunners of siege weapons standing instead of sitting.
+ * Client mixin into the living entity renderer that draws gunners of siege weapons standing instead of sitting,
+ * with the walking animation.
  */
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin {
@@ -19,8 +20,7 @@ public abstract class LivingEntityRendererMixin {
 
 	/**
 	 * Gunners of siege weapons are drawn standing. In 1.21.1 the sitting pose comes from
-	 * {@code model.riding = entity.isPassenger()} (the first {@code isPassenger} call in {@code render}); only that
-	 * call is changed, so the legs still do not play the walking animation while riding.
+	 * {@code model.riding = entity.isPassenger()} (the first {@code isPassenger} call in {@code render}).
 	 * Only the drawn pose changes, the position and camera stay the same; {@code PlayerRendererMixin} lifts the model
 	 * onto the ground.
 	 *
@@ -32,6 +32,22 @@ public abstract class LivingEntityRendererMixin {
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isPassenger()Z", ordinal = 0)
 	)
 	private boolean obsidia$standAtSiegeWeapon(LivingEntity entity) {
+		return entity.isPassenger() && !(entity.getVehicle() instanceof SiegeWeaponEntity);
+	}
+
+	/**
+	 * Lets the legs of siege weapon gunners play the walking animation, which vanilla skips for every passenger
+	 * (the third {@code isPassenger} call in {@code render}); the second one, which limits the head turn on living
+	 * mounts, is left alone. The animation is driven by the weapon's movement, see {@code LivingEntityMixin}.
+	 *
+	 * @param entity the entity being rendered
+	 * @return whether the walking animation is skipped: the entity rides something that is not a siege weapon
+	 */
+	@Redirect(
+			method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isPassenger()Z", ordinal = 2)
+	)
+	private boolean obsidia$walkAtSiegeWeapon(LivingEntity entity) {
 		return entity.isPassenger() && !(entity.getVehicle() instanceof SiegeWeaponEntity);
 	}
 }

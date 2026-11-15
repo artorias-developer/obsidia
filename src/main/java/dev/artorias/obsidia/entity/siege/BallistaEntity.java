@@ -20,15 +20,15 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Ballista: 60 health by default (three rows of hearts), loads anything in the {@code obsidia:ballista_ammo} item tag
- * (all vanilla arrows and the ballista arrow), reloads for 5 seconds and fires a {@link BallistaBoltEntity}.
- * Health, break hardness, projectile speed, spread and damage come from {@link BallistaConfig}.
+ * (all vanilla arrows and the ballista arrow), reloads for 3 seconds by default and fires a {@link BallistaBoltEntity}.
+ * Health, break hardness, reload length, projectile speed, spread and damage come from {@link BallistaConfig}.
  */
 public class BallistaEntity extends SiegeWeaponEntity {
 	/**
-	 * Tuning of the ballista; its health and break hardness are the defaults of {@link BallistaConfig}.
+	 * Tuning of the ballista; its health, break hardness and reload length are the defaults of {@link BallistaConfig}.
 	 */
 	public static final SiegeWeaponProperties PROPERTIES = SiegeWeaponProperties.builder("ballista")
-			.reloadSeconds(5)
+			.reloadSeconds(3)
 			.fireSeconds(0.05F)
 			.launchSeconds(0.05F)
 			.pitch(-30, 20)
@@ -36,11 +36,6 @@ public class BallistaEntity extends SiegeWeaponEntity {
 			.ammoSlotPixels(14.4, 8, 1.1)
 			.maxHealth(60)
 			.build();
-
-	/**
-	 * Damage of an arrow from a fully drawn bow, the reference for ballista damage.
-	 */
-	public static final double BOW_ARROW_DAMAGE = 6.0;
 
 	/**
 	 * Creates a ballista with {@link #PROPERTIES}. The bolt leaves on the first tick of the fire animation, when the
@@ -90,20 +85,18 @@ public class BallistaEntity extends SiegeWeaponEntity {
 	}
 
 	/**
-	 * Base damage for the launched projectile. Damage is relative to an arrow from a fully drawn bow
-	 * ({@link #BOW_ARROW_DAMAGE}): a vanilla arrow fired by the ballista hits
-	 * {@link BallistaConfig#arrowDamageMultiplier} times harder (18 by default), the ballista arrow
-	 * {@link BallistaConfig#ballistaArrowDamageMultiplier} times (36 by default). Arrows multiply their base damage by
-	 * their speed, so it is divided by {@link BallistaConfig#boltSpeed} here.
+	 * Base damage for the launched projectile: {@link BallistaConfig#arrowDamage} for a vanilla arrow (18 by default),
+	 * {@link BallistaConfig#ballistaArrowDamage} for the ballista arrow (36 by default). Arrows multiply their base
+	 * damage by their speed, so it is divided by {@link BallistaConfig#boltSpeed} here.
 	 *
 	 * @param ammo   ammo item being launched
 	 * @param config ballista settings the projectile is launched with
 	 * @return base damage to set on the projectile
 	 */
 	public static double baseDamageFor(ItemStack ammo, BallistaConfig config) {
-		double multiplier = ammo.is(ModItems.BALLISTA_ARROW) ? config.ballistaArrowDamageMultiplier : config.arrowDamageMultiplier;
+		double damage = ammo.is(ModItems.BALLISTA_ARROW) ? config.ballistaArrowDamage : config.arrowDamage;
 
-		return multiplier * BOW_ARROW_DAMAGE / config.boltSpeed;
+		return damage / config.boltSpeed;
 	}
 
 	/**
@@ -124,6 +117,16 @@ public class BallistaEntity extends SiegeWeaponEntity {
 	@Override
 	protected float getBreakHardness() {
 		return ObsidiaConfig.get().ballista.breakHardness;
+	}
+
+	/**
+	 * Takes the reload length from {@link BallistaConfig#reloadSeconds}.
+	 *
+	 * @return reload length in ticks from the settings, at least 1
+	 */
+	@Override
+	protected int getConfiguredReloadTicks() {
+		return Math.max(1, Math.round(ObsidiaConfig.get().ballista.reloadSeconds * 20.0F));
 	}
 
 	/**

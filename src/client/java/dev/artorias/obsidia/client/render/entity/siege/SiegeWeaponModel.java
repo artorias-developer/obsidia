@@ -2,6 +2,7 @@ package dev.artorias.obsidia.client.render.entity.siege;
 
 import dev.artorias.obsidia.Obsidia;
 import dev.artorias.obsidia.entity.siege.SiegeWeaponEntity;
+import dev.artorias.obsidia.entity.siege.SiegeWeaponProperties;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import software.bernie.geckolib.animation.AnimationState;
@@ -9,37 +10,52 @@ import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 
 /**
- * GeckoLib model shared by all siege weapons: resolves the assets from the weapon name and aims the
- * {@value #TURRET_BONE} and {@value #TROUGH_BONE} bones every frame.
+ * GeckoLib model shared by all siege weapons: resolves the assets from the weapon name, aims the yaw and pitch
+ * bones and turns the wheels every frame.
  *
  * @param <T> siege weapon entity class
  */
 public class SiegeWeaponModel<T extends SiegeWeaponEntity> extends DefaultedEntityGeoModel<T> {
 	/**
-	 * Bone rotated around Y to the turret yaw.
+	 * Default bone rotated around Y to the turret yaw.
 	 */
 	public static final String TURRET_BONE = "turret";
 	/**
-	 * Bone tilted around X to the body pitch.
+	 * Default bone tilted around X to the body pitch.
 	 */
 	public static final String TROUGH_BONE = "trough";
+	/**
+	 * Bone turned around X by the wheel angle of a weapon that rolls; models without it have no wheels.
+	 */
+	public static final String WHEELS_BONE = "wheels";
+
+	private final String yawBone;
+	private final String pitchBone;
 
 	/**
 	 * Model of any siege weapon. Assets are resolved by convention from the weapon name:
 	 * {@code geo/entity/<name>.geo.json}, {@code animations/entity/<name>.animation.json}, {@code textures/entity/<name>.png}.
-	 * The geometry must contain a {@value #TURRET_BONE} bone (yaw) and a {@value #TROUGH_BONE} bone (pitch).
 	 *
-	 * @param name asset name of the weapon
+	 * @param name      asset name of the weapon
+	 * @param yawBone   bone rotated around Y to the turret yaw, e.g. {@value #TURRET_BONE}
+	 * @param pitchBone bone tilted around X to the body pitch, e.g. {@value #TROUGH_BONE}
 	 */
-	public SiegeWeaponModel(String name) {
+	public SiegeWeaponModel(String name, String yawBone, String pitchBone) {
 		super(Obsidia.id(name));
+		this.yawBone = yawBone;
+		this.pitchBone = pitchBone;
 	}
 
 	/**
-	 * Aims the weapon every frame: {@value #TURRET_BONE} rotates around Y to the gunner's yaw relative to the base
-	 * and {@value #TROUGH_BONE} tilts around X to the gunner's pitch, clamped to the weapon limits.
-	 * While mounted the gunner's interpolated rotation is used, so the turret moves smoothly between ticks;
-	 * without a gunner the last synced aim is kept. Angles are negated because GeckoLib bones face -Z.
+	 * Aims the weapon every frame: the yaw bone rotates around Y to the turret yaw relative to the base and the pitch
+	 * bone tilts around X to the body pitch. The aim is added to the rotation the bones have in the model, so a pitch
+	 * bone tilted back against a tilted parent (the cannon barrel on its carriage) stays level at zero pitch.
+	 * While a gunner rides a weapon that follows the view instantly, the gunner's interpolated rotation is used, so the
+	 * turret moves smoothly with every frame; a weapon turning at a limited speed uses its own aim interpolated between
+	 * ticks ({@link SiegeWeaponEntity#getTurretYaw(float)}); without a gunner the last synced aim is kept.
+	 * Angles are negated because GeckoLib bones face -Z. The {@value #WHEELS_BONE} bone, if the model has one, turns by
+	 * the wheel angle interpolated between ticks ({@link SiegeWeaponEntity#getWheelAngle(float)}), its top moving
+	 * forward while the weapon rolls forward.
 	 *
 	 * @param weapon     weapon being animated
 	 * @param instanceId GeckoLib instance id, unused
@@ -48,26 +64,27 @@ public class SiegeWeaponModel<T extends SiegeWeaponEntity> extends DefaultedEnti
 	@Override
 	public void setCustomAnimations(T weapon, long instanceId, AnimationState<T> state) {
 		float partialTick = state.getPartialTick();
+		SiegeWeaponProperties properties = weapon.getProperties();
 		Entity gunner = weapon.getFirstPassenger();
-		float turretYaw;
-		float bodyPitch;
+		float turretYaw = gunner != null && properties.yawSpeed() <= 0.0F
+				? Mth.wrapDegrees(gunner.getViewYRot(partialTick) - weapon.getViewYRot(partialTick))
+				: weapon.getTurretYaw(partialTick);
+		float bodyPitch = gunner != null && properties.pitchSpeed() <= 0.0F
+				? weapon.clampPitch(gunner.getViewXRot(partialTick))
+				: weapon.getBodyPitch(partialTick);
 
-		if (gunner != null) {
-			turretYaw = Mth.wrapDegrees(gunner.getViewYRot(partialTick) - weapon.getViewYRot(partialTick));
-			bodyPitch = weapon.clampPitch(gunner.getViewXRot(partialTick));
-		}
-		else {
-			turretYaw = weapon.getTurretYaw();
-			bodyPitch = weapon.getBodyPitch();
-		}
+		GeoBone yaw = getAnimationProcessor().getBone(this.yawBone);
+		GeoBone pitch = getAnimationProcessor().getBone(this.pitchBone);
 
-		GeoBone turret = getAnimationProcessor().getBone(TURRET_BONE);
-		GeoBone trough = getAnimationProcessor().getBone(TROUGH_BONE);
+		if (yaw != null)
+			yaw.setRotY(yaw.getInitialSnapshot().getRotY() - turretYaw * Mth.DEG_TO_RAD);
 
-		if (turret != null)
-			turret.setRotY(-turretYaw * Mth.DEG_TO_RAD);
+		if (pitch != null)
+			pitch.setRotX(pitch.getInitialSnapshot().getRotX() - bodyPitch * Mth.DEG_TO_RAD);
 
-		if (trough != null)
-			trough.setRotX(-bodyPitch * Mth.DEG_TO_RAD);
+		GeoBone wheels = getAnimationProcessor().getBone(WHEELS_BONE);
+
+		if (wheels != null)
+			wheels.setRotX(wheels.getInitialSnapshot().getRotX() - weapon.getWheelAngle(partialTick));
 	}
 }
