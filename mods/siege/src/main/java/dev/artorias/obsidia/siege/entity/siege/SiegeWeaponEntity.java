@@ -245,7 +245,9 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     /**
      * Creates the weapon at full health (from {@link #getConfiguredMaxHealth()}) with the reload length of
      * {@link #getConfiguredReloadTicks()}; subclasses may base both only on the properties and static data because they
-     * are called from this constructor. Builds the reload and fire animations from the asset name.
+     * are called from this constructor. The settings are read on the server only: a client keeps the defaults of the
+     * synced data and receives every value of the server that differs from them. Builds the reload and fire animations
+     * from the asset name.
      *
      * @param type       entity type of the weapon
      * @param level      level the weapon exists in
@@ -257,6 +259,10 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         this.reloadAnimation = RawAnimation.begin().thenPlayAndHold("animation." + properties.name() + ".reload");
         this.fireAnimation = RawAnimation.begin().thenPlayAndHold("animation." + properties.name() + ".fire");
         this.blocksBuilding = true;
+
+        if (level.isClientSide)
+            return;
+
         this.entityData.set(DATA_MAX_HEALTH, getConfiguredMaxHealth());
         this.entityData.set(DATA_HEALTH, getMaxHealth());
         this.entityData.set(DATA_RELOAD_TICKS, getConfiguredReloadTicks());
@@ -475,7 +481,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
     /**
      * Returns the maximum health the weapon should have according to the settings. Called on the server every tick
-     * and from the constructor, so it must be cheap and must not read subclass fields.
+     * and from the constructor on the server, so it must be cheap and must not read subclass fields.
      *
      * @return maximum health points; {@link SiegeWeaponProperties#maxHealth()} unless a subclass reads it from its config
      */
@@ -520,7 +526,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
     /**
      * Returns the length of the reload according to the settings. Called on the server every tick and from the
-     * constructor, so it must be cheap and must not read subclass fields.
+     * constructor on the server, so it must be cheap and must not read subclass fields.
      *
      * @return reload length in ticks; {@link SiegeWeaponProperties#reloadTicks()} unless a subclass reads it from its config
      */

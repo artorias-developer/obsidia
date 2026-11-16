@@ -1,24 +1,39 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "obsidia_core:crafting_shaped_counted",
   "category": "equipment",
   "key": {
     "B": {
-      "item": "obsidia_core:wooden_beam"
-    },
-    "C": {
-      "item": "minecraft:crossbow"
+      "ingredient": {
+        "item": "obsidia_core:wooden_beam"
+      }
     },
     "R": {
-      "item": "obsidia_core:iron_ring"
+      "count": 2,
+      "ingredient": {
+        "item": "obsidia_core:iron_ring"
+      }
     },
     "S": {
-      "item": "minecraft:string"
+      "ingredient": {
+        "item": "minecraft:string"
+      }
+    },
+    "T": {
+      "ingredient": {
+        "item": "minecraft:tripwire_hook"
+      }
+    },
+    "W": {
+      "count": 4,
+      "ingredient": {
+        "item": "obsidia_core:wooden_beam"
+      }
     }
   },
   "pattern": [
-    "SCS",
-    "RBR",
-    "B B"
+    "BBB",
+    "STS",
+    "RWR"
   ],
   "result": {
     "count": 1,
