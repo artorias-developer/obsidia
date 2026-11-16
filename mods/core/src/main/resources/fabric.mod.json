@@ -21,6 +21,12 @@
     ],
     "fabric-datagen": [
       "dev.artorias.obsidia.core.client.datagen.ObsidiaCoreDataGenerator"
+    ],
+    "emi": [
+      "dev.artorias.obsidia.core.client.compat.emi.ObsidiaEmiPlugin"
+    ],
+    "jei_mod_plugin": [
+      "dev.artorias.obsidia.core.client.compat.jei.ObsidiaJeiPlugin"
     ]
   },
   "mixins": [
@@ -36,5 +42,9 @@
     "java": ">=21",
     "fabric-api": "*",
     "geckolib": ">=4.9.3"
+  },
+  "suggests": {
+    "emi": "*",
+    "jei": "*"
   }
 }

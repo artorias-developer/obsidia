@@ -24,6 +24,15 @@ configure([rootProject] + modProjects) {
 			url = "https://maven.terraformersmc.com/releases/"
 			content {
 				includeGroup("com.terraformersmc")
+				includeGroup("dev.emi")
+			}
+		}
+		maven {
+			name = "BlameJared"
+			url = "https://maven.blamejared.com/"
+			content {
+				includeGroup("mezz.jei")
+				includeGroupAndSubgroups("net.mezzdev")
 			}
 		}
 	}
@@ -44,6 +53,17 @@ configure([rootProject] + modProjects) {
 		// Mod Menu: optional, opens the settings screens from the mod list
 		modCompileOnly "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
 		modLocalRuntime "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
+
+		// EMI and JEI: optional recipe viewers; the game runs with the one named by recipe_viewer (emi, jei or none)
+		modCompileOnly "dev.emi:emi-fabric:${rootProject.emi_version}:api"
+		modCompileOnly "mezz.jei:jei-${rootProject.minecraft_version}-common-api:${rootProject.jei_version}"
+		modCompileOnly "mezz.jei:jei-${rootProject.minecraft_version}-fabric-api:${rootProject.jei_version}"
+		if (rootProject.recipe_viewer == 'emi') {
+			modLocalRuntime "dev.emi:emi-fabric:${rootProject.emi_version}"
+		} else if (rootProject.recipe_viewer == 'jei') {
+			modLocalRuntime("mezz.jei:jei-${rootProject.minecraft_version}-fabric:${rootProject.jei_version}") { transitive = false }
+			modLocalRuntime "net.mezzdev.config:mezz_config-${rootProject.minecraft_version}-fabric:${rootProject.mezz_config_version}"
+		}
 	}
 
 	tasks.withType(JavaCompile).configureEach {

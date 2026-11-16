@@ -24,31 +24,31 @@ Download the latest version to start playing, and let us know if something doesn
 > [!WARNING]
 > Before posting, please search existing topics to make sure your question hasn't already been answered, and be respectful to other members of the community.
 
-## Requirements
+## Mods
 
 ### Obsidia Core
 
-| Dependency                                        | Version | Required |
-|---------------------------------------------------|---------|:--------:|
-| [Fabric API](https://modrinth.com/mod/fabric-api) | Any     |    ✅    |
-| [GeckoLib](https://modrinth.com/mod/geckolib)     | 4.9.3+  |    ✅    |
+The base of the Obsidia collection, required by every other Obsidia mod. It contains the shared content and features used across the collection: crafting materials, recipes, settings, controls and the Obsidia creative tab.
+
+Dependencies:
+  - [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) - provides the hooks the mod is built on.
+  - [GeckoLib](https://www.curseforge.com/minecraft/mc-mods/geckolib) - renders and animates the models.
+
+Integrations:
+  - [EMI](https://www.curseforge.com/minecraft/mc-mods/emi) - shows Obsidia recipes and fills the crafting grid from them.
+  - [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) - shows Obsidia recipes and fills the crafting grid from them.
 
 ### Obsidia Siege
 
-| Dependency                                        | Version | Required |
-|---------------------------------------------------|---------|:--------:|
-| [Fabric API](https://modrinth.com/mod/fabric-api) | Any     |    ✅    |
-| [GeckoLib](https://modrinth.com/mod/geckolib)     | 4.9.3+  |    ✅    |
-| Obsidia Core                                      | Latest  |    ✅    |
-| [Mod Menu](https://modrinth.com/mod/modmenu)      | Any     |    ❌    |
+Adds siege weapons and their ammo for attacking and defending castles. Weapons are mounted, aimed and fired by the player, and their behavior can be adjusted in the settings.
 
-## Settings
+Dependencies:
+  - [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) - provides the hooks the mod is built on.
+  - [GeckoLib](https://www.curseforge.com/minecraft/mc-mods/geckolib) - renders and animates the models.
+  - Obsidia Core - provides the shared content and features of the collection.
 
-| Mod           | Config file                 | Settings screen |
-|---------------|-----------------------------|:---------------:|
-| Obsidia Siege | `config/obsidia_siege.json` |       ✅        |
-
-Open the settings screen from the Mod Menu mods list, or edit the config file by hand. On a multiplayer server the server's own settings are used.
+Integrations:
+  - [Mod Menu](https://www.curseforge.com/minecraft/mc-mods/modmenu) - opens the mod settings from the mods list.
 
 ## FAQ
 
