@@ -1,0 +1,518 @@
+package dev.artorias.obsidia.core.client.config;
+
+import dev.artorias.obsidia.core.ObsidiaCore;
+import dev.artorias.obsidia.core.config.ConfigFile;
+import dev.artorias.obsidia.core.config.ModConfig;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.ContainerObjectSelectionList;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
+import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.narration.NarratableEntry;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
+
+/**
+ * Base settings screen of an Obsidia mod, opened from Mod Menu. Edits a copy of the mod's {@link ConfigFile} settings
+ * and applies it on Done, so nothing changes until the player confirms. Fields with text that is not a number in the
+ * allowed range turn red and disable Done. A mod subclasses it and lists its settings in {@link #addSettings()}.
+ * <p>
+ * The settings are read by the logical server: they take effect in single player and LAN worlds hosted by this
+ * client; on a remote server its own file is used, which the screen points out.
+ * <p>
+ * Translation keys: the title is {@code config.<mod id>.title}, every section and setting key is prefixed with
+ * {@code config.<mod id>.}; the shared texts (reset, allowed range, remote server note) belong to the core.
+ *
+ * @param <T> settings class of the mod
+ */
+public abstract class ConfigScreen<T extends ModConfig> extends Screen {
+    private static final String CORE_PREFIX = "config." + ObsidiaCore.MOD_ID + ".";
+    private static final int ROW_HEIGHT = 24;
+    private static final int ROW_WIDTH = 310;
+    private static final int FIELD_WIDTH = 80;
+    private static final int FIELD_HEIGHT = 20;
+    private static final int INVALID_COLOR = 0xFF5555;
+    private static final int VALID_COLOR = 0xE0E0E0;
+
+    private final Screen parent;
+    private final ConfigFile<T> file;
+    private final String prefix;
+    private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
+    private final List<NumberEntry> numberEntries = new ArrayList<>();
+    private T config;
+    private SettingsList list;
+    private Button doneButton;
+
+    /**
+     * Creates the screen editing a copy of the current settings.
+     *
+     * @param parent screen to return to when this one is closed
+     * @param modId  id of the mod, the namespace of the translation keys
+     * @param file   settings file of the mod
+     */
+    protected ConfigScreen(@Nullable Screen parent, String modId, ConfigFile<T> file) {
+        super(Component.translatable("config." + modId + ".title"));
+        this.parent = parent;
+        this.file = file;
+        this.prefix = "config." + modId + ".";
+        this.config = file.copy();
+    }
+
+    /**
+     * Builds the header (title and, on a remote server, a note that its settings apply), the list of settings and
+     * the footer buttons.
+     */
+    @Override
+    protected void init() {
+        LinearLayout header = this.layout.addToHeader(LinearLayout.vertical().spacing(4));
+
+        header.defaultCellSetting().alignHorizontallyCenter();
+        header.addChild(new StringWidget(this.title, this.font));
+
+        if (isOnRemoteServer())
+            header.addChild(new StringWidget(Component.translatable(CORE_PREFIX + "remote_server").withStyle(ChatFormatting.GRAY), this.font));
+
+        this.list = this.layout.addToContents(new SettingsList(this.minecraft));
+        fillList();
+
+        LinearLayout footer = this.layout.addToFooter(LinearLayout.horizontal().spacing(8));
+
+        footer.addChild(Button.builder(Component.translatable(CORE_PREFIX + "reset"), button -> resetToDefaults()).width(100).build());
+        footer.addChild(Button.builder(CommonComponents.GUI_CANCEL, button -> onClose()).width(100).build());
+        this.doneButton = footer.addChild(Button.builder(CommonComponents.GUI_DONE, button -> save()).width(100).build());
+
+        this.layout.visitWidgets(this::addRenderableWidget);
+        repositionElements();
+        updateDoneButton();
+    }
+
+    /**
+     * Recreates the list rows from the edited settings.
+     */
+    private void fillList() {
+        this.list.clear();
+        this.numberEntries.clear();
+        addSettings();
+    }
+
+    /**
+     * Adds the rows of the mod's settings in display order with {@link #addSection}, {@link #addNumber} and
+     * {@link #addToggle}. Called whenever the list is rebuilt.
+     */
+    protected abstract void addSettings();
+
+    /**
+     * Adds a section header row; the title is {@code config.<mod id>.<key>}.
+     *
+     * @param key translation key suffix of the section
+     */
+    protected void addSection(String key) {
+        this.list.addSection(Component.translatable(this.prefix + key));
+    }
+
+    /**
+     * Adds a row with a number field bound to one setting. The label is {@code config.<mod id>.<key>}, the tooltip
+     * {@code config.<mod id>.<key>.tooltip} followed by the allowed range.
+     *
+     * @param key    translation key suffix of the setting
+     * @param getter reads the setting from the edited settings
+     * @param setter writes a valid value into the edited settings
+     * @param min    lowest allowed value
+     * @param max    highest allowed value
+     */
+    protected void addNumber(String key, Function<T, Float> getter, BiConsumer<T, Float> setter, float min, float max) {
+        Component label = Component.translatable(this.prefix + key);
+        Component tooltip = Component.translatable(this.prefix + key + ".tooltip")
+                .append("\n")
+                .append(Component.translatable(CORE_PREFIX + "range", format(min), format(max)).withStyle(ChatFormatting.GRAY));
+        EditBox box = new EditBox(this.font, 0, 0, FIELD_WIDTH, FIELD_HEIGHT, label);
+
+        box.setMaxLength(16);
+        box.setValue(format(getter.apply(this.config)));
+        box.setTooltip(Tooltip.create(tooltip));
+
+        NumberEntry entry = new NumberEntry(label, box, min, max);
+
+        box.setResponder(text -> {
+            Float value = entry.parse();
+
+            box.setTextColor(value != null ? VALID_COLOR : INVALID_COLOR);
+
+            if (value != null)
+                setter.accept(this.config, value);
+
+            updateDoneButton();
+        });
+        this.numberEntries.add(entry);
+        this.list.addRow(entry);
+    }
+
+    /**
+     * Adds a row with an on/off button bound to one setting. The label is {@code config.<mod id>.<key>}, the tooltip
+     * {@code config.<mod id>.<key>.tooltip}.
+     *
+     * @param key    translation key suffix of the setting
+     * @param getter reads the setting from the edited settings
+     * @param setter writes the new value into the edited settings
+     */
+    protected void addToggle(String key, Predicate<T> getter, BiConsumer<T, Boolean> setter) {
+        Component label = Component.translatable(this.prefix + key);
+        Tooltip tooltip = Tooltip.create(Component.translatable(this.prefix + key + ".tooltip"));
+        CycleButton<Boolean> button = CycleButton.onOffBuilder(getter.test(this.config))
+                .displayOnlyValue()
+                .withTooltip(value -> tooltip)
+                .create(0, 0, FIELD_WIDTH, FIELD_HEIGHT, label, (cycle, value) -> setter.accept(this.config, value));
+
+        this.list.addRow(new ToggleEntry(label, button));
+    }
+
+    /**
+     * Formats a value without a trailing {@code .0} for whole numbers.
+     *
+     * @param value value to show
+     * @return the value as text
+     */
+    private static String format(float value) {
+        return value == (long) value ? Long.toString((long) value) : Float.toString(value);
+    }
+
+    /**
+     * Enables Done only when every field holds a valid value.
+     */
+    private void updateDoneButton() {
+        if (this.doneButton == null)
+            return;
+
+        boolean valid = true;
+
+        for (NumberEntry entry : this.numberEntries)
+            valid &= entry.parse() != null;
+
+        this.doneButton.active = valid;
+    }
+
+    /**
+     * Puts the default values into the fields; they are saved only on Done.
+     */
+    private void resetToDefaults() {
+        this.config = this.file.createDefaults();
+        fillList();
+        updateDoneButton();
+    }
+
+    /**
+     * Applies and saves the edited settings, then closes the screen.
+     */
+    private void save() {
+        this.file.apply(this.config);
+        onClose();
+    }
+
+    /**
+     * Checks whether the player is connected to a server that does not run in this client.
+     *
+     * @return whether the settings of another server are in effect right now
+     */
+    private boolean isOnRemoteServer() {
+        return this.minecraft != null && this.minecraft.level != null && !this.minecraft.isLocalServer();
+    }
+
+    /**
+     * Lays the header, list and footer out for the current window size.
+     */
+    @Override
+    protected void repositionElements() {
+        this.layout.arrangeElements();
+
+        if (this.list != null)
+            this.list.updateSize(this.width, this.layout);
+    }
+
+    /**
+     * Returns to the parent screen without saving.
+     */
+    @Override
+    public void onClose() {
+        if (this.minecraft != null)
+            this.minecraft.setScreen(this.parent);
+    }
+
+    /**
+     * Scrollable list of section headers and setting rows.
+     */
+    private class SettingsList extends ContainerObjectSelectionList<Row> {
+        /**
+         * Creates an empty list; its size is set by {@link ConfigScreen#repositionElements()}.
+         *
+         * @param minecraft client instance
+         */
+        SettingsList(Minecraft minecraft) {
+            super(minecraft, ConfigScreen.this.width, ConfigScreen.this.layout.getContentHeight(),
+                    ConfigScreen.this.layout.getHeaderHeight(), ROW_HEIGHT);
+        }
+
+        /**
+         * Removes all rows.
+         */
+        void clear() {
+            clearEntries();
+        }
+
+        /**
+         * Adds a section header row.
+         *
+         * @param title section title
+         */
+        void addSection(Component title) {
+            addEntry(new SectionEntry(title));
+        }
+
+        /**
+         * Adds a setting row.
+         *
+         * @param entry row to add
+         */
+        void addRow(Row entry) {
+            addEntry(entry);
+        }
+
+        /**
+         * Makes the rows wide enough for a label and a number field.
+         *
+         * @return row width in GUI pixels
+         */
+        @Override
+        public int getRowWidth() {
+            return ROW_WIDTH;
+        }
+    }
+
+    /**
+     * Base row type of the list.
+     */
+    private abstract static class Row extends ContainerObjectSelectionList.Entry<Row> {
+        /**
+         * Creates the row.
+         */
+        Row() {
+        }
+    }
+
+    /**
+     * Row with a centered, bold section title.
+     */
+    private class SectionEntry extends Row {
+        private final Component title;
+
+        /**
+         * Creates the row.
+         *
+         * @param title section title
+         */
+        SectionEntry(Component title) {
+            this.title = title.copy().withStyle(ChatFormatting.BOLD);
+        }
+
+        /**
+         * Draws the title centered in the row.
+         *
+         * @param graphics    graphics to draw with
+         * @param index       unused
+         * @param top         top of the row
+         * @param left        left edge of the row
+         * @param width       width of the row
+         * @param height      height of the row
+         * @param mouseX      unused
+         * @param mouseY      unused
+         * @param hovering    unused
+         * @param partialTick unused
+         */
+        @Override
+        public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY,
+                           boolean hovering, float partialTick) {
+            graphics.drawCenteredString(ConfigScreen.this.font, this.title, left + width / 2,
+                    top + (height - ConfigScreen.this.font.lineHeight) / 2, 0xFFFFFF);
+        }
+
+        /**
+         * Returns no children; the row is not interactive.
+         *
+         * @return an empty list
+         */
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return List.of();
+        }
+
+        /**
+         * Returns no narratable children; the title is narrated with the screen.
+         *
+         * @return an empty list
+         */
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return List.of();
+        }
+    }
+
+    /**
+     * Row with a setting label on the left and an on/off button on the right.
+     */
+    private class ToggleEntry extends Row {
+        private final Component label;
+        private final CycleButton<Boolean> button;
+
+        /**
+         * Creates the row.
+         *
+         * @param label  setting name
+         * @param button on/off button
+         */
+        ToggleEntry(Component label, CycleButton<Boolean> button) {
+            this.label = label;
+            this.button = button;
+        }
+
+        /**
+         * Draws the label and the button, which is moved to the row's right edge.
+         *
+         * @param graphics    graphics to draw with
+         * @param index       unused
+         * @param top         top of the row
+         * @param left        left edge of the row
+         * @param width       width of the row
+         * @param height      height of the row
+         * @param mouseX      mouse x, for hover highlighting of the button
+         * @param mouseY      mouse y, for hover highlighting of the button
+         * @param hovering    unused
+         * @param partialTick partial tick, passed to the button
+         */
+        @Override
+        public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY,
+                           boolean hovering, float partialTick) {
+            graphics.drawString(ConfigScreen.this.font, this.label, left,
+                    top + (height - ConfigScreen.this.font.lineHeight) / 2, 0xFFFFFF);
+            this.button.setPosition(left + width - FIELD_WIDTH, top + (height - FIELD_HEIGHT) / 2);
+            this.button.render(graphics, mouseX, mouseY, partialTick);
+        }
+
+        /**
+         * Returns the button as the only child, so it receives clicks and keys.
+         *
+         * @return the button
+         */
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return List.of(this.button);
+        }
+
+        /**
+         * Returns the button for narration.
+         *
+         * @return the button
+         */
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return List.of(this.button);
+        }
+    }
+
+    /**
+     * Row with a setting label on the left and a number field on the right.
+     */
+    private class NumberEntry extends Row {
+        private final Component label;
+        private final EditBox box;
+        private final float min;
+        private final float max;
+
+        /**
+         * Creates the row.
+         *
+         * @param label setting name
+         * @param box   number field
+         * @param min   lowest allowed value
+         * @param max   highest allowed value
+         */
+        NumberEntry(Component label, EditBox box, float min, float max) {
+            this.label = label;
+            this.box = box;
+            this.min = min;
+            this.max = max;
+        }
+
+        /**
+         * Parses the field text.
+         *
+         * @return the value, or null if the text is not a finite number within the allowed range
+         */
+        @Nullable
+        Float parse() {
+            try {
+                float value = Float.parseFloat(this.box.getValue().trim().replace(',', '.'));
+
+                return Float.isFinite(value) && value >= this.min && value <= this.max ? value : null;
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+
+        /**
+         * Draws the label and the field, which is moved to the row's right edge.
+         *
+         * @param graphics    graphics to draw with
+         * @param index       unused
+         * @param top         top of the row
+         * @param left        left edge of the row
+         * @param width       width of the row
+         * @param height      height of the row
+         * @param mouseX      mouse x, for hover highlighting of the field
+         * @param mouseY      mouse y, for hover highlighting of the field
+         * @param hovering    unused
+         * @param partialTick partial tick, passed to the field
+         */
+        @Override
+        public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY,
+                           boolean hovering, float partialTick) {
+            graphics.drawString(ConfigScreen.this.font, this.label, left,
+                    top + (height - ConfigScreen.this.font.lineHeight) / 2, 0xFFFFFF);
+            this.box.setPosition(left + width - FIELD_WIDTH, top + (height - FIELD_HEIGHT) / 2);
+            this.box.render(graphics, mouseX, mouseY, partialTick);
+        }
+
+        /**
+         * Returns the number field as the only child, so it receives clicks and keys.
+         *
+         * @return the field
+         */
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return List.of(this.box);
+        }
+
+        /**
+         * Returns the number field for narration.
+         *
+         * @return the field
+         */
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return List.of(this.box);
+        }
+    }
+}

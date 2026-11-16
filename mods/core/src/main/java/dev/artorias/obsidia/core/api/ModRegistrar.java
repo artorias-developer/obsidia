@@ -1,0 +1,77 @@
+package dev.artorias.obsidia.core.api;
+
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Item;
+
+/**
+ * Registration helper bound to the namespace of one Obsidia mod. Each mod keeps one instance in a constant of its
+ * initializer and registers everything through it, so every id ends up in the mod's own namespace.
+ *
+ * @param namespace mod id used as the namespace of every id built by this helper
+ */
+public record ModRegistrar(String namespace) {
+    /**
+     * Builds an id in the mod namespace.
+     *
+     * @param path lower snake case path of the id
+     * @return a resource location in the mod namespace
+     */
+    public ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(this.namespace, path);
+    }
+
+    /**
+     * Registers a value in a registry under the mod namespace.
+     *
+     * @param <V>      type of the registry entries
+     * @param <T>      type of the value
+     * @param registry registry to add the value to
+     * @param path     id path of the value
+     * @param value    value to register
+     * @return the same value, now registered
+     */
+    public <V, T extends V> T register(Registry<V> registry, String path, T value) {
+        return Registry.register(registry, id(path), value);
+    }
+
+    /**
+     * Registers an item under the mod namespace.
+     *
+     * @param <T>  item class
+     * @param path id path of the item
+     * @param item item to register
+     * @return the same item, now registered
+     */
+    public <T extends Item> T item(String path, T item) {
+        return register(BuiltInRegistries.ITEM, path, item);
+    }
+
+    /**
+     * Builds and registers an entity type under the mod namespace.
+     *
+     * @param <T>     entity class
+     * @param path    id path of the entity type
+     * @param builder builder of the entity type
+     * @return the registered entity type
+     */
+    public <T extends Entity> EntityType<T> entityType(String path, EntityType.Builder<T> builder) {
+        return register(BuiltInRegistries.ENTITY_TYPE, path, builder.build(path));
+    }
+
+    /**
+     * Creates an item tag key under the mod namespace; contents live in
+     * {@code data/<namespace>/tags/item/<path>.json}.
+     *
+     * @param path id path of the tag
+     * @return the item tag key
+     */
+    public TagKey<Item> itemTag(String path) {
+        return TagKey.create(Registries.ITEM, id(path));
+    }
+}

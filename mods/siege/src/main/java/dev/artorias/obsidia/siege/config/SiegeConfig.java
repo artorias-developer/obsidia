@@ -1,0 +1,56 @@
+package dev.artorias.obsidia.siege.config;
+
+import dev.artorias.obsidia.core.config.ConfigFile;
+import dev.artorias.obsidia.core.config.ModConfig;
+import dev.artorias.obsidia.siege.ObsidiaSiege;
+
+/**
+ * Settings of Obsidia Siege stored in {@code config/obsidia_siege.json}, one section per weapon. Loading, saving and
+ * the immutable current snapshot come from {@link ConfigFile}.
+ */
+public final class SiegeConfig implements ModConfig {
+    /**
+     * File of the settings; its current snapshot is read with {@link #get()}.
+     */
+    public static final ConfigFile<SiegeConfig> FILE = new ConfigFile<>(ObsidiaSiege.MOD_ID, SiegeConfig.class, SiegeConfig::new);
+
+    /**
+     * Ballista settings.
+     */
+    public BallistaConfig ballista = new BallistaConfig();
+    /**
+     * Cannon settings.
+     */
+    public CannonConfig cannon = new CannonConfig();
+
+    /**
+     * Creates settings with default values. Also used by Gson when reading the file.
+     */
+    public SiegeConfig() {
+    }
+
+    /**
+     * Returns the current settings. The returned object must not be modified.
+     *
+     * @return the current settings
+     */
+    public static SiegeConfig get() {
+        return FILE.get();
+    }
+
+    /**
+     * Replaces missing sections with defaults and brings every value into its allowed range.
+     */
+    @Override
+    public void validate() {
+        if (this.ballista == null)
+            this.ballista = new BallistaConfig();
+
+        this.ballista.validate();
+
+        if (this.cannon == null)
+            this.cannon = new CannonConfig();
+
+        this.cannon.validate();
+    }
+}

@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "package": "dev.artorias.obsidia.siege.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AbstractClientPlayerMixin",
+    "CameraMixin",
+    "GuiMixin",
+    "InventoryMixin",
+    "ItemInHandLayerMixin",
+    "ItemInHandRendererMixin",
+    "LivingEntityMixin",
+    "LivingEntityRendererMixin",
+    "MinecraftMixin",
+    "PlayerRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

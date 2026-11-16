@@ -1,0 +1,9 @@
+{
+  "itemGroup.obsidia_core": "Obsidia",
+  "item.obsidia_core.wooden_beam": "Wooden Beam",
+  "item.obsidia_core.iron_ring": "Iron Ring",
+  "key.categories.obsidia_core": "Obsidia",
+  "config.obsidia_core.remote_server": "Changes only apply to your own worlds; this server uses its own settings",
+  "config.obsidia_core.reset": "Reset to Defaults",
+  "config.obsidia_core.range": "Allowed: %s to %s"
+}

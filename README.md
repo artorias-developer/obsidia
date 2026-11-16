@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="src/main/resources/assets/obsidia/icon.png" alt="Obsidia icon" height="120" align="middle">
+  <img src="mods/core/src/main/resources/assets/obsidia_core/icon.png" alt="Obsidia icon" height="120" align="middle">
 
   <h3>A medieval mod for Minecraft</h3>
 
@@ -12,7 +12,7 @@
 
 ## What is Obsidia?
 
-Obsidia is a medieval mod for Minecraft that brings the spirit of the Middle Ages into your world. Siege engines, weapons, armor, blocks and decorations - everything you need to build castles, defend them and bring them down.
+Obsidia is a collection of Minecraft mods that brings the spirit of the Middle Ages to your world. Siege engines, weapons, armor, blocks and decorations - everything you need to build, defend, and destroy castles.
 
 ## Getting started
 
@@ -26,13 +26,29 @@ Download the latest version to start playing, and let us know if something doesn
 
 ## Requirements
 
-| Dependency                                            | Version  | Required |
-|-------------------------------------------------------|----------|----------|
-| [Minecraft](https://www.minecraft.net/)               | 1.21.1   | Yes      |
-| [Fabric Loader](https://fabricmc.net/)                | 0.20.1+  | Yes      |
-| [Fabric API](https://modrinth.com/mod/fabric-api)     | Any      | Yes      |
-| [GeckoLib](https://modrinth.com/mod/geckolib)         | 4.9.3+   | Yes      |
-| [Mod Menu](https://modrinth.com/mod/modmenu)          | Any      | No       |
+### Obsidia Core
+
+| Dependency                                        | Version | Required |
+|---------------------------------------------------|---------|:--------:|
+| [Fabric API](https://modrinth.com/mod/fabric-api) | Any     |    ✅    |
+| [GeckoLib](https://modrinth.com/mod/geckolib)     | 4.9.3+  |    ✅    |
+
+### Obsidia Siege
+
+| Dependency                                        | Version | Required |
+|---------------------------------------------------|---------|:--------:|
+| [Fabric API](https://modrinth.com/mod/fabric-api) | Any     |    ✅    |
+| [GeckoLib](https://modrinth.com/mod/geckolib)     | 4.9.3+  |    ✅    |
+| Obsidia Core                                      | Latest  |    ✅    |
+| [Mod Menu](https://modrinth.com/mod/modmenu)      | Any     |    ❌    |
+
+## Settings
+
+| Mod           | Config file                 | Settings screen |
+|---------------|-----------------------------|:---------------:|
+| Obsidia Siege | `config/obsidia_siege.json` |       ✅        |
+
+Open the settings screen from the Mod Menu mods list, or edit the config file by hand. On a multiplayer server the server's own settings are used.
 
 ## FAQ
 
@@ -54,13 +70,6 @@ Yes. Install the mod on both the server and every client. All gameplay logic run
 <summary>How do I use a siege weapon?</summary>
 
 Place the weapon, right click to mount it, press R to draw it, select ammo with the mouse wheel or keys 1-4 and press F to fire. Both keys can be rebound in the controls menu under the Obsidia category.
-
-</details>
-
-<details>
-<summary>How do I change the settings?</summary>
-
-Install Mod Menu and open the Obsidia settings screen from the mods list. Without Mod Menu you can edit `config/obsidia.json` by hand. On a multiplayer server the server's own settings are used.
 
 </details>
 
