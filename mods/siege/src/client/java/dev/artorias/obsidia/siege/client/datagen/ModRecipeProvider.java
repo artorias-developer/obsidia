@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.client.datagen;
 
+import dev.artorias.obsidia.core.client.datagen.CountedShapedRecipeBuilder;
 import dev.artorias.obsidia.core.registry.CoreItems;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
@@ -28,8 +29,9 @@ public class ModRecipeProvider extends FabricRecipeProvider {
 
     /**
      * Generates the recipes and their recipe book unlock advancements. Beams and rings are the core crafting parts:
-     * the ballista is assembled from them, a crossbow as the firing mechanism and string for the bow; the cannon from
-     * them with iron blocks as the barrel and a flint and steel to light the charge. Cannon balls are cast from iron.
+     * the ballista is assembled from them, string for the bow and a tripwire hook as the trigger, its base taking
+     * stacks of rings and beams (a counted recipe); the cannon from them with iron blocks as the barrel and a flint and
+     * steel to light the charge. Cannon balls are cast from iron.
      *
      * @param output receiver of the generated recipes and their advancements
      */
@@ -45,14 +47,15 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .unlockedBy(getHasName(Items.IRON_INGOT), has(Items.IRON_INGOT))
                 .save(output);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.BALLISTA)
-                .pattern("SCS")
-                .pattern("RBR")
-                .pattern("B B")
-                .define('S', Items.STRING)
-                .define('C', Items.CROSSBOW)
-                .define('R', CoreItems.IRON_RING)
+        CountedShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.BALLISTA)
+                .pattern("BBB")
+                .pattern("STS")
+                .pattern("RWR")
                 .define('B', CoreItems.WOODEN_BEAM)
+                .define('S', Items.STRING)
+                .define('T', Items.TRIPWIRE_HOOK)
+                .define('R', CoreItems.IRON_RING, 2)
+                .define('W', CoreItems.WOODEN_BEAM, 4)
                 .unlockedBy(getHasName(CoreItems.WOODEN_BEAM), has(CoreItems.WOODEN_BEAM))
                 .save(output);
 

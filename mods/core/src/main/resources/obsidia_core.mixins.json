@@ -3,7 +3,11 @@
   "package": "dev.artorias.obsidia.core.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "ServerEntityAccessor"
+    "CrafterBlockMixin",
+    "ResultSlotMixin",
+    "ServerEntityAccessor",
+    "ServerPlaceRecipeMixin",
+    "StackedContentsRecipePickerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
