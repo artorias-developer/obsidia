@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "obsidia_core",
+  "version": "${version}",
+  "name": "Obsidia Core",
+  "description": "Shared library of the Obsidia mods: the Obsidia creative tab, common crafting parts, settings and key bindings.",
+  "authors": [
+    "artorias-developer"
+  ],
+  "contact": {
+    "homepage": "https://github.com/artorias-developer/obsidia",
+    "sources": "https://github.com/artorias-developer/obsidia",
+    "issues": "https://github.com/artorias-developer/obsidia/issues"
+  },
+  "license": "AGPL-3.0",
+  "icon": "assets/obsidia_core/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.artorias.obsidia.core.ObsidiaCore"
+    ],
+    "fabric-datagen": [
+      "dev.artorias.obsidia.core.client.datagen.ObsidiaCoreDataGenerator"
+    ]
+  },
+  "mixins": [
+    "obsidia_core.mixins.json",
+    {
+      "config": "obsidia_core.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "geckolib": ">=4.9.3"
+  }
+}

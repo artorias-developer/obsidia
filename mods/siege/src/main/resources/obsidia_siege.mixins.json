@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "dev.artorias.obsidia.siege.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ExplosionMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

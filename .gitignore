@@ -33,7 +33,7 @@ replay_*.log
 *.jfr
 
 # fabric datagen
-src/main/generated/.cache/
+mods/*/src/main/generated/.cache/
 
 # python
 __pycache__/

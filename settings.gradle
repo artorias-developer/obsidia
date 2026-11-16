@@ -9,5 +9,10 @@ pluginManagement {
 	}
 }
 
-// Should match your modid
 rootProject.name = 'obsidia'
+
+// Every directory in mods/ with a build.gradle is a mod: mods/<name> becomes the project :mods:<name>
+file('mods').eachDir { dir ->
+	if (new File(dir, 'build.gradle').exists())
+		include "mods:${dir.name}"
+}

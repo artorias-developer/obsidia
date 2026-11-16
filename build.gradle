@@ -1,40 +1,138 @@
 plugins {
 	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
-	id 'maven-publish'
 }
 
-repositories {
-	// Add repositories to retrieve artifacts from in here.
-	// You should only use this when depending on other mods because
-	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
-	// See https://docs.gradle.org/current/userguide/declaring_repositories.html
-	// for more information about repositories.
-	maven {
-		name = "GeckoLib"
-		url = "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/"
-		content {
-			includeGroupAndSubgroups("software.bernie")
+// Projects of the mods in mods/; the root project only runs the game with all of them
+def modProjects = subprojects.findAll { it.parent?.path == ':mods' }
+
+configure([rootProject] + modProjects) {
+	apply plugin: 'net.fabricmc.fabric-loom-remap'
+
+	version = rootProject.version
+	group = rootProject.group
+
+	repositories {
+		maven {
+			name = "GeckoLib"
+			url = "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/"
+			content {
+				includeGroupAndSubgroups("software.bernie")
+			}
+		}
+		maven {
+			name = "TerraformersMC"
+			url = "https://maven.terraformersmc.com/releases/"
+			content {
+				includeGroup("com.terraformersmc")
+			}
 		}
 	}
-	maven {
-		name = "TerraformersMC"
-		url = "https://maven.terraformersmc.com/releases/"
-		content {
-			includeGroup("com.terraformersmc")
+
+	loom {
+		splitEnvironmentSourceSets()
+	}
+
+	dependencies {
+		minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+		mappings loom.officialMojangMappings()
+		modImplementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+		modImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
+
+		// GeckoLib: animated entity/block/item models (Blockbench .geo.json + .animation.json)
+		modImplementation "software.bernie.geckolib:geckolib-fabric-${rootProject.minecraft_version}:${rootProject.geckolib_version}"
+
+		// Mod Menu: optional, opens the settings screens from the mod list
+		modCompileOnly "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
+		modLocalRuntime "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
+	}
+
+	tasks.withType(JavaCompile).configureEach {
+		it.options.release = 21
+	}
+
+	java {
+		sourceCompatibility = JavaVersion.VERSION_21
+		targetCompatibility = JavaVersion.VERSION_21
+	}
+}
+
+configure(modProjects) {
+	apply plugin: 'maven-publish'
+
+	def modId = project.mod_id
+
+	base {
+		archivesName = modId
+	}
+
+	loom {
+		mods {
+			register(modId) {
+				sourceSet sourceSets.main
+				sourceSet sourceSets.client
+			}
+		}
+	}
+
+	fabricApi {
+		configureDataGeneration {
+			client = true
+			it.modId = project.mod_id
+		}
+	}
+
+	// The game is run from the root project with every mod; a mod project keeps only its data generation run
+	loom.runs.removeIf { it.name in ['client', 'server'] }
+
+	processResources {
+		def version = project.version
+		inputs.property "version", version
+
+		filesMatching("fabric.mod.json") {
+			expand "version": version
+		}
+	}
+
+	java {
+		withSourcesJar()
+	}
+
+	jar {
+		inputs.property "modId", modId
+
+		from(rootProject.file("LICENSE")) {
+			rename { "${it}_${modId}" }
+		}
+	}
+
+	publishing {
+		publications {
+			create("mavenJava", MavenPublication) {
+				artifactId = modId
+				from components.java
+			}
 		}
 	}
 }
+
+// Makes another mod (and its client classes) available to a mod project and loads it in that project's runs
+ext.dependOnMod = { Project target, String path ->
+	def dependency = project(path)
+
+	target.evaluationDependsOn(path)
+	target.dependencies {
+		implementation project(path: path, configuration: 'namedElements')
+		clientImplementation dependency.sourceSets.client.output
+	}
+	target.loom.mods.register(dependency.mod_id) {
+		sourceSet("main", path)
+		sourceSet("client", path)
+	}
+}
+
+modProjects.each { dependOnMod(rootProject, it.path) }
 
 loom {
-	splitEnvironmentSourceSets()
-
-	mods {
-		"obsidia" {
-			sourceSet sourceSets.main
-			sourceSet sourceSets.client
-		}
-	}
-
 	runs {
 		client {
 			programArgs "--username", "ArtoriasDev"
@@ -42,75 +140,6 @@ loom {
 	}
 }
 
-fabricApi {
-	configureDataGeneration {
-		client = true
-		modId = "obsidia"
-	}
-}
-
-dependencies {
-	// To change the versions see the gradle.properties file
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings loom.officialMojangMappings()
-	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-
-	// Fabric API. This is technically optional, but you probably want it anyway.
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-
-	// GeckoLib: animated entity/block/item models (Blockbench .geo.json + .animation.json)
-	modImplementation "software.bernie.geckolib:geckolib-fabric-${project.minecraft_version}:${project.geckolib_version}"
-
-	// Mod Menu: optional, opens the settings screen from the mod list
-	modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
-	modLocalRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
-}
-
-processResources {
-	def version = project.version
-	inputs.property "version", version
-
-	filesMatching("fabric.mod.json") {
-		expand "version": version
-	}
-}
-
-tasks.withType(JavaCompile).configureEach {
-	it.options.release = 21
-}
-
-java {
-	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
-	// if it is present.
-	// If you remove this line, sources will not be generated.
-	withSourcesJar()
-
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
-}
-
-jar {
-	def projectName = project.name
-	inputs.property "projectName", projectName
-
-	from("LICENSE") {
-		rename { "${it}_$projectName"}
-	}
-}
-
-// configure the maven publication
-publishing {
-	publications {
-		create("mavenJava", MavenPublication) {
-			from components.java
-		}
-	}
-
-	// See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
-	repositories {
-		// Add repositories to publish to here.
-		// Notice: This block does NOT have the same function as the block in the top level.
-		// The repositories here will be used for publishing your artifact, not for
-		// retrieving dependencies.
-	}
-}
+// The root project has no sources of its own, so it builds no jar
+tasks.named("jar") { enabled = false }
+tasks.named("remapJar") { enabled = false }
