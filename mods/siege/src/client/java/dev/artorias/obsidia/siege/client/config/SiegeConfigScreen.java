@@ -1,0 +1,65 @@
+package dev.artorias.obsidia.siege.client.config;
+
+import dev.artorias.obsidia.core.client.config.ConfigScreen;
+import dev.artorias.obsidia.siege.ObsidiaSiege;
+import dev.artorias.obsidia.siege.config.BallistaConfig;
+import dev.artorias.obsidia.siege.config.CannonConfig;
+import dev.artorias.obsidia.siege.config.SiegeConfig;
+import net.minecraft.client.gui.screens.Screen;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Settings screen of Obsidia Siege, opened from Mod Menu: one section per weapon on top of the core
+ * {@link ConfigScreen}.
+ */
+public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
+    /**
+     * Creates the screen.
+     *
+     * @param parent screen to return to when this one is closed
+     */
+    public SiegeConfigScreen(@Nullable Screen parent) {
+        super(parent, ObsidiaSiege.MOD_ID, SiegeConfig.FILE);
+    }
+
+    /**
+     * Adds the ballista section, then the cannon section.
+     */
+    @Override
+    protected void addSettings() {
+        addSection("ballista");
+        addNumber("ballista.max_health", c -> c.ballista.maxHealth, (c, v) -> c.ballista.maxHealth = v,
+                BallistaConfig.MIN_MAX_HEALTH, BallistaConfig.MAX_MAX_HEALTH);
+        addNumber("ballista.break_hardness", c -> c.ballista.breakHardness, (c, v) -> c.ballista.breakHardness = v,
+                BallistaConfig.MIN_BREAK_HARDNESS, BallistaConfig.MAX_BREAK_HARDNESS);
+        addNumber("ballista.reload_seconds", c -> c.ballista.reloadSeconds, (c, v) -> c.ballista.reloadSeconds = v,
+                BallistaConfig.MIN_RELOAD_SECONDS, BallistaConfig.MAX_RELOAD_SECONDS);
+        addToggle("ballista.auto_reload", c -> c.ballista.autoReload, (c, v) -> c.ballista.autoReload = v);
+        addNumber("ballista.bolt_speed", c -> c.ballista.boltSpeed, (c, v) -> c.ballista.boltSpeed = v,
+                BallistaConfig.MIN_BOLT_SPEED, BallistaConfig.MAX_BOLT_SPEED);
+        addNumber("ballista.bolt_inaccuracy", c -> c.ballista.boltInaccuracy, (c, v) -> c.ballista.boltInaccuracy = v,
+                BallistaConfig.MIN_BOLT_INACCURACY, BallistaConfig.MAX_BOLT_INACCURACY);
+        addNumber("ballista.arrow_damage", c -> c.ballista.arrowDamage, (c, v) -> c.ballista.arrowDamage = v,
+                BallistaConfig.MIN_DAMAGE, BallistaConfig.MAX_DAMAGE);
+        addNumber("ballista.ballista_arrow_damage", c -> c.ballista.ballistaArrowDamage, (c, v) -> c.ballista.ballistaArrowDamage = v,
+                BallistaConfig.MIN_DAMAGE, BallistaConfig.MAX_DAMAGE);
+        addSection("cannon");
+        addNumber("cannon.max_health", c -> c.cannon.maxHealth, (c, v) -> c.cannon.maxHealth = v,
+                CannonConfig.MIN_MAX_HEALTH, CannonConfig.MAX_MAX_HEALTH);
+        addNumber("cannon.break_hardness", c -> c.cannon.breakHardness, (c, v) -> c.cannon.breakHardness = v,
+                CannonConfig.MIN_BREAK_HARDNESS, CannonConfig.MAX_BREAK_HARDNESS);
+        addNumber("cannon.reload_seconds", c -> c.cannon.reloadSeconds, (c, v) -> c.cannon.reloadSeconds = v,
+                CannonConfig.MIN_RELOAD_SECONDS, CannonConfig.MAX_RELOAD_SECONDS);
+        addToggle("cannon.auto_reload", c -> c.cannon.autoReload, (c, v) -> c.cannon.autoReload = v);
+        addNumber("cannon.ball_speed", c -> c.cannon.ballSpeed, (c, v) -> c.cannon.ballSpeed = v,
+                CannonConfig.MIN_BALL_SPEED, CannonConfig.MAX_BALL_SPEED);
+        addNumber("cannon.ball_inaccuracy", c -> c.cannon.ballInaccuracy, (c, v) -> c.cannon.ballInaccuracy = v,
+                CannonConfig.MIN_BALL_INACCURACY, CannonConfig.MAX_BALL_INACCURACY);
+        addNumber("cannon.ball_damage", c -> c.cannon.ballDamage, (c, v) -> c.cannon.ballDamage = v,
+                CannonConfig.MIN_DAMAGE, CannonConfig.MAX_DAMAGE);
+        addNumber("cannon.crater_size", c -> c.cannon.craterSize, (c, v) -> c.cannon.craterSize = v,
+                CannonConfig.MIN_CRATER_SIZE, CannonConfig.MAX_CRATER_SIZE);
+        addNumber("cannon.recoil_distance", c -> c.cannon.recoilDistance, (c, v) -> c.cannon.recoilDistance = v,
+                CannonConfig.MIN_RECOIL_DISTANCE, CannonConfig.MAX_RECOIL_DISTANCE);
+    }
+}

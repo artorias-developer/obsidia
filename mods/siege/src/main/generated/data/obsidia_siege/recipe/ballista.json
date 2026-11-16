@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": {
+      "item": "obsidia_core:wooden_beam"
+    },
+    "C": {
+      "item": "minecraft:crossbow"
+    },
+    "R": {
+      "item": "obsidia_core:iron_ring"
+    },
+    "S": {
+      "item": "minecraft:string"
+    }
+  },
+  "pattern": [
+    "SCS",
+    "RBR",
+    "B B"
+  ],
+  "result": {
+    "count": 1,
+    "id": "obsidia_siege:ballista"
+  }
+}

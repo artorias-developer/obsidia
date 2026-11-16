@@ -1,0 +1,9 @@
+{
+  "itemGroup.obsidia_core": "Obsidia",
+  "item.obsidia_core.wooden_beam": "Дерев'яна балка",
+  "item.obsidia_core.iron_ring": "Залізне кільце",
+  "key.categories.obsidia_core": "Obsidia",
+  "config.obsidia_core.remote_server": "Зміни діють лише у ваших світах: у цього сервера власні налаштування",
+  "config.obsidia_core.reset": "Скинути",
+  "config.obsidia_core.range": "Допустимо: від %s до %s"
+}
