@@ -1,7 +1,5 @@
 <div align="center">
-  <img src="mods/core/src/main/resources/assets/obsidia_core/icon.png" alt="Obsidia icon" height="120" align="middle">
-
-  <h3>A medieval mod for Minecraft</h3>
+  <img src="docs/images/logo.png" alt="Obsidia icon" height="120" align="middle">
 
   [![License](https://img.shields.io/badge/License-AGPL--3.0-blue)](https://github.com/artorias-developer/obsidia/blob/main/LICENSE)
   [![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-62B47A)](https://www.minecraft.net/)
@@ -37,6 +35,8 @@ Dependencies:
 Integrations:
   - [EMI](https://www.curseforge.com/minecraft/mc-mods/emi) - shows Obsidia recipes and fills the crafting grid from them.
   - [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) - shows Obsidia recipes and fills the crafting grid from them.
+
+---
 
 ### Obsidia Siege
 
