@@ -22,6 +22,10 @@ public final class SiegeConfig implements ModConfig {
      * Cannon settings.
      */
     public CannonConfig cannon = new CannonConfig();
+    /**
+     * Catapult settings.
+     */
+    public CatapultConfig catapult = new CatapultConfig();
 
     /**
      * Creates settings with default values. Also used by Gson when reading the file.
@@ -52,5 +56,10 @@ public final class SiegeConfig implements ModConfig {
             this.cannon = new CannonConfig();
 
         this.cannon.validate();
+
+        if (this.catapult == null)
+            this.catapult = new CatapultConfig();
+
+        this.catapult.validate();
     }
 }

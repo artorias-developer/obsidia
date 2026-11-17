@@ -4,6 +4,7 @@ import dev.artorias.obsidia.core.client.config.ConfigScreen;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 import dev.artorias.obsidia.siege.config.BallistaConfig;
 import dev.artorias.obsidia.siege.config.CannonConfig;
+import dev.artorias.obsidia.siege.config.CatapultConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.Nullable;
@@ -23,7 +24,7 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
     }
 
     /**
-     * Adds the ballista section, then the cannon section.
+     * Adds the ballista section, then the cannon section, then the catapult section.
      */
     @Override
     protected void addSettings() {
@@ -61,5 +62,23 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
                 CannonConfig.MIN_CRATER_SIZE, CannonConfig.MAX_CRATER_SIZE);
         addNumber("cannon.recoil_distance", c -> c.cannon.recoilDistance, (c, v) -> c.cannon.recoilDistance = v,
                 CannonConfig.MIN_RECOIL_DISTANCE, CannonConfig.MAX_RECOIL_DISTANCE);
+        addSection("catapult");
+        addNumber("catapult.max_health", c -> c.catapult.maxHealth, (c, v) -> c.catapult.maxHealth = v,
+                CatapultConfig.MIN_MAX_HEALTH, CatapultConfig.MAX_MAX_HEALTH);
+        addNumber("catapult.break_hardness", c -> c.catapult.breakHardness, (c, v) -> c.catapult.breakHardness = v,
+                CatapultConfig.MIN_BREAK_HARDNESS, CatapultConfig.MAX_BREAK_HARDNESS);
+        addNumber("catapult.reload_seconds", c -> c.catapult.reloadSeconds, (c, v) -> c.catapult.reloadSeconds = v,
+                CatapultConfig.MIN_RELOAD_SECONDS, CatapultConfig.MAX_RELOAD_SECONDS);
+        addToggle("catapult.auto_reload", c -> c.catapult.autoReload, (c, v) -> c.catapult.autoReload = v);
+        addNumber("catapult.min_boulder_speed", c -> c.catapult.minBoulderSpeed, (c, v) -> c.catapult.minBoulderSpeed = v,
+                CatapultConfig.MIN_BOULDER_SPEED, CatapultConfig.MAX_BOULDER_SPEED);
+        addNumber("catapult.max_boulder_speed", c -> c.catapult.maxBoulderSpeed, (c, v) -> c.catapult.maxBoulderSpeed = v,
+                CatapultConfig.MIN_BOULDER_SPEED, CatapultConfig.MAX_BOULDER_SPEED);
+        addNumber("catapult.boulder_inaccuracy", c -> c.catapult.boulderInaccuracy, (c, v) -> c.catapult.boulderInaccuracy = v,
+                CatapultConfig.MIN_BOULDER_INACCURACY, CatapultConfig.MAX_BOULDER_INACCURACY);
+        addNumber("catapult.boulder_damage", c -> c.catapult.boulderDamage, (c, v) -> c.catapult.boulderDamage = v,
+                CatapultConfig.MIN_DAMAGE, CatapultConfig.MAX_DAMAGE);
+        addNumber("catapult.crater_size", c -> c.catapult.craterSize, (c, v) -> c.catapult.craterSize = v,
+                CatapultConfig.MIN_CRATER_SIZE, CatapultConfig.MAX_CRATER_SIZE);
     }
 }

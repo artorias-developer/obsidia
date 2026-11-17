@@ -16,6 +16,10 @@ public final class ModTags {
      * Items a cannon accepts as ammo.
      */
     public static final TagKey<Item> CANNON_AMMO = ObsidiaSiege.REGISTRAR.itemTag("cannon_ammo");
+    /**
+     * Items a catapult accepts as ammo.
+     */
+    public static final TagKey<Item> CATAPULT_AMMO = ObsidiaSiege.REGISTRAR.itemTag("catapult_ammo");
 
     /**
      * Prevents instantiation; the class only holds static tag keys.

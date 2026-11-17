@@ -110,6 +110,11 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      */
     public static final double MIN_CONVERGENCE_AHEAD = 1.0;
     /**
+     * Farthest distance from the gunner's camera at which a throwing weapon finds the point under the crosshair, in
+     * blocks; beyond it, or when nothing is hit, it aims at the point this far along the view.
+     */
+    public static final double THROW_TARGET_DISTANCE = 256.0;
+    /**
      * How often the drawing sound repeats while the weapon is being drawn, in ticks.
      */
     public static final int DRAW_SOUND_INTERVAL = 15;
@@ -1715,25 +1720,56 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     }
 
     /**
-     * Computes the aim direction from the base yaw, turret yaw and body pitch.
+     * Computes the aim direction from the base yaw, turret yaw and body pitch. A throwing weapon
+     * ({@link SiegeWeaponProperties#lobAngle()}) is always aimed at its fixed elevation instead of the body pitch.
      *
      * @return normalized direction the weapon is aimed at
      */
     public Vec3 getAimDirection() {
-        return Vec3.directionFromRotation(getBodyPitch(), getYRot() + getTurretYaw());
+        float pitch = isThrowing() ? -this.properties.lobAngle() : getBodyPitch();
+
+        return Vec3.directionFromRotation(pitch, getYRot() + getTurretYaw());
+    }
+
+    /**
+     * Tells whether the weapon throws at a fixed elevation with a speed chosen to reach the point under the crosshair
+     * instead of aiming with its body pitch, see {@link SiegeWeaponProperties#lobAngle()}.
+     *
+     * @return whether the properties give a throwing angle
+     */
+    public boolean isThrowing() {
+        return this.properties.lobAngle() > 0.0F;
+    }
+
+    /**
+     * Finds the point a throwing weapon throws at: the line from the gunner's camera along the view (the weapon's yaw
+     * and the body pitch, which follows the view within its limits) is traced once up to
+     * {@link #THROW_TARGET_DISTANCE} against blocks and then against pickable entities other than the weapon and the
+     * gunner, see {@link #traceCrosshair}. For a weapon turning with a delay this is where the crosshair will be once
+     * the weapon has caught up.
+     *
+     * @param gunner the player who fired, may be null
+     * @return the nearest hit or the end of the line, or null without a riding gunner
+     */
+    @Nullable
+    protected Vec3 getThrowTarget(@Nullable Player gunner) {
+        if (gunner == null || gunner.getVehicle() != this)
+            return null;
+
+        Vec3 view = Vec3.directionFromRotation(getBodyPitch(), getYRot() + getTurretYaw());
+
+        return traceCrosshair(gunner, view, THROW_TARGET_DISTANCE);
     }
 
     /**
      * Computes the direction the projectile leaves the ammo slot in, so it converges on the crosshair instead of
      * flying parallel to the view below it. The line from the gunner's camera along the weapon's aim (for a weapon
      * turning with a delay, where the crosshair will be once the weapon has caught up) is traced once up to
-     * {@link #CONVERGENCE_DISTANCE} against blocks and then against pickable entities other than the weapon and the
-     * gunner, see {@link #clipEntities}; the projectile is aimed from the slot at the nearest hit, or at the end of the
-     * line. Without a riding gunner, or when the point lies less than {@link #MIN_CONVERGENCE_AHEAD} in front of the
-     * slot, it leaves along the aim. The camera
-     * is rebuilt from the seat at the current aim instead of the gunner's position: on the server the gunner is moved
-     * around the weapon only after the weapon ticks, so while the gunner turns that position still belongs to the
-     * previous yaw.
+     * {@link #CONVERGENCE_DISTANCE}, see {@link #traceCrosshair}; the projectile is aimed from the slot at the nearest
+     * hit, or at the end of the line. Without a riding gunner, or when the point lies less than
+     * {@link #MIN_CONVERGENCE_AHEAD} in front of the slot, it leaves along the aim. A throwing weapon
+     * ({@link #isThrowing()}) gets the aim too and aims at {@link #getThrowTarget} by itself in
+     * {@link #launch}.
      *
      * @param gunner the player who fired, may be null
      * @param slot   world position of the ammo slot the projectile leaves from
@@ -1742,27 +1778,42 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     private Vec3 getLaunchDirection(@Nullable Player gunner, Vec3 slot) {
         Vec3 aim = getAimDirection();
 
-        if (gunner == null || gunner.getVehicle() != this)
+        if (gunner == null || gunner.getVehicle() != this || isThrowing())
             return aim;
 
+        Vec3 toTarget = traceCrosshair(gunner, aim, CONVERGENCE_DISTANCE).subtract(slot);
+
+        if (toTarget.dot(aim) < MIN_CONVERGENCE_AHEAD)
+            return aim;
+
+        return toTarget.normalize();
+    }
+
+    /**
+     * Traces a line from the gunner's camera against blocks and then against pickable entities other than the weapon
+     * and the gunner, see {@link #clipEntities}. The camera is rebuilt from the seat at the current aim instead of the
+     * gunner's position: on the server the gunner is moved around the weapon only after the weapon ticks, so while
+     * the gunner turns that position still belongs to the previous yaw.
+     *
+     * @param gunner    the riding gunner
+     * @param direction normalized direction of the line
+     * @param distance  length of the line, in blocks
+     * @return the nearest hit, or the end of the line
+     */
+    private Vec3 traceCrosshair(Player gunner, Vec3 direction, double distance) {
         float seatYaw = getYRot() + getTurretYaw();
         Vec3 camera = position()
                 .add(getSeatOffset(seatYaw))
                 .subtract(gunner.getVehicleAttachmentPoint(this))
                 .add(0, gunner.getEyeHeight(), 0)
                 .add(getCameraOffset(gunner, seatYaw, getBodyPitch()));
-        Vec3 end = camera.add(aim.scale(CONVERGENCE_DISTANCE));
+        Vec3 end = camera.add(direction.scale(distance));
         HitResult blockHit = level().clip(new ClipContext(camera, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, gunner));
 
         if (blockHit.getType() != HitResult.Type.MISS)
             end = blockHit.getLocation();
 
-        Vec3 toTarget = clipEntities(gunner, camera, end).subtract(slot);
-
-        if (toTarget.dot(aim) < MIN_CONVERGENCE_AHEAD)
-            return aim;
-
-        return toTarget.normalize();
+        return clipEntities(gunner, camera, end);
     }
 
     /**
@@ -1794,14 +1845,16 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     }
 
     /**
-     * Computes where the ammo lies in the world from the properties and the current aim.
+     * Computes where the ammo lies in the world from the properties and the current aim. A throwing weapon
+     * ({@link #isThrowing()}) has no pitch bone, so its slot only turns with the yaw.
      *
      * @return world position of the {@code projectile_slot} bone, following the turret yaw and body pitch
      */
     public Vec3 getAmmoSlotPosition() {
         float yaw = getYRot() + getTurretYaw();
-        Vec3 forward = Vec3.directionFromRotation(getBodyPitch(), yaw);
-        Vec3 up = Vec3.directionFromRotation(getBodyPitch() - 90.0F, yaw);
+        float pitch = isThrowing() ? 0.0F : getBodyPitch();
+        Vec3 forward = Vec3.directionFromRotation(pitch, yaw);
+        Vec3 up = Vec3.directionFromRotation(pitch - 90.0F, yaw);
         Vec3 back = Vec3.directionFromRotation(0.0F, yaw).scale(-this.properties.pitchPivotBack());
 
         return position()
@@ -1855,11 +1908,12 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      * Computes where the gunner stands relative to the weapon's position.
      *
      * @param yaw yaw in degrees the seat is placed behind
-     * @return the gunner's position offset: behind the yaw pivot along the given yaw
+     * @return the gunner's position offset: behind the yaw pivot along the given yaw, shifted sideways by
+     *         {@link SiegeWeaponProperties#seatRight()}
      */
     protected Vec3 getSeatOffset(float yaw) {
         return getYawPivotOffset()
-                .add(new Vec3(0, this.properties.seatHeight(), -this.properties.seatDistance()).yRot(-yaw * Mth.DEG_TO_RAD));
+                .add(new Vec3(-this.properties.seatRight(), this.properties.seatHeight(), -this.properties.seatDistance()).yRot(-yaw * Mth.DEG_TO_RAD));
     }
 
     /**
