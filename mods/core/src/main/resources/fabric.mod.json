@@ -19,6 +19,9 @@
     "main": [
       "dev.artorias.obsidia.core.ObsidiaCore"
     ],
+    "client": [
+      "dev.artorias.obsidia.core.client.ObsidiaCoreClient"
+    ],
     "fabric-datagen": [
       "dev.artorias.obsidia.core.client.datagen.ObsidiaCoreDataGenerator"
     ],
