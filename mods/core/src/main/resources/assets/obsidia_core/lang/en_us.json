@@ -1,7 +1,9 @@
 {
   "itemGroup.obsidia_core": "Obsidia",
   "item.obsidia_core.wooden_beam": "Wooden Beam",
+  "item.obsidia_core.wooden_beam.desc": "Crafting material.",
   "item.obsidia_core.iron_ring": "Iron Ring",
+  "item.obsidia_core.iron_ring.desc": "Crafting material.",
   "key.categories.obsidia_core": "Obsidia",
   "config.obsidia_core.remote_server": "Changes only apply to your own worlds; this server uses its own settings",
   "config.obsidia_core.reset": "Reset to Defaults",
