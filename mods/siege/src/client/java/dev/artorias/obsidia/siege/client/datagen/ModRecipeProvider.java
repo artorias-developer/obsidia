@@ -15,7 +15,7 @@ import net.minecraft.world.item.Items;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Data generator provider of the mod's crafting recipes: the siege weapons and their ammo.
+ * Data generator provider of the mod's crafting recipes: the siege weapons, their ammo and the repair hammer.
  */
 public class ModRecipeProvider extends FabricRecipeProvider {
     /**
@@ -34,7 +34,7 @@ public class ModRecipeProvider extends FabricRecipeProvider {
      * stacks of rings and beams (a counted recipe); the cannon from them with iron blocks as the barrel and a flint and
      * steel to light the charge; the catapult from them with string for the torsion skein, its frame taking stacks of
      * beams (a counted recipe). Cannon balls are cast from iron, catapult boulders hewn from four cobblestone-like
-     * blocks.
+     * blocks. The repair hammer is an iron head with an iron ring around a stick handle.
      *
      * @param output receiver of the generated recipes and their advancements
      */
@@ -96,6 +96,16 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .pattern("CC")
                 .define('C', ItemTags.STONE_CRAFTING_MATERIALS)
                 .unlockedBy("has_stone_crafting_material", has(ItemTags.STONE_CRAFTING_MATERIALS))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.REPAIR_HAMMER)
+                .pattern("IRI")
+                .pattern(" S ")
+                .pattern(" S ")
+                .define('I', Items.IRON_INGOT)
+                .define('R', CoreItems.IRON_RING)
+                .define('S', Items.STICK)
+                .unlockedBy(getHasName(CoreItems.IRON_RING), has(CoreItems.IRON_RING))
                 .save(output);
     }
 }

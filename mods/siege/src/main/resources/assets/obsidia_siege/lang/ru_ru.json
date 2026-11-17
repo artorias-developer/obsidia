@@ -5,6 +5,7 @@
   "item.obsidia_siege.cannon_ball": "Пушечное ядро",
   "item.obsidia_siege.catapult": "Катапульта",
   "item.obsidia_siege.catapult_boulder": "Валун для катапульты",
+  "item.obsidia_siege.repair_hammer": "Ремонтный молоток",
   "entity.obsidia_siege.ballista": "Баллиста",
   "entity.obsidia_siege.ballista_bolt": "Болт баллисты",
   "entity.obsidia_siege.ballista_arrow": "Стрела баллисты",
@@ -86,5 +87,10 @@
   "config.obsidia_siege.catapult.boulder_damage": "Урон валуна",
   "config.obsidia_siege.catapult.boulder_damage.tooltip": "Урон при прямом попадании валуна, без учёта взрыва.",
   "config.obsidia_siege.catapult.crater_size": "Размер воронки",
-  "config.obsidia_siege.catapult.crater_size.tooltip": "Размер воронки в процентах от воронки динамита."
+  "config.obsidia_siege.catapult.crater_size.tooltip": "Размер воронки в процентах от воронки динамита.",
+  "config.obsidia_siege.repair_hammer": "Ремонтный молоток",
+  "config.obsidia_siege.repair_hammer.health_per_use": "Здоровье за удар",
+  "config.obsidia_siege.repair_hammer.health_per_use.tooltip": "Здоровье орудия за один удар молотка.",
+  "config.obsidia_siege.repair_hammer.uses": "Количество ударов",
+  "config.obsidia_siege.repair_hammer.uses.tooltip": "Сколько ударов выдерживает молоток."
 }

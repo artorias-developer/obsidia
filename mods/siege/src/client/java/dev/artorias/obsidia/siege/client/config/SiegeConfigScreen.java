@@ -5,12 +5,13 @@ import dev.artorias.obsidia.siege.ObsidiaSiege;
 import dev.artorias.obsidia.siege.config.BallistaConfig;
 import dev.artorias.obsidia.siege.config.CannonConfig;
 import dev.artorias.obsidia.siege.config.CatapultConfig;
+import dev.artorias.obsidia.siege.config.RepairHammerConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Settings screen of Obsidia Siege, opened from Mod Menu: one section per weapon on top of the core
+ * Settings screen of Obsidia Siege, opened from Mod Menu: one section per weapon and one for the repair hammer on top of the core
  * {@link ConfigScreen}.
  */
 public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
@@ -24,7 +25,7 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
     }
 
     /**
-     * Adds the ballista section, then the cannon section, then the catapult section.
+     * Adds the ballista section, then the cannon section, then the catapult section, then the repair hammer section.
      */
     @Override
     protected void addSettings() {
@@ -83,5 +84,10 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
                 CatapultConfig.MIN_DAMAGE, CatapultConfig.MAX_DAMAGE);
         addNumber("catapult.crater_size", c -> c.catapult.craterSize, (c, v) -> c.catapult.craterSize = v,
                 CatapultConfig.MIN_CRATER_SIZE, CatapultConfig.MAX_CRATER_SIZE);
+        addSection("repair_hammer");
+        addNumber("repair_hammer.health_per_use", c -> c.repairHammer.healthPerUse, (c, v) -> c.repairHammer.healthPerUse = v,
+                RepairHammerConfig.MIN_HEALTH_PER_USE, RepairHammerConfig.MAX_HEALTH_PER_USE);
+        addNumber("repair_hammer.uses", c -> c.repairHammer.uses, (c, v) -> c.repairHammer.uses = v,
+                RepairHammerConfig.MIN_USES, RepairHammerConfig.MAX_USES);
     }
 }

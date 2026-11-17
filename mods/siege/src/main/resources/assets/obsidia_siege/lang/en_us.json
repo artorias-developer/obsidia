@@ -5,6 +5,7 @@
   "item.obsidia_siege.cannon_ball": "Cannon Ball",
   "item.obsidia_siege.catapult": "Catapult",
   "item.obsidia_siege.catapult_boulder": "Catapult Boulder",
+  "item.obsidia_siege.repair_hammer": "Repair Hammer",
   "entity.obsidia_siege.ballista": "Ballista",
   "entity.obsidia_siege.ballista_bolt": "Ballista Bolt",
   "entity.obsidia_siege.ballista_arrow": "Ballista Arrow",
@@ -86,5 +87,10 @@
   "config.obsidia_siege.catapult.boulder_damage": "Boulder Damage",
   "config.obsidia_siege.catapult.boulder_damage.tooltip": "Damage of a direct hit by a boulder, not counting the explosion.",
   "config.obsidia_siege.catapult.crater_size": "Crater Size",
-  "config.obsidia_siege.catapult.crater_size.tooltip": "Crater size as a percentage of the TNT crater."
+  "config.obsidia_siege.catapult.crater_size.tooltip": "Crater size as a percentage of the TNT crater.",
+  "config.obsidia_siege.repair_hammer": "Repair Hammer",
+  "config.obsidia_siege.repair_hammer.health_per_use": "Health per Hit",
+  "config.obsidia_siege.repair_hammer.health_per_use.tooltip": "Weapon health restored by one hammer hit.",
+  "config.obsidia_siege.repair_hammer.uses": "Number of Hits",
+  "config.obsidia_siege.repair_hammer.uses.tooltip": "How many hits a hammer lasts."
 }

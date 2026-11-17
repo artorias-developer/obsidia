@@ -5,8 +5,8 @@ import dev.artorias.obsidia.core.config.ModConfig;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 
 /**
- * Settings of Obsidia Siege stored in {@code config/obsidia_siege.json}, one section per weapon. Loading, saving and
- * the immutable current snapshot come from {@link ConfigFile}.
+ * Settings of Obsidia Siege stored in {@code config/obsidia_siege.json}, one section per weapon and one for the repair
+ * hammer. Loading, saving and the immutable current snapshot come from {@link ConfigFile}.
  */
 public final class SiegeConfig implements ModConfig {
     /**
@@ -26,6 +26,10 @@ public final class SiegeConfig implements ModConfig {
      * Catapult settings.
      */
     public CatapultConfig catapult = new CatapultConfig();
+    /**
+     * Repair hammer settings.
+     */
+    public RepairHammerConfig repairHammer = new RepairHammerConfig();
 
     /**
      * Creates settings with default values. Also used by Gson when reading the file.
@@ -61,5 +65,10 @@ public final class SiegeConfig implements ModConfig {
             this.catapult = new CatapultConfig();
 
         this.catapult.validate();
+
+        if (this.repairHammer == null)
+            this.repairHammer = new RepairHammerConfig();
+
+        this.repairHammer.validate();
     }
 }
