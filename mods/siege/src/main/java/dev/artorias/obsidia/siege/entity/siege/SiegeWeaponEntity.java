@@ -3,6 +3,7 @@ package dev.artorias.obsidia.siege.entity.siege;
 import dev.artorias.obsidia.core.animation.PausableAnimationController;
 import dev.artorias.obsidia.core.mixin.ServerEntityAccessor;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
+import dev.artorias.obsidia.siege.item.RepairHammerItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -203,11 +204,16 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      * Number of smoke particles the weapon vanishes in after its death, as for mobs.
      */
     public static final int POOF_PARTICLES = 20;
+    /**
+     * Number of particles a repair with the hammer spawns over the weapon.
+     */
+    public static final int REPAIR_PARTICLES = 8;
 
     private static final String CONTROLLER = "main";
     private static final String FIRE_TRIGGER = "fire";
     private static final byte HURT_EVENT = 2;
     private static final byte POOF_EVENT = 60;
+    private static final byte REPAIR_EVENT = 61;
 
     private static final EntityDataAccessor<Byte> DATA_STATE =
             SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.BYTE);
@@ -2263,17 +2269,25 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     }
 
     /**
-     * Right click mounts the weapon, see {@link #addPassenger} for the seat. Sneaking players, a weapon without a free
-     * seat and a dying weapon are ignored; a player who finds only the empty ammo seat of an undrawn weapon is told so,
-     * see {@link #reportAmmoSeatNotReady}.
+     * Right click with a {@link RepairHammerItem} repairs a damaged weapon, also while sneaking
+     * ({@link RepairHammerItem#repair}). Otherwise right click mounts the weapon, see {@link #addPassenger} for the
+     * seat. Sneaking players, a weapon without a free seat and a dying weapon are ignored; a player who finds only the
+     * empty ammo seat of an undrawn weapon is told so, see {@link #reportAmmoSeatNotReady}.
      *
      * @param player player who right clicked the weapon
-     * @param hand   hand used for the click, unused
-     * @return {@code PASS} when ignored or mounting failed, {@code CONSUME} when mounted on the server,
-     * {@code SUCCESS} on the client
+     * @param hand   hand used for the click, the hammer is looked for in it
+     * @return the result of the repair when the hammer repaired or waits for its cooldown, otherwise {@code PASS}
+     * when ignored or mounting failed, {@code CONSUME} when mounted on the server, {@code SUCCESS} on the client
      */
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
+        if (player.getItemInHand(hand).getItem() instanceof RepairHammerItem hammer) {
+            InteractionResult result = hammer.repair(this, player, hand);
+
+            if (result != InteractionResult.PASS)
+                return result;
+        }
+
         if (player.isSecondaryUseActive())
             return InteractionResult.PASS;
 
@@ -2611,8 +2625,19 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     }
 
     /**
-     * Handles entity events sent by the server: the hurt event starts the red damage flash and the poof event spawns
-     * the smoke the weapon vanishes in, as for mobs.
+     * Sends the repair event to every player tracking the weapon, whose clients play the hammer sound and spawn the
+     * repair particles themselves ({@link #handleEntityEvent}). Called on the server after a repair with the hammer.
+     *
+     * @param player player who repaired the weapon, reported with the game event
+     */
+    public void playRepairEffects(Player player) {
+        level().broadcastEntityEvent(this, REPAIR_EVENT);
+        gameEvent(GameEvent.ENTITY_INTERACT, player);
+    }
+
+    /**
+     * Handles entity events sent by the server: the hurt event starts the red damage flash, the poof event spawns
+     * the smoke the weapon vanishes in, as for mobs, and the repair event plays the hammer's sound and particles.
      *
      * @param id event id
      */
@@ -2621,7 +2646,20 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         switch (id) {
             case HURT_EVENT -> this.lastHurtTick = this.tickCount;
             case POOF_EVENT -> makePoofParticles();
+            case REPAIR_EVENT -> makeRepairEffects();
             default -> super.handleEntityEvent(id);
+        }
+    }
+
+    /**
+     * Plays the sound of a repair with the hammer at the weapon and spawns green sparkles over its bounding box.
+     * Runs on clients only.
+     */
+    private void makeRepairEffects() {
+        level().playLocalSound(getX(), getY(), getZ(), SoundEvents.SMITHING_TABLE_USE, SoundSource.NEUTRAL, 1.0F, 1.0F, false);
+
+        for (int i = 0; i < REPAIR_PARTICLES; i++) {
+            level().addParticle(ParticleTypes.HAPPY_VILLAGER, getRandomX(1.0), getRandomY(), getRandomZ(1.0), 0.0, 0.0, 0.0);
         }
     }
 

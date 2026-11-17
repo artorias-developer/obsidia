@@ -2,11 +2,12 @@ package dev.artorias.obsidia.siege.registry;
 
 import dev.artorias.obsidia.core.api.ObsidiaCreativeTab;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
+import dev.artorias.obsidia.siege.item.RepairHammerItem;
 import dev.artorias.obsidia.siege.item.SiegeWeaponItem;
 import net.minecraft.world.item.Item;
 
 /**
- * Registry of the mod's items: the siege weapons and their ammo.
+ * Registry of the mod's items: the siege weapons, their ammo and the repair hammer.
  */
 public final class ModItems {
     /**
@@ -43,15 +44,22 @@ public final class ModItems {
     public static final Item CATAPULT_BOULDER = ObsidiaSiege.REGISTRAR.item("catapult_boulder", new Item(new Item.Properties()));
 
     /**
+     * Hammer that repairs every siege weapon.
+     */
+    public static final RepairHammerItem REPAIR_HAMMER = ObsidiaSiege.REGISTRAR.item("repair_hammer",
+            new RepairHammerItem(new Item.Properties()));
+
+    /**
      * Prevents instantiation; the class only holds static registrations.
      */
     private ModItems() {
     }
 
     /**
-     * Registers the items and adds them to the Obsidia creative tab, weapons first, then their ammo.
+     * Registers the items and adds them to the Obsidia creative tab, weapons first, then their ammo, then the repair
+     * hammer.
      */
     public static void init() {
-        ObsidiaCreativeTab.add(BALLISTA, CANNON, CATAPULT, BALLISTA_ARROW, CANNON_BALL, CATAPULT_BOULDER);
+        ObsidiaCreativeTab.add(BALLISTA, CANNON, CATAPULT, BALLISTA_ARROW, CANNON_BALL, CATAPULT_BOULDER, REPAIR_HAMMER);
     }
 }
