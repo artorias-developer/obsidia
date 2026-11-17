@@ -84,12 +84,18 @@ public abstract class ExplosiveProjectileEntity extends BallistaBoltEntity imple
 
     /**
      * Explodes instead of sticking into the block, with the centre where the projectile touches the block: the hit
-     * point pulled back along the flight by {@link #getTailOffset()}, see {@link #explode}.
+     * point pulled back along the flight by {@link #getTailOffset()}, see {@link #explode}. A client stops the
+     * projectile at the hit like a vanilla arrow, so it does not fly on into the block until the server removes it.
      *
      * @param result the block that was hit
      */
     @Override
     protected void onHitBlock(BlockHitResult result) {
+        if (level().isClientSide) {
+            super.onHitBlock(result);
+            return;
+        }
+
         Vec3 back = getDeltaMovement().normalize().scale(getTailOffset());
 
         explode(result.getLocation().subtract(back));

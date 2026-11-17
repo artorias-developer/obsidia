@@ -4,6 +4,7 @@ import dev.artorias.obsidia.core.animation.PausableAnimationController;
 import dev.artorias.obsidia.core.mixin.ServerEntityAccessor;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.Packet;
@@ -37,10 +38,12 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkSource;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -130,6 +133,11 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      * blocks; beyond it, or when nothing is hit, it aims at the point this far along the view.
      */
     public static final double THROW_TARGET_DISTANCE = 256.0;
+    /**
+     * How far before the first chunk that is not loaded a crosshair trace ends, in blocks, so that the trace never
+     * reads a block of that chunk, see {@link #clipToLoadedChunks}.
+     */
+    public static final double LOADED_EDGE_MARGIN = 0.01;
     /**
      * How often the drawing sound repeats while the weapon is being drawn, in ticks.
      */
@@ -227,6 +235,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
             SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_AMMO_SEAT =
             SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Float> DATA_WHEEL_ANGLE =
+            SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.FLOAT);
 
     /**
      * Tuning of this weapon.
@@ -254,8 +264,9 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     private Vec3 recoilDirection = Vec3.ZERO;
     private int lastMissingFeedbackTick = -MISSING_FEEDBACK_COOLDOWN;
     private int lastSeatSwitchTick = -1;
-    private float clientWheelAngle;
-    private float clientWheelAngleO;
+    private float wheelAngle;
+    private float wheelAngleO;
+    private boolean clientWheelsStarted;
     private int lerpSteps;
     private double lerpX;
     private double lerpY;
@@ -371,6 +382,15 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     }
 
     /**
+     * Tells whether the weapon has the fire animation, which the server triggers on every shot, see {@link #tryFire}.
+     *
+     * @return {@code true} unless a subclass has no animations, so no animation packet is sent for its shots
+     */
+    protected boolean playsFireAnimation() {
+        return true;
+    }
+
+    /**
      * Returns the item spent besides the ammo on every shot; the HUD shows how much of it the gunner carries.
      *
      * @return the propellant item, or null when the weapon needs none
@@ -385,8 +405,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      * health, maximum health and reload length (the server's settings may differ from the client's), the ticks already
      * drawn (see {@link #syncDrawTicks()}), whether the weapon is dying, the ammo currently lying on the weapon, the
      * breaking stage, the entity ids of the passengers in the gunner seat and in the ammo seat ({@link #NO_SEAT} when
-     * empty) and whether the ammo seat is enabled. All of it changes rarely, so with vanilla's change-only syncing
-     * these cost almost no bandwidth.
+     * empty), whether the ammo seat is enabled and the wheel angle (see {@link #syncWheelAngle()}). All of it changes
+     * rarely, so with vanilla's change-only syncing these cost almost no bandwidth.
      *
      * @param builder synced data builder the entries are added to
      */
@@ -405,6 +425,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         builder.define(DATA_GUNNER, NO_SEAT);
         builder.define(DATA_AMMO_SEAT_PASSENGER, NO_SEAT);
         builder.define(DATA_AMMO_SEAT, false);
+        builder.define(DATA_WHEEL_ANGLE, 0.0F);
     }
 
     /**
@@ -943,26 +964,26 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      * is not updated (clients follow the gunner themselves), so it is refreshed here: vanilla packs the synced data
      * right after this packet, and the new client starts from the server's current aim instead of the aim the weapon
      * had when the gunner mounted, which it would otherwise turn away from at the limited turn speed while shots
-     * already fly along the real aim. The ticks already drawn are refreshed the same way, see {@link #syncDrawTicks()}.
-     * The tracker does not pack the current synced data but a copy cached when it last sent changed data, so after a
-     * refresh the cache is rebuilt; otherwise the new client would get the refreshed values a tick after the spawn and
-     * show the old aim and reload progress until then.
+     * already fly along the real aim. The ticks already drawn and the wheel angle are refreshed the same way, see
+     * {@link #syncDrawTicks()} and {@link #syncWheelAngle()}. The tracker does not pack the current synced data but a
+     * copy cached when it last sent changed data, so when a refresh changed anything the cache is rebuilt; otherwise
+     * the new client would get the refreshed values a tick after the spawn and show the old aim, reload progress and
+     * wheels until then.
      *
      * @param serverEntity server-side tracker of this weapon
      * @return the spawn packet
      */
     @Override
     public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity serverEntity) {
-        boolean vehicle = getGunner() != null;
-        boolean reloading = getState() == STATE_RELOADING;
-
-        if (vehicle)
+        if (getGunner() != null)
             syncAim();
 
-        if (reloading)
+        if (getState() == STATE_RELOADING)
             syncDrawTicks();
 
-        if (vehicle || reloading)
+        syncWheelAngle();
+
+        if (this.entityData.isDirty())
             ((ServerEntityAccessor) serverEntity).obsidia$setTrackedDataValues(this.entityData.getNonDefaultValues());
 
         return super.getAddEntityPacket(serverEntity);
@@ -1035,7 +1056,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
     /**
      * On the client the position is interpolated towards the last one received ({@link #lerpTo}), the wheels are turned
-     * by the distance rolled ({@link #tickClientWheels()}), the aim is derived ({@link #tickClientAim()}) and the reload
+     * by the distance rolled ({@link #tickWheels()}), the aim is derived ({@link #tickClientAim()}) and the reload
      * progress counted with its drawing sounds ({@link #tickClientState()}).
      * Server side logic:
      * <ul>
@@ -1044,7 +1065,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      *     <li>Simple gravity, so the weapon falls when the block below is removed, and rolling by the gunner's movement
      *     keys, see {@link #getRollMotion}, which the recoil of a shot replaces while it lasts, see
      *     {@link #getRecoilMotion}. A weapon resting on the ground with no motion and nobody rolling it runs the
-     *     collision check only every {@link #REST_PHYSICS_INTERVAL} ticks.</li>
+     *     collision check only every {@link #REST_PHYSICS_INTERVAL} ticks. The wheels are turned by the distance moved,
+     *     as on clients ({@link #tickWheels()}), so a client that starts tracking the weapon gets their angle.</li>
      *     <li>Advances breaking by a player holding the attack key, see {@link #startBreaking}.</li>
      *     <li>Turns the server-side aim towards the gunner's rotation (see {@link #getTurretYaw()}), at once or at the
      *     limited turning speed of the properties.</li>
@@ -1069,7 +1091,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         if (level().isClientSide) {
             tickLerp();
             tickClientAim();
-            tickClientWheels();
+            tickWheels();
             tickClientState();
             return;
         }
@@ -1095,6 +1117,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
             if (onGround())
                 setDeltaMovement(Vec3.ZERO);
         }
+
+        tickWheels();
 
         if (isDying()) {
             if (++this.deathTicks >= DEATH_TICKS) {
@@ -1312,41 +1336,61 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     }
 
     /**
-     * Turns the wheels of a weapon with a {@link SiegeWeaponProperties#wheelRadius()} on the client by the distance it
-     * moved this tick along the direction it faces, so they roll without slipping. Derived from the positions clients
-     * already receive, so it costs no packets. The angle is kept within one turn
-     * in both directions, shifting the previous angle with it so the interpolation does not jump.
+     * Turns the wheels of a weapon with a {@link SiegeWeaponProperties#wheelRadius()} by the distance it moved this tick
+     * along the direction it faces, so they roll without slipping. Both sides count it the same way: clients from the
+     * positions they already receive, so it costs no packets, and the server only to hand the angle to a client that
+     * starts tracking the weapon ({@link #syncWheelAngle()}). Such a client starts from that angle on its first tick,
+     * so its wheels match everyone else's. The angle is kept within one turn in both directions, shifting the previous
+     * angle with it so the interpolation does not jump. A weapon that did not move skips the work.
      */
-    private void tickClientWheels() {
+    private void tickWheels() {
         double radius = this.properties.wheelRadius();
 
-        this.clientWheelAngleO = this.clientWheelAngle;
-
         if (radius <= 0.0)
+            return;
+
+        if (level().isClientSide && !this.clientWheelsStarted) {
+            this.wheelAngle = this.entityData.get(DATA_WHEEL_ANGLE);
+            this.clientWheelsStarted = true;
+        }
+
+        this.wheelAngleO = this.wheelAngle;
+
+        if (getX() == this.xo && getZ() == this.zo)
             return;
 
         Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot() + getTurretYaw());
         double distance = (getX() - this.xo) * forward.x + (getZ() - this.zo) * forward.z;
 
-        this.clientWheelAngle += (float) (distance / radius);
+        this.wheelAngle += (float) (distance / radius);
 
-        if (Math.abs(this.clientWheelAngle) > Mth.TWO_PI) {
-            float shift = Math.copySign(Mth.TWO_PI, this.clientWheelAngle);
+        if (Math.abs(this.wheelAngle) > Mth.TWO_PI) {
+            float shift = Math.copySign(Mth.TWO_PI, this.wheelAngle);
 
-            this.clientWheelAngle -= shift;
-            this.clientWheelAngleO -= shift;
+            this.wheelAngle -= shift;
+            this.wheelAngleO -= shift;
         }
     }
 
     /**
-     * Returns how far the wheels have turned, as counted by this client (see {@link #tickClientWheels()}).
+     * Publishes the server's wheel angle for a client that starts tracking the weapon, see {@link #tickWheels()}.
+     * Clients that already track it keep counting their own angle and ignore the value, so it is set only from
+     * {@link #getAddEntityPacket} and sent only when it changed since the last time.
+     */
+    private void syncWheelAngle() {
+        if (this.properties.wheelRadius() > 0.0)
+            this.entityData.set(DATA_WHEEL_ANGLE, this.wheelAngle);
+    }
+
+    /**
+     * Returns how far the wheels have turned, as counted by this client (see {@link #tickWheels()}).
      * Only meaningful on clients.
      *
      * @param partialTick fraction of the current tick, so the wheels turn smoothly between ticks
      * @return wheel angle in radians, growing while the weapon rolls forward
      */
     public float getWheelAngle(float partialTick) {
-        return Mth.lerp(partialTick, this.clientWheelAngleO, this.clientWheelAngle);
+        return Mth.lerp(partialTick, this.wheelAngleO, this.wheelAngle);
     }
 
     /**
@@ -1357,13 +1401,18 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      * plays when the state switches from drawing to drawn. Drawing seen from its middle (the weapon came into view)
      * continues from the ticks the server has already drawn ({@link #syncDrawTicks()}), so it looks and sounds the same
      * as for everyone else; only the network delay may shift it. While drawing is paused (see
-     * {@link #isDrawingPaused()}) the counter stands still and no sound plays.
+     * {@link #isDrawingPaused()}) the counter stands still and no sound plays. When the client sees drawing start it
+     * releases the held last frame of the previous shot, so the state-driven reload animation takes over (see
+     * {@link #registerControllers}); derived from the synced state, this needs no animation packet from the server.
      */
     private void tickClientState() {
         byte state = getState();
 
         if (state == STATE_RELOADING && this.lastClientState == STATE_RELOADING && isDrawingPaused())
             return;
+
+        if (state == STATE_RELOADING && this.lastClientState != STATE_RELOADING && playsFireAnimation())
+            stopTriggeredAnim(CONTROLLER, FIRE_TRIGGER);
 
         if (state == STATE_RELOADING)
             this.clientReloadTicks = this.lastClientState == STATE_RELOADING ? this.clientReloadTicks + 1 : this.entityData.get(DATA_DRAW_TICKS);
@@ -1556,7 +1605,10 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         if (this.breakers.isEmpty())
             return;
 
-        this.breakers.removeIf(breaker -> !canKeepBreaking(breaker.player));
+        for (int i = this.breakers.size() - 1; i >= 0; i--) {
+            if (!canKeepBreaking(this.breakers.get(i).player))
+                this.breakers.remove(i);
+        }
 
         if (this.breakers.isEmpty()) {
             setBreakStage(-1.0F);
@@ -1566,7 +1618,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         BlockState reference = getBreakingReferenceState();
         float maxProgress = 0.0F;
 
-        for (Breaker breaker : this.breakers) {
+        for (int i = 0; i < this.breakers.size(); i++) {
+            Breaker breaker = this.breakers.get(i);
             Player player = breaker.player;
             breaker.progress += player.getDestroySpeed(reference) / getBreakHardness()
                     / (player.hasCorrectToolForDrops(reference) ? CORRECT_TOOL_BREAK_DIVISOR : WRONG_TOOL_BREAK_DIVISOR);
@@ -1592,8 +1645,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     }
 
     /**
-     * Starts drawing (reloading) the empty weapon. The ammo is put on it only when drawing ends. Releases the held last frame of
-     * the previous shot first, so the state-driven reload animation takes over (see {@link #registerControllers}).
+     * Starts drawing (reloading) the empty weapon. The ammo is put on it only when drawing ends. Clients release the held
+     * last frame of the previous shot themselves when they see drawing start, see {@link #tickClientState()}.
      * Called on the server when the gunner presses the reload key.
      *
      * @param gunner player who pressed the reload key; must be in the gunner seat
@@ -1603,7 +1656,6 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         if (level().isClientSide || getState() != STATE_UNLOADED || getGunner() != gunner)
             return false;
 
-        stopTriggeredAnim(CONTROLLER, FIRE_TRIGGER);
         setState(STATE_RELOADING);
 
         return true;
@@ -1825,8 +1877,9 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     /**
      * Starts the fire animation if the weapon is drawn and {@link #prepareShot} allows the shot. The projectile stays
      * on the weapon until the animation releases it ({@link SiegeWeaponProperties#launchTicks()}) and is then launched
-     * by {@link #tick()}. Called on the server when the gunner presses the fire key; only the first attempt in a tick
-     * is handled, so spammed fire packets do not repeat the inventory search of {@link #prepareShot}.
+     * by {@link #tick()}. The fire animation is triggered only for a weapon that {@link #playsFireAnimation()}. Called
+     * on the server when the gunner presses the fire key; only the first attempt in a tick is handled, so spammed fire
+     * packets do not repeat the inventory search of {@link #prepareShot}.
      *
      * @param gunner player who pressed the fire key; must be in the gunner seat
      * @return whether firing started
@@ -1842,7 +1895,9 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
         this.firingGunner = gunner;
         setState(STATE_FIRING);
-        triggerAnim(CONTROLLER, FIRE_TRIGGER);
+
+        if (playsFireAnimation())
+            triggerAnim(CONTROLLER, FIRE_TRIGGER);
 
         return true;
     }
@@ -2057,9 +2112,10 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
     /**
      * Traces a line from the gunner's camera against blocks and then against pickable entities other than the weapon
-     * and its passengers, see {@link #clipEntities}. The camera is rebuilt from the seat at the current aim instead of the
-     * gunner's position: on the server the gunner is moved around the weapon only after the weapon ticks, so while
-     * the gunner turns that position still belongs to the previous yaw.
+     * and its passengers, see {@link #clipEntities}. The line ends before the first chunk that is not loaded
+     * ({@link #clipToLoadedChunks}), so a shot never loads or generates chunks. The camera is rebuilt from the seat at
+     * the current aim instead of the gunner's position: on the server the gunner is moved around the weapon only after
+     * the weapon ticks, so while the gunner turns that position still belongs to the previous yaw.
      *
      * @param gunner    the riding gunner
      * @param direction normalized direction of the line
@@ -2073,13 +2129,45 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
                 .subtract(gunner.getVehicleAttachmentPoint(this))
                 .add(0, gunner.getEyeHeight(), 0)
                 .add(getCameraOffset(gunner, seatYaw, getBodyPitch()));
-        Vec3 end = camera.add(direction.scale(distance));
+        Vec3 end = clipToLoadedChunks(camera, camera.add(direction.scale(distance)));
         HitResult blockHit = level().clip(new ClipContext(camera, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, gunner));
 
         if (blockHit.getType() != HitResult.Type.MISS)
             end = blockHit.getLocation();
 
         return clipEntities(gunner, camera, end);
+    }
+
+    /**
+     * Shortens a line so that it ends {@link #LOADED_EDGE_MARGIN} before the first chunk along it that is not loaded.
+     * Reading a block of such a chunk would load it from disk, or generate it, on the server thread. The chunks are
+     * walked as the cells of the line scaled down to chunk size and only looked up, never loaded.
+     *
+     * @param from start of the line, in a loaded chunk
+     * @param to   end of the line
+     * @return {@code to} when every chunk along the line is loaded, otherwise the point just before the first one
+     *         that is not
+     */
+    private Vec3 clipToLoadedChunks(Vec3 from, Vec3 to) {
+        double minY = Math.min(from.y, to.y) - 1.0;
+        double maxY = Math.max(from.y, to.y) + 1.0;
+        double scale = 1.0 / SectionPos.SECTION_SIZE;
+
+        return BlockGetter.traverseBlocks(from.scale(scale), to.scale(scale), level().getChunkSource(), (ChunkSource chunks, BlockPos chunk) -> {
+            if (chunks.getChunkNow(chunk.getX(), chunk.getZ()) != null)
+                return null;
+
+            double x = SectionPos.sectionToBlockCoord(chunk.getX());
+            double z = SectionPos.sectionToBlockCoord(chunk.getZ());
+            Optional<Vec3> entry = new AABB(x, minY, z, x + SectionPos.SECTION_SIZE, maxY, z + SectionPos.SECTION_SIZE).clip(from, to);
+
+            if (entry.isEmpty())
+                return from;
+
+            double ahead = Math.max(0.0, from.distanceTo(entry.get()) - LOADED_EDGE_MARGIN);
+
+            return from.add(to.subtract(from).scale(ahead / from.distanceTo(to)));
+        }, chunks -> to);
     }
 
     /**
@@ -2548,7 +2636,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      *     <li>Firing: the fire animation is a GeckoLib triggered animation started on the server ({@link #tryFire}),
      *     the usual way to play one-shot animations: the trigger reaches clients as its own packet, while the firing
      *     state often lasts a single tick and may never be synced. It holds its last frame (the released pose) until
-     *     {@link #tryReload} stops it. Otherwise, once it ends, the controller would fall back to the synced state:
+     *     the client sees drawing start and stops it ({@link #tickClientState()}). Otherwise, once it ends, the controller would fall back to the synced state:
      *     a client that has not yet learned the weapon is unloaded would show the drawn pose again, and stopping the
      *     controller afterwards makes GeckoLib ease the bones back to rest over several ticks, a slowed down ending.
      *     The speed-up is off while the triggered animation plays, for the same reason.</li>

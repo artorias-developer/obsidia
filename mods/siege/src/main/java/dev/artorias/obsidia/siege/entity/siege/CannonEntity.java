@@ -123,6 +123,16 @@ public class CannonEntity extends SiegeWeaponEntity {
     }
 
     /**
+     * The cannon has no animations, so its shots send no animation packet.
+     *
+     * @return always {@code false}
+     */
+    @Override
+    protected boolean playsFireAnimation() {
+        return false;
+    }
+
+    /**
      * Every shot spends gunpowder.
      *
      * @return {@link #PROPELLANT}

@@ -51,7 +51,7 @@ public final class CatapultConfig implements ModConfig {
     /**
      * Highest allowed {@link #minBoulderSpeed} and {@link #maxBoulderSpeed}.
      */
-    public static final float MAX_BOULDER_SPEED = 10.0F;
+    public static final float MAX_BOULDER_SPEED = 5.0F;
     /**
      * Lowest allowed {@link #boulderInaccuracy}.
      */

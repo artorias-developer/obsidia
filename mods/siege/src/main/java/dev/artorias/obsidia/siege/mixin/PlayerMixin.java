@@ -7,9 +7,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Mixin into players that lays a player thrown by a catapult face down for the whole flight.
+ * Mixin into players that lays a player thrown by a catapult face down for the whole flight and keeps them on it.
  */
 @Mixin(Player.class)
 public abstract class PlayerMixin {
@@ -34,5 +35,17 @@ public abstract class PlayerMixin {
             self.setPose(Pose.SWIMMING);
             ci.cancel();
         }
+    }
+
+    /**
+     * Keeps a player thrown by a catapult on the {@link ThrownPassengerEntity} until it lands: the sneak key does not
+     * get them off. Vanilla checks it only on the server, so a client cannot get off on its own either.
+     *
+     * @param cir callback whose return value is set to {@code false} while the player rides the carrier
+     */
+    @Inject(method = "wantsToStopRiding", at = @At("HEAD"), cancellable = true)
+    private void obsidia$stayWhenThrown(CallbackInfoReturnable<Boolean> cir) {
+        if (((Player) (Object) this).getVehicle() instanceof ThrownPassengerEntity)
+            cir.setReturnValue(false);
     }
 }
