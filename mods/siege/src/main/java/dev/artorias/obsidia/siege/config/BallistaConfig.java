@@ -40,7 +40,7 @@ public final class BallistaConfig implements ModConfig {
     /**
      * Highest allowed {@link #boltSpeed}.
      */
-    public static final float MAX_BOLT_SPEED = 20.0F;
+    public static final float MAX_BOLT_SPEED = 10.0F;
     /**
      * Lowest allowed {@link #boltInaccuracy}.
      */

@@ -40,7 +40,7 @@ public final class CannonConfig implements ModConfig {
     /**
      * Highest allowed {@link #ballSpeed}.
      */
-    public static final float MAX_BALL_SPEED = 20.0F;
+    public static final float MAX_BALL_SPEED = 10.0F;
     /**
      * Lowest allowed {@link #ballInaccuracy}.
      */
