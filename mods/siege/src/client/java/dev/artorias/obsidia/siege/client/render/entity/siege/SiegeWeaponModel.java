@@ -73,7 +73,7 @@ public class SiegeWeaponModel<T extends SiegeWeaponEntity> extends DefaultedEnti
     public void setCustomAnimations(T weapon, long instanceId, AnimationState<T> state) {
         float partialTick = state.getPartialTick();
         SiegeWeaponProperties properties = weapon.getProperties();
-        Entity gunner = weapon.getFirstPassenger();
+        Entity gunner = weapon.getGunner();
         float turretYaw = gunner != null && properties.yawSpeed() <= 0.0F
                 ? Mth.wrapDegrees(gunner.getViewYRot(partialTick) - weapon.getViewYRot(partialTick))
                 : weapon.getTurretYaw(partialTick);

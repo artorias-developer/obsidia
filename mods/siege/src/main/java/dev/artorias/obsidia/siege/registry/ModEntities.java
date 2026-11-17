@@ -5,6 +5,7 @@ import dev.artorias.obsidia.siege.entity.projectile.BallistaArrowEntity;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaBoltEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CannonBallEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultBoulderEntity;
+import dev.artorias.obsidia.siege.entity.projectile.ThrownPassengerEntity;
 import dev.artorias.obsidia.siege.entity.siege.BallistaEntity;
 import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
 import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
@@ -75,6 +76,15 @@ public final class ModEntities {
     public static final EntityType<CatapultBoulderEntity> CATAPULT_BOULDER = ObsidiaSiege.REGISTRAR.entityType("catapult_boulder",
             EntityType.Builder.<CatapultBoulderEntity>of(CatapultBoulderEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F)
+                    .clientTrackingRange(10)
+                    .updateInterval(20));
+    /**
+     * Invisible carrier a player thrown by a catapult rides; tracked like the boulder and never saved.
+     */
+    public static final EntityType<ThrownPassengerEntity> THROWN_PASSENGER = ObsidiaSiege.REGISTRAR.entityType("thrown_passenger",
+            EntityType.Builder.<ThrownPassengerEntity>of(ThrownPassengerEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F)
+                    .noSave()
                     .clientTrackingRange(10)
                     .updateInterval(20));
 

@@ -70,6 +70,9 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
         addNumber("catapult.reload_seconds", c -> c.catapult.reloadSeconds, (c, v) -> c.catapult.reloadSeconds = v,
                 CatapultConfig.MIN_RELOAD_SECONDS, CatapultConfig.MAX_RELOAD_SECONDS);
         addToggle("catapult.auto_reload", c -> c.catapult.autoReload, (c, v) -> c.catapult.autoReload = v);
+        addToggle("catapult.cup_seat", c -> c.catapult.cupSeat, (c, v) -> c.catapult.cupSeat = v);
+        addNumber("catapult.landing_health_kept", c -> c.catapult.landingHealthKept, (c, v) -> c.catapult.landingHealthKept = v,
+                CatapultConfig.MIN_LANDING_HEALTH_KEPT, CatapultConfig.MAX_LANDING_HEALTH_KEPT);
         addNumber("catapult.min_boulder_speed", c -> c.catapult.minBoulderSpeed, (c, v) -> c.catapult.minBoulderSpeed = v,
                 CatapultConfig.MIN_BOULDER_SPEED, CatapultConfig.MAX_BOULDER_SPEED);
         addNumber("catapult.max_boulder_speed", c -> c.catapult.maxBoulderSpeed, (c, v) -> c.catapult.maxBoulderSpeed = v,

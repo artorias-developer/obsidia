@@ -4,6 +4,7 @@ import dev.artorias.obsidia.siege.network.c2s.BreakSiegeWeaponPayload;
 import dev.artorias.obsidia.siege.network.c2s.FireSiegeWeaponPayload;
 import dev.artorias.obsidia.siege.network.c2s.ReloadSiegeWeaponPayload;
 import dev.artorias.obsidia.siege.network.c2s.SelectAmmoCellPayload;
+import dev.artorias.obsidia.siege.network.c2s.SwitchSeatPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
@@ -26,9 +27,11 @@ public final class ModPayloads {
         PayloadTypeRegistry.playC2S().register(FireSiegeWeaponPayload.TYPE, FireSiegeWeaponPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(ReloadSiegeWeaponPayload.TYPE, ReloadSiegeWeaponPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(SelectAmmoCellPayload.TYPE, SelectAmmoCellPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(SwitchSeatPayload.TYPE, SwitchSeatPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(BreakSiegeWeaponPayload.TYPE, BreakSiegeWeaponPayload::handle);
         ServerPlayNetworking.registerGlobalReceiver(FireSiegeWeaponPayload.TYPE, FireSiegeWeaponPayload::handle);
         ServerPlayNetworking.registerGlobalReceiver(ReloadSiegeWeaponPayload.TYPE, ReloadSiegeWeaponPayload::handle);
         ServerPlayNetworking.registerGlobalReceiver(SelectAmmoCellPayload.TYPE, SelectAmmoCellPayload::handle);
+        ServerPlayNetworking.registerGlobalReceiver(SwitchSeatPayload.TYPE, SwitchSeatPayload::handle);
     }
 }

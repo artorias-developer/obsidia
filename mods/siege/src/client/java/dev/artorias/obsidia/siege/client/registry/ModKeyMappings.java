@@ -6,7 +6,7 @@ import net.minecraft.client.KeyMapping;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Client registry of the mod's key mappings (reload and fire), shown under the Obsidia category of the controls menu.
+ * Client registry of the mod's key mappings (reload, fire and the seat keys), shown under the Obsidia category of the controls menu.
  */
 public final class ModKeyMappings {
     /**
@@ -17,6 +17,16 @@ public final class ModKeyMappings {
      * Fires the operated weapon, F by default.
      */
     public static final KeyMapping FIRE = ObsidiaKeyMappings.register(ObsidiaSiege.MOD_ID, "fire", GLFW.GLFW_KEY_F);
+    /**
+     * Moves the passenger to the seat on the left in the HUD, A by default (shared with strafing left, which siege
+     * weapons ignore).
+     */
+    public static final KeyMapping SEAT_LEFT = ObsidiaKeyMappings.register(ObsidiaSiege.MOD_ID, "seat_left", GLFW.GLFW_KEY_A);
+    /**
+     * Moves the passenger to the seat on the right in the HUD, D by default (shared with strafing right, which siege
+     * weapons ignore).
+     */
+    public static final KeyMapping SEAT_RIGHT = ObsidiaKeyMappings.register(ObsidiaSiege.MOD_ID, "seat_right", GLFW.GLFW_KEY_D);
 
     /**
      * Prevents instantiation; the class only holds static key mappings.

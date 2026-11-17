@@ -3,11 +3,14 @@ package dev.artorias.obsidia.siege.entity.siege;
 import dev.artorias.obsidia.siege.config.CatapultConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultBoulderEntity;
+import dev.artorias.obsidia.siege.entity.projectile.ThrownPassengerEntity;
 import dev.artorias.obsidia.siege.registry.ModEntities;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import dev.artorias.obsidia.siege.registry.ModTags;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -24,7 +27,9 @@ import org.jetbrains.annotations.Nullable;
  * ({@link SiegeWeaponEntity#getThrowTarget}) and is thrown as hard as needed to land there, within the speeds of the
  * settings ({@link #throwSpeedFor}). The whole catapult turns
  * after the gunner's view at a limited speed and the gunner rolls it with the movement keys; it has no recoil.
- * Health, break hardness, reload length, boulder speeds, spread, damage and crater size come from
+ * A second player can sit in the cup in place of the boulder ({@link #SEAT_AMMO}), moves with the arm and is thrown
+ * by the next shot exactly like a boulder, riding a {@link ThrownPassengerEntity} ({@link #launchPassenger}). Health,
+ * break hardness, reload length, boulder speeds, spread, damage, crater size and the seat in the cup come from
  * {@link CatapultConfig}.
  */
 public class CatapultEntity extends SiegeWeaponEntity {
@@ -41,12 +46,26 @@ public class CatapultEntity extends SiegeWeaponEntity {
      */
     public static final int SPEED_SEARCH_STEPS = 24;
     /**
+     * Angle the arm turns back by while it is wound down, in degrees, as in the {@code reload} animation, which turns
+     * it at an even speed.
+     */
+    public static final float ARM_SWING_DEGREES = 70.0F;
+    /**
+     * Height of {@code projectile_slot} above the pivot of the {@code arm} bone with the arm up, in blocks (59.78 px).
+     */
+    public static final double ARM_SLOT_UP = 59.77968 / 16.0;
+    /**
+     * Distance of {@code projectile_slot} behind the pivot of the {@code arm} bone with the arm up, in blocks
+     * (8.83 px).
+     */
+    public static final double ARM_SLOT_BACK = 8.83457 / 16.0;
+    /**
      * Tuning of the catapult. Positions match {@code geo/entity/catapult.geo.json} in its rest pose, with the arm up as
      * it is when the boulder leaves: the {@code catapult} bone turns around a pivot 4.52 pixels in front of the origin
      * and {@code projectile_slot}, the bottom of the cup, lies 65.89 pixels high and 2.28 pixels behind that pivot. The
      * wheel bones turn around the axles 6.1 pixels high, the rims are 6 pixels from them. The gunner stands behind the
      * frame on the left, clear of the cup when the arm is wound down; the first-person camera stays 0.1 blocks behind the gunner's eyes, so the view looks past the arm. Its health, break hardness and reload length are the defaults
-     * of {@link CatapultConfig}.
+     * of {@link CatapultConfig}. A second player can sit in the cup in place of the boulder.
      */
     public static final SiegeWeaponProperties PROPERTIES = SiegeWeaponProperties.builder("catapult")
             .reloadSeconds(5)
@@ -61,6 +80,7 @@ public class CatapultEntity extends SiegeWeaponEntity {
             .pivotOffsetPixels(-4.52, 2.28)
             .ammoSlotPixels(65.89, 0, 0)
             .maxHealth(100)
+            .ammoSeat()
             .breakHardness(4)
             .build();
 
@@ -290,13 +310,106 @@ public class CatapultEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * Throws the boulder from the cup at the fixed launch angle, turned towards the point under the crosshair
-     * ({@link #getThrowTarget}), at the speed that lands it there ({@link #throwSpeedFor}), with the spread and damage
-     * from {@link CatapultConfig}, with the thump of the arm, sent once by the server. When the point is out of
-     * reach of the speeds of the settings (or less than {@link #MIN_CONVERGENCE_AHEAD} in front of the cup), the
-     * boulder is thrown at the weakest or the strongest speed towards the point on the line of view it does reach
-     * ({@link #rangeAt}, {@link #pointAtDistance}), so it still lands under the crosshair line instead of to the side.
-     * Without a gunner it leaves along the catapult's yaw at the strongest speed. The boulder explodes on its first hit, so it is never picked up.
+     * Takes the seat in the cup from {@link CatapultConfig#cupSeat}.
+     *
+     * @return whether a second player can sit in the cup, from the settings
+     */
+    @Override
+    protected boolean isAmmoSeatConfigured() {
+        return this.properties.ammoSeat() && SiegeConfig.get().catapult.cupSeat;
+    }
+
+    /**
+     * Puts the passenger of the cup on {@code projectile_slot} as the arm is wound: the arm turns back around the
+     * pivot of the {@code arm} bone by {@link #ARM_SWING_DEGREES} times how far the catapult is drawn, at an even
+     * speed like the {@code reload} animation, and swings up when it fires. The server and every client derive it
+     * from the synced state ({@link #getDrawProgress()}), so the passenger moves with the arm without packets.
+     *
+     * @return offset of the cup from the catapult's position
+     */
+    @Override
+    protected Vec3 getAmmoSeatOffset() {
+        Vec3 back = Vec3.directionFromRotation(0.0F, getYRot() + getTurretYaw()).scale(-1.0);
+        double angle = getDrawProgress() * ARM_SWING_DEGREES * Mth.DEG_TO_RAD;
+        double armBack = ARM_SLOT_BACK * Math.cos(angle) + ARM_SLOT_UP * Math.sin(angle);
+        double armUp = ARM_SLOT_UP * Math.cos(angle) - ARM_SLOT_BACK * Math.sin(angle);
+        Vec3 pivot = getAmmoSlotPosition().subtract(position()).subtract(back.scale(ARM_SLOT_BACK)).subtract(0.0, ARM_SLOT_UP, 0.0);
+
+        return pivot.add(back.scale(armBack)).add(0.0, armUp, 0.0);
+    }
+
+    /**
+     * Throws the passenger of the cup exactly like a boulder: a {@link ThrownPassengerEntity}, which flies like the
+     * boulder, leaves the cup aimed by {@link #aimThrow} with the spread of the settings and the passenger rides it,
+     * lying, until it lands. Plays the thump of the arm, sent once by the server.
+     *
+     * @param gunner    the player who fired, may be null if they left the world meanwhile
+     * @param passenger the passenger of the cup
+     * @param slot      world position of the cup at launch
+     * @param direction normalized launch direction
+     */
+    @Override
+    protected void launchPassenger(@Nullable Player gunner, Entity passenger, Vec3 slot, Vec3 direction) {
+        CatapultConfig config = SiegeConfig.get().catapult;
+        ThrownPassengerEntity carrier = new ThrownPassengerEntity(ModEntities.THROWN_PASSENGER, level());
+        Throw aimed = aimThrow(config, gunner, slot, direction);
+        Vec3 throwDirection = aimed.direction();
+
+        carrier.setPos(slot);
+        carrier.setOwner(gunner);
+        carrier.shoot(throwDirection.x, throwDirection.y, throwDirection.z, aimed.speed(), config.boulderInaccuracy);
+        level().addFreshEntity(carrier);
+        passenger.startRiding(carrier, true);
+        level().playSound(null, slot.x, slot.y, slot.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 2.0F, 0.5F);
+    }
+
+    /**
+     * Turns a throw from {@code start} towards the point under the crosshair ({@link #getThrowTarget}) and picks the
+     * speed that lands there ({@link #throwSpeedFor}). When the point is out of reach of the speeds of the settings
+     * (or less than {@link #MIN_CONVERGENCE_AHEAD} in front of the start), it is thrown at the weakest or the strongest
+     * speed towards the point on the line of view it does reach ({@link #rangeAt}, {@link #pointAtDistance}), so it
+     * still lands under the crosshair line instead of to the side. Without a gunner it leaves along the catapult's
+     * yaw at the strongest speed.
+     *
+     * @param config    catapult settings of the throw
+     * @param gunner    the player who fired, may be null
+     * @param start     world position of the thrown body at launch
+     * @param direction normalized launch direction along the catapult's yaw
+     * @return the direction and speed of the throw
+     */
+    private Throw aimThrow(CatapultConfig config, @Nullable Player gunner, Vec3 start, Vec3 direction) {
+        Vec3 target = getThrowTarget(gunner);
+
+        if (target == null)
+            return new Throw(direction, config.maxBoulderSpeed);
+
+        Vec3 forward = new Vec3(direction.x, 0.0, direction.z).normalize();
+        Vec3 toTarget = new Vec3(target.x - start.x, 0.0, target.z - start.z);
+        Vec3 landing = target;
+        Vec3 throwDirection = direction;
+        float speed = toTarget.dot(forward) < MIN_CONVERGENCE_AHEAD
+                ? config.minBoulderSpeed
+                : throwSpeedFor(config, start, direction, target);
+
+        if (speed <= config.minBoulderSpeed || speed >= config.maxBoulderSpeed) {
+            double range = rangeAt(speed, direction.horizontalDistance(), direction.y, target.y - start.y);
+            landing = pointAtDistance(start, target, forward, range);
+        }
+
+        Vec3 toLanding = new Vec3(landing.x - start.x, 0.0, landing.z - start.z);
+
+        if (toLanding.dot(forward) >= MIN_CONVERGENCE_AHEAD) {
+            Vec3 sideways = toLanding.normalize().scale(direction.horizontalDistance());
+            throwDirection = new Vec3(sideways.x, direction.y, sideways.z);
+        }
+
+        return new Throw(throwDirection, speed);
+    }
+
+    /**
+     * Throws the boulder from the cup at the fixed launch angle, aimed by {@link #aimThrow}: towards the point under the
+     * crosshair at the speed that lands it there, with the spread and damage from {@link CatapultConfig}, with the
+     * thump of the arm, sent once by the server. The boulder explodes on its first hit, so it is never picked up.
      *
      * @param gunner    the player who fired, may be null if they left the world meanwhile
      * @param ammo      the ammo item taken for the shot
@@ -307,34 +420,9 @@ public class CatapultEntity extends SiegeWeaponEntity {
     protected void launch(@Nullable Player gunner, ItemStack ammo, Vec3 tail, Vec3 direction) {
         CatapultConfig config = SiegeConfig.get().catapult;
         CatapultBoulderEntity boulder = createProjectile(ammo);
-        Vec3 target = getThrowTarget(gunner);
-        Vec3 throwDirection = direction;
-        float speed = config.maxBoulderSpeed;
-
-        if (target != null) {
-            Vec3 start = tail.add(direction.scale(boulder.getTailOffset()));
-            Vec3 forward = new Vec3(direction.x, 0.0, direction.z).normalize();
-            Vec3 toTarget = new Vec3(target.x - start.x, 0.0, target.z - start.z);
-            Vec3 landing = target;
-
-            if (toTarget.dot(forward) < MIN_CONVERGENCE_AHEAD)
-                speed = config.minBoulderSpeed;
-            else
-                speed = throwSpeedFor(config, start, direction, target);
-
-            if (speed <= config.minBoulderSpeed || speed >= config.maxBoulderSpeed) {
-                double range = rangeAt(speed, direction.horizontalDistance(), direction.y, target.y - start.y);
-                landing = pointAtDistance(start, target, forward, range);
-            }
-
-            Vec3 toLanding = new Vec3(landing.x - start.x, 0.0, landing.z - start.z);
-
-            if (toLanding.dot(forward) >= MIN_CONVERGENCE_AHEAD) {
-                Vec3 sideways = toLanding.normalize().scale(direction.horizontalDistance());
-                throwDirection = new Vec3(sideways.x, direction.y, sideways.z);
-            }
-        }
-
+        Throw aimed = aimThrow(config, gunner, tail.add(direction.scale(boulder.getTailOffset())), direction);
+        Vec3 throwDirection = aimed.direction();
+        float speed = aimed.speed();
         Vec3 origin = tail.add(throwDirection.scale(boulder.getTailOffset()));
 
         boulder.setPos(origin);
@@ -343,5 +431,14 @@ public class CatapultEntity extends SiegeWeaponEntity {
         boulder.shoot(throwDirection.x, throwDirection.y, throwDirection.z, speed, config.boulderInaccuracy);
         level().addFreshEntity(boulder);
         level().playSound(null, origin.x, origin.y, origin.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 2.0F, 0.5F);
+    }
+
+    /**
+     * Direction and speed of a throw, see {@link #aimThrow}.
+     *
+     * @param direction normalized launch direction
+     * @param speed     launch speed in blocks per tick
+     */
+    private record Throw(Vec3 direction, float speed) {
     }
 }

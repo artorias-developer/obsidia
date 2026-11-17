@@ -4,12 +4,21 @@ import dev.artorias.obsidia.core.config.ModConfig;
 import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
 
 /**
- * Catapult section of {@link SiegeConfig}: durability, reload length and auto reload, the boulder speed of the weakest
+ * Catapult section of {@link SiegeConfig}: durability, reload length and auto reload, the seat in the cup and the
+ * health a thrown player keeps after landing, the boulder speed of the weakest
  * and the strongest throw (each throw picks the speed in between that lands on the crosshair), spread, damage and crater size. Field initializers are the defaults, so values missing from
  * the file keep them. Instances are never changed after they are applied, see
  * {@link dev.artorias.obsidia.core.config.ConfigFile#apply}.
  */
 public final class CatapultConfig implements ModConfig {
+    /**
+     * Lowest allowed {@link #landingHealthKept}: the landing kills.
+     */
+    public static final float MIN_LANDING_HEALTH_KEPT = 0.0F;
+    /**
+     * Highest allowed {@link #landingHealthKept}: the landing costs nothing.
+     */
+    public static final float MAX_LANDING_HEALTH_KEPT = 100.0F;
     /**
      * Lowest allowed {@link #maxHealth}.
      */
@@ -86,6 +95,16 @@ public final class CatapultConfig implements ModConfig {
      */
     public boolean autoReload = false;
     /**
+     * Whether a second player can sit in the cup in place of the boulder and be thrown by the next shot; the players
+     * switch seats with the seat keys.
+     */
+    public boolean cupSeat = true;
+    /**
+     * Share of their current health a player thrown from the cup keeps after landing, in percent, whatever their armor,
+     * enchantments and effects; at 0 the landing kills unless a totem saves them.
+     */
+    public float landingHealthKept = 50.0F;
+    /**
      * Launch speed of the boulder in the weakest throw, in blocks per tick; a target closer than this throw reaches is
      * overshot.
      */
@@ -132,5 +151,6 @@ public final class CatapultConfig implements ModConfig {
         this.boulderInaccuracy = ModConfig.clamp(this.boulderInaccuracy, defaults.boulderInaccuracy, MIN_BOULDER_INACCURACY, MAX_BOULDER_INACCURACY);
         this.boulderDamage = ModConfig.clamp(this.boulderDamage, defaults.boulderDamage, MIN_DAMAGE, MAX_DAMAGE);
         this.craterSize = ModConfig.clamp(this.craterSize, defaults.craterSize, MIN_CRATER_SIZE, MAX_CRATER_SIZE);
+        this.landingHealthKept = ModConfig.clamp(this.landingHealthKept, defaults.landingHealthKept, MIN_LANDING_HEALTH_KEPT, MAX_LANDING_HEALTH_KEPT);
     }
 }

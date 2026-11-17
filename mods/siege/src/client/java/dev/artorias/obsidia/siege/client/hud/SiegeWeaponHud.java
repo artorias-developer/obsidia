@@ -12,9 +12,12 @@ import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -26,7 +29,7 @@ import java.util.List;
 
 /**
  * Client HUD of an operated siege weapon: the ammo bar in place of the hotbar (with a propellant slot on its right for
- * weapons that need one), the weapon health in place of the food bar, drawn with vanilla sprites, and the reload
+ * weapons that need one and the seats on its left for weapons with the ammo seat enabled), the weapon health in place of the food bar, drawn with vanilla sprites, and the reload
  * crosshair.
  */
 public final class SiegeWeaponHud {
@@ -67,6 +70,11 @@ public final class SiegeWeaponHud {
     private static final int HEARTS_PER_ROW = 10;
     private static final int MAX_HEART_ROWS = 2;
     private static final int HEALTH_PER_HEART = 2;
+    private static final int SEAT_BAR_GAP = 6;
+    private static final int SEAT_NUMBER_INSET = 1;
+    private static final int FACE_SIZE = 8;
+    private static final int FACE_INSET = 9;
+    private static final String[] SEAT_NUMBERS = {"1", "2"};
     private static final int[] RING = buildRing();
     private static ItemStack propellantIcon = ItemStack.EMPTY;
 
@@ -118,6 +126,53 @@ public final class SiegeWeaponHud {
 
         if (propellant != null)
             renderPropellant(graphics, player, propellant, left + width, top);
+
+        if (weapon.isAmmoSeatEnabled())
+            renderSeats(graphics, player, weapon, left - SEAT_BAR_GAP, top);
+    }
+
+    /**
+     * Draws the seats of the weapon to the left of the ammo bar, cut from the vanilla hotbar texture like the ammo bar:
+     * the gunner seat, then the ammo seat, each with its number in the upper left corner. A taken seat shows the face
+     * of the player in it in its lower right corner, and the seat of the local player has the vanilla selection
+     * frame.
+     *
+     * @param graphics GUI graphics to draw with
+     * @param player   local player, whose seat gets the selection frame
+     * @param weapon   the weapon the player rides
+     * @param right    right edge of the seats
+     * @param top      top of the ammo bar
+     */
+    private static void renderSeats(GuiGraphics graphics, Player player, SiegeWeaponEntity weapon, int right, int top) {
+        Font font = Minecraft.getInstance().font;
+        int seats = Math.min(weapon.getSeatCount(), SEAT_NUMBERS.length);
+        int width = seats * CELL + 2 * HOTBAR_BORDER;
+        int left = right - width;
+        int ownSeat = weapon.getSeat(player);
+
+        RenderSystem.enableBlend();
+        graphics.pose().pushPose();
+        graphics.pose().translate(0.0F, 0.0F, BACKGROUND_Z);
+        graphics.blitSprite(HOTBAR, HOTBAR_TEXTURE_WIDTH, HOTBAR_HEIGHT, 0, 0, left, top, width - HOTBAR_BORDER, HOTBAR_HEIGHT);
+        graphics.blitSprite(HOTBAR, HOTBAR_TEXTURE_WIDTH, HOTBAR_HEIGHT, HOTBAR_TEXTURE_WIDTH - HOTBAR_BORDER, 0,
+                left + width - HOTBAR_BORDER, top, HOTBAR_BORDER, HOTBAR_HEIGHT);
+
+        if (ownSeat >= 0 && ownSeat < seats)
+            graphics.blitSprite(HOTBAR_SELECTION, left - SELECTION_OVERHANG + ownSeat * CELL, top - SELECTION_OVERHANG, SELECTION_WIDTH, SELECTION_HEIGHT);
+
+        graphics.pose().popPose();
+        RenderSystem.disableBlend();
+
+        for (int seat = 0; seat < seats; seat++) {
+            int x = left + ITEM_INSET + seat * CELL;
+            int y = top + ITEM_INSET;
+            Entity occupant = seat == SiegeWeaponEntity.SEAT_GUNNER ? weapon.getGunner() : weapon.getAmmoSeatPassenger();
+
+            graphics.drawString(font, SEAT_NUMBERS[seat], x + SEAT_NUMBER_INSET, y + SEAT_NUMBER_INSET, COUNT_COLOR, true);
+
+            if (occupant instanceof AbstractClientPlayer occupantPlayer)
+                PlayerFaceRenderer.draw(graphics, occupantPlayer.getSkin(), x + FACE_INSET, y + FACE_INSET, FACE_SIZE);
+        }
     }
 
     /**

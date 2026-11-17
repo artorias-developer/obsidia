@@ -3,7 +3,7 @@ package dev.artorias.obsidia.siege.entity.siege;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Immutable tuning of a {@link SiegeWeaponEntity}: timings, aim limits and turning speed, throwing angle, rolling speed, recoil, gunner seat,
+ * Immutable tuning of a {@link SiegeWeaponEntity}: timings, aim limits and turning speed, throwing angle, rolling speed, recoil, gunner seat and ammo seat,
  * aim pivots, ammo slot position, health and break hardness. Created with {@link #builder(String)}.
  *
  * @param name               asset name; animations are looked up as {@code animation.<name>.reload} and {@code animation.<name>.fire}
@@ -42,6 +42,8 @@ import net.minecraft.world.phys.Vec3;
  * @param ammoSlotUp         height of the {@code projectile_slot} bone pivot above the pitch pivot, in blocks
  * @param maxHealth          health points; 2 points are one heart in the HUD, 20 points are one row; the default when
  *                           the weapon reads it from its config, see {@link SiegeWeaponEntity#getConfiguredMaxHealth()}
+ * @param ammoSeat           whether a second player can sit on the {@code projectile_slot} in place of the ammo and be
+ *                           launched by the next shot, see {@link SiegeWeaponEntity#SEAT_AMMO}
  * @param breakHardness      block-like hardness for breaking by holding the attack key (oak planks are 2); the default
  *                           when the weapon reads it from its config, see {@link SiegeWeaponEntity#getBreakHardness()}
  */
@@ -70,6 +72,7 @@ public record SiegeWeaponProperties(
         double ammoSlotForward,
         double ammoSlotUp,
         float maxHealth,
+        boolean ammoSeat,
         float breakHardness
 ) {
     /**
@@ -117,6 +120,7 @@ public record SiegeWeaponProperties(
         private double ammoSlotForward = 0.5;
         private double ammoSlotUp = 0.0;
         private float maxHealth = 40.0F;
+        private boolean ammoSeat = false;
         private float breakHardness = 3.0F;
 
         /**
@@ -327,6 +331,17 @@ public record SiegeWeaponProperties(
         }
 
         /**
+         * Adds the second seat on the {@code projectile_slot}: a player can sit there in place of the ammo and is
+         * launched by the next shot. Without it only the gunner rides the weapon.
+         *
+         * @return this builder
+         */
+        public Builder ammoSeat() {
+            this.ammoSeat = true;
+            return this;
+        }
+
+        /**
          * Sets the hardness used when a survival player breaks the weapon by holding the attack key.
          * Breaking takes as long as a wooden block of this hardness: 1.5 * hardness seconds by hand, faster with an axe.
          *
@@ -346,7 +361,7 @@ public record SiegeWeaponProperties(
         public SiegeWeaponProperties build() {
             return new SiegeWeaponProperties(this.name, this.reloadTicks, this.fireTicks, this.launchTicks, this.minPitch, this.maxPitch,
                     this.yawSpeed, this.pitchSpeed, this.lobAngle, this.rollSpeed, this.wheelRadius, this.recoilDistance, this.recoilTicks, this.seatDistance, this.seatHeight, this.seatRight, this.cameraOffset, this.cameraFollowsPitch, this.yawPivotBack, this.pitchPivotHeight,
-                    this.pitchPivotBack, this.ammoSlotForward, this.ammoSlotUp, this.maxHealth, this.breakHardness);
+                    this.pitchPivotBack, this.ammoSlotForward, this.ammoSlotUp, this.maxHealth, this.ammoSeat, this.breakHardness);
         }
     }
 }
