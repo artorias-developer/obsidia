@@ -25,6 +25,7 @@
   "message.obsidia_siege.cannon.missing_both": "%s і %s",
   "message.obsidia_siege.catapult.no_ammo": "Немає валунів",
   "message.obsidia_siege.catapult.ammo_not_selected": "Валун не вибрано",
+  "message.obsidia_siege.catapult.ammo_seat_not_ready": "Катапульта не заряджена",
   "death.attack.obsidia_siege.catapult_landing": "%1$s невдало приземлився",
   "config.obsidia_siege.title": "Налаштування Obsidia Siege",
   "config.obsidia_siege.ballista": "Баліста",

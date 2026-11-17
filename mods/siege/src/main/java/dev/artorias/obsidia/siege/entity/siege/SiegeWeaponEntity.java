@@ -518,7 +518,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
     /**
      * Checks whether a player can take a seat now. The gunner seat is free when nobody is in it. The ammo seat must be
-     * enabled and empty and the weapon not firing, so nobody sits down in it between the shot and the launch.
+     * enabled and empty and the weapon drawn, so nobody sits down in it while it reloads or between the shot and the
+     * launch.
      *
      * @param seat seat index; anything else than {@link #SEAT_GUNNER} and {@link #SEAT_AMMO} is never free
      * @return whether the seat can be taken
@@ -526,7 +527,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     public boolean isSeatFree(int seat) {
         return switch (seat) {
             case SEAT_GUNNER -> getGunner() == null;
-            case SEAT_AMMO -> isAmmoSeatEnabled() && getAmmoSeatPassenger() == null && getState() != STATE_FIRING;
+            case SEAT_AMMO -> isAmmoSeatEnabled() && getAmmoSeatPassenger() == null && isLoaded();
             default -> false;
         };
     }
@@ -534,16 +535,24 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     /**
      * Moves a passenger to another seat, when the player presses a seat key. Ignored unless the player rides the
      * weapon, the seat is free ({@link #isSeatFree}) and no other switch happened this tick, so spammed packets
-     * switch at most once per tick. Taking the ammo seat sends the ammo lying there back, see {@link #takeAmmoSeat}.
-     * Called on the server.
+     * switch at most once per tick. Taking the ammo seat sends the ammo lying there back, see {@link #takeAmmoSeat};
+     * asking for the empty ammo seat of an undrawn weapon is reported, see {@link #reportAmmoSeatNotReady}. Called on
+     * the server.
      *
      * @param player passenger who wants to switch
      * @param seat   seat to move to, validated here
      */
     public void switchSeat(Player player, int seat) {
         if (level().isClientSide || isDying() || this.lastSeatSwitchTick == this.tickCount || getSeat(player) == NO_SEAT
-                || getSeat(player) == seat || !isSeatFree(seat))
+                || getSeat(player) == seat)
             return;
+
+        if (!isSeatFree(seat)) {
+            if (seat == SEAT_AMMO)
+                reportAmmoSeatNotReady(player);
+
+            return;
+        }
 
         this.lastSeatSwitchTick = this.tickCount;
 
@@ -1937,11 +1946,6 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      * @param missingPropellant whether the inventory holds no {@link #getPropellant() propellant}
      */
     protected void reportMissing(Player gunner, boolean missingAmmo, boolean missingPropellant) {
-        if (this.tickCount - this.lastMissingFeedbackTick < MISSING_FEEDBACK_COOLDOWN)
-            return;
-
-        this.lastMissingFeedbackTick = this.tickCount;
-
         String prefix = "message." + ObsidiaSiege.MOD_ID + "." + this.properties.name() + ".";
         MutableComponent message = null;
 
@@ -1954,10 +1958,39 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
             message = message == null ? propellant : Component.translatable(prefix + "missing_both", message, propellant);
         }
 
-        if (message != null) {
-            gunner.displayClientMessage(message.withStyle(ChatFormatting.RED), true);
-            gunner.playNotifySound(SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 1.0F, 1.2F);
-        }
+        if (message != null)
+            reportFailure(gunner, message);
+    }
+
+    /**
+     * Tells a player that the empty ammo seat cannot be taken because the weapon is not drawn, in red above the hotbar
+     * with a failure click like {@link #reportMissing}. The message is
+     * {@code message.obsidia_siege.<name>.ammo_seat_not_ready}, where {@code <name>} is
+     * {@link SiegeWeaponProperties#name()}. Nothing is reported when the ammo seat is off or taken.
+     *
+     * @param player player who tried to take the ammo seat
+     */
+    protected void reportAmmoSeatNotReady(Player player) {
+        if (!isAmmoSeatEnabled() || getAmmoSeatPassenger() != null || isLoaded())
+            return;
+
+        reportFailure(player, Component.translatable("message." + ObsidiaSiege.MOD_ID + "." + this.properties.name() + ".ammo_seat_not_ready"));
+    }
+
+    /**
+     * Shows a failure message to one player, in red above the hotbar (action bar) with a failure click, both only for
+     * that player and at most once per {@link #MISSING_FEEDBACK_COOLDOWN} ticks.
+     *
+     * @param player  player to tell
+     * @param message message to show
+     */
+    private void reportFailure(Player player, MutableComponent message) {
+        if (this.tickCount - this.lastMissingFeedbackTick < MISSING_FEEDBACK_COOLDOWN)
+            return;
+
+        this.lastMissingFeedbackTick = this.tickCount;
+        player.displayClientMessage(message.withStyle(ChatFormatting.RED), true);
+        player.playNotifySound(SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 1.0F, 1.2F);
     }
 
     /**
@@ -2231,7 +2264,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
     /**
      * Right click mounts the weapon, see {@link #addPassenger} for the seat. Sneaking players, a weapon without a free
-     * seat and a dying weapon are ignored.
+     * seat and a dying weapon are ignored; a player who finds only the empty ammo seat of an undrawn weapon is told so,
+     * see {@link #reportAmmoSeatNotReady}.
      *
      * @param player player who right clicked the weapon
      * @param hand   hand used for the click, unused
@@ -2240,8 +2274,15 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      */
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
-        if (player.isSecondaryUseActive() || !canAddPassenger(player))
+        if (player.isSecondaryUseActive())
             return InteractionResult.PASS;
+
+        if (!canAddPassenger(player)) {
+            if (!level().isClientSide && !isDying() && player.getVehicle() != this)
+                reportAmmoSeatNotReady(player);
+
+            return InteractionResult.PASS;
+        }
 
         if (!level().isClientSide)
             return player.startRiding(this) ? InteractionResult.CONSUME : InteractionResult.PASS;

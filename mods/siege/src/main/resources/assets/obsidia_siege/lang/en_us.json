@@ -25,6 +25,7 @@
   "message.obsidia_siege.cannon.missing_both": "%s and %s",
   "message.obsidia_siege.catapult.no_ammo": "No boulders",
   "message.obsidia_siege.catapult.ammo_not_selected": "No boulder selected",
+  "message.obsidia_siege.catapult.ammo_seat_not_ready": "The catapult is not loaded",
   "death.attack.obsidia_siege.catapult_landing": "%1$s landed too hard",
   "config.obsidia_siege.title": "Obsidia Siege Settings",
   "config.obsidia_siege.ballista": "Ballista",

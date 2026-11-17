@@ -203,7 +203,8 @@ public final class SiegeWeaponControls {
     /**
      * Asks the server to move the local player to the neighbouring seat in the HUD order (the gunner seat on the
      * left, the ammo seat on the right), when the weapon has the ammo seat enabled and that seat is free as this
-     * client sees it; the server checks it again.
+     * client sees it, or is the empty ammo seat of an undrawn weapon, so the server can tell the player it is not
+     * ready; the server checks it again.
      *
      * @param weapon the weapon the player rides
      * @param player the local player
@@ -217,7 +218,10 @@ public final class SiegeWeaponControls {
 
         int target = seat + step;
 
-        if (target >= 0 && target < weapon.getSeatCount() && weapon.isSeatFree(target))
+        if (target < 0 || target >= weapon.getSeatCount())
+            return;
+
+        if (weapon.isSeatFree(target) || (target == SiegeWeaponEntity.SEAT_AMMO && weapon.getAmmoSeatPassenger() == null))
             ClientPlayNetworking.send(new SwitchSeatPayload(target));
     }
 }
