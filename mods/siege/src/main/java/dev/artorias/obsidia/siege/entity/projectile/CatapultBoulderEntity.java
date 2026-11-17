@@ -1,0 +1,84 @@
+package dev.artorias.obsidia.siege.entity.projectile;
+
+import dev.artorias.obsidia.siege.config.SiegeConfig;
+import dev.artorias.obsidia.siege.registry.ModItems;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+
+/**
+ * Catapult boulder in flight: an {@link ExplosiveProjectileEntity} falling as fast as an arrow, whose crater size comes
+ * from {@link dev.artorias.obsidia.siege.config.CatapultConfig#craterSize}.
+ */
+public class CatapultBoulderEntity extends ExplosiveProjectileEntity {
+    /**
+     * Gravity of the boulder: the same as an arrow's.
+     */
+    public static final double GRAVITY = ARROW_GRAVITY;
+    /**
+     * Distance from the origin, the centre of the boulder, back to its surface, in blocks (the model reaches 5 pixels
+     * behind its centre).
+     */
+    public static final double TAIL_OFFSET = 5.0 / 16.0;
+
+    /**
+     * Constructor used by the entity type (client spawn packets, loading from disk).
+     *
+     * @param type  entity type of the boulder
+     * @param level level the boulder exists in
+     */
+    public CatapultBoulderEntity(EntityType<? extends CatapultBoulderEntity> type, Level level) {
+        super(type, level);
+    }
+
+    /**
+     * Creates a boulder made from one item of the given ammo. Its damage is set by the catapult when launched.
+     *
+     * @param type  entity type of the boulder
+     * @param level level the boulder is created in
+     * @param ammo  ammo stack the boulder is made from; one item of it is copied
+     */
+    public CatapultBoulderEntity(EntityType<? extends CatapultBoulderEntity> type, Level level, ItemStack ammo) {
+        super(type, level, ammo);
+    }
+
+    /**
+     * Falls as fast as an arrow.
+     *
+     * @return the downward acceleration per tick, {@link #GRAVITY}
+     */
+    @Override
+    protected double getDefaultGravity() {
+        return GRAVITY;
+    }
+
+    /**
+     * The boulder's back lies {@link #TAIL_OFFSET} behind the centre.
+     *
+     * @return {@link #TAIL_OFFSET}, in blocks
+     */
+    @Override
+    public double getTailOffset() {
+        return TAIL_OFFSET;
+    }
+
+    /**
+     * Takes the crater size from {@link dev.artorias.obsidia.siege.config.CatapultConfig#craterSize}.
+     *
+     * @return crater size in percent of TNT's, from the settings
+     */
+    @Override
+    protected float getCraterSize() {
+        return SiegeConfig.get().catapult.craterSize;
+    }
+
+    /**
+     * Fallback ammo item when the boulder was created without ammo.
+     *
+     * @return a single catapult boulder item
+     */
+    @Override
+    protected ItemStack getDefaultPickupItem() {
+        return new ItemStack(ModItems.CATAPULT_BOULDER);
+    }
+}

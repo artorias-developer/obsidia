@@ -6,6 +6,7 @@ import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
 import dev.artorias.obsidia.siege.network.c2s.FireSiegeWeaponPayload;
 import dev.artorias.obsidia.siege.network.c2s.ReloadSiegeWeaponPayload;
 import dev.artorias.obsidia.siege.network.c2s.SelectAmmoCellPayload;
+import dev.artorias.obsidia.siege.network.c2s.SwitchSeatPayload;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
@@ -16,13 +17,16 @@ import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Client controls of the operated siege weapon: ammo bar selection, the reload and fire keys, and the ammo slots and
- * propellant count cached once per tick for the HUD.
+ * Client controls of the operated siege weapon: ammo bar selection, the reload and fire keys, the seat keys, and the
+ * ammo slots and propellant count cached once per tick for the HUD.
  */
 public final class SiegeWeaponControls {
     private static int selectedAmmo;
     private static boolean reloadWasDown;
     private static boolean fireWasDown;
+    private static boolean seatLeftWasDown;
+    private static boolean seatRightWasDown;
+    private static boolean wasGunner;
     @Nullable
     private static SiegeWeaponEntity lastWeapon;
     private static final int[] AMMO_SLOTS = new int[SiegeWeaponEntity.AMMO_BAR_SIZE];
@@ -102,7 +106,8 @@ public final class SiegeWeaponControls {
     }
 
     /**
-     * Selects an ammo bar cell and tells the server, which swaps the ammo on a drawn weapon.
+     * Selects an ammo bar cell and, while the local player is the gunner, tells the server, which swaps the ammo on a
+     * drawn weapon. Another passenger only changes the selection the server gets once they take the gunner seat.
      *
      * @param cell ammo bar cell, 0 to {@link SiegeWeaponEntity#AMMO_BAR_SIZE} - 1
      */
@@ -111,19 +116,24 @@ public final class SiegeWeaponControls {
             return;
 
         selectedAmmo = cell;
-        ClientPlayNetworking.send(new SelectAmmoCellPayload(cell));
+
+        if (wasGunner)
+            ClientPlayNetworking.send(new SelectAmmoCellPayload(cell));
     }
 
     /**
-     * While operating a weapon:
+     * While riding a weapon:
      * <ul>
-     *     <li>right after mounting the current selection is sent to the server;</li>
+     *     <li>right after taking the gunner seat the current selection is sent to the server;</li>
      *     <li>hotbar keys 1-4 select an ammo bar cell, the other hotbar keys and swap-hands are swallowed;</li>
-     *     <li>the reload key starts drawing the weapon; the server puts the selected ammo on it when drawing ends;</li>
-     *     <li>the fire key fires.</li>
+     *     <li>in the gunner seat, the reload key starts drawing the weapon (the server puts the selected ammo on it when
+     *     drawing ends) and the fire key fires;</li>
+     *     <li>with the ammo seat enabled, the seat keys move the player to the free seat on the left or the right of
+     *     their seat in the HUD, see {@link #switchSeat}.</li>
      * </ul>
-     * Reload and fire are read from the physical key state instead of {@link KeyMapping#consumeClick()}:
-     * vanilla allows only one mapping per key to receive clicks, and fire defaults to F, shared with swap-hands.
+     * These keys are read from the physical key state instead of {@link KeyMapping#consumeClick()}: vanilla allows
+     * only one mapping per key to receive clicks, and fire defaults to F, shared with swap-hands, and the seat keys to
+     * A and D, shared with strafing.
      *
      * @param minecraft the client instance
      */
@@ -134,6 +144,9 @@ public final class SiegeWeaponControls {
         if (weapon == null || player == null) {
             reloadWasDown = false;
             fireWasDown = false;
+            seatLeftWasDown = false;
+            seatRightWasDown = false;
+            wasGunner = false;
             lastWeapon = null;
             ammoSlotCount = 0;
             propellantCount = 0;
@@ -145,10 +158,13 @@ public final class SiegeWeaponControls {
         ammoSlotCount = weapon.findAmmoSlots(player.getInventory(), AMMO_SLOTS);
         propellantCount = propellant != null ? player.getInventory().countItem(propellant) : 0;
 
-        if (weapon != lastWeapon) {
-            lastWeapon = weapon;
+        boolean gunner = weapon.getGunner() == player;
+
+        if (gunner && (weapon != lastWeapon || !wasGunner))
             ClientPlayNetworking.send(new SelectAmmoCellPayload(selectedAmmo));
-        }
+
+        lastWeapon = weapon;
+        wasGunner = gunner;
 
         for (int i = 0; i < minecraft.options.keyHotbarSlots.length; i++) {
             while (minecraft.options.keyHotbarSlots[i].consumeClick()) {
@@ -163,14 +179,49 @@ public final class SiegeWeaponControls {
         boolean inGame = minecraft.screen == null;
         boolean reloadDown = inGame && ObsidiaKeyMappings.isPhysicallyDown(minecraft, ModKeyMappings.RELOAD);
         boolean fireDown = inGame && ObsidiaKeyMappings.isPhysicallyDown(minecraft, ModKeyMappings.FIRE);
+        boolean seatLeftDown = inGame && ObsidiaKeyMappings.isPhysicallyDown(minecraft, ModKeyMappings.SEAT_LEFT);
+        boolean seatRightDown = inGame && ObsidiaKeyMappings.isPhysicallyDown(minecraft, ModKeyMappings.SEAT_RIGHT);
 
-        if (reloadDown && !reloadWasDown)
+        if (gunner && reloadDown && !reloadWasDown)
             ClientPlayNetworking.send(ReloadSiegeWeaponPayload.INSTANCE);
 
-        if (fireDown && !fireWasDown)
+        if (gunner && fireDown && !fireWasDown)
             ClientPlayNetworking.send(FireSiegeWeaponPayload.INSTANCE);
+
+        if (seatLeftDown && !seatLeftWasDown)
+            switchSeat(weapon, player, -1);
+
+        if (seatRightDown && !seatRightWasDown)
+            switchSeat(weapon, player, 1);
 
         reloadWasDown = reloadDown;
         fireWasDown = fireDown;
+        seatLeftWasDown = seatLeftDown;
+        seatRightWasDown = seatRightDown;
+    }
+
+    /**
+     * Asks the server to move the local player to the neighbouring seat in the HUD order (the gunner seat on the
+     * left, the ammo seat on the right), when the weapon has the ammo seat enabled and that seat is free as this
+     * client sees it, or is the empty ammo seat of an undrawn weapon, so the server can tell the player it is not
+     * ready; the server checks it again.
+     *
+     * @param weapon the weapon the player rides
+     * @param player the local player
+     * @param step   -1 for the seat on the left, 1 for the seat on the right
+     */
+    private static void switchSeat(SiegeWeaponEntity weapon, LocalPlayer player, int step) {
+        int seat = weapon.getSeat(player);
+
+        if (!weapon.isAmmoSeatEnabled() || seat == SiegeWeaponEntity.NO_SEAT)
+            return;
+
+        int target = seat + step;
+
+        if (target < 0 || target >= weapon.getSeatCount())
+            return;
+
+        if (weapon.isSeatFree(target) || (target == SiegeWeaponEntity.SEAT_AMMO && weapon.getAmmoSeatPassenger() == null))
+            ClientPlayNetworking.send(new SwitchSeatPayload(target));
     }
 }

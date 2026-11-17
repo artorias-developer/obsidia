@@ -9,6 +9,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Items;
 
 import java.util.concurrent.CompletableFuture;
@@ -31,7 +32,9 @@ public class ModRecipeProvider extends FabricRecipeProvider {
      * Generates the recipes and their recipe book unlock advancements. Beams and rings are the core crafting parts:
      * the ballista is assembled from them, string for the bow and a tripwire hook as the trigger, its base taking
      * stacks of rings and beams (a counted recipe); the cannon from them with iron blocks as the barrel and a flint and
-     * steel to light the charge. Cannon balls are cast from iron.
+     * steel to light the charge; the catapult from them with string for the torsion skein, its frame taking stacks of
+     * beams (a counted recipe). Cannon balls are cast from iron, catapult boulders hewn from four cobblestone-like
+     * blocks.
      *
      * @param output receiver of the generated recipes and their advancements
      */
@@ -75,6 +78,24 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .pattern("II")
                 .define('I', Items.IRON_INGOT)
                 .unlockedBy(getHasName(Items.IRON_INGOT), has(Items.IRON_INGOT))
+                .save(output);
+
+        CountedShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CATAPULT)
+                .pattern(" B ")
+                .pattern("SRS")
+                .pattern("WBW")
+                .define('B', CoreItems.WOODEN_BEAM)
+                .define('S', Items.STRING)
+                .define('R', CoreItems.IRON_RING)
+                .define('W', CoreItems.WOODEN_BEAM, 4)
+                .unlockedBy(getHasName(CoreItems.WOODEN_BEAM), has(CoreItems.WOODEN_BEAM))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CATAPULT_BOULDER)
+                .pattern("CC")
+                .pattern("CC")
+                .define('C', ItemTags.STONE_CRAFTING_MATERIALS)
+                .unlockedBy("has_stone_crafting_material", has(ItemTags.STONE_CRAFTING_MATERIALS))
                 .save(output);
     }
 }

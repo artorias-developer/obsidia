@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/images/logo.png" alt="Obsidia icon" height="120" align="middle">
+  <p><img src="docs/images/logo.png" alt="Obsidia icon" height="120"></p>
 
   [![License](https://img.shields.io/badge/License-AGPL--3.0-blue)](https://github.com/artorias-developer/obsidia/blob/main/LICENSE)
   [![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-62B47A)](https://www.minecraft.net/)

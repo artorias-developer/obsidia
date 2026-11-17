@@ -1,0 +1,36 @@
+{
+  "type": "obsidia_core:crafting_shaped_counted",
+  "category": "equipment",
+  "key": {
+    "B": {
+      "ingredient": {
+        "item": "obsidia_core:wooden_beam"
+      }
+    },
+    "R": {
+      "ingredient": {
+        "item": "obsidia_core:iron_ring"
+      }
+    },
+    "S": {
+      "ingredient": {
+        "item": "minecraft:string"
+      }
+    },
+    "W": {
+      "count": 4,
+      "ingredient": {
+        "item": "obsidia_core:wooden_beam"
+      }
+    }
+  },
+  "pattern": [
+    " B ",
+    "SRS",
+    "WBW"
+  ],
+  "result": {
+    "count": 1,
+    "id": "obsidia_siege:catapult"
+  }
+}

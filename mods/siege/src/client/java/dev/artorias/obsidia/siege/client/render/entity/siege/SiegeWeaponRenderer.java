@@ -24,30 +24,32 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends GeoEntityR
 
     /**
      * GeckoLib renderer for a siege weapon whose model aims the {@value SiegeWeaponModel#TURRET_BONE} and
-     * {@value SiegeWeaponModel#TROUGH_BONE} bones.
+     * {@value SiegeWeaponModel#TROUGH_BONE} bones and turns the {@value SiegeWeaponModel#WHEELS_BONE} bone, if it has one.
      *
      * @param context      renderer provider context supplied by vanilla
      * @param name         asset name of the weapon
      * @param shadowRadius radius of the entity shadow, in blocks
      */
     public SiegeWeaponRenderer(EntityRendererProvider.Context context, String name, float shadowRadius) {
-        this(context, name, SiegeWeaponModel.TURRET_BONE, SiegeWeaponModel.TROUGH_BONE, shadowRadius, false);
+        this(context, name, SiegeWeaponModel.TURRET_BONE, SiegeWeaponModel.TROUGH_BONE, shadowRadius, false, SiegeWeaponModel.WHEELS_BONE);
     }
 
     /**
-     * GeckoLib renderer for any siege weapon, using {@link SiegeWeaponModel} with the given asset name and aim bones,
-     * with {@link LoadedAmmoLayer} for the loaded ammo and {@link BreakingCracksLayer} for breaking cracks.
+     * GeckoLib renderer for any siege weapon, using {@link SiegeWeaponModel} with the given asset name, aim bones and
+     * wheel bones, with {@link LoadedAmmoLayer} for the loaded ammo and {@link BreakingCracksLayer} for breaking cracks.
      *
      * @param context         renderer provider context supplied by vanilla
      * @param name            asset name of the weapon
      * @param yawBone         bone rotated around Y to the turret yaw
-     * @param pitchBone       bone tilted around X to the body pitch
+     * @param pitchBone       bone tilted around X to the body pitch, or null for a model that does not tilt
      * @param shadowRadius    radius of the entity shadow, in blocks
      * @param backFaceCulling whether to draw the model with back-face culling, needed when it has zero-thickness
      *                        planes whose opposite faces lie in the same plane
+     * @param wheelBones      bones turned by the wheel angle while the weapon rolls
      */
-    public SiegeWeaponRenderer(EntityRendererProvider.Context context, String name, String yawBone, String pitchBone, float shadowRadius, boolean backFaceCulling) {
-        super(context, new SiegeWeaponModel<>(name, yawBone, pitchBone));
+    public SiegeWeaponRenderer(EntityRendererProvider.Context context, String name, String yawBone, @Nullable String pitchBone,
+                               float shadowRadius, boolean backFaceCulling, String... wheelBones) {
+        super(context, new SiegeWeaponModel<>(name, yawBone, pitchBone, wheelBones));
         this.shadowRadius = shadowRadius;
         this.backFaceCulling = backFaceCulling;
         addRenderLayer(new LoadedAmmoLayer<>(this));

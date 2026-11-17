@@ -32,6 +32,17 @@ public final class ModItems {
     public static final Item CANNON_BALL = ObsidiaSiege.REGISTRAR.item("cannon_ball", new Item(new Item.Properties()));
 
     /**
+     * Item that places a catapult.
+     */
+    public static final SiegeWeaponItem CATAPULT = ObsidiaSiege.REGISTRAR.item("catapult",
+            new SiegeWeaponItem(ModEntities.CATAPULT, new Item.Properties().stacksTo(1)));
+
+    /**
+     * Catapult ammo.
+     */
+    public static final Item CATAPULT_BOULDER = ObsidiaSiege.REGISTRAR.item("catapult_boulder", new Item(new Item.Properties()));
+
+    /**
      * Prevents instantiation; the class only holds static registrations.
      */
     private ModItems() {
@@ -41,6 +52,6 @@ public final class ModItems {
      * Registers the items and adds them to the Obsidia creative tab, weapons first, then their ammo.
      */
     public static void init() {
-        ObsidiaCreativeTab.add(BALLISTA, CANNON, BALLISTA_ARROW, CANNON_BALL);
+        ObsidiaCreativeTab.add(BALLISTA, CANNON, CATAPULT, BALLISTA_ARROW, CANNON_BALL, CATAPULT_BOULDER);
     }
 }

@@ -3,7 +3,7 @@ package dev.artorias.obsidia.siege.entity.siege;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Immutable tuning of a {@link SiegeWeaponEntity}: timings, aim limits and turning speed, rolling speed, recoil, gunner seat,
+ * Immutable tuning of a {@link SiegeWeaponEntity}: timings, aim limits and turning speed, throwing angle, rolling speed, recoil, gunner seat and ammo seat,
  * aim pivots, ammo slot position, health and break hardness. Created with {@link #builder(String)}.
  *
  * @param name               asset name; animations are looked up as {@code animation.<name>.reload} and {@code animation.<name>.fire}
@@ -16,6 +16,8 @@ import net.minecraft.world.phys.Vec3;
  * @param maxPitch           lowest aim in degrees
  * @param seatDistance       how far behind the turret pivot the gunner stands, in blocks
  * @param seatHeight         gunner attachment height above the weapon's feet, in blocks
+ * @param seatRight          how far to the right of the turret axis the gunner stands, relative to the seat yaw, in
+ *                           blocks; negative is to the left
  * @param cameraOffset       offset of the gunner's first-person camera from the gunner's eyes, in blocks, relative to
  *                           the seat yaw: x to the right, y up, z forward; lets the gunner stand elsewhere than the
  *                           view
@@ -24,6 +26,10 @@ import net.minecraft.world.phys.Vec3;
  * @param yawSpeed           highest turning speed around the vertical axis in degrees per tick; 0 or less turns
  *                           instantly to the gunner's view
  * @param pitchSpeed         highest tilting speed in degrees per tick; 0 or less tilts instantly to the gunner's view
+ * @param lobAngle           for a throwing weapon, the fixed elevation in degrees above the horizon the projectile
+ *                           leaves at; the weapon then throws at the point under the crosshair instead of tilting,
+ *                           see {@link SiegeWeaponEntity#getThrowTarget}; 0 or less for a weapon aimed with its body
+ *                           pitch
  * @param rollSpeed          speed the gunner rolls the weapon at with the movement keys, in blocks per tick; 0 or less
  *                           keeps the weapon in place
  * @param wheelRadius        radius of the wheels turned while the weapon rolls, in blocks; 0 or less for no wheels
@@ -36,6 +42,8 @@ import net.minecraft.world.phys.Vec3;
  * @param ammoSlotUp         height of the {@code projectile_slot} bone pivot above the pitch pivot, in blocks
  * @param maxHealth          health points; 2 points are one heart in the HUD, 20 points are one row; the default when
  *                           the weapon reads it from its config, see {@link SiegeWeaponEntity#getConfiguredMaxHealth()}
+ * @param ammoSeat           whether a second player can sit on the {@code projectile_slot} in place of the ammo and be
+ *                           launched by the next shot, see {@link SiegeWeaponEntity#SEAT_AMMO}
  * @param breakHardness      block-like hardness for breaking by holding the attack key (oak planks are 2); the default
  *                           when the weapon reads it from its config, see {@link SiegeWeaponEntity#getBreakHardness()}
  */
@@ -48,12 +56,14 @@ public record SiegeWeaponProperties(
         float maxPitch,
         float yawSpeed,
         float pitchSpeed,
+        float lobAngle,
         float rollSpeed,
         double wheelRadius,
         double recoilDistance,
         int recoilTicks,
         double seatDistance,
         double seatHeight,
+        double seatRight,
         Vec3 cameraOffset,
         boolean cameraFollowsPitch,
         double yawPivotBack,
@@ -62,6 +72,7 @@ public record SiegeWeaponProperties(
         double ammoSlotForward,
         double ammoSlotUp,
         float maxHealth,
+        boolean ammoSeat,
         float breakHardness
 ) {
     /**
@@ -93,12 +104,14 @@ public record SiegeWeaponProperties(
         private float maxPitch = 20.0F;
         private float yawSpeed = 0.0F;
         private float pitchSpeed = 0.0F;
+        private float lobAngle = 0.0F;
         private float rollSpeed = 0.0F;
         private double wheelRadius = 0.0;
         private double recoilDistance = 0.0;
         private int recoilTicks = 1;
         private double seatDistance = 1.6;
         private double seatHeight = 0.3;
+        private double seatRight = 0.0;
         private Vec3 cameraOffset = Vec3.ZERO;
         private boolean cameraFollowsPitch = false;
         private double yawPivotBack = 0.0;
@@ -107,6 +120,7 @@ public record SiegeWeaponProperties(
         private double ammoSlotForward = 0.5;
         private double ammoSlotUp = 0.0;
         private float maxHealth = 40.0F;
+        private boolean ammoSeat = false;
         private float breakHardness = 3.0F;
 
         /**
@@ -179,6 +193,20 @@ public record SiegeWeaponProperties(
         }
 
         /**
+         * Makes the weapon throw instead of aiming: the projectile always leaves at the given elevation, turned
+         * towards the point under the gunner's crosshair, and the weapon chooses how hard to throw it so it lands
+         * there, see {@link SiegeWeaponEntity#getThrowTarget}. The ammo slot does not tilt. Meant for models without a
+         * pitch bone, such as a catapult whose arm always swings upwards.
+         *
+         * @param launchAngleDegrees elevation above the horizon the projectile leaves at, in degrees
+         * @return this builder
+         */
+        public Builder lob(float launchAngleDegrees) {
+            this.lobAngle = launchAngleDegrees;
+            return this;
+        }
+
+        /**
          * Lets the gunner roll the weapon with the movement keys; its {@code wheels} bone turns as it rolls. Without this
          * call the weapon stays in place.
          *
@@ -215,8 +243,21 @@ public record SiegeWeaponProperties(
          * @return this builder
          */
         public Builder seat(double distance, double height) {
+            return seat(distance, height, 0.0);
+        }
+
+        /**
+         * Sets where the gunner stands: distance behind the turret pivot, height and sideways shift, in blocks.
+         *
+         * @param distance distance behind the turret pivot, in blocks
+         * @param height   attachment height above the weapon's feet, in blocks
+         * @param right    distance to the right of the turret axis, in blocks; negative moves left
+         * @return this builder
+         */
+        public Builder seat(double distance, double height, double right) {
             this.seatDistance = distance;
             this.seatHeight = height;
+            this.seatRight = right;
             return this;
         }
 
@@ -290,6 +331,17 @@ public record SiegeWeaponProperties(
         }
 
         /**
+         * Adds the second seat on the {@code projectile_slot}: a player can sit there in place of the ammo and is
+         * launched by the next shot. Without it only the gunner rides the weapon.
+         *
+         * @return this builder
+         */
+        public Builder ammoSeat() {
+            this.ammoSeat = true;
+            return this;
+        }
+
+        /**
          * Sets the hardness used when a survival player breaks the weapon by holding the attack key.
          * Breaking takes as long as a wooden block of this hardness: 1.5 * hardness seconds by hand, faster with an axe.
          *
@@ -308,8 +360,8 @@ public record SiegeWeaponProperties(
          */
         public SiegeWeaponProperties build() {
             return new SiegeWeaponProperties(this.name, this.reloadTicks, this.fireTicks, this.launchTicks, this.minPitch, this.maxPitch,
-                    this.yawSpeed, this.pitchSpeed, this.rollSpeed, this.wheelRadius, this.recoilDistance, this.recoilTicks, this.seatDistance, this.seatHeight, this.cameraOffset, this.cameraFollowsPitch, this.yawPivotBack, this.pitchPivotHeight,
-                    this.pitchPivotBack, this.ammoSlotForward, this.ammoSlotUp, this.maxHealth, this.breakHardness);
+                    this.yawSpeed, this.pitchSpeed, this.lobAngle, this.rollSpeed, this.wheelRadius, this.recoilDistance, this.recoilTicks, this.seatDistance, this.seatHeight, this.seatRight, this.cameraOffset, this.cameraFollowsPitch, this.yawPivotBack, this.pitchPivotHeight,
+                    this.pitchPivotBack, this.ammoSlotForward, this.ammoSlotUp, this.maxHealth, this.ammoSeat, this.breakHardness);
         }
     }
 }

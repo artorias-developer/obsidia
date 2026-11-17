@@ -21,8 +21,8 @@ public abstract class PlayerRendererMixin {
     }
 
     /**
-     * Lifts the model of a player operating a siege weapon so they stand on the ground. Only the drawn model moves,
-     * the player's position and first person camera stay unchanged.
+     * Lifts the model of a player standing at a siege weapon so they stand on the ground. Only the drawn model moves,
+     * the player's position and first person camera stay unchanged. The passenger of the ammo seat sits where they are.
      *
      * @param player      player being rendered
      * @param partialTick fraction of the current tick, unused
@@ -30,7 +30,7 @@ public abstract class PlayerRendererMixin {
      */
     @Inject(method = "getRenderOffset(Lnet/minecraft/client/player/AbstractClientPlayer;F)Lnet/minecraft/world/phys/Vec3;", at = @At("RETURN"), cancellable = true)
     private void obsidia$standOnGround(AbstractClientPlayer player, float partialTick, CallbackInfoReturnable<Vec3> cir) {
-        if (player.getVehicle() instanceof SiegeWeaponEntity weapon)
+        if (player.getVehicle() instanceof SiegeWeaponEntity weapon && weapon.getSeat(player) != SiegeWeaponEntity.SEAT_AMMO)
             cir.setReturnValue(cir.getReturnValue().add(0.0, weapon.getStandingGunnerRenderOffset(player), 0.0));
     }
 }
