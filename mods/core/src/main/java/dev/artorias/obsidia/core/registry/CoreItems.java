@@ -25,9 +25,9 @@ public final class CoreItems {
     }
 
     /**
-     * Registers the items and puts them at the start of the Obsidia creative tab.
+     * Registers the items and puts them into the materials section of the Obsidia creative tab.
      */
     public static void init() {
-        ObsidiaCreativeTab.add(WOODEN_BEAM, IRON_RING);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.MATERIALS, WOODEN_BEAM, IRON_RING);
     }
 }
