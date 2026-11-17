@@ -2,7 +2,7 @@ package dev.artorias.obsidia.siege.client.render.entity.siege;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectile;
+import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
 import it.unimi.dsi.fastutil.Hash;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap;
@@ -11,7 +11,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
@@ -65,7 +64,7 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer
         }
     };
 
-    private static final Map<EntityType<?>, Map<ItemStack, Projectile>> DUMMIES = new HashMap<>();
+    private static final Map<EntityType<?>, Map<ItemStack, SiegeProjectileEntity>> DUMMIES = new HashMap<>();
     @Nullable
     private static Level dummyLevel;
 
@@ -113,8 +112,8 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer
         if (ammo.isEmpty())
             return;
 
-        Projectile projectile = getDummy(weapon, ammo);
-        double tailOffset = projectile instanceof SiegeProjectile siegeProjectile ? siegeProjectile.getTailOffset() : 0.0;
+        SiegeProjectileEntity projectile = getDummy(weapon, ammo);
+        double tailOffset = projectile.getTailOffset();
 
         projectile.setYRot(180.0F);
         projectile.yRotO = 180.0F;
@@ -138,14 +137,14 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer
      * so loaded weapons with different ammo (e.g. arrows with different potions) each reuse their own projectile
      * instead of recreating it every frame
      */
-    private static Projectile getDummy(SiegeWeaponEntity weapon, ItemStack ammo) {
+    private static SiegeProjectileEntity getDummy(SiegeWeaponEntity weapon, ItemStack ammo) {
         if (dummyLevel != weapon.level()) {
             clearDummies();
             dummyLevel = weapon.level();
         }
 
-        Map<ItemStack, Projectile> dummies = DUMMIES.computeIfAbsent(weapon.getType(), LoadedAmmoLayer::newDummyMap);
-        Projectile projectile = dummies.get(ammo);
+        Map<ItemStack, SiegeProjectileEntity> dummies = DUMMIES.computeIfAbsent(weapon.getType(), LoadedAmmoLayer::newDummyMap);
+        SiegeProjectileEntity projectile = dummies.get(ammo);
 
         if (projectile == null) {
             if (dummies.size() >= MAX_DUMMIES_PER_WEAPON)
@@ -164,7 +163,7 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer
      * @param type weapon type the map belongs to, unused
      * @return an empty map keyed by item and components, ignoring the stack count
      */
-    private static Map<ItemStack, Projectile> newDummyMap(EntityType<?> type) {
+    private static Map<ItemStack, SiegeProjectileEntity> newDummyMap(EntityType<?> type) {
         return new Object2ObjectOpenCustomHashMap<>(SAME_ITEM_SAME_COMPONENTS);
     }
 

@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Invisible projectile a player thrown by a catapult rides until it lands. It flies exactly like a
- * {@link CatapultBoulderEntity} (the arrow physics and exact velocity sync of {@link BallistaBoltEntity}, the boulder's
+ * {@link CatapultBoulderEntity} (the arrow physics and exact velocity sync of {@link SiegeProjectileEntity}, the boulder's
  * gravity), so the player follows the boulder's path; the server moves it and every client simulates the same flight,
  * so the rider's view stays smooth. The rider lies face down along the flight (the player pose is set by
  * {@code PlayerMixin}). The rider cannot get off in the air ({@code PlayerMixin}). The flight ends on the first touch
@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
  * next tick, as it does as soon as nobody rides it. It is never saved (its entity type is not serialized) and carries
  * no item.
  */
-public class ThrownPassengerEntity extends BallistaBoltEntity {
+public class ThrownPassengerEntity extends SiegeProjectileEntity {
     /**
      * Gravity of the carrier: the same as the boulder's.
      */

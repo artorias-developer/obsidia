@@ -26,4 +26,16 @@ public interface ModConfig {
     static float clamp(float value, float fallback, float min, float max) {
         return Float.isFinite(value) ? Mth.clamp(value, min, max) : fallback;
     }
+
+    /**
+     * Clamps a whole number into a range.
+     *
+     * @param value value read from the file or the screen
+     * @param min   lowest allowed value
+     * @param max   highest allowed value
+     * @return the value in range
+     */
+    static int clamp(int value, int min, int max) {
+        return Mth.clamp(value, min, max);
+    }
 }

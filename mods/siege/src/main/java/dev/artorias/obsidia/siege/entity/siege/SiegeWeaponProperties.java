@@ -1,15 +1,21 @@
 package dev.artorias.obsidia.siege.entity.siege;
 
+import dev.artorias.obsidia.siege.config.SiegeWeaponConfig;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.Objects;
 
 /**
  * Immutable tuning of a {@link SiegeWeaponEntity}: timings, aim limits and turning speed, throwing angle, rolling speed, recoil, gunner seat and ammo seat,
- * aim pivots, ammo slot position, health and break hardness. Created with {@link #builder(String)}.
+ * aim pivots, ammo slot position, accepted ammo, health and break hardness. Created with {@link #builder(String)}.
  *
  * @param name               asset name; animations are looked up as {@code animation.<name>.reload} and {@code animation.<name>.fire}
- * @param reloadTicks        length of the reload, should match the reload animation; the default when the weapon reads
- *                           it from its config, see {@link SiegeWeaponEntity#getConfiguredReloadTicks()}, in which case
- *                           the animation is played faster or slower to last the configured time
+ * @param ammoTag            item tag of the accepted ammo, see {@link SiegeWeaponEntity#isAmmo}
+ * @param reloadTicks        length of the reload, should match the reload animation; the default of
+ *                           {@link SiegeWeaponConfig#reloadSeconds}, the animation is played faster or slower to last
+ *                           the configured time
  * @param fireTicks          how long the weapon stays in the firing state, should match the fire animation
  * @param launchTicks        tick of the firing state at which the projectile leaves, i.e. when the fire animation releases it
  * @param minPitch           highest aim in degrees (negative is up)
@@ -40,15 +46,16 @@ import net.minecraft.world.phys.Vec3;
  * @param pitchPivotBack     distance of the pitch bone pivot behind the yaw bone pivot at rest, in blocks
  * @param ammoSlotForward    distance of the {@code projectile_slot} bone pivot in front of the pitch pivot, in blocks
  * @param ammoSlotUp         height of the {@code projectile_slot} bone pivot above the pitch pivot, in blocks
- * @param maxHealth          health points; 2 points are one heart in the HUD, 20 points are one row; the default when
- *                           the weapon reads it from its config, see {@link SiegeWeaponEntity#getConfiguredMaxHealth()}
+ * @param maxHealth          health points; 2 points are one heart in the HUD, 20 points are one row; the default of
+ *                           {@link SiegeWeaponConfig#maxHealth}
  * @param ammoSeat           whether a second player can sit on the {@code projectile_slot} in place of the ammo and be
  *                           launched by the next shot, see {@link SiegeWeaponEntity#SEAT_AMMO}
  * @param breakHardness      block-like hardness for breaking by holding the attack key (oak planks are 2); the default
- *                           when the weapon reads it from its config, see {@link SiegeWeaponEntity#getBreakHardness()}
+ *                           of {@link SiegeWeaponConfig#breakHardness}
  */
 public record SiegeWeaponProperties(
         String name,
+        TagKey<Item> ammoTag,
         int reloadTicks,
         int fireTicks,
         int launchTicks,
@@ -97,6 +104,7 @@ public record SiegeWeaponProperties(
      */
     public static final class Builder {
         private final String name;
+        private TagKey<Item> ammoTag;
         private int reloadTicks = 100;
         private int fireTicks = 20;
         private int launchTicks = 1;
@@ -130,6 +138,17 @@ public record SiegeWeaponProperties(
          */
         private Builder(String name) {
             this.name = name;
+        }
+
+        /**
+         * Sets the item tag of the accepted ammo; required.
+         *
+         * @param tag item tag listing the ammo, under {@code data/<mod id>/tags/item/}
+         * @return this builder
+         */
+        public Builder ammo(TagKey<Item> tag) {
+            this.ammoTag = tag;
+            return this;
         }
 
         /**
@@ -357,9 +376,12 @@ public record SiegeWeaponProperties(
          * Creates the properties from the values set so far.
          *
          * @return the immutable properties
+         * @throws NullPointerException when no ammo tag was set, see {@link #ammo}
          */
         public SiegeWeaponProperties build() {
-            return new SiegeWeaponProperties(this.name, this.reloadTicks, this.fireTicks, this.launchTicks, this.minPitch, this.maxPitch,
+            Objects.requireNonNull(this.ammoTag, () -> "No ammo tag set for siege weapon " + this.name);
+
+            return new SiegeWeaponProperties(this.name, this.ammoTag, this.reloadTicks, this.fireTicks, this.launchTicks, this.minPitch, this.maxPitch,
                     this.yawSpeed, this.pitchSpeed, this.lobAngle, this.rollSpeed, this.wheelRadius, this.recoilDistance, this.recoilTicks, this.seatDistance, this.seatHeight, this.seatRight, this.cameraOffset, this.cameraFollowsPitch, this.yawPivotBack, this.pitchPivotHeight,
                     this.pitchPivotBack, this.ammoSlotForward, this.ammoSlotUp, this.maxHealth, this.ammoSeat, this.breakHardness);
         }

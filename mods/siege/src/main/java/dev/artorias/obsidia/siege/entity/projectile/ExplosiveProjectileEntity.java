@@ -17,12 +17,12 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Heavy projectile that explodes on its first hit: the arrow physics of {@link BallistaBoltEntity} (exact fast velocity
- * sync, entity hits) drawn with its own GeckoLib model. On its first hit, an entity or a block, it explodes with the
+ * Heavy projectile that explodes on its first hit: the arrow physics of {@link SiegeProjectileEntity} (exact fast
+ * velocity sync, entity hits) drawn with its own GeckoLib model. On its first hit, an entity or a block, it explodes with the
  * power of TNT, leaving a crater of a configured share of TNT's size ({@link #getCraterSize()}), and vanishes; it is
  * never picked up. Subclasses give the gravity, the size ({@link #getTailOffset()}) and the crater size.
  */
-public abstract class ExplosiveProjectileEntity extends BallistaBoltEntity implements GeoEntity {
+public abstract class ExplosiveProjectileEntity extends SiegeProjectileEntity implements GeoEntity {
     /**
      * Power of the explosion on hit, the same as TNT's, so it deals the same damage to entities.
      */
@@ -139,6 +139,7 @@ public abstract class ExplosiveProjectileEntity extends BallistaBoltEntity imple
             return;
 
         Vec3 center = explosion.center();
+
         toBlow.sort(Comparator.comparingDouble(pos -> pos.distToCenterSqr(center)));
         toBlow.subList(keep, toBlow.size()).clear();
     }

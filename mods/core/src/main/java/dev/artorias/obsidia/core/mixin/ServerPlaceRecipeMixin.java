@@ -67,20 +67,27 @@ public abstract class ServerPlaceRecipeMixin {
         this.obsidia$gridCounts.clear();
         this.obsidia$nextCell = 0;
         this.obsidia$recipe = holder.value() instanceof CountedShapedRecipe counted ? counted : null;
+
         if (this.obsidia$recipe == null)
             return;
+
         CraftingContainer grid = null;
         int[] required = null;
+
         for (int index = 0; index <= this.menu.getGridWidth() * this.menu.getGridHeight(); index++) {
             if (index == this.menu.getResultSlotIndex())
                 continue;
+
             Slot slot = this.menu.getSlot(index);
+
             if (!(slot.container instanceof CraftingContainer container))
                 continue;
+
             if (container != grid) {
                 grid = container;
                 required = CountedShapedRecipe.requiredCountsBySlot(container, this.obsidia$recipe);
             }
+
             if (required != null && slot.getContainerSlot() < required.length && required[slot.getContainerSlot()] > 1)
                 this.obsidia$gridCounts.put(slot.getItem(), required[slot.getContainerSlot()]);
         }
@@ -114,6 +121,7 @@ public abstract class ServerPlaceRecipeMixin {
     private int obsidia$countCrafts(ItemStack stack, Operation<Integer> original) {
         int count = original.call(stack);
         Integer required = this.obsidia$gridCounts.get(stack);
+
         return required == null ? count : count / required;
     }
 
@@ -132,14 +140,19 @@ public abstract class ServerPlaceRecipeMixin {
     )
     private int obsidia$limitCrafts(int crafts, @Local IntList picks) {
         CountedShapedRecipe recipe = this.obsidia$recipe;
+
         if (recipe == null || picks.size() != recipe.getIngredients().size())
             return crafts;
+
         int limited = crafts;
+
         for (int cell = 0; cell < picks.size(); cell++) {
             int required = recipe.getCount(cell);
+
             if (required > 1 && picks.getInt(cell) != 0)
                 limited = Math.min(limited, StackedContents.fromStackingIndex(picks.getInt(cell)).getMaxStackSize() / required);
         }
+
         return limited;
     }
 
@@ -153,8 +166,10 @@ public abstract class ServerPlaceRecipeMixin {
     @ModifyVariable(method = "addItemToSlot(Ljava/lang/Integer;IIII)V", at = @At("HEAD"), argsOnly = true, ordinal = 1)
     private int obsidia$moveRequiredCount(int amount) {
         CountedShapedRecipe recipe = this.obsidia$recipe;
+
         if (recipe == null || this.obsidia$nextCell >= recipe.getIngredients().size())
             return amount;
+
         return amount * Math.max(1, recipe.getCount(this.obsidia$nextCell++));
     }
 }

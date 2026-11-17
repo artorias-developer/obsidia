@@ -28,7 +28,7 @@ import software.bernie.geckolib.animation.AnimatableManager;
  * on the gunner's crosshair, and the loaded ball is hidden in the barrel. The cannon turns and
  * tilts after the gunner's view at a limited speed, the gunner rolls it with the movement keys and every shot pushes
  * it back, half a block by default. Health, break
- * hardness, reload length, projectile speed, spread, damage and recoil come from {@link CannonConfig}.
+ * hardness, reload length, spread, damage and recoil come from {@link CannonConfig}.
  */
 public class CannonEntity extends SiegeWeaponEntity {
     /**
@@ -39,6 +39,7 @@ public class CannonEntity extends SiegeWeaponEntity {
      * Its health, break hardness and reload length are the defaults of {@link CannonConfig}.
      */
     public static final SiegeWeaponProperties PROPERTIES = SiegeWeaponProperties.builder("cannon")
+            .ammo(ModTags.CANNON_AMMO)
             .reloadSeconds(5)
             .fireSeconds(0.05F)
             .launchSeconds(0.05F)
@@ -54,6 +55,15 @@ public class CannonEntity extends SiegeWeaponEntity {
             .maxHealth(80)
             .breakHardness(5)
             .build();
+    /**
+     * Launch speed of the ball, in blocks per tick.
+     */
+    public static final float BALL_SPEED = 4.0F;
+    /**
+     * Farthest distance from the gunner's camera at which a shot lands on the crosshair point, in blocks, see
+     * {@link #getAimDistance}.
+     */
+    public static final double AIM_DISTANCE = 64.0;
 
     /**
      * Item spent on every shot besides the cannon ball.
@@ -71,6 +81,16 @@ public class CannonEntity extends SiegeWeaponEntity {
     }
 
     /**
+     * Returns the cannon section of the settings.
+     *
+     * @return {@code SiegeConfig.get().cannon}
+     */
+    @Override
+    protected CannonConfig getConfig() {
+        return SiegeConfig.get().cannon;
+    }
+
+    /**
      * Returns the item that places a cannon.
      *
      * @return the cannon item
@@ -78,17 +98,6 @@ public class CannonEntity extends SiegeWeaponEntity {
     @Override
     protected Item getItem() {
         return ModItems.CANNON;
-    }
-
-    /**
-     * Accepts items from the {@code obsidia_siege:cannon_ammo} tag.
-     *
-     * @param stack stack to check
-     * @return whether the stack is not empty and is in the tag
-     */
-    @Override
-    public boolean isAmmo(ItemStack stack) {
-        return !stack.isEmpty() && stack.is(ModTags.CANNON_AMMO);
     }
 
     /**
@@ -100,6 +109,36 @@ public class CannonEntity extends SiegeWeaponEntity {
     @Override
     public CannonBallEntity createProjectile(ItemStack ammo) {
         return new CannonBallEntity(ModEntities.CANNON_BALL, level(), ammo);
+    }
+
+    /**
+     * The ball leaves at {@link #BALL_SPEED}.
+     *
+     * @return {@link #BALL_SPEED}, in blocks per tick
+     */
+    @Override
+    protected float getLaunchSpeed() {
+        return BALL_SPEED;
+    }
+
+    /**
+     * The ball falls half as fast as an arrow.
+     *
+     * @return {@link CannonBallEntity#GRAVITY}
+     */
+    @Override
+    protected double getProjectileGravity() {
+        return CannonBallEntity.GRAVITY;
+    }
+
+    /**
+     * The cannon lands its shots on the crosshair up to {@link #AIM_DISTANCE}.
+     *
+     * @return {@link #AIM_DISTANCE}, in blocks
+     */
+    @Override
+    protected double getAimDistance() {
+        return AIM_DISTANCE;
     }
 
     /**
@@ -169,43 +208,13 @@ public class CannonEntity extends SiegeWeaponEntity {
 
     /**
      * Base damage for the launched ball, so that a direct hit deals {@link CannonConfig#ballDamage}. Arrows, and so the
-     * ball, multiply their base damage by their speed, so it is divided by {@link CannonConfig#ballSpeed} here.
+     * ball, multiply their base damage by their speed, so it is divided by {@link #BALL_SPEED} here.
      *
      * @param config cannon settings the ball is launched with
      * @return base damage to set on the ball
      */
     public static double baseDamageFor(CannonConfig config) {
-        return config.ballDamage / config.ballSpeed;
-    }
-
-    /**
-     * Takes the maximum health from {@link CannonConfig#maxHealth}.
-     *
-     * @return maximum health points from the settings
-     */
-    @Override
-    protected float getConfiguredMaxHealth() {
-        return SiegeConfig.get().cannon.maxHealth;
-    }
-
-    /**
-     * Takes the break hardness from {@link CannonConfig#breakHardness}.
-     *
-     * @return block-like hardness from the settings
-     */
-    @Override
-    protected float getBreakHardness() {
-        return SiegeConfig.get().cannon.breakHardness;
-    }
-
-    /**
-     * Takes the reload length from {@link CannonConfig#reloadSeconds}.
-     *
-     * @return reload length in ticks from the settings, at least 1
-     */
-    @Override
-    protected int getConfiguredReloadTicks() {
-        return Math.max(1, Math.round(SiegeConfig.get().cannon.reloadSeconds * 20.0F));
+        return config.ballDamage / BALL_SPEED;
     }
 
     /**
@@ -215,21 +224,11 @@ public class CannonEntity extends SiegeWeaponEntity {
      */
     @Override
     protected double getConfiguredRecoilDistance() {
-        return SiegeConfig.get().cannon.recoilDistance;
+        return getConfig().recoilDistance;
     }
 
     /**
-     * Takes auto reload from {@link CannonConfig#autoReload}.
-     *
-     * @return whether the cannon reloads by itself, from the settings
-     */
-    @Override
-    protected boolean isAutoReloadEnabled() {
-        return SiegeConfig.get().cannon.autoReload;
-    }
-
-    /**
-     * Launches the ball from the muzzle with the speed, spread and damage from {@link CannonConfig}, with the boom and
+     * Launches the ball from the muzzle at {@link #BALL_SPEED}, with the spread and damage from {@link CannonConfig}, with the boom and
      * a puff of smoke at the muzzle, sent once by the server. The ball explodes on its first hit, so it is never
      * picked up.
      *
@@ -240,15 +239,12 @@ public class CannonEntity extends SiegeWeaponEntity {
      */
     @Override
     protected void launch(@Nullable Player gunner, ItemStack ammo, Vec3 tail, Vec3 direction) {
-        CannonConfig config = SiegeConfig.get().cannon;
+        CannonConfig config = getConfig();
         CannonBallEntity ball = createProjectile(ammo);
         Vec3 origin = tail.add(direction.scale(ball.getTailOffset()));
 
-        ball.setPos(origin);
         ball.setBaseDamage(baseDamageFor(config));
-        ball.setOwner(gunner);
-        ball.shoot(direction.x, direction.y, direction.z, config.ballSpeed, config.ballInaccuracy);
-        level().addFreshEntity(ball);
+        shootProjectile(ball, origin, gunner, direction, BALL_SPEED, config.ballInaccuracy);
         level().playSound(null, tail.x, tail.y, tail.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.0F, 1.3F);
 
         if (level() instanceof ServerLevel serverLevel)

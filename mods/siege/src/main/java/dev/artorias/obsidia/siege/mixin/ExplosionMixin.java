@@ -30,6 +30,7 @@ public abstract class ExplosionMixin {
     @Inject(method = "explode()V", at = @At("TAIL"))
     private void obsidia$limitProjectileBlocks(CallbackInfo ci) {
         Explosion explosion = (Explosion) (Object) this;
+
         if (explosion.getDirectSourceEntity() instanceof ExplosiveProjectileEntity projectile)
             projectile.limitBlocksToBlow(explosion);
     }

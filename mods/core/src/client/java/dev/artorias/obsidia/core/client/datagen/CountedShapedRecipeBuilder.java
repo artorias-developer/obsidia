@@ -122,10 +122,13 @@ public class CountedShapedRecipeBuilder implements RecipeBuilder {
     public CountedShapedRecipeBuilder define(char symbol, Ingredient ingredient, int count) {
         if (this.key.containsKey(symbol))
             throw new IllegalArgumentException("Symbol '" + symbol + "' is already defined");
+
         if (symbol == ' ')
             throw new IllegalArgumentException("Symbol ' ' is reserved for empty cells");
+
         if (count < 1)
             throw new IllegalArgumentException("Count of symbol '" + symbol + "' must be at least 1");
+
         this.key.put(symbol, new CountedShapedRecipe.CountedIngredient(ingredient, count));
         return this;
     }
@@ -198,6 +201,7 @@ public class CountedShapedRecipeBuilder implements RecipeBuilder {
     public void save(RecipeOutput output, ResourceLocation id) {
         if (this.criteria.isEmpty())
             throw new IllegalStateException("No way of obtaining recipe " + id);
+
         CountedShapedRecipe recipe = CountedShapedRecipe.fromData(new CountedShapedRecipe.Data(
                         Objects.requireNonNullElse(this.group, ""), RecipeBuilder.determineBookCategory(this.category),
                         new LinkedHashMap<>(this.key), List.copyOf(this.rows), new ItemStack(this.result, this.count),
@@ -207,6 +211,7 @@ public class CountedShapedRecipeBuilder implements RecipeBuilder {
                 .addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(id))
                 .rewards(AdvancementRewards.Builder.recipe(id))
                 .requirements(AdvancementRequirements.Strategy.OR);
+
         this.criteria.forEach(advancement::addCriterion);
         output.accept(id, recipe, advancement.build(id.withPrefix("recipes/" + this.category.getFolderName() + "/")));
     }

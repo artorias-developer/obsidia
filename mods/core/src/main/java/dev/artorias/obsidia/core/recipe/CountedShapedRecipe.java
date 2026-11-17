@@ -106,9 +106,12 @@ public class CountedShapedRecipe extends ShapedRecipe {
      */
     public static DataResult<CountedShapedRecipe> fromData(Data data) {
         List<String> rows = data.pattern();
+
         if (rows.isEmpty() || rows.size() > MAX_SIZE)
             return DataResult.error(() -> "Pattern must have 1 to " + MAX_SIZE + " rows");
+
         int width = rows.getFirst().length();
+
         if (width == 0 || width > MAX_SIZE || rows.stream().anyMatch(row -> row.length() != width))
             return DataResult.error(() -> "Pattern rows must have the same width of 1 to " + MAX_SIZE);
 
@@ -117,13 +120,17 @@ public class CountedShapedRecipe extends ShapedRecipe {
         int right = -1;
         int top = rows.size();
         int bottom = -1;
+
         for (int y = 0; y < rows.size(); y++) {
             for (int x = 0; x < width; x++) {
                 char symbol = rows.get(y).charAt(x);
+
                 if (symbol == ' ')
                     continue;
+
                 if (!data.key().containsKey(symbol))
                     return DataResult.error(() -> "Pattern references symbol '" + symbol + "' missing from the key");
+
                 unused.remove(symbol);
                 left = Math.min(left, x);
                 right = Math.max(right, x);
@@ -131,8 +138,10 @@ public class CountedShapedRecipe extends ShapedRecipe {
                 bottom = Math.max(bottom, y);
             }
         }
+
         if (!unused.isEmpty())
             return DataResult.error(() -> "Key defines symbols unused in the pattern: " + unused);
+
         if (right < 0)
             return DataResult.error(() -> "Pattern is empty");
 
@@ -140,17 +149,23 @@ public class CountedShapedRecipe extends ShapedRecipe {
         int trimmedHeight = bottom - top + 1;
         NonNullList<Ingredient> ingredients = NonNullList.withSize(trimmedWidth * trimmedHeight, Ingredient.EMPTY);
         int[] counts = new int[trimmedWidth * trimmedHeight];
+
         for (int y = 0; y < trimmedHeight; y++) {
             for (int x = 0; x < trimmedWidth; x++) {
                 char symbol = rows.get(top + y).charAt(left + x);
+
                 if (symbol == ' ')
                     continue;
+
                 CountedIngredient entry = data.key().get(symbol);
+
                 ingredients.set(x + y * trimmedWidth, entry.ingredient());
                 counts[x + y * trimmedWidth] = entry.count();
             }
         }
+
         ShapedRecipePattern shape = new ShapedRecipePattern(trimmedWidth, trimmedHeight, ingredients, Optional.empty());
+
         return DataResult.success(new CountedShapedRecipe(data.group(), data.category(), shape, counts, data.result(),
                 data.showNotification(), Optional.of(data)));
     }
@@ -164,10 +179,13 @@ public class CountedShapedRecipe extends ShapedRecipe {
      */
     private static int[] mirror(int[] values, int width) {
         int[] mirrored = new int[values.length];
+
         for (int i = 0; i < values.length; i++) {
             int x = i % width;
+
             mirrored[i] = values[i - x + width - 1 - x];
         }
+
         return mirrored;
     }
 
@@ -180,10 +198,13 @@ public class CountedShapedRecipe extends ShapedRecipe {
      */
     private static NonNullList<Ingredient> expand(NonNullList<Ingredient> ingredients, int[] counts) {
         NonNullList<Ingredient> expanded = NonNullList.create();
+
         for (int cell = 0; cell < ingredients.size(); cell++) {
-            for (int copy = 0; copy < Math.max(1, counts[cell]); copy++)
+            for (int copy = 0; copy < Math.max(1, counts[cell]); copy++) {
                 expanded.add(ingredients.get(cell));
+            }
         }
+
         return expanded;
     }
 
@@ -219,12 +240,15 @@ public class CountedShapedRecipe extends ShapedRecipe {
     public void collapsePicks(IntList picks) {
         if (picks.size() != this.expandedIngredients.size())
             return;
+
         IntList collapsed = new IntArrayList(this.counts.length);
         int index = 0;
+
         for (int count : this.counts) {
             collapsed.add(picks.getInt(index));
             index += Math.max(1, count);
         }
+
         picks.clear();
         picks.addAll(collapsed);
     }
@@ -253,10 +277,13 @@ public class CountedShapedRecipe extends ShapedRecipe {
     private int @Nullable [] requiredCounts(CraftingInput input) {
         if (input.width() != this.shape.width() || input.height() != this.shape.height())
             return null;
+
         if (matches(input, this.counts, false))
             return this.counts;
+
         if (matches(input, this.mirroredCounts, true))
             return this.mirroredCounts;
+
         return null;
     }
 
@@ -271,15 +298,18 @@ public class CountedShapedRecipe extends ShapedRecipe {
     private boolean matches(CraftingInput input, int[] counts, boolean mirrored) {
         int width = this.shape.width();
         NonNullList<Ingredient> ingredients = this.shape.ingredients();
+
         for (int y = 0; y < this.shape.height(); y++) {
             for (int x = 0; x < width; x++) {
                 int cell = x + y * width;
                 Ingredient ingredient = ingredients.get(mirrored ? width - 1 - x + y * width : cell);
                 ItemStack stack = input.getItem(cell);
+
                 if (!ingredient.test(stack) || stack.getCount() < counts[cell])
                     return false;
             }
         }
+
         return true;
     }
 
@@ -294,13 +324,16 @@ public class CountedShapedRecipe extends ShapedRecipe {
     public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
         NonNullList<ItemStack> remaining = super.getRemainingItems(input);
         int[] required = requiredCounts(input);
+
         if (required != null) {
             for (int i = 0; i < remaining.size(); i++) {
                 ItemStack stack = remaining.get(i);
+
                 if (!stack.isEmpty())
                     stack.setCount(stack.getCount() * required[i]);
             }
         }
+
         return remaining;
     }
 
@@ -326,16 +359,22 @@ public class CountedShapedRecipe extends ShapedRecipe {
     public static int @Nullable [] requiredCountsBySlot(CraftingContainer container, @Nullable Recipe<?> recipe) {
         if (!(recipe instanceof CountedShapedRecipe counted))
             return null;
+
         CraftingInput.Positioned positioned = container.asPositionedCraftInput();
         CraftingInput input = positioned.input();
         int[] required = counted.requiredCounts(input);
+
         if (required == null)
             return null;
+
         int[] bySlot = new int[container.getContainerSize()];
+
         for (int y = 0; y < input.height(); y++) {
-            for (int x = 0; x < input.width(); x++)
+            for (int x = 0; x < input.width(); x++) {
                 bySlot[x + positioned.left() + (y + positioned.top()) * container.getWidth()] = required[x + y * input.width()];
+            }
         }
+
         return bySlot;
     }
 

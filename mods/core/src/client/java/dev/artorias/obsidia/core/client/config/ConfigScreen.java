@@ -25,7 +25,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.function.ObjIntConsumer;
 import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 
 /**
  * Base settings screen of an Obsidia mod, opened from Mod Menu. Edits a copy of the mod's {@link ConfigFile} settings
@@ -48,6 +50,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
     private static final int FIELD_HEIGHT = 20;
     private static final int INVALID_COLOR = 0xFF5555;
     private static final int VALID_COLOR = 0xE0E0E0;
+    private static final int LABEL_COLOR = 0xFFFFFF;
 
     private final Screen parent;
     private final ConfigFile<T> file;
@@ -136,6 +139,34 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
      * @param max    highest allowed value
      */
     protected void addNumber(String key, Function<T, Float> getter, BiConsumer<T, Float> setter, float min, float max) {
+        addNumberRow(key, getter.apply(this.config), setter, min, max, false);
+    }
+
+    /**
+     * Adds a row with a number field bound to a whole number setting; text with a fraction is invalid. The label and
+     * tooltip are those of {@link #addNumber}.
+     *
+     * @param key    translation key suffix of the setting
+     * @param getter reads the setting from the edited settings
+     * @param setter writes a valid value into the edited settings
+     * @param min    lowest allowed value
+     * @param max    highest allowed value
+     */
+    protected void addInteger(String key, ToIntFunction<T> getter, ObjIntConsumer<T> setter, int min, int max) {
+        addNumberRow(key, getter.applyAsInt(this.config), (config, value) -> setter.accept(config, value.intValue()), min, max, true);
+    }
+
+    /**
+     * Adds a row with a number field, see {@link #addNumber} and {@link #addInteger}.
+     *
+     * @param key       translation key suffix of the setting
+     * @param value     current value of the setting
+     * @param setter    writes a valid value into the edited settings
+     * @param min       lowest allowed value
+     * @param max       highest allowed value
+     * @param wholeOnly whether only whole numbers are valid
+     */
+    private void addNumberRow(String key, float value, BiConsumer<T, Float> setter, float min, float max, boolean wholeOnly) {
         Component label = Component.translatable(this.prefix + key);
         Component tooltip = Component.translatable(this.prefix + key + ".tooltip")
                 .append("\n")
@@ -143,18 +174,18 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
         EditBox box = new EditBox(this.font, 0, 0, FIELD_WIDTH, FIELD_HEIGHT, label);
 
         box.setMaxLength(16);
-        box.setValue(format(getter.apply(this.config)));
+        box.setValue(format(value));
         box.setTooltip(Tooltip.create(tooltip));
 
-        NumberEntry entry = new NumberEntry(label, box, min, max);
+        NumberEntry entry = new NumberEntry(label, box, min, max, wholeOnly);
 
         box.setResponder(text -> {
-            Float value = entry.parse();
+            Float parsed = entry.parse();
 
-            box.setTextColor(value != null ? VALID_COLOR : INVALID_COLOR);
+            box.setTextColor(parsed != null ? VALID_COLOR : INVALID_COLOR);
 
-            if (value != null)
-                setter.accept(this.config, value);
+            if (parsed != null)
+                setter.accept(this.config, parsed);
 
             updateDoneButton();
         });
@@ -200,8 +231,9 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
 
         boolean valid = true;
 
-        for (NumberEntry entry : this.numberEntries)
+        for (NumberEntry entry : this.numberEntries) {
             valid &= entry.parse() != null;
+        }
 
         this.doneButton.active = valid;
     }
@@ -346,7 +378,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
         public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY,
                            boolean hovering, float partialTick) {
             graphics.drawCenteredString(ConfigScreen.this.font, this.title, left + width / 2,
-                    top + (height - ConfigScreen.this.font.lineHeight) / 2, 0xFFFFFF);
+                    top + (height - ConfigScreen.this.font.lineHeight) / 2, LABEL_COLOR);
         }
 
         /**
@@ -406,7 +438,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
         public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY,
                            boolean hovering, float partialTick) {
             graphics.drawString(ConfigScreen.this.font, this.label, left,
-                    top + (height - ConfigScreen.this.font.lineHeight) / 2, 0xFFFFFF);
+                    top + (height - ConfigScreen.this.font.lineHeight) / 2, LABEL_COLOR);
             this.button.setPosition(left + width - FIELD_WIDTH, top + (height - FIELD_HEIGHT) / 2);
             this.button.render(graphics, mouseX, mouseY, partialTick);
         }
@@ -440,33 +472,38 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
         private final EditBox box;
         private final float min;
         private final float max;
+        private final boolean wholeOnly;
 
         /**
          * Creates the row.
          *
-         * @param label setting name
-         * @param box   number field
-         * @param min   lowest allowed value
-         * @param max   highest allowed value
+         * @param label     setting name
+         * @param box       number field
+         * @param min       lowest allowed value
+         * @param max       highest allowed value
+         * @param wholeOnly whether only whole numbers are valid
          */
-        NumberEntry(Component label, EditBox box, float min, float max) {
+        NumberEntry(Component label, EditBox box, float min, float max, boolean wholeOnly) {
             this.label = label;
             this.box = box;
             this.min = min;
             this.max = max;
+            this.wholeOnly = wholeOnly;
         }
 
         /**
          * Parses the field text.
          *
-         * @return the value, or null if the text is not a finite number within the allowed range
+         * @return the value, or null if the text is not a finite number within the allowed range, or has a fraction
+         * where only whole numbers are valid
          */
         @Nullable
         Float parse() {
             try {
                 float value = Float.parseFloat(this.box.getValue().trim().replace(',', '.'));
+                boolean whole = !this.wholeOnly || value == Math.rint(value);
 
-                return Float.isFinite(value) && value >= this.min && value <= this.max ? value : null;
+                return Float.isFinite(value) && whole && value >= this.min && value <= this.max ? value : null;
             } catch (NumberFormatException e) {
                 return null;
             }
@@ -490,7 +527,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
         public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY,
                            boolean hovering, float partialTick) {
             graphics.drawString(ConfigScreen.this.font, this.label, left,
-                    top + (height - ConfigScreen.this.font.lineHeight) / 2, 0xFFFFFF);
+                    top + (height - ConfigScreen.this.font.lineHeight) / 2, LABEL_COLOR);
             this.box.setPosition(left + width - FIELD_WIDTH, top + (height - FIELD_HEIGHT) / 2);
             this.box.render(graphics, mouseX, mouseY, partialTick);
         }

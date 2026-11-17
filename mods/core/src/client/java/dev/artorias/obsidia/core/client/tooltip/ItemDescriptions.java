@@ -50,16 +50,19 @@ public final class ItemDescriptions {
     private static void appendDescription(ItemStack stack, Item.TooltipContext context, TooltipFlag flag,
                                           List<Component> lines) {
         Item item = stack.getItem();
-        if (lines.isEmpty() || !BuiltInRegistries.ITEM.getKey(item).getNamespace().startsWith(NAMESPACE_PREFIX)) {
+
+        if (lines.isEmpty() || !BuiltInRegistries.ITEM.getKey(item).getNamespace().startsWith(NAMESPACE_PREFIX))
             return;
-        }
+
         String key = item.getDescriptionId() + KEY_SUFFIX;
-        if (!I18n.exists(key)) {
+
+        if (!I18n.exists(key))
             return;
-        }
+
         List<FormattedText> wrapped = Minecraft.getInstance().font.getSplitter()
                 .splitLines(Component.translatable(key), MAX_LINE_WIDTH, Style.EMPTY);
         int index = 1;
+
         for (FormattedText line : wrapped) {
             lines.add(index++, Component.literal(line.getString()).withStyle(ChatFormatting.GRAY));
         }

@@ -63,7 +63,7 @@ public class RepairHammerItem extends Item {
      * @param stack the hammer stack
      */
     public static void applyConfiguredDurability(ItemStack stack) {
-        int maxDamage = Math.round(SiegeConfig.get().repairHammer.uses);
+        int maxDamage = SiegeConfig.get().repairHammer.uses;
 
         if (stack.getMaxDamage() == maxDamage)
             return;
@@ -75,16 +75,15 @@ public class RepairHammerItem extends Item {
     }
 
     /**
-     * Checks whether the player can repair the weapon with the hammer right now. Uses only state synced to clients
-     * (weapon health, dying, the player's vehicle and item cooldowns), so a client answers the same as the server.
+     * Checks whether the weapon is one the player can repair: damaged, not dying and not ridden by the player. Uses
+     * only state synced to clients, so a client answers the same as the server.
      *
      * @param weapon weapon the player clicked
      * @param player player holding the hammer
-     * @return whether the weapon is damaged and not dying and the player neither rides it nor waits for the cooldown
+     * @return whether the weapon is damaged and not dying and the player does not ride it
      */
-    public boolean canRepair(SiegeWeaponEntity weapon, Player player) {
-        return !weapon.isDying() && weapon.getHealth() < weapon.getMaxHealth() && player.getVehicle() != weapon
-                && !player.getCooldowns().isOnCooldown(this);
+    private static boolean needsRepair(SiegeWeaponEntity weapon, Player player) {
+        return !weapon.isDying() && weapon.getHealth() < weapon.getMaxHealth() && player.getVehicle() != weapon;
     }
 
     /**
@@ -102,10 +101,10 @@ public class RepairHammerItem extends Item {
      * cools down and after a repair on the server, {@code SUCCESS} for a repair on the client
      */
     public InteractionResult repair(SiegeWeaponEntity weapon, Player player, InteractionHand hand) {
-        if (weapon.isDying() || weapon.getHealth() >= weapon.getMaxHealth() || player.getVehicle() == weapon)
+        if (!needsRepair(weapon, player))
             return InteractionResult.PASS;
 
-        if (!canRepair(weapon, player))
+        if (player.getCooldowns().isOnCooldown(this))
             return InteractionResult.CONSUME;
 
         if (weapon.level().isClientSide)

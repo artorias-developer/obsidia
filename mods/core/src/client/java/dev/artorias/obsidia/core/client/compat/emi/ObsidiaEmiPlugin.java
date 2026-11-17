@@ -39,12 +39,14 @@ public class ObsidiaEmiPlugin implements EmiPlugin {
     @Override
     public void register(EmiRegistry registry) {
         Set<ResourceLocation> ids = new HashSet<>();
+
         for (RecipeHolder<CraftingRecipe> holder : registry.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
             if (holder.value() instanceof CountedShapedRecipe recipe) {
                 ids.add(holder.id());
                 registry.addRecipe(new CountedEmiRecipe(holder.id(), recipe));
             }
         }
+
         registry.removeRecipes(recipe -> !(recipe instanceof CountedEmiRecipe) && ids.contains(recipe.getId()));
     }
 
@@ -72,16 +74,19 @@ public class ObsidiaEmiPlugin implements EmiPlugin {
          */
         private static List<EmiIngredient> inputs(CountedShapedRecipe recipe) {
             List<EmiIngredient> inputs = new ArrayList<>(GRID_SIZE * GRID_SIZE);
+
             for (int y = 0; y < GRID_SIZE; y++) {
                 for (int x = 0; x < GRID_SIZE; x++) {
                     if (x < recipe.getWidth() && y < recipe.getHeight()) {
                         int cell = x + y * recipe.getWidth();
+
                         inputs.add(EmiIngredient.of(recipe.getIngredients().get(cell), Math.max(1, recipe.getCount(cell))));
                     } else {
                         inputs.add(EmiStack.EMPTY);
                     }
                 }
             }
+
             return inputs;
         }
     }

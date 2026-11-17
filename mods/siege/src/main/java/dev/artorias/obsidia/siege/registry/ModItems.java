@@ -56,10 +56,12 @@ public final class ModItems {
     }
 
     /**
-     * Registers the items and adds them to the Obsidia creative tab, weapons first, then their ammo, then the repair
-     * hammer.
+     * Registers the items and adds them to their sections of the Obsidia creative tab: the repair hammer to the tools,
+     * the weapons to the spawn items and their ammo to the ammo.
      */
     public static void init() {
-        ObsidiaCreativeTab.add(BALLISTA, CANNON, CATAPULT, BALLISTA_ARROW, CANNON_BALL, CATAPULT_BOULDER, REPAIR_HAMMER);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, REPAIR_HAMMER);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.SPAWN_ITEMS, BALLISTA, CANNON, CATAPULT);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.AMMO, BALLISTA_ARROW, CANNON_BALL, CATAPULT_BOULDER);
     }
 }
