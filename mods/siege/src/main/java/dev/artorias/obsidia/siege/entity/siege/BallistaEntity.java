@@ -21,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Ballista: 60 health by default (three rows of hearts), loads anything in the {@code obsidia_siege:ballista_ammo} item tag
  * (all vanilla arrows and the ballista arrow), reloads for 3 seconds by default and fires a {@link BallistaBoltEntity}.
- * Health, break hardness, reload length, projectile speed, spread and damage come from {@link BallistaConfig}.
+ * Health, break hardness, reload length, spread and damage come from {@link BallistaConfig}.
  */
 public class BallistaEntity extends SiegeWeaponEntity {
     /**
@@ -37,6 +37,15 @@ public class BallistaEntity extends SiegeWeaponEntity {
             .ammoSlotPixels(14.4, 8, 1.1)
             .maxHealth(60)
             .build();
+    /**
+     * Launch speed of the bolt, in blocks per tick.
+     */
+    public static final float BOLT_SPEED = 6.0F;
+    /**
+     * Farthest distance from the gunner's camera at which a shot lands on the crosshair point, in blocks, see
+     * {@link #getAimDistance}.
+     */
+    public static final double AIM_DISTANCE = 64.0;
 
     /**
      * Creates a ballista with {@link #PROPERTIES}. The bolt leaves on the first tick of the fire animation, when the
@@ -86,9 +95,39 @@ public class BallistaEntity extends SiegeWeaponEntity {
     }
 
     /**
+     * The bolt leaves at {@link #BOLT_SPEED}.
+     *
+     * @return {@link #BOLT_SPEED}, in blocks per tick
+     */
+    @Override
+    protected float getLaunchSpeed() {
+        return BOLT_SPEED;
+    }
+
+    /**
+     * Vanilla arrows and the ballista arrow both fall 4 times slower than an arrow.
+     *
+     * @return {@link BallistaBoltEntity#GRAVITY}
+     */
+    @Override
+    protected double getProjectileGravity() {
+        return BallistaBoltEntity.GRAVITY;
+    }
+
+    /**
+     * The ballista lands its shots on the crosshair up to {@link #AIM_DISTANCE}.
+     *
+     * @return {@link #AIM_DISTANCE}, in blocks
+     */
+    @Override
+    protected double getAimDistance() {
+        return AIM_DISTANCE;
+    }
+
+    /**
      * Base damage for the launched projectile: {@link BallistaConfig#arrowDamage} for a vanilla arrow (18 by default),
      * {@link BallistaConfig#ballistaArrowDamage} for the ballista arrow (36 by default). Arrows multiply their base
-     * damage by their speed, so it is divided by {@link BallistaConfig#boltSpeed} here.
+     * damage by their speed, so it is divided by {@link #BOLT_SPEED} here.
      *
      * @param ammo   ammo item being launched
      * @param config ballista settings the projectile is launched with
@@ -97,7 +136,7 @@ public class BallistaEntity extends SiegeWeaponEntity {
     public static double baseDamageFor(ItemStack ammo, BallistaConfig config) {
         double damage = ammo.is(ModItems.BALLISTA_ARROW) ? config.ballistaArrowDamage : config.arrowDamage;
 
-        return damage / config.boltSpeed;
+        return damage / BOLT_SPEED;
     }
 
     /**
@@ -141,7 +180,7 @@ public class BallistaEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * Launches the bolt with its tail at the given launch position, with the speed, spread and damage from
+     * Launches the bolt with its tail at the given launch position at {@link #BOLT_SPEED}, with the spread and damage from
      * {@link BallistaConfig}. The bolt can be picked up again as its ammo item, by anyone if fired by a survival player
      * and only by creative players otherwise.
      *
@@ -162,7 +201,7 @@ public class BallistaEntity extends SiegeWeaponEntity {
         bolt.pickup = gunner == null || gunner.getAbilities().instabuild
                 ? AbstractArrow.Pickup.CREATIVE_ONLY
                 : AbstractArrow.Pickup.ALLOWED;
-        bolt.shoot(direction.x, direction.y, direction.z, config.boltSpeed, config.boltInaccuracy);
+        bolt.shoot(direction.x, direction.y, direction.z, BOLT_SPEED, config.boltInaccuracy);
         level().addFreshEntity(bolt);
         level().playSound(null, origin.x, origin.y, origin.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 1.5F, 0.6F);
     }

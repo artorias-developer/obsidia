@@ -24,23 +24,15 @@ import org.jetbrains.annotations.Nullable;
  * {@code obsidia_siege:catapult_ammo} item tag. The gunner winds the arm down with the reload key for 5 seconds by
  * default; when the reload ends one ammo item from the selected ammo bar cell lies in the cup, and the fire key
  * releases the arm. The boulder always leaves at 45 degrees above the horizon towards the point under the crosshair
- * ({@link SiegeWeaponEntity#getThrowTarget}) and is thrown as hard as needed to land there, within the speeds of the
- * settings ({@link #throwSpeedFor}). The whole catapult turns
+ * ({@link SiegeWeaponEntity#getThrowTarget}) and is thrown as hard as needed to land there, between {@link #MIN_THROW_SPEED}
+ * and {@link #MAX_THROW_SPEED} ({@link #throwSpeedFor}). The whole catapult turns
  * after the gunner's view at a limited speed and the gunner rolls it with the movement keys; it has no recoil.
  * A second player can sit in the cup in place of the boulder ({@link #SEAT_AMMO}), moves with the arm and is thrown
  * by the next shot exactly like a boulder, riding a {@link ThrownPassengerEntity} ({@link #launchPassenger}). Health,
- * break hardness, reload length, boulder speeds, spread, damage, crater size and the seat in the cup come from
+ * break hardness, reload length, spread, damage, crater size and the seat in the cup come from
  * {@link CatapultConfig}.
  */
 public class CatapultEntity extends SiegeWeaponEntity {
-    /**
-     * Share of its velocity a flying boulder keeps every tick in air, as every arrow does.
-     */
-    public static final double AIR_DRAG = 0.99;
-    /**
-     * Most ticks of flight followed when choosing the speed of a throw.
-     */
-    public static final int MAX_FLIGHT_TICKS = 1200;
     /**
      * Number of times the speed range is halved when choosing the speed of a throw.
      */
@@ -83,6 +75,21 @@ public class CatapultEntity extends SiegeWeaponEntity {
             .ammoSeat()
             .breakHardness(4)
             .build();
+    /**
+     * Launch speed of the boulder in the weakest throw, in blocks per tick; a target closer than this throw reaches is
+     * overshot.
+     */
+    public static final float MIN_THROW_SPEED = 1.0F;
+    /**
+     * Launch speed of the boulder in the strongest throw, in blocks per tick; a target farther than this throw reaches
+     * is not reached.
+     */
+    public static final float MAX_THROW_SPEED = 4.0F;
+    /**
+     * Farthest distance from the gunner's camera at which the catapult finds the point under the crosshair it throws
+     * at, in blocks, see {@link #getAimDistance}.
+     */
+    public static final double AIM_DISTANCE = 128.0;
 
     /**
      * Creates a catapult with {@link #PROPERTIES}. The boulder leaves on the first tick of the fire animation, when the
@@ -128,36 +135,66 @@ public class CatapultEntity extends SiegeWeaponEntity {
     }
 
     /**
+     * The boulder leaves at the strongest speed when nothing is aimed at; a throw at a target picks its own speed, see
+     * {@link #throwSpeedFor}.
+     *
+     * @return {@link #MAX_THROW_SPEED}, in blocks per tick
+     */
+    @Override
+    protected float getLaunchSpeed() {
+        return MAX_THROW_SPEED;
+    }
+
+    /**
+     * The boulder falls as fast as an arrow.
+     *
+     * @return {@link CatapultBoulderEntity#GRAVITY}
+     */
+    @Override
+    protected double getProjectileGravity() {
+        return CatapultBoulderEntity.GRAVITY;
+    }
+
+    /**
+     * The catapult throws at the point under the crosshair up to {@link #AIM_DISTANCE}.
+     *
+     * @return {@link #AIM_DISTANCE}, in blocks
+     */
+    @Override
+    protected double getAimDistance() {
+        return AIM_DISTANCE;
+    }
+
+    /**
      * Chooses the launch speed that makes the boulder land on the target: the boulder flies like an arrow (each tick it
      * moves by its velocity, which then keeps {@link #AIR_DRAG} of itself and falls by
      * {@link CatapultBoulderEntity#GRAVITY}), so its height where it passes over the target grows with the speed, and
-     * the speed is found by halving the range between {@link CatapultConfig#minBoulderSpeed} and
-     * {@link CatapultConfig#maxBoulderSpeed}. A target out of reach gets the strongest throw, one closer than the
+     * the speed is found by halving the range between {@link #MIN_THROW_SPEED} and
+     * {@link #MAX_THROW_SPEED}. A target out of reach gets the strongest throw, one closer than the
      * weakest throw lands the weakest.
      *
-     * @param config    catapult settings the boulder is thrown with
      * @param origin    world position of the boulder's centre at launch
      * @param direction normalized launch direction, pointing at the target horizontally
      * @param target    world point the boulder should land on
      * @return launch speed in blocks per tick
      */
-    public static float throwSpeedFor(CatapultConfig config, Vec3 origin, Vec3 direction, Vec3 target) {
+    public static float throwSpeedFor(Vec3 origin, Vec3 direction, Vec3 target) {
         double distance = target.subtract(origin).horizontalDistance();
         double height = target.y - origin.y;
         double horizontal = direction.horizontalDistance();
-        float low = config.minBoulderSpeed;
-        float high = config.maxBoulderSpeed;
+        float low = MIN_THROW_SPEED;
+        float high = MAX_THROW_SPEED;
 
-        if (heightOver(high, horizontal, direction.y, distance) < height)
+        if (heightOver(high, horizontal, direction.y, distance, CatapultBoulderEntity.GRAVITY) < height)
             return high;
 
-        if (heightOver(low, horizontal, direction.y, distance) >= height)
+        if (heightOver(low, horizontal, direction.y, distance, CatapultBoulderEntity.GRAVITY) >= height)
             return low;
 
         for (int step = 0; step < SPEED_SEARCH_STEPS; step++) {
             float middle = (low + high) / 2.0F;
 
-            if (heightOver(middle, horizontal, direction.y, distance) < height)
+            if (heightOver(middle, horizontal, direction.y, distance, CatapultBoulderEntity.GRAVITY) < height)
                 low = middle;
             else
                 high = middle;
@@ -167,39 +204,7 @@ public class CatapultEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * Follows a thrown boulder tick by tick, as it flies, and returns its height where it passes the given horizontal
-     * distance, between two ticks on the straight line the boulder moves along.
-     *
-     * @param speed      launch speed in blocks per tick
-     * @param horizontal horizontal part of the normalized launch direction
-     * @param vertical   vertical part of the normalized launch direction
-     * @param distance   horizontal distance from the launch point, in blocks
-     * @return height above the launch point there, or negative infinity when the boulder falls without reaching it
-     */
-    private static double heightOver(float speed, double horizontal, double vertical, double distance) {
-        double x = 0.0;
-        double y = 0.0;
-        double velocityX = speed * horizontal;
-        double velocityY = speed * vertical;
-
-        for (int tick = 0; tick < MAX_FLIGHT_TICKS; tick++) {
-            double nextX = x + velocityX;
-            double nextY = y + velocityY;
-
-            if (nextX >= distance)
-                return y + (nextY - y) * (distance - x) / (nextX - x);
-
-            x = nextX;
-            y = nextY;
-            velocityX *= AIR_DRAG;
-            velocityY = velocityY * AIR_DRAG - CatapultBoulderEntity.GRAVITY;
-        }
-
-        return Double.NEGATIVE_INFINITY;
-    }
-
-    /**
-     * Follows a thrown boulder tick by tick, as in {@link #heightOver}, and returns how far it flies horizontally
+     * Follows a thrown boulder tick by tick, as {@link #heightOver} does, and returns how far it flies horizontally
      * before it comes down to the given height.
      *
      * @param speed      launch speed in blocks per tick
@@ -352,7 +357,7 @@ public class CatapultEntity extends SiegeWeaponEntity {
     protected void launchPassenger(@Nullable Player gunner, Entity passenger, Vec3 slot, Vec3 direction) {
         CatapultConfig config = SiegeConfig.get().catapult;
         ThrownPassengerEntity carrier = new ThrownPassengerEntity(ModEntities.THROWN_PASSENGER, level());
-        Throw aimed = aimThrow(config, gunner, slot, direction);
+        Throw aimed = aimThrow(gunner, slot, direction);
         Vec3 throwDirection = aimed.direction();
 
         carrier.setPos(slot);
@@ -365,33 +370,32 @@ public class CatapultEntity extends SiegeWeaponEntity {
 
     /**
      * Turns a throw from {@code start} towards the point under the crosshair ({@link #getThrowTarget}) and picks the
-     * speed that lands there ({@link #throwSpeedFor}). When the point is out of reach of the speeds of the settings
+     * speed that lands there ({@link #throwSpeedFor}). When the point is out of reach of the throw speeds
      * (or less than {@link #MIN_CONVERGENCE_AHEAD} in front of the start), it is thrown at the weakest or the strongest
      * speed towards the point on the line of view it does reach ({@link #rangeAt}, {@link #pointAtDistance}), so it
      * still lands under the crosshair line instead of to the side. Without a gunner it leaves along the catapult's
      * yaw at the strongest speed.
      *
-     * @param config    catapult settings of the throw
      * @param gunner    the player who fired, may be null
      * @param start     world position of the thrown body at launch
      * @param direction normalized launch direction along the catapult's yaw
      * @return the direction and speed of the throw
      */
-    private Throw aimThrow(CatapultConfig config, @Nullable Player gunner, Vec3 start, Vec3 direction) {
+    private Throw aimThrow(@Nullable Player gunner, Vec3 start, Vec3 direction) {
         Vec3 target = getThrowTarget(gunner);
 
         if (target == null)
-            return new Throw(direction, config.maxBoulderSpeed);
+            return new Throw(direction, MAX_THROW_SPEED);
 
         Vec3 forward = new Vec3(direction.x, 0.0, direction.z).normalize();
         Vec3 toTarget = new Vec3(target.x - start.x, 0.0, target.z - start.z);
         Vec3 landing = target;
         Vec3 throwDirection = direction;
         float speed = toTarget.dot(forward) < MIN_CONVERGENCE_AHEAD
-                ? config.minBoulderSpeed
-                : throwSpeedFor(config, start, direction, target);
+                ? MIN_THROW_SPEED
+                : throwSpeedFor(start, direction, target);
 
-        if (speed <= config.minBoulderSpeed || speed >= config.maxBoulderSpeed) {
+        if (speed <= MIN_THROW_SPEED || speed >= MAX_THROW_SPEED) {
             double range = rangeAt(speed, direction.horizontalDistance(), direction.y, target.y - start.y);
             landing = pointAtDistance(start, target, forward, range);
         }
@@ -420,7 +424,7 @@ public class CatapultEntity extends SiegeWeaponEntity {
     protected void launch(@Nullable Player gunner, ItemStack ammo, Vec3 tail, Vec3 direction) {
         CatapultConfig config = SiegeConfig.get().catapult;
         CatapultBoulderEntity boulder = createProjectile(ammo);
-        Throw aimed = aimThrow(config, gunner, tail.add(direction.scale(boulder.getTailOffset())), direction);
+        Throw aimed = aimThrow(gunner, tail.add(direction.scale(boulder.getTailOffset())), direction);
         Vec3 throwDirection = aimed.direction();
         float speed = aimed.speed();
         Vec3 origin = tail.add(throwDirection.scale(boulder.getTailOffset()));

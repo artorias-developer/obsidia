@@ -120,20 +120,37 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      */
     public static final int SWAP_SOUND_COOLDOWN = 4;
     /**
-     * Farthest distance from the gunner's camera at which a shot converges on the crosshair, in blocks; beyond it, or
-     * when nothing is hit, the shot converges on the point this far along the aim.
-     */
-    public static final double CONVERGENCE_DISTANCE = 64.0;
-    /**
      * Least distance in front of the ammo slot, along the aim, a convergence point must lie at; a closer point (an
      * obstacle between the camera and the slot) leaves the shot along the aim.
      */
     public static final double MIN_CONVERGENCE_AHEAD = 1.0;
     /**
-     * Farthest distance from the gunner's camera at which a throwing weapon finds the point under the crosshair, in
-     * blocks; beyond it, or when nothing is hit, it aims at the point this far along the view.
+     * Highest elevation above the horizon a shot is raised to so that it falls onto the crosshair point, as a slope
+     * (the tangent of 45 degrees), see {@link #aimAt}.
      */
-    public static final double THROW_TARGET_DISTANCE = 256.0;
+    public static final double MAX_AIM_SLOPE = 1.0;
+    /**
+     * Most corrections of the elevation of a shot while allowing for its fall, see {@link #aimAt}.
+     */
+    public static final int AIM_ITERATIONS = 16;
+    /**
+     * How far below the crosshair point a shot may still pass and count as aimed at it, in blocks, see
+     * {@link #aimAt}.
+     */
+    public static final double AIM_TOLERANCE = 0.01;
+    /**
+     * Length of the pieces a crosshair line is searched for entities in, nearest first, in blocks, see
+     * {@link #clipEntities}.
+     */
+    public static final double ENTITY_SEARCH_SEGMENT = 16.0;
+    /**
+     * Share of its velocity a flying projectile keeps every tick in air, as every arrow does.
+     */
+    public static final double AIR_DRAG = 0.99;
+    /**
+     * Most ticks of flight followed when working out where a projectile flies.
+     */
+    public static final int MAX_FLIGHT_TICKS = 1200;
     /**
      * How far before the first chunk that is not loaded a crosshair trace ends, in blocks, so that the trace never
      * reads a block of that chunk, see {@link #clipToLoadedChunks}.
@@ -348,6 +365,31 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      * @param direction normalized aim direction
      */
     protected abstract void launch(@Nullable Player gunner, ItemStack ammo, Vec3 tail, Vec3 direction);
+
+    /**
+     * Returns the speed the weapon launches its projectile at, used to allow for the fall of a shot, see
+     * {@link #aimAt}.
+     *
+     * @return launch speed in blocks per tick, from the weapon's settings
+     */
+    protected abstract float getLaunchSpeed();
+
+    /**
+     * Returns how fast the weapon's projectile falls, used to allow for the fall of a shot, see {@link #aimAt}.
+     *
+     * @return downward acceleration of the projectile per tick
+     */
+    protected abstract double getProjectileGravity();
+
+    /**
+     * Returns the farthest distance from the gunner's camera at which a shot aims at the point under the crosshair, see
+     * {@link #getLaunchDirection} and {@link #getThrowTarget}. Beyond it, or when nothing is hit, the shot aims at the
+     * point this far along the line, so a straight shot's arc changes smoothly with the view and a farther target is
+     * hit below the crosshair.
+     *
+     * @return distance in blocks, from the weapon's settings
+     */
+    protected abstract double getAimDistance();
 
     /**
      * Returns the tuning of this weapon.
@@ -2104,7 +2146,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     /**
      * Finds the point a throwing weapon throws at: the line from the gunner's camera along the view (the weapon's yaw
      * and the body pitch, which follows the view within its limits) is traced once up to
-     * {@link #THROW_TARGET_DISTANCE} against blocks and then against pickable entities other than the weapon and the
+     * {@link #getAimDistance} against blocks and then against pickable entities other than the weapon and the
      * gunner, see {@link #traceCrosshair}. For a weapon turning with a delay this is where the crosshair will be once
      * the weapon has caught up.
      *
@@ -2118,16 +2160,17 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
         Vec3 view = Vec3.directionFromRotation(getBodyPitch(), getYRot() + getTurretYaw());
 
-        return traceCrosshair(gunner, view, THROW_TARGET_DISTANCE);
+        return traceCrosshair(gunner, view, getAimDistance());
     }
 
     /**
      * Computes the direction the projectile leaves the ammo slot in, so it converges on the crosshair instead of
      * flying parallel to the view below it. The line from the gunner's camera along the weapon's aim (for a weapon
-     * turning with a delay, where the crosshair will be once the weapon has caught up) is traced once up to
-     * {@link #CONVERGENCE_DISTANCE}, see {@link #traceCrosshair}; the projectile is aimed from the slot at the nearest
-     * hit, or at the end of the line. Without a gunner in the gunner seat, or when the point lies less than
-     * {@link #MIN_CONVERGENCE_AHEAD} in front of the slot, it leaves along the aim. A throwing weapon
+     * turning with a delay, where the crosshair will be once the weapon has caught up) is traced once, see
+     * {@link #traceCrosshair}; the projectile is aimed from the slot at the nearest
+     * hit, or at the end of the line ({@link #getAimDistance}), allowing for its fall, see {@link #aimAt}. Without a gunner in the
+     * gunner seat, or when the point lies less than {@link #MIN_CONVERGENCE_AHEAD} in front of the slot, it leaves
+     * along the aim. A throwing weapon
      * ({@link #isThrowing()}) gets the aim too and aims at {@link #getThrowTarget} by itself in
      * {@link #launch}.
      *
@@ -2141,12 +2184,93 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         if (gunner == null || getGunner() != gunner || isThrowing())
             return aim;
 
-        Vec3 toTarget = traceCrosshair(gunner, aim, CONVERGENCE_DISTANCE).subtract(slot);
+        Vec3 target = traceCrosshair(gunner, aim, getAimDistance());
 
-        if (toTarget.dot(aim) < MIN_CONVERGENCE_AHEAD)
+        if (target.subtract(slot).dot(aim) < MIN_CONVERGENCE_AHEAD)
             return aim;
 
-        return toTarget.normalize();
+        return aimAt(slot, target);
+    }
+
+    /**
+     * Computes the direction a projectile leaving the ammo slot is launched in so that, falling, it passes through the
+     * crosshair point, see {@link #getLaunchDirection}. The flight is followed tick by tick ({@link #heightOver} with
+     * {@link #getLaunchSpeed} and {@link #getProjectileGravity}), starting from the straight line to the point; every
+     * time the projectile passes below the point, the slope of the shot is raised by the height it missed by over the
+     * distance, which brings it up to the lowest arc through the point within a few flights. The search ends within
+     * {@link #AIM_TOLERANCE}, at {@link #MAX_AIM_SLOPE}, after {@link #AIM_ITERATIONS} or once a higher shot passes
+     * lower, past the farthest reach: a point out of reach gets the shot that passes highest over it.
+     *
+     * @param slot   world position of the ammo slot the projectile leaves from
+     * @param target world point under the crosshair, at least {@link #MIN_CONVERGENCE_AHEAD} in front of the slot
+     * @return normalized launch direction
+     */
+    private Vec3 aimAt(Vec3 slot, Vec3 target) {
+        Vec3 toTarget = target.subtract(slot);
+        double distance = toTarget.horizontalDistance();
+        double gravity = getProjectileGravity();
+
+        if (gravity <= 0.0 || distance < MIN_CONVERGENCE_AHEAD)
+            return toTarget.normalize();
+
+        float speed = getLaunchSpeed();
+        double slope = toTarget.y / distance;
+        double bestSlope = slope;
+        double bestHeight = Double.NEGATIVE_INFINITY;
+
+        for (int iteration = 0; iteration < AIM_ITERATIONS; iteration++) {
+            double horizontal = 1.0 / Math.sqrt(1.0 + slope * slope);
+            double height = heightOver(speed, horizontal, slope * horizontal, distance, gravity);
+
+            if (height <= bestHeight)
+                break;
+
+            bestSlope = slope;
+            bestHeight = height;
+
+            double miss = toTarget.y - height;
+
+            if (miss < AIM_TOLERANCE || slope >= MAX_AIM_SLOPE)
+                break;
+
+            slope = Math.min(slope + miss / distance, MAX_AIM_SLOPE);
+        }
+
+        return new Vec3(toTarget.x / distance, bestSlope, toTarget.z / distance).normalize();
+    }
+
+    /**
+     * Follows a projectile tick by tick, as an arrow flies (each tick it moves by its velocity, which then keeps
+     * {@link #AIR_DRAG} of itself and falls by the gravity), and returns its height where it passes the given
+     * horizontal distance, between two ticks on the straight line it moves along.
+     *
+     * @param speed      launch speed in blocks per tick
+     * @param horizontal horizontal part of the normalized launch direction
+     * @param vertical   vertical part of the normalized launch direction
+     * @param distance   horizontal distance from the launch point, in blocks
+     * @param gravity    downward acceleration of the projectile per tick
+     * @return height above the launch point there, or negative infinity when the projectile falls without reaching it
+     */
+    protected static double heightOver(float speed, double horizontal, double vertical, double distance, double gravity) {
+        double x = 0.0;
+        double y = 0.0;
+        double velocityX = speed * horizontal;
+        double velocityY = speed * vertical;
+
+        for (int tick = 0; tick < MAX_FLIGHT_TICKS; tick++) {
+            double nextX = x + velocityX;
+            double nextY = y + velocityY;
+
+            if (nextX >= distance)
+                return y + (nextY - y) * (distance - x) / (nextX - x);
+
+            x = nextX;
+            y = nextY;
+            velocityX *= AIR_DRAG;
+            velocityY = velocityY * AIR_DRAG - gravity;
+        }
+
+        return Double.NEGATIVE_INFINITY;
     }
 
     /**
@@ -2212,7 +2336,9 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     /**
      * Finds where a line first enters the hitbox of a pickable entity, the hitbox grown by the entity's pick radius as
      * for the crosshair. Unlike {@code ProjectileUtil.getEntityHitResult}, whose result lies at the entity's feet, this
-     * returns the point on the hitbox the line reaches.
+     * returns the point on the hitbox the line reaches. The line is searched in pieces of
+     * {@link #ENTITY_SEARCH_SEGMENT}, nearest first, and the search stops after the piece the nearest hit lies in, so
+     * a long line does not look up every entity in the box around all of it.
      *
      * @param gunner the gunner, who is skipped along with spectators, unpickable entities, this weapon and its other
      *               passengers
@@ -2222,17 +2348,27 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      */
     private Vec3 clipEntities(Player gunner, Vec3 from, Vec3 to) {
         Vec3 nearest = to;
-        double nearestDistance = from.distanceToSqr(to);
-        List<Entity> entities = level().getEntities(gunner, new AABB(from, to).inflate(1.0),
-                entity -> entity != this && !hasPassenger(entity) && !entity.isSpectator() && entity.isPickable());
+        double length = from.distanceTo(to);
+        double nearestDistance = length * length;
+        Vec3 direction = length > 0.0 ? to.subtract(from).scale(1.0 / length) : Vec3.ZERO;
 
-        for (Entity entity : entities) {
-            Optional<Vec3> hit = entity.getBoundingBox().inflate(entity.getPickRadius()).clip(from, to);
+        for (double start = 0.0; start < length; start += ENTITY_SEARCH_SEGMENT) {
+            double end = Math.min(start + ENTITY_SEARCH_SEGMENT, length);
+            AABB segment = new AABB(from.add(direction.scale(start)), from.add(direction.scale(end))).inflate(1.0);
+            List<Entity> entities = level().getEntities(gunner, segment,
+                    entity -> entity != this && !hasPassenger(entity) && !entity.isSpectator() && entity.isPickable());
 
-            if (hit.isPresent() && from.distanceToSqr(hit.get()) < nearestDistance) {
-                nearest = hit.get();
-                nearestDistance = from.distanceToSqr(nearest);
+            for (Entity entity : entities) {
+                Optional<Vec3> hit = entity.getBoundingBox().inflate(entity.getPickRadius()).clip(from, to);
+
+                if (hit.isPresent() && from.distanceToSqr(hit.get()) < nearestDistance) {
+                    nearest = hit.get();
+                    nearestDistance = from.distanceToSqr(nearest);
+                }
             }
+
+            if (nearestDistance <= end * end)
+                break;
         }
 
         return nearest;

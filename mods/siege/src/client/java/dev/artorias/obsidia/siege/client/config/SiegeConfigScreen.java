@@ -37,8 +37,6 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
         addNumber("ballista.reload_seconds", c -> c.ballista.reloadSeconds, (c, v) -> c.ballista.reloadSeconds = v,
                 BallistaConfig.MIN_RELOAD_SECONDS, BallistaConfig.MAX_RELOAD_SECONDS);
         addToggle("ballista.auto_reload", c -> c.ballista.autoReload, (c, v) -> c.ballista.autoReload = v);
-        addNumber("ballista.bolt_speed", c -> c.ballista.boltSpeed, (c, v) -> c.ballista.boltSpeed = v,
-                BallistaConfig.MIN_BOLT_SPEED, BallistaConfig.MAX_BOLT_SPEED);
         addNumber("ballista.bolt_inaccuracy", c -> c.ballista.boltInaccuracy, (c, v) -> c.ballista.boltInaccuracy = v,
                 BallistaConfig.MIN_BOLT_INACCURACY, BallistaConfig.MAX_BOLT_INACCURACY);
         addNumber("ballista.arrow_damage", c -> c.ballista.arrowDamage, (c, v) -> c.ballista.arrowDamage = v,
@@ -53,8 +51,6 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
         addNumber("cannon.reload_seconds", c -> c.cannon.reloadSeconds, (c, v) -> c.cannon.reloadSeconds = v,
                 CannonConfig.MIN_RELOAD_SECONDS, CannonConfig.MAX_RELOAD_SECONDS);
         addToggle("cannon.auto_reload", c -> c.cannon.autoReload, (c, v) -> c.cannon.autoReload = v);
-        addNumber("cannon.ball_speed", c -> c.cannon.ballSpeed, (c, v) -> c.cannon.ballSpeed = v,
-                CannonConfig.MIN_BALL_SPEED, CannonConfig.MAX_BALL_SPEED);
         addNumber("cannon.ball_inaccuracy", c -> c.cannon.ballInaccuracy, (c, v) -> c.cannon.ballInaccuracy = v,
                 CannonConfig.MIN_BALL_INACCURACY, CannonConfig.MAX_BALL_INACCURACY);
         addNumber("cannon.ball_damage", c -> c.cannon.ballDamage, (c, v) -> c.cannon.ballDamage = v,
@@ -74,10 +70,6 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
         addToggle("catapult.cup_seat", c -> c.catapult.cupSeat, (c, v) -> c.catapult.cupSeat = v);
         addNumber("catapult.landing_health_kept", c -> c.catapult.landingHealthKept, (c, v) -> c.catapult.landingHealthKept = v,
                 CatapultConfig.MIN_LANDING_HEALTH_KEPT, CatapultConfig.MAX_LANDING_HEALTH_KEPT);
-        addNumber("catapult.min_boulder_speed", c -> c.catapult.minBoulderSpeed, (c, v) -> c.catapult.minBoulderSpeed = v,
-                CatapultConfig.MIN_BOULDER_SPEED, CatapultConfig.MAX_BOULDER_SPEED);
-        addNumber("catapult.max_boulder_speed", c -> c.catapult.maxBoulderSpeed, (c, v) -> c.catapult.maxBoulderSpeed = v,
-                CatapultConfig.MIN_BOULDER_SPEED, CatapultConfig.MAX_BOULDER_SPEED);
         addNumber("catapult.boulder_inaccuracy", c -> c.catapult.boulderInaccuracy, (c, v) -> c.catapult.boulderInaccuracy = v,
                 CatapultConfig.MIN_BOULDER_INACCURACY, CatapultConfig.MAX_BOULDER_INACCURACY);
         addNumber("catapult.boulder_damage", c -> c.catapult.boulderDamage, (c, v) -> c.catapult.boulderDamage = v,

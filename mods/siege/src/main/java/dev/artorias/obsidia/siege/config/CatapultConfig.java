@@ -5,9 +5,8 @@ import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
 
 /**
  * Catapult section of {@link SiegeConfig}: durability, reload length and auto reload, the seat in the cup and the
- * health a thrown player keeps after landing, the boulder speed of the weakest
- * and the strongest throw (each throw picks the speed in between that lands on the crosshair), spread, damage and crater size. Field initializers are the defaults, so values missing from
- * the file keep them. Instances are never changed after they are applied, see
+ * health a thrown player keeps after landing, spread, damage and crater size. Field initializers are the defaults, so
+ * values missing from the file keep them. Instances are never changed after they are applied, see
  * {@link dev.artorias.obsidia.core.config.ConfigFile#apply}.
  */
 public final class CatapultConfig implements ModConfig {
@@ -43,15 +42,6 @@ public final class CatapultConfig implements ModConfig {
      * Highest allowed {@link #reloadSeconds}.
      */
     public static final float MAX_RELOAD_SECONDS = 60.0F;
-    /**
-     * Lowest allowed {@link #minBoulderSpeed} and {@link #maxBoulderSpeed}; damage is divided by the speed, so it
-     * cannot be zero.
-     */
-    public static final float MIN_BOULDER_SPEED = 0.2F;
-    /**
-     * Highest allowed {@link #minBoulderSpeed} and {@link #maxBoulderSpeed}.
-     */
-    public static final float MAX_BOULDER_SPEED = 10.0F;
     /**
      * Lowest allowed {@link #boulderInaccuracy}.
      */
@@ -105,16 +95,6 @@ public final class CatapultConfig implements ModConfig {
      */
     public float landingHealthKept = 50.0F;
     /**
-     * Launch speed of the boulder in the weakest throw, in blocks per tick; a target closer than this throw reaches is
-     * overshot.
-     */
-    public float minBoulderSpeed = 1.0F;
-    /**
-     * Launch speed of the boulder in the strongest throw, in blocks per tick; a target farther than this throw reaches
-     * is not reached. Never below {@link #minBoulderSpeed}.
-     */
-    public float maxBoulderSpeed = 3.0F;
-    /**
      * Random spread of the boulder direction, same scale as vanilla bows (a fully drawn bow has 1).
      */
     public float boulderInaccuracy = 0.0F;
@@ -145,9 +125,6 @@ public final class CatapultConfig implements ModConfig {
         this.maxHealth = ModConfig.clamp(this.maxHealth, defaults.maxHealth, MIN_MAX_HEALTH, MAX_MAX_HEALTH);
         this.breakHardness = ModConfig.clamp(this.breakHardness, defaults.breakHardness, MIN_BREAK_HARDNESS, MAX_BREAK_HARDNESS);
         this.reloadSeconds = ModConfig.clamp(this.reloadSeconds, defaults.reloadSeconds, MIN_RELOAD_SECONDS, MAX_RELOAD_SECONDS);
-        this.minBoulderSpeed = ModConfig.clamp(this.minBoulderSpeed, defaults.minBoulderSpeed, MIN_BOULDER_SPEED, MAX_BOULDER_SPEED);
-        this.maxBoulderSpeed = ModConfig.clamp(this.maxBoulderSpeed, defaults.maxBoulderSpeed, MIN_BOULDER_SPEED, MAX_BOULDER_SPEED);
-        this.maxBoulderSpeed = Math.max(this.maxBoulderSpeed, this.minBoulderSpeed);
         this.boulderInaccuracy = ModConfig.clamp(this.boulderInaccuracy, defaults.boulderInaccuracy, MIN_BOULDER_INACCURACY, MAX_BOULDER_INACCURACY);
         this.boulderDamage = ModConfig.clamp(this.boulderDamage, defaults.boulderDamage, MIN_DAMAGE, MAX_DAMAGE);
         this.craterSize = ModConfig.clamp(this.craterSize, defaults.craterSize, MIN_CRATER_SIZE, MAX_CRATER_SIZE);

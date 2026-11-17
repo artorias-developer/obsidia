@@ -4,7 +4,7 @@ import dev.artorias.obsidia.core.config.ModConfig;
 import dev.artorias.obsidia.siege.entity.siege.BallistaEntity;
 
 /**
- * Ballista section of {@link SiegeConfig}: durability, reload length and auto reload, projectile speed and spread, and damage. Field initializers
+ * Ballista section of {@link SiegeConfig}: durability, reload length and auto reload, projectile spread and damage. Field initializers
  * are the defaults, so values missing from the file keep them. Instances are never changed after they are applied,
  * see {@link dev.artorias.obsidia.core.config.ConfigFile#apply}.
  */
@@ -33,14 +33,6 @@ public final class BallistaConfig implements ModConfig {
      * Highest allowed {@link #reloadSeconds}.
      */
     public static final float MAX_RELOAD_SECONDS = 60.0F;
-    /**
-     * Lowest allowed {@link #boltSpeed}; damage is divided by the speed, so it cannot be zero.
-     */
-    public static final float MIN_BOLT_SPEED = 0.5F;
-    /**
-     * Highest allowed {@link #boltSpeed}.
-     */
-    public static final float MAX_BOLT_SPEED = 10.0F;
     /**
      * Lowest allowed {@link #boltInaccuracy}.
      */
@@ -76,10 +68,6 @@ public final class BallistaConfig implements ModConfig {
      */
     public boolean autoReload = false;
     /**
-     * Launch speed of the projectile, in blocks per tick.
-     */
-    public float boltSpeed = 6.0F;
-    /**
      * Random spread of the projectile direction, same scale as vanilla bows (a fully drawn bow has 1).
      */
     public float boltInaccuracy = 0.0F;
@@ -108,7 +96,6 @@ public final class BallistaConfig implements ModConfig {
         this.maxHealth = ModConfig.clamp(this.maxHealth, defaults.maxHealth, MIN_MAX_HEALTH, MAX_MAX_HEALTH);
         this.breakHardness = ModConfig.clamp(this.breakHardness, defaults.breakHardness, MIN_BREAK_HARDNESS, MAX_BREAK_HARDNESS);
         this.reloadSeconds = ModConfig.clamp(this.reloadSeconds, defaults.reloadSeconds, MIN_RELOAD_SECONDS, MAX_RELOAD_SECONDS);
-        this.boltSpeed = ModConfig.clamp(this.boltSpeed, defaults.boltSpeed, MIN_BOLT_SPEED, MAX_BOLT_SPEED);
         this.boltInaccuracy = ModConfig.clamp(this.boltInaccuracy, defaults.boltInaccuracy, MIN_BOLT_INACCURACY, MAX_BOLT_INACCURACY);
         this.arrowDamage = ModConfig.clamp(this.arrowDamage, defaults.arrowDamage, MIN_DAMAGE, MAX_DAMAGE);
         this.ballistaArrowDamage = ModConfig.clamp(this.ballistaArrowDamage, defaults.ballistaArrowDamage, MIN_DAMAGE, MAX_DAMAGE);

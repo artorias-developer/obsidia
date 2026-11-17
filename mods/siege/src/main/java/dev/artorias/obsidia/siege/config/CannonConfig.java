@@ -4,7 +4,7 @@ import dev.artorias.obsidia.core.config.ModConfig;
 import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
 
 /**
- * Cannon section of {@link SiegeConfig}: durability, reload length and auto reload, ball speed and spread, damage, crater size and recoil. Field initializers are the
+ * Cannon section of {@link SiegeConfig}: durability, reload length and auto reload, ball spread, damage, crater size and recoil. Field initializers are the
  * defaults, so values missing from the file keep them. Instances are never changed after they are applied, see
  * {@link dev.artorias.obsidia.core.config.ConfigFile#apply}.
  */
@@ -33,14 +33,6 @@ public final class CannonConfig implements ModConfig {
      * Highest allowed {@link #reloadSeconds}.
      */
     public static final float MAX_RELOAD_SECONDS = 60.0F;
-    /**
-     * Lowest allowed {@link #ballSpeed}; damage is divided by the speed, so it cannot be zero.
-     */
-    public static final float MIN_BALL_SPEED = 0.5F;
-    /**
-     * Highest allowed {@link #ballSpeed}.
-     */
-    public static final float MAX_BALL_SPEED = 10.0F;
     /**
      * Lowest allowed {@link #ballInaccuracy}.
      */
@@ -92,10 +84,6 @@ public final class CannonConfig implements ModConfig {
      */
     public boolean autoReload = false;
     /**
-     * Launch speed of the cannon ball, in blocks per tick.
-     */
-    public float ballSpeed = 4.0F;
-    /**
      * Random spread of the ball direction, same scale as vanilla bows (a fully drawn bow has 1).
      */
     public float ballInaccuracy = 0.0F;
@@ -130,7 +118,6 @@ public final class CannonConfig implements ModConfig {
         this.maxHealth = ModConfig.clamp(this.maxHealth, defaults.maxHealth, MIN_MAX_HEALTH, MAX_MAX_HEALTH);
         this.breakHardness = ModConfig.clamp(this.breakHardness, defaults.breakHardness, MIN_BREAK_HARDNESS, MAX_BREAK_HARDNESS);
         this.reloadSeconds = ModConfig.clamp(this.reloadSeconds, defaults.reloadSeconds, MIN_RELOAD_SECONDS, MAX_RELOAD_SECONDS);
-        this.ballSpeed = ModConfig.clamp(this.ballSpeed, defaults.ballSpeed, MIN_BALL_SPEED, MAX_BALL_SPEED);
         this.ballInaccuracy = ModConfig.clamp(this.ballInaccuracy, defaults.ballInaccuracy, MIN_BALL_INACCURACY, MAX_BALL_INACCURACY);
         this.ballDamage = ModConfig.clamp(this.ballDamage, defaults.ballDamage, MIN_DAMAGE, MAX_DAMAGE);
         this.craterSize = ModConfig.clamp(this.craterSize, defaults.craterSize, MIN_CRATER_SIZE, MAX_CRATER_SIZE);
