@@ -49,6 +49,7 @@ public abstract class StackedContentsRecipePickerMixin {
                                                               Operation<NonNullList<Ingredient>> original) {
         if (recipe instanceof CountedShapedRecipe counted)
             return counted.getExpandedIngredients();
+
         return original.call(recipe);
     }
 

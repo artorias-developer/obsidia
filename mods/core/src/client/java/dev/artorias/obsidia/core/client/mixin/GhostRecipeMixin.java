@@ -9,6 +9,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -21,6 +22,12 @@ import java.util.List;
  */
 @Mixin(GhostRecipe.class)
 public abstract class GhostRecipeMixin {
+    @Unique
+    private static final int OBSIDIA$CACHED_COUNTS = 64;
+
+    @Unique
+    private static final String[] OBSIDIA$COUNT_TEXTS = obsidia$buildCountTexts();
+
     /**
      * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
      */
@@ -70,18 +77,50 @@ public abstract class GhostRecipeMixin {
     private void obsidia$renderCounts(GuiGraphics graphics, Minecraft minecraft, int left, int top, boolean large,
                                       float delta, CallbackInfo ci) {
         RecipeHolder<?> holder = getRecipe();
+
         if (holder == null || !(holder.value() instanceof CountedShapedRecipe recipe))
             return;
+
         List<Ingredient> ingredients = recipe.getIngredients();
         int ghost = 1;
+
         for (int cell = 0; cell < ingredients.size() && ghost < size(); cell++) {
             if (ingredients.get(cell).isEmpty())
                 continue;
+
             GhostRecipe.GhostIngredient ingredient = get(ghost++);
             int count = recipe.getCount(cell);
+
             if (count > 1)
                 graphics.renderItemDecorations(minecraft.font, ingredient.getItem(), ingredient.getX() + left,
-                        ingredient.getY() + top, String.valueOf(count));
+                        ingredient.getY() + top, obsidia$countText(count));
         }
+    }
+
+    /**
+     * Builds the texts of the counts a cell usually requires, so drawing them every frame builds no strings.
+     *
+     * @return the texts of the counts 0 to 64, indexed by count
+     */
+    @Unique
+    private static String[] obsidia$buildCountTexts() {
+        String[] texts = new String[OBSIDIA$CACHED_COUNTS + 1];
+
+        for (int count = 0; count < texts.length; count++) {
+            texts[count] = Integer.toString(count);
+        }
+
+        return texts;
+    }
+
+    /**
+     * Returns the text drawn for a cell count.
+     *
+     * @param count required count of a cell
+     * @return the cached text for counts up to 64, otherwise a new one
+     */
+    @Unique
+    private static String obsidia$countText(int count) {
+        return count <= OBSIDIA$CACHED_COUNTS ? OBSIDIA$COUNT_TEXTS[count] : Integer.toString(count);
     }
 }

@@ -28,6 +28,7 @@ public class BallistaEntity extends SiegeWeaponEntity {
      * Tuning of the ballista; its health, break hardness and reload length are the defaults of {@link BallistaConfig}.
      */
     public static final SiegeWeaponProperties PROPERTIES = SiegeWeaponProperties.builder("ballista")
+            .ammo(ModTags.BALLISTA_AMMO)
             .reloadSeconds(3)
             .fireSeconds(0.05F)
             .launchSeconds(0.05F)
@@ -59,6 +60,16 @@ public class BallistaEntity extends SiegeWeaponEntity {
     }
 
     /**
+     * Returns the ballista section of the settings.
+     *
+     * @return {@code SiegeConfig.get().ballista}
+     */
+    @Override
+    protected BallistaConfig getConfig() {
+        return SiegeConfig.get().ballista;
+    }
+
+    /**
      * Returns the item that places a ballista.
      *
      * @return the ballista item
@@ -66,17 +77,6 @@ public class BallistaEntity extends SiegeWeaponEntity {
     @Override
     protected Item getItem() {
         return ModItems.BALLISTA;
-    }
-
-    /**
-     * Accepts items from the {@code obsidia_siege:ballista_ammo} tag.
-     *
-     * @param stack stack to check
-     * @return whether the stack is not empty and is in the tag
-     */
-    @Override
-    public boolean isAmmo(ItemStack stack) {
-        return !stack.isEmpty() && stack.is(ModTags.BALLISTA_AMMO);
     }
 
     /**
@@ -140,46 +140,6 @@ public class BallistaEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * Takes the maximum health from {@link BallistaConfig#maxHealth}.
-     *
-     * @return maximum health points from the settings
-     */
-    @Override
-    protected float getConfiguredMaxHealth() {
-        return SiegeConfig.get().ballista.maxHealth;
-    }
-
-    /**
-     * Takes the break hardness from {@link BallistaConfig#breakHardness}.
-     *
-     * @return block-like hardness from the settings
-     */
-    @Override
-    protected float getBreakHardness() {
-        return SiegeConfig.get().ballista.breakHardness;
-    }
-
-    /**
-     * Takes the reload length from {@link BallistaConfig#reloadSeconds}.
-     *
-     * @return reload length in ticks from the settings, at least 1
-     */
-    @Override
-    protected int getConfiguredReloadTicks() {
-        return Math.max(1, Math.round(SiegeConfig.get().ballista.reloadSeconds * 20.0F));
-    }
-
-    /**
-     * Takes auto reload from {@link BallistaConfig#autoReload}.
-     *
-     * @return whether the ballista reloads by itself, from the settings
-     */
-    @Override
-    protected boolean isAutoReloadEnabled() {
-        return SiegeConfig.get().ballista.autoReload;
-    }
-
-    /**
      * Launches the bolt with its tail at the given launch position at {@link #BOLT_SPEED}, with the spread and damage from
      * {@link BallistaConfig}. The bolt can be picked up again as its ammo item, by anyone if fired by a survival player
      * and only by creative players otherwise.
@@ -191,18 +151,15 @@ public class BallistaEntity extends SiegeWeaponEntity {
      */
     @Override
     protected void launch(@Nullable Player gunner, ItemStack ammo, Vec3 tail, Vec3 direction) {
-        BallistaConfig config = SiegeConfig.get().ballista;
+        BallistaConfig config = getConfig();
         BallistaBoltEntity bolt = createProjectile(ammo);
         Vec3 origin = tail.add(direction.scale(bolt.getTailOffset()));
 
-        bolt.setPos(origin);
         bolt.setBaseDamage(baseDamageFor(ammo, config));
-        bolt.setOwner(gunner);
         bolt.pickup = gunner == null || gunner.getAbilities().instabuild
                 ? AbstractArrow.Pickup.CREATIVE_ONLY
                 : AbstractArrow.Pickup.ALLOWED;
-        bolt.shoot(direction.x, direction.y, direction.z, BOLT_SPEED, config.boltInaccuracy);
-        level().addFreshEntity(bolt);
+        shootProjectile(bolt, origin, gunner, direction, BOLT_SPEED, config.boltInaccuracy);
         level().playSound(null, origin.x, origin.y, origin.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 1.5F, 0.6F);
     }
 }

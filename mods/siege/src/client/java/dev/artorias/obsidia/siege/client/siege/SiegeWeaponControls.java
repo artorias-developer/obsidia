@@ -173,8 +173,7 @@ public final class SiegeWeaponControls {
             }
         }
 
-        while (minecraft.options.keySwapOffhand.consumeClick()) {
-        }
+        discardClicks(minecraft.options.keySwapOffhand);
 
         boolean inGame = minecraft.screen == null;
         boolean reloadDown = inGame && ObsidiaKeyMappings.isPhysicallyDown(minecraft, ModKeyMappings.RELOAD);
@@ -198,6 +197,19 @@ public final class SiegeWeaponControls {
         fireWasDown = fireDown;
         seatLeftWasDown = seatLeftDown;
         seatRightWasDown = seatRightDown;
+    }
+
+    /**
+     * Drops every press of a key queued since the last tick, so the vanilla action bound to it does nothing.
+     *
+     * @param key key mapping whose presses are dropped
+     */
+    private static void discardClicks(KeyMapping key) {
+        boolean clicked;
+
+        do {
+            clicked = key.consumeClick();
+        } while (clicked);
     }
 
     /**

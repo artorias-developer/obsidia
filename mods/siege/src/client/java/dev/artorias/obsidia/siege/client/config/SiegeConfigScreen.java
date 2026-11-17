@@ -2,13 +2,15 @@ package dev.artorias.obsidia.siege.client.config;
 
 import dev.artorias.obsidia.core.client.config.ConfigScreen;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
-import dev.artorias.obsidia.siege.config.BallistaConfig;
 import dev.artorias.obsidia.siege.config.CannonConfig;
 import dev.artorias.obsidia.siege.config.CatapultConfig;
 import dev.artorias.obsidia.siege.config.RepairHammerConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
+import dev.artorias.obsidia.siege.config.SiegeWeaponConfig;
 import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.function.Function;
 
 /**
  * Settings screen of Obsidia Siege, opened from Mod Menu: one section per weapon and one for the repair hammer on top of the core
@@ -29,57 +31,54 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
      */
     @Override
     protected void addSettings() {
-        addSection("ballista");
-        addNumber("ballista.max_health", c -> c.ballista.maxHealth, (c, v) -> c.ballista.maxHealth = v,
-                BallistaConfig.MIN_MAX_HEALTH, BallistaConfig.MAX_MAX_HEALTH);
-        addNumber("ballista.break_hardness", c -> c.ballista.breakHardness, (c, v) -> c.ballista.breakHardness = v,
-                BallistaConfig.MIN_BREAK_HARDNESS, BallistaConfig.MAX_BREAK_HARDNESS);
-        addNumber("ballista.reload_seconds", c -> c.ballista.reloadSeconds, (c, v) -> c.ballista.reloadSeconds = v,
-                BallistaConfig.MIN_RELOAD_SECONDS, BallistaConfig.MAX_RELOAD_SECONDS);
-        addToggle("ballista.auto_reload", c -> c.ballista.autoReload, (c, v) -> c.ballista.autoReload = v);
+        addWeaponSection("ballista", c -> c.ballista);
         addNumber("ballista.bolt_inaccuracy", c -> c.ballista.boltInaccuracy, (c, v) -> c.ballista.boltInaccuracy = v,
-                BallistaConfig.MIN_BOLT_INACCURACY, BallistaConfig.MAX_BOLT_INACCURACY);
+                SiegeWeaponConfig.MIN_INACCURACY, SiegeWeaponConfig.MAX_INACCURACY);
         addNumber("ballista.arrow_damage", c -> c.ballista.arrowDamage, (c, v) -> c.ballista.arrowDamage = v,
-                BallistaConfig.MIN_DAMAGE, BallistaConfig.MAX_DAMAGE);
+                SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
         addNumber("ballista.ballista_arrow_damage", c -> c.ballista.ballistaArrowDamage, (c, v) -> c.ballista.ballistaArrowDamage = v,
-                BallistaConfig.MIN_DAMAGE, BallistaConfig.MAX_DAMAGE);
-        addSection("cannon");
-        addNumber("cannon.max_health", c -> c.cannon.maxHealth, (c, v) -> c.cannon.maxHealth = v,
-                CannonConfig.MIN_MAX_HEALTH, CannonConfig.MAX_MAX_HEALTH);
-        addNumber("cannon.break_hardness", c -> c.cannon.breakHardness, (c, v) -> c.cannon.breakHardness = v,
-                CannonConfig.MIN_BREAK_HARDNESS, CannonConfig.MAX_BREAK_HARDNESS);
-        addNumber("cannon.reload_seconds", c -> c.cannon.reloadSeconds, (c, v) -> c.cannon.reloadSeconds = v,
-                CannonConfig.MIN_RELOAD_SECONDS, CannonConfig.MAX_RELOAD_SECONDS);
-        addToggle("cannon.auto_reload", c -> c.cannon.autoReload, (c, v) -> c.cannon.autoReload = v);
+                SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
+        addWeaponSection("cannon", c -> c.cannon);
         addNumber("cannon.ball_inaccuracy", c -> c.cannon.ballInaccuracy, (c, v) -> c.cannon.ballInaccuracy = v,
-                CannonConfig.MIN_BALL_INACCURACY, CannonConfig.MAX_BALL_INACCURACY);
+                SiegeWeaponConfig.MIN_INACCURACY, SiegeWeaponConfig.MAX_INACCURACY);
         addNumber("cannon.ball_damage", c -> c.cannon.ballDamage, (c, v) -> c.cannon.ballDamage = v,
-                CannonConfig.MIN_DAMAGE, CannonConfig.MAX_DAMAGE);
+                SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
         addNumber("cannon.crater_size", c -> c.cannon.craterSize, (c, v) -> c.cannon.craterSize = v,
-                CannonConfig.MIN_CRATER_SIZE, CannonConfig.MAX_CRATER_SIZE);
+                SiegeWeaponConfig.MIN_CRATER_SIZE, SiegeWeaponConfig.MAX_CRATER_SIZE);
         addNumber("cannon.recoil_distance", c -> c.cannon.recoilDistance, (c, v) -> c.cannon.recoilDistance = v,
                 CannonConfig.MIN_RECOIL_DISTANCE, CannonConfig.MAX_RECOIL_DISTANCE);
-        addSection("catapult");
-        addNumber("catapult.max_health", c -> c.catapult.maxHealth, (c, v) -> c.catapult.maxHealth = v,
-                CatapultConfig.MIN_MAX_HEALTH, CatapultConfig.MAX_MAX_HEALTH);
-        addNumber("catapult.break_hardness", c -> c.catapult.breakHardness, (c, v) -> c.catapult.breakHardness = v,
-                CatapultConfig.MIN_BREAK_HARDNESS, CatapultConfig.MAX_BREAK_HARDNESS);
-        addNumber("catapult.reload_seconds", c -> c.catapult.reloadSeconds, (c, v) -> c.catapult.reloadSeconds = v,
-                CatapultConfig.MIN_RELOAD_SECONDS, CatapultConfig.MAX_RELOAD_SECONDS);
-        addToggle("catapult.auto_reload", c -> c.catapult.autoReload, (c, v) -> c.catapult.autoReload = v);
+        addWeaponSection("catapult", c -> c.catapult);
         addToggle("catapult.cup_seat", c -> c.catapult.cupSeat, (c, v) -> c.catapult.cupSeat = v);
         addNumber("catapult.landing_health_kept", c -> c.catapult.landingHealthKept, (c, v) -> c.catapult.landingHealthKept = v,
                 CatapultConfig.MIN_LANDING_HEALTH_KEPT, CatapultConfig.MAX_LANDING_HEALTH_KEPT);
         addNumber("catapult.boulder_inaccuracy", c -> c.catapult.boulderInaccuracy, (c, v) -> c.catapult.boulderInaccuracy = v,
-                CatapultConfig.MIN_BOULDER_INACCURACY, CatapultConfig.MAX_BOULDER_INACCURACY);
+                SiegeWeaponConfig.MIN_INACCURACY, SiegeWeaponConfig.MAX_INACCURACY);
         addNumber("catapult.boulder_damage", c -> c.catapult.boulderDamage, (c, v) -> c.catapult.boulderDamage = v,
-                CatapultConfig.MIN_DAMAGE, CatapultConfig.MAX_DAMAGE);
+                SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
         addNumber("catapult.crater_size", c -> c.catapult.craterSize, (c, v) -> c.catapult.craterSize = v,
-                CatapultConfig.MIN_CRATER_SIZE, CatapultConfig.MAX_CRATER_SIZE);
+                SiegeWeaponConfig.MIN_CRATER_SIZE, SiegeWeaponConfig.MAX_CRATER_SIZE);
         addSection("repair_hammer");
         addNumber("repair_hammer.health_per_use", c -> c.repairHammer.healthPerUse, (c, v) -> c.repairHammer.healthPerUse = v,
                 RepairHammerConfig.MIN_HEALTH_PER_USE, RepairHammerConfig.MAX_HEALTH_PER_USE);
-        addNumber("repair_hammer.uses", c -> c.repairHammer.uses, (c, v) -> c.repairHammer.uses = v,
+        addInteger("repair_hammer.uses", c -> c.repairHammer.uses, (c, v) -> c.repairHammer.uses = v,
                 RepairHammerConfig.MIN_USES, RepairHammerConfig.MAX_USES);
+    }
+
+    /**
+     * Adds the header of a weapon section and the rows every weapon has: maximum health, break hardness, reload length
+     * and auto reload, see {@link SiegeWeaponConfig}. The keys are {@code <name>.<setting>}.
+     *
+     * @param name    name of the weapon, the section key and the prefix of its setting keys
+     * @param section reads the weapon's section from the edited settings
+     */
+    private void addWeaponSection(String name, Function<SiegeConfig, SiegeWeaponConfig> section) {
+        addSection(name);
+        addNumber(name + ".max_health", c -> section.apply(c).maxHealth, (c, v) -> section.apply(c).maxHealth = v,
+                SiegeWeaponConfig.MIN_MAX_HEALTH, SiegeWeaponConfig.MAX_MAX_HEALTH);
+        addNumber(name + ".break_hardness", c -> section.apply(c).breakHardness, (c, v) -> section.apply(c).breakHardness = v,
+                SiegeWeaponConfig.MIN_BREAK_HARDNESS, SiegeWeaponConfig.MAX_BREAK_HARDNESS);
+        addNumber(name + ".reload_seconds", c -> section.apply(c).reloadSeconds, (c, v) -> section.apply(c).reloadSeconds = v,
+                SiegeWeaponConfig.MIN_RELOAD_SECONDS, SiegeWeaponConfig.MAX_RELOAD_SECONDS);
+        addToggle(name + ".auto_reload", c -> section.apply(c).autoReload, (c, v) -> section.apply(c).autoReload = v);
     }
 }

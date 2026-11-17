@@ -39,9 +39,11 @@ public final class ObsidiaCreativeTab {
             FabricItemGroup.builder()
                     .title(Component.translatable("itemGroup." + ObsidiaCore.MOD_ID))
                     .displayItems((parameters, output) -> {
-                        for (Section section : Section.values())
-                            for (ItemLike item : ITEMS.getOrDefault(section, List.of()))
+                        for (Section section : Section.values()) {
+                            for (ItemLike item : ITEMS.getOrDefault(section, List.of())) {
                                 output.accept(item);
+                            }
+                        }
                     })
                     .build());
 

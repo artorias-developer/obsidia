@@ -32,6 +32,7 @@ public abstract class AbstractClientPlayerMixin {
 
         if (self.getVehicle() instanceof SiegeWeaponEntity) {
             float effectScale = Minecraft.getInstance().options.fovEffectScale().get().floatValue();
+
             cir.setReturnValue(cir.getReturnValueF() * Mth.lerp(effectScale, 1.0F, 0.85F));
         }
     }

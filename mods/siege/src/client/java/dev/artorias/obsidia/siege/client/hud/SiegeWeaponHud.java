@@ -80,6 +80,8 @@ public final class SiegeWeaponHud {
     private static final String[] SEAT_NUMBERS = {"1", "2"};
     private static final int[] RING = buildRing();
     private static ItemStack propellantIcon = ItemStack.EMPTY;
+    private static int propellantTextCount = -1;
+    private static String propellantText = "";
 
     /**
      * Prevents instantiation; the class only holds static drawing methods.
@@ -99,20 +101,11 @@ public final class SiegeWeaponHud {
      */
     public static void renderAmmoBar(GuiGraphics graphics, Player player, SiegeWeaponEntity weapon, float partialTick) {
         int cells = SiegeWeaponEntity.AMMO_BAR_SIZE;
-        int width = cells * CELL + 2 * HOTBAR_BORDER;
+        int width = barWidth(cells);
         int left = graphics.guiWidth() / 2 - width / 2;
         int top = graphics.guiHeight() - HOTBAR_HEIGHT;
 
-        RenderSystem.enableBlend();
-        graphics.pose().pushPose();
-        graphics.pose().translate(0.0F, 0.0F, BACKGROUND_Z);
-        graphics.blitSprite(HOTBAR, HOTBAR_TEXTURE_WIDTH, HOTBAR_HEIGHT, 0, 0, left, top, width - HOTBAR_BORDER, HOTBAR_HEIGHT);
-        graphics.blitSprite(HOTBAR, HOTBAR_TEXTURE_WIDTH, HOTBAR_HEIGHT, HOTBAR_TEXTURE_WIDTH - HOTBAR_BORDER, 0,
-                left + width - HOTBAR_BORDER, top, HOTBAR_BORDER, HOTBAR_HEIGHT);
-        graphics.blitSprite(HOTBAR_SELECTION, left - SELECTION_OVERHANG + SiegeWeaponControls.getSelectedAmmo() * CELL,
-                top - SELECTION_OVERHANG, SELECTION_WIDTH, SELECTION_HEIGHT);
-        graphics.pose().popPose();
-        RenderSystem.disableBlend();
+        renderBar(graphics, left, top, cells, SiegeWeaponControls.getSelectedAmmo());
 
         int[] slots = SiegeWeaponControls.getAmmoSlots();
         int count = SiegeWeaponControls.getAmmoSlotCount();
@@ -136,6 +129,43 @@ public final class SiegeWeaponHud {
     }
 
     /**
+     * Returns the width of a bar drawn by {@link #renderBar}.
+     *
+     * @param cells number of cells
+     * @return width in GUI pixels, the cells and both borders
+     */
+    private static int barWidth(int cells) {
+        return cells * CELL + 2 * HOTBAR_BORDER;
+    }
+
+    /**
+     * Draws the background of a vanilla-looking hotbar with the given number of cells, cut from the hotbar sprite with
+     * its right border, and the selection frame around one cell.
+     *
+     * @param graphics GUI graphics to draw with
+     * @param left     left edge of the bar
+     * @param top      top edge of the bar
+     * @param cells    number of cells
+     * @param selected index of the framed cell, or a negative value for none
+     */
+    private static void renderBar(GuiGraphics graphics, int left, int top, int cells, int selected) {
+        int width = barWidth(cells);
+
+        RenderSystem.enableBlend();
+        graphics.pose().pushPose();
+        graphics.pose().translate(0.0F, 0.0F, BACKGROUND_Z);
+        graphics.blitSprite(HOTBAR, HOTBAR_TEXTURE_WIDTH, HOTBAR_HEIGHT, 0, 0, left, top, width - HOTBAR_BORDER, HOTBAR_HEIGHT);
+        graphics.blitSprite(HOTBAR, HOTBAR_TEXTURE_WIDTH, HOTBAR_HEIGHT, HOTBAR_TEXTURE_WIDTH - HOTBAR_BORDER, 0,
+                left + width - HOTBAR_BORDER, top, HOTBAR_BORDER, HOTBAR_HEIGHT);
+
+        if (selected >= 0)
+            graphics.blitSprite(HOTBAR_SELECTION, left - SELECTION_OVERHANG + selected * CELL, top - SELECTION_OVERHANG, SELECTION_WIDTH, SELECTION_HEIGHT);
+
+        graphics.pose().popPose();
+        RenderSystem.disableBlend();
+    }
+
+    /**
      * Draws the seats of the weapon to the left of the ammo bar, cut from the vanilla hotbar texture like the ammo bar:
      * the gunner seat, then the ammo seat, each with its number in the upper left corner. A taken seat shows the face
      * of the player in it in its lower right corner, and the seat of the local player has the vanilla selection
@@ -152,22 +182,11 @@ public final class SiegeWeaponHud {
     private static void renderSeats(GuiGraphics graphics, Player player, SiegeWeaponEntity weapon, int right, int top, float partialTick) {
         Font font = Minecraft.getInstance().font;
         int seats = Math.min(weapon.getSeatCount(), SEAT_NUMBERS.length);
-        int width = seats * CELL + 2 * HOTBAR_BORDER;
+        int width = barWidth(seats);
         int left = right - width;
         int ownSeat = weapon.getSeat(player);
 
-        RenderSystem.enableBlend();
-        graphics.pose().pushPose();
-        graphics.pose().translate(0.0F, 0.0F, BACKGROUND_Z);
-        graphics.blitSprite(HOTBAR, HOTBAR_TEXTURE_WIDTH, HOTBAR_HEIGHT, 0, 0, left, top, width - HOTBAR_BORDER, HOTBAR_HEIGHT);
-        graphics.blitSprite(HOTBAR, HOTBAR_TEXTURE_WIDTH, HOTBAR_HEIGHT, HOTBAR_TEXTURE_WIDTH - HOTBAR_BORDER, 0,
-                left + width - HOTBAR_BORDER, top, HOTBAR_BORDER, HOTBAR_HEIGHT);
-
-        if (ownSeat >= 0 && ownSeat < seats)
-            graphics.blitSprite(HOTBAR_SELECTION, left - SELECTION_OVERHANG + ownSeat * CELL, top - SELECTION_OVERHANG, SELECTION_WIDTH, SELECTION_HEIGHT);
-
-        graphics.pose().popPose();
-        RenderSystem.disableBlend();
+        renderBar(graphics, left, top, seats, ownSeat < seats ? ownSeat : -1);
 
         for (int seat = 0; seat < seats; seat++) {
             int x = left + ITEM_INSET + seat * CELL;
@@ -219,7 +238,7 @@ public final class SiegeWeaponHud {
         int count = SiegeWeaponControls.getPropellantCount();
         int x = left + PROPELLANT_ITEM_X;
         int y = barTop + ITEM_INSET;
-        String text = Integer.toString(count);
+        String text = getPropellantText(count);
 
         if (!propellantIcon.is(propellant))
             propellantIcon = new ItemStack(propellant);
@@ -237,6 +256,21 @@ public final class SiegeWeaponHud {
         graphics.drawString(font, text, x + COUNT_TEXT_RIGHT - font.width(text), y + COUNT_TEXT_TOP,
                 count > 0 ? COUNT_COLOR : EMPTY_COUNT_COLOR, true);
         graphics.pose().popPose();
+    }
+
+    /**
+     * Returns the propellant count as text, built again only when the count changes rather than every frame.
+     *
+     * @param count number of propellant items the gunner carries
+     * @return the count as text
+     */
+    private static String getPropellantText(int count) {
+        if (count != propellantTextCount) {
+            propellantTextCount = count;
+            propellantText = Integer.toString(count);
+        }
+
+        return propellantText;
     }
 
     /**

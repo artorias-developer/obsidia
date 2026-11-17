@@ -39,6 +39,7 @@ public class CannonEntity extends SiegeWeaponEntity {
      * Its health, break hardness and reload length are the defaults of {@link CannonConfig}.
      */
     public static final SiegeWeaponProperties PROPERTIES = SiegeWeaponProperties.builder("cannon")
+            .ammo(ModTags.CANNON_AMMO)
             .reloadSeconds(5)
             .fireSeconds(0.05F)
             .launchSeconds(0.05F)
@@ -80,6 +81,16 @@ public class CannonEntity extends SiegeWeaponEntity {
     }
 
     /**
+     * Returns the cannon section of the settings.
+     *
+     * @return {@code SiegeConfig.get().cannon}
+     */
+    @Override
+    protected CannonConfig getConfig() {
+        return SiegeConfig.get().cannon;
+    }
+
+    /**
      * Returns the item that places a cannon.
      *
      * @return the cannon item
@@ -87,17 +98,6 @@ public class CannonEntity extends SiegeWeaponEntity {
     @Override
     protected Item getItem() {
         return ModItems.CANNON;
-    }
-
-    /**
-     * Accepts items from the {@code obsidia_siege:cannon_ammo} tag.
-     *
-     * @param stack stack to check
-     * @return whether the stack is not empty and is in the tag
-     */
-    @Override
-    public boolean isAmmo(ItemStack stack) {
-        return !stack.isEmpty() && stack.is(ModTags.CANNON_AMMO);
     }
 
     /**
@@ -218,53 +218,13 @@ public class CannonEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * Takes the maximum health from {@link CannonConfig#maxHealth}.
-     *
-     * @return maximum health points from the settings
-     */
-    @Override
-    protected float getConfiguredMaxHealth() {
-        return SiegeConfig.get().cannon.maxHealth;
-    }
-
-    /**
-     * Takes the break hardness from {@link CannonConfig#breakHardness}.
-     *
-     * @return block-like hardness from the settings
-     */
-    @Override
-    protected float getBreakHardness() {
-        return SiegeConfig.get().cannon.breakHardness;
-    }
-
-    /**
-     * Takes the reload length from {@link CannonConfig#reloadSeconds}.
-     *
-     * @return reload length in ticks from the settings, at least 1
-     */
-    @Override
-    protected int getConfiguredReloadTicks() {
-        return Math.max(1, Math.round(SiegeConfig.get().cannon.reloadSeconds * 20.0F));
-    }
-
-    /**
      * Takes the recoil distance from {@link CannonConfig#recoilDistance}.
      *
      * @return distance every shot pushes the cannon back, in blocks, from the settings
      */
     @Override
     protected double getConfiguredRecoilDistance() {
-        return SiegeConfig.get().cannon.recoilDistance;
-    }
-
-    /**
-     * Takes auto reload from {@link CannonConfig#autoReload}.
-     *
-     * @return whether the cannon reloads by itself, from the settings
-     */
-    @Override
-    protected boolean isAutoReloadEnabled() {
-        return SiegeConfig.get().cannon.autoReload;
+        return getConfig().recoilDistance;
     }
 
     /**
@@ -279,15 +239,12 @@ public class CannonEntity extends SiegeWeaponEntity {
      */
     @Override
     protected void launch(@Nullable Player gunner, ItemStack ammo, Vec3 tail, Vec3 direction) {
-        CannonConfig config = SiegeConfig.get().cannon;
+        CannonConfig config = getConfig();
         CannonBallEntity ball = createProjectile(ammo);
         Vec3 origin = tail.add(direction.scale(ball.getTailOffset()));
 
-        ball.setPos(origin);
         ball.setBaseDamage(baseDamageFor(config));
-        ball.setOwner(gunner);
-        ball.shoot(direction.x, direction.y, direction.z, BALL_SPEED, config.ballInaccuracy);
-        level().addFreshEntity(ball);
+        shootProjectile(ball, origin, gunner, direction, BALL_SPEED, config.ballInaccuracy);
         level().playSound(null, tail.x, tail.y, tail.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.0F, 1.3F);
 
         if (level() instanceof ServerLevel serverLevel)

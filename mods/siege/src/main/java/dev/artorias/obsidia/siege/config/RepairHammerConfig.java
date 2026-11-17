@@ -21,21 +21,21 @@ public final class RepairHammerConfig implements ModConfig {
     /**
      * Lowest allowed {@link #uses}.
      */
-    public static final float MIN_USES = 1.0F;
+    public static final int MIN_USES = 1;
     /**
      * Highest allowed {@link #uses}.
      */
-    public static final float MAX_USES = 10000.0F;
+    public static final int MAX_USES = 10000;
 
     /**
      * Health points one use of the hammer restores at most; 2 points are one heart in the HUD.
      */
     public float healthPerUse = 10.0F;
     /**
-     * Number of uses of the hammer, its durability shown by the durability bar. A whole number; hammers in players'
-     * inventories take a changed value over, see {@link RepairHammerItem#applyConfiguredDurability}.
+     * Number of uses of the hammer, its durability shown by the durability bar; hammers in players' inventories take a
+     * changed value over, see {@link RepairHammerItem#applyConfiguredDurability}.
      */
-    public float uses = RepairHammerItem.DEFAULT_USES;
+    public int uses = RepairHammerItem.DEFAULT_USES;
 
     /**
      * Creates the section with default values. Also used by Gson when reading the file.
@@ -44,14 +44,13 @@ public final class RepairHammerConfig implements ModConfig {
     }
 
     /**
-     * Brings every value into its allowed range; values that are not finite numbers fall back to the default. The
-     * number of uses is rounded to a whole number.
+     * Brings every value into its allowed range; values that are not finite numbers fall back to the default.
      */
     @Override
     public void validate() {
         RepairHammerConfig defaults = new RepairHammerConfig();
 
         this.healthPerUse = ModConfig.clamp(this.healthPerUse, defaults.healthPerUse, MIN_HEALTH_PER_USE, MAX_HEALTH_PER_USE);
-        this.uses = Math.round(ModConfig.clamp(this.uses, defaults.uses, MIN_USES, MAX_USES));
+        this.uses = ModConfig.clamp(this.uses, MIN_USES, MAX_USES);
     }
 }

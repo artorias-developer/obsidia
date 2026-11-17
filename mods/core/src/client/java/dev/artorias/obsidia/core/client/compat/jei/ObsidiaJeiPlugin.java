@@ -76,12 +76,15 @@ public class ObsidiaJeiPlugin implements IModPlugin {
                               ICraftingGridHelper gridHelper, IFocusGroup focuses) {
             CountedShapedRecipe recipe = holder.value();
             List<List<ItemStack>> inputs = new ArrayList<>(recipe.getIngredients().size());
+
             for (int cell = 0; cell < recipe.getIngredients().size(); cell++) {
                 int count = Math.max(1, recipe.getCount(cell));
+
                 inputs.add(Arrays.stream(recipe.getIngredients().get(cell).getItems())
                         .map(stack -> stack.copyWithCount(count))
                         .toList());
             }
+
             gridHelper.createAndSetOutputs(builder,
                     List.of(recipe.getResultItem(Minecraft.getInstance().level.registryAccess())));
             gridHelper.createAndSetInputs(builder, new ArrayList<>(inputs), recipe.getWidth(), recipe.getHeight());

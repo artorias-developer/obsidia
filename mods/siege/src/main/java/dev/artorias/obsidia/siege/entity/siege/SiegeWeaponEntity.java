@@ -3,6 +3,9 @@ package dev.artorias.obsidia.siege.entity.siege;
 import dev.artorias.obsidia.core.animation.PausableAnimationController;
 import dev.artorias.obsidia.core.mixin.ServerEntityAccessor;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
+import dev.artorias.obsidia.siege.config.SiegeConfig;
+import dev.artorias.obsidia.siege.config.SiegeWeaponConfig;
+import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.item.RepairHammerItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -339,12 +342,22 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     protected abstract Item getItem();
 
     /**
-     * Checks whether a stack is accepted ammo.
+     * Returns the settings section of this weapon. Called on the server every tick and from the constructor on the
+     * server, so it must be cheap and must not read subclass fields.
+     *
+     * @return the weapon's section of the current {@link SiegeConfig}
+     */
+    protected abstract SiegeWeaponConfig getConfig();
+
+    /**
+     * Checks whether a stack is accepted ammo: an item in {@link SiegeWeaponProperties#ammoTag()}.
      *
      * @param stack stack to check
      * @return whether the stack can be loaded into this weapon
      */
-    public abstract boolean isAmmo(ItemStack stack);
+    public boolean isAmmo(ItemStack stack) {
+        return stack.is(this.properties.ammoTag());
+    }
 
     /**
      * Creates the projectile for one item of ammo without positioning or spawning it.
@@ -353,7 +366,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      * @param ammo ammo item the projectile is made from
      * @return a new, not yet positioned or spawned projectile
      */
-    public abstract Projectile createProjectile(ItemStack ammo);
+    public abstract SiegeProjectileEntity createProjectile(ItemStack ammo);
 
     /**
      * Positions, aims and spawns the projectile. Called on the server when the fire animation ends.
@@ -365,6 +378,26 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      * @param direction normalized aim direction
      */
     protected abstract void launch(@Nullable Player gunner, ItemStack ammo, Vec3 tail, Vec3 direction);
+
+    /**
+     * Shoots a projectile created for a launch: puts it at its origin, makes the gunner its owner, shoots it along the
+     * direction with the speed and spread and adds it to the level. Called from {@link #launch} and
+     * {@link #launchPassenger} on the server.
+     *
+     * @param projectile projectile to shoot, not yet spawned
+     * @param origin     world position of the projectile's origin
+     * @param gunner     the player who fired, may be null
+     * @param direction  normalized launch direction
+     * @param speed      launch speed in blocks per tick
+     * @param inaccuracy random spread of the direction, as for bows
+     */
+    protected void shootProjectile(Projectile projectile, Vec3 origin, @Nullable Player gunner, Vec3 direction, float speed,
+                                   float inaccuracy) {
+        projectile.setPos(origin);
+        projectile.setOwner(gunner);
+        projectile.shoot(direction.x, direction.y, direction.z, speed, inaccuracy);
+        level().addFreshEntity(projectile);
+    }
 
     /**
      * Returns the speed the weapon launches its projectile at, used to allow for the fall of a shot, see
@@ -753,21 +786,21 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
     /**
      * Returns the maximum health the weapon should have according to the settings. Called on the server every tick
-     * and from the constructor on the server, so it must be cheap and must not read subclass fields.
+     * and from the constructor on the server.
      *
-     * @return maximum health points; {@link SiegeWeaponProperties#maxHealth()} unless a subclass reads it from its config
+     * @return maximum health points, {@link SiegeWeaponConfig#maxHealth}
      */
-    protected float getConfiguredMaxHealth() {
-        return this.properties.maxHealth();
+    private float getConfiguredMaxHealth() {
+        return getConfig().maxHealth;
     }
 
     /**
      * Returns the hardness used for breaking the weapon by hand, see {@link #tickBreaking()}.
      *
-     * @return block-like hardness; {@link SiegeWeaponProperties#breakHardness()} unless a subclass reads it from its config
+     * @return block-like hardness, {@link SiegeWeaponConfig#breakHardness}
      */
-    protected float getBreakHardness() {
-        return this.properties.breakHardness();
+    private float getBreakHardness() {
+        return getConfig().breakHardness;
     }
 
     /**
@@ -798,22 +831,22 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
     /**
      * Returns the length of the reload according to the settings. Called on the server every tick and from the
-     * constructor on the server, so it must be cheap and must not read subclass fields.
+     * constructor on the server.
      *
-     * @return reload length in ticks; {@link SiegeWeaponProperties#reloadTicks()} unless a subclass reads it from its config
+     * @return reload length in ticks, {@link SiegeWeaponConfig#getReloadTicks()}
      */
-    protected int getConfiguredReloadTicks() {
-        return this.properties.reloadTicks();
+    private int getConfiguredReloadTicks() {
+        return getConfig().getReloadTicks();
     }
 
     /**
      * Checks whether the weapon starts reloading by itself whenever it is unloaded and a player operates it. Called on the
-     * server every tick, so it must be cheap.
+     * server every tick.
      *
-     * @return false, the gunner reloads with the reload key, unless a subclass reads it from its config
+     * @return {@link SiegeWeaponConfig#autoReload}; otherwise the gunner reloads with the reload key
      */
-    protected boolean isAutoReloadEnabled() {
-        return false;
+    private boolean isAutoReloadEnabled() {
+        return getConfig().autoReload;
     }
 
     /**
@@ -1097,14 +1130,16 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     }
 
     /**
-     * Saves health, whether the weapon is drawn, the ammo and propellant in it and the aim.
+     * Saves health, whether the weapon is drawn, the ammo and propellant in it and the aim. A weapon fired but not yet
+     * launched ({@link #STATE_FIRING} before {@link SiegeWeaponProperties#launchTicks()}) is saved as drawn, so the
+     * ammo and propellant on it are not lost and the shot can be fired again after loading.
      *
      * @param tag entity data to write into
      */
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putFloat("Health", getHealth());
-        tag.putBoolean("Drawn", isLoaded());
+        tag.putBoolean("Drawn", isLoaded() || getState() == STATE_FIRING && this.stateTicks < this.properties.launchTicks());
         tag.put("Ammo", getLoadedAmmo().saveOptional(registryAccess()));
         tag.putBoolean("Propellant", this.propellantLoaded);
         tag.putFloat("TurretYaw", getTurretYaw());
@@ -1630,14 +1665,14 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     }
 
     /**
-     * Checks whether a player may go on breaking the weapon: alive, allowed to build (not in adventure or spectator
-     * mode), not riding it and within reach.
+     * Checks whether a player may go on breaking the weapon: alive, in the weapon's level, allowed to build (not in
+     * adventure or spectator mode), not riding it and within reach.
      *
      * @param player player breaking the weapon
      * @return whether the player's breaking continues
      */
     private boolean canKeepBreaking(Player player) {
-        return player.isAlive() && !player.isRemoved() && !player.isSpectator() && player.mayBuild()
+        return player.isAlive() && !player.isRemoved() && player.level() == level() && !player.isSpectator() && player.mayBuild()
                 && player.getVehicle() != this && player.canInteractWithEntity(this, 1.0);
     }
 
@@ -1678,6 +1713,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         for (int i = 0; i < this.breakers.size(); i++) {
             Breaker breaker = this.breakers.get(i);
             Player player = breaker.player;
+
             breaker.progress += player.getDestroySpeed(reference) / getBreakHardness()
                     / (player.hasCorrectToolForDrops(reference) ? CORRECT_TOOL_BREAK_DIVISOR : WRONG_TOOL_BREAK_DIVISOR);
             maxProgress = Math.max(maxProgress, breaker.progress);
@@ -2066,13 +2102,14 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         Entity passenger = getAmmoSeatPassenger();
 
         if (passenger != null || !ammo.isEmpty()) {
+            Player gunner = getPresentFiringGunner();
             Vec3 slot = getAmmoSlotPosition();
-            Vec3 direction = getLaunchDirection(this.firingGunner, slot);
+            Vec3 direction = getLaunchDirection(gunner, slot);
 
             if (passenger != null)
-                launchPassenger(this.firingGunner, passenger, slot, direction);
+                launchPassenger(gunner, passenger, slot, direction);
             else
-                launch(this.firingGunner, ammo, slot, direction);
+                launch(gunner, ammo, slot, direction);
 
             startRecoil();
         }
@@ -2080,6 +2117,19 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         this.firingGunner = null;
         setLoadedAmmo(ItemStack.EMPTY);
         this.propellantLoaded = false;
+    }
+
+    /**
+     * Returns the player who fired the current shot if they are still in this weapon's level; a player who left the
+     * game or the dimension between the shot and the launch no longer owns it.
+     *
+     * @return the player who fired, or null when they are gone
+     */
+    @Nullable
+    private Player getPresentFiringGunner() {
+        Player gunner = this.firingGunner;
+
+        return gunner != null && !gunner.isRemoved() && gunner.level() == level() ? gunner : null;
     }
 
     /**

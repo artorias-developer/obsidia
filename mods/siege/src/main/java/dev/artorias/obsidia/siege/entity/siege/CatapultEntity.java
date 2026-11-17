@@ -60,6 +60,7 @@ public class CatapultEntity extends SiegeWeaponEntity {
      * of {@link CatapultConfig}. A second player can sit in the cup in place of the boulder.
      */
     public static final SiegeWeaponProperties PROPERTIES = SiegeWeaponProperties.builder("catapult")
+            .ammo(ModTags.CATAPULT_AMMO)
             .reloadSeconds(5)
             .fireSeconds(0.05F)
             .launchSeconds(0.05F)
@@ -103,6 +104,16 @@ public class CatapultEntity extends SiegeWeaponEntity {
     }
 
     /**
+     * Returns the catapult section of the settings.
+     *
+     * @return {@code SiegeConfig.get().catapult}
+     */
+    @Override
+    protected CatapultConfig getConfig() {
+        return SiegeConfig.get().catapult;
+    }
+
+    /**
      * Returns the item that places a catapult.
      *
      * @return the catapult item
@@ -110,17 +121,6 @@ public class CatapultEntity extends SiegeWeaponEntity {
     @Override
     protected Item getItem() {
         return ModItems.CATAPULT;
-    }
-
-    /**
-     * Accepts items from the {@code obsidia_siege:catapult_ammo} tag.
-     *
-     * @param stack stack to check
-     * @return whether the stack is not empty and is in the tag
-     */
-    @Override
-    public boolean isAmmo(ItemStack stack) {
-        return !stack.isEmpty() && stack.is(ModTags.CATAPULT_AMMO);
     }
 
     /**
@@ -275,53 +275,13 @@ public class CatapultEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * Takes the maximum health from {@link CatapultConfig#maxHealth}.
-     *
-     * @return maximum health points from the settings
-     */
-    @Override
-    protected float getConfiguredMaxHealth() {
-        return SiegeConfig.get().catapult.maxHealth;
-    }
-
-    /**
-     * Takes the break hardness from {@link CatapultConfig#breakHardness}.
-     *
-     * @return block-like hardness from the settings
-     */
-    @Override
-    protected float getBreakHardness() {
-        return SiegeConfig.get().catapult.breakHardness;
-    }
-
-    /**
-     * Takes the reload length from {@link CatapultConfig#reloadSeconds}.
-     *
-     * @return reload length in ticks from the settings, at least 1
-     */
-    @Override
-    protected int getConfiguredReloadTicks() {
-        return Math.max(1, Math.round(SiegeConfig.get().catapult.reloadSeconds * 20.0F));
-    }
-
-    /**
-     * Takes auto reload from {@link CatapultConfig#autoReload}.
-     *
-     * @return whether the catapult reloads by itself, from the settings
-     */
-    @Override
-    protected boolean isAutoReloadEnabled() {
-        return SiegeConfig.get().catapult.autoReload;
-    }
-
-    /**
      * Takes the seat in the cup from {@link CatapultConfig#cupSeat}.
      *
      * @return whether a second player can sit in the cup, from the settings
      */
     @Override
     protected boolean isAmmoSeatConfigured() {
-        return this.properties.ammoSeat() && SiegeConfig.get().catapult.cupSeat;
+        return this.properties.ammoSeat() && getConfig().cupSeat;
     }
 
     /**
@@ -355,15 +315,12 @@ public class CatapultEntity extends SiegeWeaponEntity {
      */
     @Override
     protected void launchPassenger(@Nullable Player gunner, Entity passenger, Vec3 slot, Vec3 direction) {
-        CatapultConfig config = SiegeConfig.get().catapult;
+        CatapultConfig config = getConfig();
         ThrownPassengerEntity carrier = new ThrownPassengerEntity(ModEntities.THROWN_PASSENGER, level());
         Throw aimed = aimThrow(gunner, slot, direction);
         Vec3 throwDirection = aimed.direction();
 
-        carrier.setPos(slot);
-        carrier.setOwner(gunner);
-        carrier.shoot(throwDirection.x, throwDirection.y, throwDirection.z, aimed.speed(), config.boulderInaccuracy);
-        level().addFreshEntity(carrier);
+        shootProjectile(carrier, slot, gunner, throwDirection, aimed.speed(), config.boulderInaccuracy);
         passenger.startRiding(carrier, true);
         level().playSound(null, slot.x, slot.y, slot.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 2.0F, 0.5F);
     }
@@ -397,6 +354,7 @@ public class CatapultEntity extends SiegeWeaponEntity {
 
         if (speed <= MIN_THROW_SPEED || speed >= MAX_THROW_SPEED) {
             double range = rangeAt(speed, direction.horizontalDistance(), direction.y, target.y - start.y);
+
             landing = pointAtDistance(start, target, forward, range);
         }
 
@@ -404,6 +362,7 @@ public class CatapultEntity extends SiegeWeaponEntity {
 
         if (toLanding.dot(forward) >= MIN_CONVERGENCE_AHEAD) {
             Vec3 sideways = toLanding.normalize().scale(direction.horizontalDistance());
+
             throwDirection = new Vec3(sideways.x, direction.y, sideways.z);
         }
 
@@ -422,18 +381,15 @@ public class CatapultEntity extends SiegeWeaponEntity {
      */
     @Override
     protected void launch(@Nullable Player gunner, ItemStack ammo, Vec3 tail, Vec3 direction) {
-        CatapultConfig config = SiegeConfig.get().catapult;
+        CatapultConfig config = getConfig();
         CatapultBoulderEntity boulder = createProjectile(ammo);
         Throw aimed = aimThrow(gunner, tail.add(direction.scale(boulder.getTailOffset())), direction);
         Vec3 throwDirection = aimed.direction();
         float speed = aimed.speed();
         Vec3 origin = tail.add(throwDirection.scale(boulder.getTailOffset()));
 
-        boulder.setPos(origin);
         boulder.setBaseDamage(baseDamageFor(config, speed));
-        boulder.setOwner(gunner);
-        boulder.shoot(throwDirection.x, throwDirection.y, throwDirection.z, speed, config.boulderInaccuracy);
-        level().addFreshEntity(boulder);
+        shootProjectile(boulder, origin, gunner, throwDirection, speed, config.boulderInaccuracy);
         level().playSound(null, origin.x, origin.y, origin.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 2.0F, 0.5F);
     }
 
