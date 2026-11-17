@@ -65,23 +65,31 @@ public final class ConfigFile<T extends ModConfig> {
 
     /**
      * Reads the file, bringing invalid values into range, and writes it back so that new settings appear in it with
-     * their defaults. A missing or unreadable file leaves the defaults in place.
+     * their defaults. A missing or empty file is created with the defaults. A file that cannot be read or parsed leaves
+     * the defaults in effect but is not overwritten, so the player can fix the mistake without losing the other
+     * settings; it is replaced only when settings are saved from the config screen.
      */
     public void load() {
-        T config = null;
-
-        if (Files.exists(this.path)) {
-            try (Reader reader = Files.newBufferedReader(this.path)) {
-                config = GSON.fromJson(reader, this.type);
-            } catch (IOException | JsonParseException e) {
-                ObsidiaCore.LOGGER.error("Failed to read {}, using default settings", this.path, e);
-            }
+        if (!Files.exists(this.path)) {
+            apply(this.defaults.get());
+            return;
         }
 
-        if (config == null)
-            config = this.defaults.get();
+        T config;
 
-        apply(config);
+        try (Reader reader = Files.newBufferedReader(this.path)) {
+            config = GSON.fromJson(reader, this.type);
+        } catch (IOException | JsonParseException e) {
+            ObsidiaCore.LOGGER.error("Failed to read {}, using default settings until it is fixed", this.path, e);
+
+            T defaults = this.defaults.get();
+
+            defaults.validate();
+            this.current = defaults;
+            return;
+        }
+
+        apply(config != null ? config : this.defaults.get());
     }
 
     /**

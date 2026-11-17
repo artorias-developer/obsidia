@@ -51,6 +51,7 @@ public abstract class ResultSlotMixin {
     @Inject(method = "onTake", at = @At("HEAD"))
     private void obsidia$findRequiredCounts(Player player, ItemStack stack, CallbackInfo ci) {
         Recipe<?> recipe;
+
         if (((Slot) (Object) this).container instanceof RecipeCraftingHolder holder && holder.getRecipeUsed() != null)
             recipe = holder.getRecipeUsed().value();
         else
@@ -75,6 +76,7 @@ public abstract class ResultSlotMixin {
     )
     private int obsidia$removeRequiredCount(int slot, int count) {
         int[] required = this.obsidia$requiredCounts;
+
         return required != null && required[slot] > count ? required[slot] : count;
     }
 }

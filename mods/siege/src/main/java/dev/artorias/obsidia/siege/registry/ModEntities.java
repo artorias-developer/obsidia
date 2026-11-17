@@ -4,8 +4,11 @@ import dev.artorias.obsidia.siege.ObsidiaSiege;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaArrowEntity;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaBoltEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CannonBallEntity;
+import dev.artorias.obsidia.siege.entity.projectile.CatapultBoulderEntity;
+import dev.artorias.obsidia.siege.entity.projectile.ThrownPassengerEntity;
 import dev.artorias.obsidia.siege.entity.siege.BallistaEntity;
 import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
+import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 
@@ -56,6 +59,33 @@ public final class ModEntities {
             EntityType.Builder.<CannonBallEntity>of(CannonBallEntity::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F)
                     .clientTrackingRange(8)
+                    .updateInterval(20));
+
+    /**
+     * Catapult siege weapon. Its hitbox is as wide as the frame; the model reaches farther along its length.
+     */
+    public static final EntityType<CatapultEntity> CATAPULT = ObsidiaSiege.REGISTRAR.entityType("catapult",
+            EntityType.Builder.<CatapultEntity>of(CatapultEntity::new, MobCategory.MISC)
+                    .sized(3.4F, 3.2F)
+                    .clientTrackingRange(10)
+                    .updateInterval(1));
+
+    /**
+     * Catapult boulder in flight. Tracked farther than other projectiles, because it is thrown high and far.
+     */
+    public static final EntityType<CatapultBoulderEntity> CATAPULT_BOULDER = ObsidiaSiege.REGISTRAR.entityType("catapult_boulder",
+            EntityType.Builder.<CatapultBoulderEntity>of(CatapultBoulderEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F)
+                    .clientTrackingRange(10)
+                    .updateInterval(20));
+    /**
+     * Invisible carrier a player thrown by a catapult rides; tracked like the boulder and never saved.
+     */
+    public static final EntityType<ThrownPassengerEntity> THROWN_PASSENGER = ObsidiaSiege.REGISTRAR.entityType("thrown_passenger",
+            EntityType.Builder.<ThrownPassengerEntity>of(ThrownPassengerEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F)
+                    .noSave()
+                    .clientTrackingRange(10)
                     .updateInterval(20));
 
     /**

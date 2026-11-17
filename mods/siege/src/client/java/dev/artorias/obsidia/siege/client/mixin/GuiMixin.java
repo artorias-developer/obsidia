@@ -35,7 +35,7 @@ public abstract class GuiMixin {
      * Replaces the hotbar with the ammo bar while operating a siege weapon.
      *
      * @param graphics     GUI graphics to draw with
-     * @param deltaTracker frame timing passed by vanilla, unused
+     * @param deltaTracker frame timing, provides the partial tick
      * @param ci           callback used to cancel the vanilla hotbar
      */
     @Inject(method = "renderItemHotbar", at = @At("HEAD"), cancellable = true)
@@ -43,7 +43,7 @@ public abstract class GuiMixin {
         SiegeWeaponEntity weapon = SiegeWeaponControls.getOperatedWeapon();
 
         if (weapon != null && this.minecraft.player != null) {
-            SiegeWeaponHud.renderAmmoBar(graphics, this.minecraft.player, weapon);
+            SiegeWeaponHud.renderAmmoBar(graphics, this.minecraft.player, weapon, deltaTracker.getGameTimeDeltaPartialTick(false));
             ci.cancel();
         }
     }

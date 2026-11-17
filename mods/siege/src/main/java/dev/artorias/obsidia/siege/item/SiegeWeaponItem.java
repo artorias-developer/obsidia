@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -55,7 +56,7 @@ public class SiegeWeaponItem extends Item {
         Vec3 spawnPos = Vec3.atBottomCenterOf(pos);
         AABB box = this.entityType.getDimensions().makeBoundingBox(spawnPos);
 
-        if (!level.noCollision(null, box) || !level.getEntities(null, box).isEmpty())
+        if (!level.noCollision(null, box) || !level.getEntities((Entity) null, box, SiegeWeaponItem::blocksPlacing).isEmpty())
             return InteractionResult.FAIL;
 
         if (level instanceof ServerLevel serverLevel) {
@@ -76,5 +77,16 @@ public class SiegeWeaponItem extends Item {
         context.getItemInHand().consume(1, context.getPlayer());
 
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * Checks whether an entity in the way keeps the weapon from being placed, as entities do for blocks: dropped items,
+     * experience orbs, arrows and spectators do not.
+     *
+     * @param entity entity inside the weapon's box
+     * @return whether the entity blocks the placement
+     */
+    private static boolean blocksPlacing(Entity entity) {
+        return entity.blocksBuilding && !entity.isSpectator();
     }
 }

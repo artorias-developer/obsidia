@@ -3,7 +3,8 @@
   "package": "dev.artorias.obsidia.siege.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "ExplosionMixin"
+    "ExplosionMixin",
+    "PlayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

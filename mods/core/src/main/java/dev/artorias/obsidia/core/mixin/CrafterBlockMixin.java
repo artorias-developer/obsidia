@@ -45,12 +45,14 @@ public abstract class CrafterBlockMixin {
                                                                  @Local CrafterBlockEntity crafter) {
         NonNullList<ItemStack> remaining = original.call(recipe, input);
         int[] required = CountedShapedRecipe.requiredCountsBySlot(crafter, recipe);
+
         if (required != null) {
             for (int slot = 0; slot < required.length; slot++) {
                 if (required[slot] > 1)
                     crafter.getItem(slot).shrink(required[slot] - 1);
             }
         }
+
         return remaining;
     }
 }

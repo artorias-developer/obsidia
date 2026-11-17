@@ -8,6 +8,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 
 /**
  * Registration helper bound to the namespace of one Obsidia mod. Each mod keeps one instance in a constant of its
@@ -73,5 +74,16 @@ public record ModRegistrar(String namespace) {
      */
     public TagKey<Item> itemTag(String path) {
         return TagKey.create(Registries.ITEM, id(path));
+    }
+
+    /**
+     * Creates a block tag key under the mod namespace; contents live in
+     * {@code data/<namespace>/tags/block/<path>.json}.
+     *
+     * @param path id path of the tag
+     * @return the block tag key
+     */
+    public TagKey<Block> blockTag(String path) {
+        return TagKey.create(Registries.BLOCK, id(path));
     }
 }

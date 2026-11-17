@@ -3,7 +3,7 @@
   "id": "obsidia_siege",
   "version": "${version}",
   "name": "Obsidia Siege",
-  "description": "Medieval siege weapons for Obsidia: ballistas, cannons and their ammo.",
+  "description": "Adds siege weapons for attacking and defending castles.",
   "authors": [
     "artorias-developer"
   ],

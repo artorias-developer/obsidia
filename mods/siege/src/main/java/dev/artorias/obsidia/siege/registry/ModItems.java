@@ -2,11 +2,12 @@ package dev.artorias.obsidia.siege.registry;
 
 import dev.artorias.obsidia.core.api.ObsidiaCreativeTab;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
+import dev.artorias.obsidia.siege.item.RepairHammerItem;
 import dev.artorias.obsidia.siege.item.SiegeWeaponItem;
 import net.minecraft.world.item.Item;
 
 /**
- * Registry of the mod's items: the siege weapons and their ammo.
+ * Registry of the mod's items: the siege weapons, their ammo and the repair hammer.
  */
 public final class ModItems {
     /**
@@ -32,15 +33,35 @@ public final class ModItems {
     public static final Item CANNON_BALL = ObsidiaSiege.REGISTRAR.item("cannon_ball", new Item(new Item.Properties()));
 
     /**
+     * Item that places a catapult.
+     */
+    public static final SiegeWeaponItem CATAPULT = ObsidiaSiege.REGISTRAR.item("catapult",
+            new SiegeWeaponItem(ModEntities.CATAPULT, new Item.Properties().stacksTo(1)));
+
+    /**
+     * Catapult ammo.
+     */
+    public static final Item CATAPULT_BOULDER = ObsidiaSiege.REGISTRAR.item("catapult_boulder", new Item(new Item.Properties()));
+
+    /**
+     * Hammer that repairs every siege weapon.
+     */
+    public static final RepairHammerItem REPAIR_HAMMER = ObsidiaSiege.REGISTRAR.item("repair_hammer",
+            new RepairHammerItem(new Item.Properties()));
+
+    /**
      * Prevents instantiation; the class only holds static registrations.
      */
     private ModItems() {
     }
 
     /**
-     * Registers the items and adds them to the Obsidia creative tab, weapons first, then their ammo.
+     * Registers the items and adds them to their sections of the Obsidia creative tab: the repair hammer to the tools,
+     * the weapons to the spawn items and their ammo to the ammo.
      */
     public static void init() {
-        ObsidiaCreativeTab.add(BALLISTA, CANNON, BALLISTA_ARROW, CANNON_BALL);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, REPAIR_HAMMER);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.SPAWN_ITEMS, BALLISTA, CANNON, CATAPULT);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.AMMO, BALLISTA_ARROW, CANNON_BALL, CATAPULT_BOULDER);
     }
 }

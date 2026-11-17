@@ -1,8 +1,11 @@
 package dev.artorias.obsidia.core.api;
 
 import dev.artorias.obsidia.core.ObsidiaCore;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -12,7 +15,8 @@ import net.minecraft.world.level.ItemLike;
 
 /**
  * The single Obsidia creative mode tab shared by all Obsidia mods. Mods do not register tabs of their own; they put
- * their items here with {@link #add}, in the order the items should appear.
+ * their items here with {@link #add}, each into its {@link Section}. The tab shows the sections in their declaration
+ * order whatever order the mods load in.
  */
 public final class ObsidiaCreativeTab {
     /**
@@ -20,6 +24,12 @@ public final class ObsidiaCreativeTab {
      */
     public static final ResourceKey<CreativeModeTab> KEY =
             ResourceKey.create(Registries.CREATIVE_MODE_TAB, ObsidiaCore.REGISTRAR.id("obsidia"));
+
+    /**
+     * Items of every section, in the order they were added.
+     */
+    private static final Map<Section, List<ItemLike>> ITEMS = new EnumMap<>(Section.class);
+
     /**
      * The tab. It has no icon item: the client draws the Obsidia emblem sprite on its button
      * ({@code CreativeModeInventoryScreenMixin}).
@@ -28,7 +38,36 @@ public final class ObsidiaCreativeTab {
             KEY.location().getPath(),
             FabricItemGroup.builder()
                     .title(Component.translatable("itemGroup." + ObsidiaCore.MOD_ID))
+                    .displayItems((parameters, output) -> {
+                        for (Section section : Section.values()) {
+                            for (ItemLike item : ITEMS.getOrDefault(section, List.of())) {
+                                output.accept(item);
+                            }
+                        }
+                    })
                     .build());
+
+    /**
+     * Groups of items in the tab, listed in display order.
+     */
+    public enum Section {
+        /**
+         * Crafting materials and parts.
+         */
+        MATERIALS,
+        /**
+         * Tools.
+         */
+        TOOLS,
+        /**
+         * Items that place or summon an entity, such as siege weapons.
+         */
+        SPAWN_ITEMS,
+        /**
+         * Ammo and other projectiles.
+         */
+        AMMO
+    }
 
     /**
      * Prevents instantiation; the class only holds the tab and its API.
@@ -37,18 +76,14 @@ public final class ObsidiaCreativeTab {
     }
 
     /**
-     * Adds items to the end of the tab. Each call appends after the items added by earlier calls, so a mod calls it
-     * once from its initializer with all its items in display order.
+     * Adds items to the end of a section of the tab. Within a section items keep the order of the calls and of the
+     * arguments.
      *
-     * @param items items to show in the tab
+     * @param section section the items belong to
+     * @param items   items to show in the tab
      */
-    public static void add(ItemLike... items) {
-        ItemLike[] copy = items.clone();
-
-        ItemGroupEvents.modifyEntriesEvent(KEY).register(entries -> {
-            for (ItemLike item : copy)
-                entries.accept(item);
-        });
+    public static void add(Section section, ItemLike... items) {
+        ITEMS.computeIfAbsent(section, key -> new ArrayList<>()).addAll(List.of(items));
     }
 
     /**
