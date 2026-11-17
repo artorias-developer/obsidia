@@ -3,7 +3,7 @@
   "id": "obsidia_core",
   "version": "${version}",
   "name": "Obsidia Core",
-  "description": "Shared library of the Obsidia mods: the Obsidia creative tab, common crafting parts, settings and key bindings.",
+  "description": "The base of the Obsidia collection, required by every other Obsidia mod.",
   "authors": [
     "artorias-developer"
   ],
