@@ -1,24 +1,34 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "obsidia_core:crafting_shaped_counted",
   "category": "equipment",
   "key": {
     "B": {
-      "item": "obsidia_core:wooden_beam"
+      "count": 4,
+      "ingredient": {
+        "item": "obsidia_core:wooden_beam"
+      }
     },
     "F": {
-      "item": "minecraft:flint_and_steel"
+      "ingredient": {
+        "item": "minecraft:flint_and_steel"
+      }
     },
     "I": {
-      "item": "minecraft:iron_block"
+      "count": 2,
+      "ingredient": {
+        "item": "minecraft:iron_block"
+      }
     },
-    "R": {
-      "item": "obsidia_core:iron_ring"
+    "W": {
+      "ingredient": {
+        "item": "obsidia_core:wheel"
+      }
     }
   },
   "pattern": [
-    "III",
-    "RFR",
-    "B B"
+    " I ",
+    " F ",
+    "WBW"
   ],
   "result": {
     "count": 1,

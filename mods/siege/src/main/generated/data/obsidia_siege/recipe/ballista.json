@@ -14,6 +14,7 @@
       }
     },
     "S": {
+      "count": 2,
       "ingredient": {
         "item": "minecraft:string"
       }

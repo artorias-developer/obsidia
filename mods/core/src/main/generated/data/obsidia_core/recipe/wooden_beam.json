@@ -3,7 +3,7 @@
   "category": "misc",
   "key": {
     "L": {
-      "tag": "minecraft:logs"
+      "tag": "minecraft:planks"
     }
   },
   "pattern": [
@@ -12,7 +12,7 @@
     "L"
   ],
   "result": {
-    "count": 2,
+    "count": 1,
     "id": "obsidia_core:wooden_beam"
   }
 }

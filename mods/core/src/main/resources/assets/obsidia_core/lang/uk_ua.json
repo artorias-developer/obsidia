@@ -4,6 +4,8 @@
   "item.obsidia_core.wooden_beam.desc": "Матеріал для крафту.",
   "item.obsidia_core.iron_ring": "Залізне кільце",
   "item.obsidia_core.iron_ring.desc": "Матеріал для крафту.",
+  "item.obsidia_core.wheel": "Колесо",
+  "item.obsidia_core.wheel.desc": "Матеріал для крафту.",
   "key.categories.obsidia_core": "Obsidia",
   "config.obsidia_core.remote_server": "Зміни діють лише у ваших світах: у цього сервера власні налаштування",
   "config.obsidia_core.reset": "Скинути",
