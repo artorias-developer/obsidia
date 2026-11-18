@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Projectile fired by a ballista, made from one arrow of any vanilla kind. The arrow is returned on pickup,
@@ -44,8 +45,13 @@ public class BallistaBoltEntity extends SiegeProjectileEntity {
      */
     public static final int POTION_PARTICLES = 2;
 
+    private static final double POTION_PARTICLE_SPREAD = 0.5;
+    private static final int POTION_DURATION_DIVISOR = 8;
     private static final EntityDataAccessor<ItemStack> DATA_AMMO =
             SynchedEntityData.defineId(BallistaBoltEntity.class, EntityDataSerializers.ITEM_STACK);
+
+    @Nullable
+    private ColorParticleOption potionParticle;
 
     /**
      * Constructor used by the entity type (client spawn packets, loading from disk).
@@ -111,25 +117,42 @@ public class BallistaBoltEntity extends SiegeProjectileEntity {
     }
 
     /**
-     * Spawns potion-colored particles on the client while a tipped bolt flies, like a vanilla tipped arrow.
+     * Prepares the potion particle on the client when the synced ammo arrives, so a flying bolt does not read the
+     * potion of its ammo every tick.
+     *
+     * @param key synced data entry that changed
+     */
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+
+        if (DATA_AMMO.equals(key) && level().isClientSide)
+            updatePotionParticle();
+    }
+
+    /**
+     * Creates the potion-colored particle of a tipped bolt from its ammo, or clears it for ammo without effects.
+     */
+    private void updatePotionParticle() {
+        PotionContents potion = getPotionContents();
+
+        this.potionParticle = potion.hasEffects() ? ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, potion.getColor()) : null;
+    }
+
+    /**
+     * Spawns potion-colored particles on the client while a tipped bolt flies, like a vanilla tipped arrow, using the
+     * particle prepared when the ammo arrived ({@link #updatePotionParticle()}).
      */
     @Override
     public void tick() {
         super.tick();
 
-        if (!level().isClientSide || this.inGround && this.inGroundTime % STUCK_PARTICLE_INTERVAL != 0)
+        if (!level().isClientSide || this.potionParticle == null || this.inGround && this.inGroundTime % STUCK_PARTICLE_INTERVAL != 0)
             return;
-
-        PotionContents potion = getPotionContents();
-
-        if (!potion.hasEffects())
-            return;
-
-        int color = potion.getColor();
 
         for (int i = 0; i < POTION_PARTICLES; i++) {
-            level().addParticle(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, color),
-                    getRandomX(0.5), getRandomY(), getRandomZ(0.5), 0.0, 0.0, 0.0);
+            level().addParticle(this.potionParticle, getRandomX(POTION_PARTICLE_SPREAD), getRandomY(),
+                    getRandomZ(POTION_PARTICLE_SPREAD), 0.0, 0.0, 0.0);
         }
     }
 
@@ -148,7 +171,7 @@ public class BallistaBoltEntity extends SiegeProjectileEntity {
 
         potion.potion().ifPresent(holder -> {
             for (MobEffectInstance effect : holder.value().getEffects()) {
-                target.addEffect(new MobEffectInstance(effect.getEffect(), Math.max(effect.mapDuration(duration -> duration / 8), 1),
+                target.addEffect(new MobEffectInstance(effect.getEffect(), Math.max(effect.mapDuration(duration -> duration / POTION_DURATION_DIVISOR), 1),
                         effect.getAmplifier(), effect.isAmbient(), effect.isVisible()), source);
             }
         });

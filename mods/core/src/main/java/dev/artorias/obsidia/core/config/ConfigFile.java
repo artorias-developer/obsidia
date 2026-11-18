@@ -19,7 +19,8 @@ import java.util.function.Supplier;
  * The values are read by the logical server, so on a dedicated server its own file decides, and in single player
  * (or a LAN world) the host's file does. The current settings are an immutable snapshot behind a volatile reference:
  * the config screen edits a {@link #copy()} and swaps it in with {@link #apply}, so the server thread never sees a
- * half-edited state.
+ * half-edited state. Every change of the current settings raises the {@link #getVersion() version}, so code that applies
+ * them to existing objects compares one number instead of reading the settings every tick.
  *
  * @param <T> settings class
  */
@@ -30,6 +31,7 @@ public final class ConfigFile<T extends ModConfig> {
     private final Class<T> type;
     private final Supplier<T> defaults;
     private volatile T current;
+    private volatile int version;
 
     /**
      * Creates the file with default settings in effect; {@link #load()} reads it.
@@ -52,6 +54,16 @@ public final class ConfigFile<T extends ModConfig> {
      */
     public T get() {
         return this.current;
+    }
+
+    /**
+     * Returns the version of the current settings, raised every time other settings become current. It is written
+     * after the settings, so a thread that sees a new version also sees the settings of that version.
+     *
+     * @return a number that changes whenever the current settings change
+     */
+    public int getVersion() {
+        return this.version;
     }
 
     /**
@@ -79,13 +91,13 @@ public final class ConfigFile<T extends ModConfig> {
 
         try (Reader reader = Files.newBufferedReader(this.path)) {
             config = GSON.fromJson(reader, this.type);
-        } catch (IOException | JsonParseException e) {
-            ObsidiaCore.LOGGER.error("Failed to read {}, using default settings until it is fixed", this.path, e);
+        } catch (IOException | JsonParseException exception) {
+            ObsidiaCore.LOGGER.error("Failed to read {}, using default settings until it is fixed", this.path, exception);
 
             T defaults = this.defaults.get();
 
             defaults.validate();
-            this.current = defaults;
+            makeCurrent(defaults);
             return;
         }
 
@@ -99,8 +111,19 @@ public final class ConfigFile<T extends ModConfig> {
      */
     public void apply(T config) {
         config.validate();
-        this.current = config;
+        makeCurrent(config);
         save(config);
+    }
+
+    /**
+     * Makes validated settings current and raises the version after them. Settings are only made current from one
+     * thread at a time (the game initializer or the config screen), so the increment needs no lock.
+     *
+     * @param config validated settings
+     */
+    private void makeCurrent(T config) {
+        this.current = config;
+        this.version++;
     }
 
     /**
@@ -124,8 +147,8 @@ public final class ConfigFile<T extends ModConfig> {
             try (Writer writer = Files.newBufferedWriter(this.path)) {
                 GSON.toJson(config, writer);
             }
-        } catch (IOException e) {
-            ObsidiaCore.LOGGER.error("Failed to write {}", this.path, e);
+        } catch (IOException exception) {
+            ObsidiaCore.LOGGER.error("Failed to write {}", this.path, exception);
         }
     }
 }

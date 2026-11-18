@@ -48,6 +48,9 @@ public class BallistaEntity extends SiegeWeaponEntity {
      */
     public static final double AIM_DISTANCE = 64.0;
 
+    private static final float SHOT_SOUND_VOLUME = 1.5F;
+    private static final float SHOT_SOUND_PITCH = 0.6F;
+
     /**
      * Creates a ballista with {@link #PROPERTIES}. The bolt leaves on the first tick of the fire animation, when the
      * string snaps forward; the fire animation itself is one tick long (0.0417 s).
@@ -160,6 +163,7 @@ public class BallistaEntity extends SiegeWeaponEntity {
                 ? AbstractArrow.Pickup.CREATIVE_ONLY
                 : AbstractArrow.Pickup.ALLOWED;
         shootProjectile(bolt, origin, gunner, direction, BOLT_SPEED, config.boltInaccuracy);
-        level().playSound(null, origin.x, origin.y, origin.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 1.5F, 0.6F);
+        level().playSound(null, origin.x, origin.y, origin.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, SHOT_SOUND_VOLUME,
+                SHOT_SOUND_PITCH);
     }
 }

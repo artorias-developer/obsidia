@@ -5,6 +5,7 @@ import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.registry.ModDamageTypes;
 import dev.artorias.obsidia.siege.registry.ModTags;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -12,12 +13,16 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -28,7 +33,8 @@ import org.jetbrains.annotations.Nullable;
  * {@code PlayerMixin}). The rider cannot get off in the air ({@code PlayerMixin}). The flight ends on the first touch
  * of anything that is not air: a solid block or an entity is hit as by an arrow and the rider gets off where the
  * carrier is, just before the hit; a fluid or a block without collision (grass, cobweb) is entered and the rider gets
- * off where the carrier enters it ({@link #landInPassable}). The landing does no damage to what is touched; the rider
+ * off where the carrier enters it ({@link #landInPassable}). The arrow physics trace the move once a tick against both
+ * kinds of blocks and fluids ({@link #clipFlightPath}, used by {@code AbstractArrowMixin}). The landing does no damage to what is touched; the rider
  * loses a share of their health unless the landing is soft ({@link #hurtOnLanding}) and the carrier vanishes on its
  * next tick, as it does as soon as nobody rides it. It is never saved (its entity type is not serialized) and carries
  * no item.
@@ -38,6 +44,8 @@ public class ThrownPassengerEntity extends SiegeProjectileEntity {
      * Gravity of the carrier: the same as the boulder's.
      */
     public static final double GRAVITY = CatapultBoulderEntity.GRAVITY;
+
+    private static final float FULL_HEALTH_PERCENT = 100.0F;
 
     private boolean landed;
 
@@ -54,8 +62,8 @@ public class ThrownPassengerEntity extends SiegeProjectileEntity {
     /**
      * Removes the carrier on the server once nobody rides it, before it moves: after landing, or when the rider left it
      * otherwise (teleported, disconnected, died). Removing it a tick after the rider gets off lets the tracker send the
-     * rider's new position first. Before each move the carrier checks whether it enters a fluid or a block without
-     * collision ({@link #landInPassable}); once it has landed it stands still until the server removes it.
+     * rider's new position first. Once it has landed in a fluid or a block without collision
+     * ({@link #landInPassable}) it stands still until the server removes it.
      */
     @Override
     public void tick() {
@@ -64,40 +72,105 @@ public class ThrownPassengerEntity extends SiegeProjectileEntity {
             return;
         }
 
-        if (this.landed || !this.inGround && landInPassable())
+        if (this.landed)
             return;
 
         super.tick();
     }
 
     /**
-     * Ends the flight where this tick's move would first touch a fluid or a block without collision, which an arrow
-     * flies through: the line of the move is traced once against block outlines and fluids. The carrier is put at that
-     * point and stopped, and the rider gets off there ({@link #land}). Blocks with collision are left to the arrow
-     * physics, which hit them as before, unless they hold a fluid (waterlogged), whose surface is touched first. Runs
-     * on both sides, so a client stops the rider at the same point instead of flying on until the server lets them off.
+     * Traces this tick's move for the arrow physics in place of their own trace, which sees only block collision: the
+     * first touch of a block's collision shape, of the outline of a block without collision (grass, cobweb) or of a
+     * fluid, whichever comes first along the line, so one trace a tick finds both the blocks the carrier hits and the
+     * ones it enters. Called by {@code AbstractArrowMixin} on both sides, with the same values as the vanilla trace.
      *
-     * @return whether the carrier landed this tick
+     * @param from start of the move
+     * @param to   end of the move
+     * @return the first block or fluid touched, or a miss at {@code to}
      */
-    private boolean landInPassable() {
+    public BlockHitResult clipFlightPath(Vec3 from, Vec3 to) {
+        return BlockGetter.traverseBlocks(from, to, new FlightClip(level(), from, to, CollisionContext.of(this)),
+                ThrownPassengerEntity::clipBlock, ThrownPassengerEntity::missFlightPath);
+    }
+
+    /**
+     * Traces the move through one block: its collision shape, or its outline when it has no collision, and its fluid,
+     * returning the nearer hit, as the vanilla trace does for one kind of shape.
+     *
+     * @param clip the move being traced
+     * @param pos  block the line passes through
+     * @return the nearer hit in this block, or null to go on with the next block
+     */
+    @Nullable
+    private static BlockHitResult clipBlock(FlightClip clip, BlockPos pos) {
+        BlockState state = clip.level().getBlockState(pos);
+        VoxelShape collision = state.getCollisionShape(clip.level(), pos, clip.collision());
+        VoxelShape shape = collision.isEmpty() ? state.getShape(clip.level(), pos, clip.collision()) : collision;
+        BlockHitResult blockHit = clip.level().clipWithInteractionOverride(clip.from(), clip.to(), pos, shape, state);
+        FluidState fluid = state.getFluidState();
+        BlockHitResult fluidHit = fluid.isEmpty() ? null : fluid.getShape(clip.level(), pos).clip(clip.from(), clip.to(), pos);
+        double blockDistance = blockHit == null ? Double.MAX_VALUE : clip.from().distanceToSqr(blockHit.getLocation());
+        double fluidDistance = fluidHit == null ? Double.MAX_VALUE : clip.from().distanceToSqr(fluidHit.getLocation());
+
+        return blockDistance <= fluidDistance ? blockHit : fluidHit;
+    }
+
+    /**
+     * Returns the miss of a move that touched nothing, as the vanilla trace does.
+     *
+     * @param clip the move being traced
+     * @return a miss at the end of the move
+     */
+    private static BlockHitResult missFlightPath(FlightClip clip) {
+        Vec3 back = clip.from().subtract(clip.to());
+
+        return BlockHitResult.miss(clip.to(), Direction.getNearest(back.x, back.y, back.z), BlockPos.containing(clip.to()));
+    }
+
+    /**
+     * Ends the flight of a rider who logs out in the air, called on the server by {@code PlayerListMixin} before the
+     * player is saved: the carrier is not saved, so the player would otherwise come back hanging in the air and skip
+     * the landing. The carrier drops straight down to the first block or fluid below it in the same column, which lies
+     * in the rider's own loaded chunk, and lands there as usual ({@link #land}): the rider gets off on that spot and
+     * is hurt unless the landing is soft. Above the void the rider is left where they are.
+     */
+    public void landOnLogout() {
         Vec3 from = position();
-        BlockHitResult hit = level().clip(new ClipContext(from, from.add(getDeltaMovement()), ClipContext.Block.OUTLINE,
-                ClipContext.Fluid.ANY, this));
+        BlockHitResult hit = clipFlightPath(from, new Vec3(from.x, level().getMinBuildHeight(), from.z));
 
         if (hit.getType() == HitResult.Type.MISS)
-            return false;
-
-        BlockPos pos = hit.getBlockPos();
-
-        if (level().getFluidState(pos).isEmpty() && !level().getBlockState(pos).getCollisionShape(level(), pos).isEmpty())
-            return false;
+            return;
 
         setPos(hit.getLocation());
         setDeltaMovement(Vec3.ZERO);
         this.landed = true;
-        land(pos);
+        land(hit.getBlockPos());
+    }
 
-        return true;
+    /**
+     * Checks whether a block the carrier touched is entered rather than hit: a block holding a fluid (also a
+     * waterlogged one, whose surface is touched first) or a block without collision, which an arrow flies through.
+     *
+     * @param pos the block touched
+     * @return whether the carrier lands in the block
+     */
+    private boolean isPassable(BlockPos pos) {
+        return !level().getFluidState(pos).isEmpty()
+                || level().getBlockState(pos).getCollisionShape(level(), pos, CollisionContext.of(this)).isEmpty();
+    }
+
+    /**
+     * Ends the flight where the move enters a fluid or a block without collision: the carrier is put at that point
+     * and stopped, and the rider gets off there ({@link #land}). Runs on both sides, so a client stops the rider at the
+     * same point instead of flying on until the server lets them off.
+     *
+     * @param hit the fluid or block entered
+     */
+    private void landInPassable(BlockHitResult hit) {
+        setPos(hit.getLocation());
+        setDeltaMovement(Vec3.ZERO);
+        this.landed = true;
+        land(hit.getBlockPos());
     }
 
     /**
@@ -131,13 +204,19 @@ public class ThrownPassengerEntity extends SiegeProjectileEntity {
     }
 
     /**
-     * Lands on the first block in the way instead of sticking into it, see {@link #land}. A client stops the carrier
-     * at the hit like a vanilla arrow, so the rider does not fly on into the block until the server lets them off.
+     * Lands on the first block in the way instead of sticking into it, see {@link #land}; a fluid or a block without
+     * collision is entered instead, see {@link #landInPassable}. A client stops the carrier at the hit like a vanilla
+     * arrow, so the rider does not fly on into the block until the server lets them off.
      *
      * @param result the block that was hit
      */
     @Override
     protected void onHitBlock(BlockHitResult result) {
+        if (isPassable(result.getBlockPos())) {
+            landInPassable(result);
+            return;
+        }
+
         if (level().isClientSide) {
             super.onHitBlock(result);
             return;
@@ -196,7 +275,7 @@ public class ThrownPassengerEntity extends SiegeProjectileEntity {
      * @param rider the rider who has just landed
      */
     private void hurtOnLanding(LivingEntity rider) {
-        float lost = rider.getHealth() * (1.0F - SiegeConfig.get().catapult.landingHealthKept / 100.0F);
+        float lost = rider.getHealth() * (1.0F - SiegeConfig.get().catapult.landingHealthKept / FULL_HEALTH_PERCENT);
 
         if (lost > 0.0F)
             rider.hurt(damageSources().source(ModDamageTypes.CATAPULT_LANDING), lost + rider.getAbsorptionAmount());
@@ -262,5 +341,16 @@ public class ThrownPassengerEntity extends SiegeProjectileEntity {
     @Override
     protected ItemStack getDefaultPickupItem() {
         return ItemStack.EMPTY;
+    }
+
+    /**
+     * One move traced by {@link #clipFlightPath}, handed to the per-block functions so they need no capturing lambda.
+     *
+     * @param level     level the carrier flies in
+     * @param from      start of the move
+     * @param to        end of the move
+     * @param collision collision context of the carrier
+     */
+    private record FlightClip(Level level, Vec3 from, Vec3 to, CollisionContext collision) {
     }
 }

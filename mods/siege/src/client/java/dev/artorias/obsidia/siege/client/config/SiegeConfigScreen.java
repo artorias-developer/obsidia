@@ -31,37 +31,35 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
      */
     @Override
     protected void addSettings() {
-        addWeaponSection("ballista", c -> c.ballista);
-        addNumber("ballista.bolt_inaccuracy", c -> c.ballista.boltInaccuracy, (c, v) -> c.ballista.boltInaccuracy = v,
+        addWeaponSection("ballista", config -> config.ballista);
+        addNumber("ballista.bolt_inaccuracy", config -> config.ballista.boltInaccuracy, (config, value) -> config.ballista.boltInaccuracy = value,
                 SiegeWeaponConfig.MIN_INACCURACY, SiegeWeaponConfig.MAX_INACCURACY);
-        addNumber("ballista.arrow_damage", c -> c.ballista.arrowDamage, (c, v) -> c.ballista.arrowDamage = v,
+        addNumber("ballista.arrow_damage", config -> config.ballista.arrowDamage, (config, value) -> config.ballista.arrowDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
-        addNumber("ballista.ballista_arrow_damage", c -> c.ballista.ballistaArrowDamage, (c, v) -> c.ballista.ballistaArrowDamage = v,
+        addNumber("ballista.ballista_arrow_damage", config -> config.ballista.ballistaArrowDamage, (config, value) -> config.ballista.ballistaArrowDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
-        addWeaponSection("cannon", c -> c.cannon);
-        addNumber("cannon.ball_inaccuracy", c -> c.cannon.ballInaccuracy, (c, v) -> c.cannon.ballInaccuracy = v,
+        addWeaponSection("cannon", config -> config.cannon);
+        addNumber("cannon.ball_inaccuracy", config -> config.cannon.ballInaccuracy, (config, value) -> config.cannon.ballInaccuracy = value,
                 SiegeWeaponConfig.MIN_INACCURACY, SiegeWeaponConfig.MAX_INACCURACY);
-        addNumber("cannon.ball_damage", c -> c.cannon.ballDamage, (c, v) -> c.cannon.ballDamage = v,
+        addNumber("cannon.ball_damage", config -> config.cannon.ballDamage, (config, value) -> config.cannon.ballDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
-        addNumber("cannon.crater_size", c -> c.cannon.craterSize, (c, v) -> c.cannon.craterSize = v,
+        addNumber("cannon.crater_size", config -> config.cannon.craterSize, (config, value) -> config.cannon.craterSize = value,
                 SiegeWeaponConfig.MIN_CRATER_SIZE, SiegeWeaponConfig.MAX_CRATER_SIZE);
-        addNumber("cannon.recoil_distance", c -> c.cannon.recoilDistance, (c, v) -> c.cannon.recoilDistance = v,
+        addNumber("cannon.recoil_distance", config -> config.cannon.recoilDistance, (config, value) -> config.cannon.recoilDistance = value,
                 CannonConfig.MIN_RECOIL_DISTANCE, CannonConfig.MAX_RECOIL_DISTANCE);
-        addWeaponSection("catapult", c -> c.catapult);
-        addToggle("catapult.cup_seat", c -> c.catapult.cupSeat, (c, v) -> c.catapult.cupSeat = v);
-        addNumber("catapult.landing_health_kept", c -> c.catapult.landingHealthKept, (c, v) -> c.catapult.landingHealthKept = v,
+        addWeaponSection("catapult", config -> config.catapult);
+        addToggle("catapult.cup_seat", config -> config.catapult.cupSeat, (config, value) -> config.catapult.cupSeat = value);
+        addNumber("catapult.landing_health_kept", config -> config.catapult.landingHealthKept, (config, value) -> config.catapult.landingHealthKept = value,
                 CatapultConfig.MIN_LANDING_HEALTH_KEPT, CatapultConfig.MAX_LANDING_HEALTH_KEPT);
-        addNumber("catapult.boulder_inaccuracy", c -> c.catapult.boulderInaccuracy, (c, v) -> c.catapult.boulderInaccuracy = v,
+        addNumber("catapult.boulder_inaccuracy", config -> config.catapult.boulderInaccuracy, (config, value) -> config.catapult.boulderInaccuracy = value,
                 SiegeWeaponConfig.MIN_INACCURACY, SiegeWeaponConfig.MAX_INACCURACY);
-        addNumber("catapult.boulder_damage", c -> c.catapult.boulderDamage, (c, v) -> c.catapult.boulderDamage = v,
+        addNumber("catapult.boulder_damage", config -> config.catapult.boulderDamage, (config, value) -> config.catapult.boulderDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
-        addNumber("catapult.crater_size", c -> c.catapult.craterSize, (c, v) -> c.catapult.craterSize = v,
+        addNumber("catapult.crater_size", config -> config.catapult.craterSize, (config, value) -> config.catapult.craterSize = value,
                 SiegeWeaponConfig.MIN_CRATER_SIZE, SiegeWeaponConfig.MAX_CRATER_SIZE);
         addSection("repair_hammer");
-        addNumber("repair_hammer.health_per_use", c -> c.repairHammer.healthPerUse, (c, v) -> c.repairHammer.healthPerUse = v,
+        addNumber("repair_hammer.health_per_use", config -> config.repairHammer.healthPerUse, (config, value) -> config.repairHammer.healthPerUse = value,
                 RepairHammerConfig.MIN_HEALTH_PER_USE, RepairHammerConfig.MAX_HEALTH_PER_USE);
-        addInteger("repair_hammer.uses", c -> c.repairHammer.uses, (c, v) -> c.repairHammer.uses = v,
-                RepairHammerConfig.MIN_USES, RepairHammerConfig.MAX_USES);
     }
 
     /**
@@ -73,12 +71,12 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
      */
     private void addWeaponSection(String name, Function<SiegeConfig, SiegeWeaponConfig> section) {
         addSection(name);
-        addNumber(name + ".max_health", c -> section.apply(c).maxHealth, (c, v) -> section.apply(c).maxHealth = v,
+        addNumber(name + ".max_health", config -> section.apply(config).maxHealth, (config, value) -> section.apply(config).maxHealth = value,
                 SiegeWeaponConfig.MIN_MAX_HEALTH, SiegeWeaponConfig.MAX_MAX_HEALTH);
-        addNumber(name + ".break_hardness", c -> section.apply(c).breakHardness, (c, v) -> section.apply(c).breakHardness = v,
+        addNumber(name + ".break_hardness", config -> section.apply(config).breakHardness, (config, value) -> section.apply(config).breakHardness = value,
                 SiegeWeaponConfig.MIN_BREAK_HARDNESS, SiegeWeaponConfig.MAX_BREAK_HARDNESS);
-        addNumber(name + ".reload_seconds", c -> section.apply(c).reloadSeconds, (c, v) -> section.apply(c).reloadSeconds = v,
+        addNumber(name + ".reload_seconds", config -> section.apply(config).reloadSeconds, (config, value) -> section.apply(config).reloadSeconds = value,
                 SiegeWeaponConfig.MIN_RELOAD_SECONDS, SiegeWeaponConfig.MAX_RELOAD_SECONDS);
-        addToggle(name + ".auto_reload", c -> section.apply(c).autoReload, (c, v) -> section.apply(c).autoReload = v);
+        addToggle(name + ".auto_reload", config -> section.apply(config).autoReload, (config, value) -> section.apply(config).autoReload = value);
     }
 }

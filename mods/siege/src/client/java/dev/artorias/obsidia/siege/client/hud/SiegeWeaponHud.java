@@ -328,16 +328,16 @@ public final class SiegeWeaponHud {
     private static int[] buildRing() {
         List<int[]> pixels = new ArrayList<>();
 
-        for (int dy = -RING_RADIUS - 1; dy <= RING_RADIUS + 1; dy++) {
-            for (int dx = -RING_RADIUS - 1; dx <= RING_RADIUS + 1; dx++) {
-                double distance = Math.sqrt(dx * dx + dy * dy);
+        for (int offsetY = -RING_RADIUS - 1; offsetY <= RING_RADIUS + 1; offsetY++) {
+            for (int offsetX = -RING_RADIUS - 1; offsetX <= RING_RADIUS + 1; offsetX++) {
+                double distance = Math.sqrt(offsetX * offsetX + offsetY * offsetY);
 
                 if (distance >= RING_RADIUS - 0.5 && distance < RING_RADIUS + 0.5)
-                    pixels.add(new int[]{dx, dy});
+                    pixels.add(new int[]{offsetX, offsetY});
             }
         }
 
-        pixels.sort(Comparator.comparingDouble(p -> Mth.positiveModulo(Math.atan2(p[0], -p[1]), Math.PI * 2.0)));
+        pixels.sort(Comparator.comparingDouble(pixel -> Mth.positiveModulo(Math.atan2(pixel[0], -pixel[1]), Mth.TWO_PI)));
 
         int[] ring = new int[pixels.size() * 2];
 

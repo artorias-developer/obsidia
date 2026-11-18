@@ -49,6 +49,7 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
      */
     public static final String VELOCITY_TAG = "BoltVelocity";
 
+    private static final double VELOCITY_EPSILON = 1.0E-3;
     private static final EntityDataAccessor<Vector3f> DATA_VELOCITY =
             SynchedEntityData.defineId(SiegeProjectileEntity.class, EntityDataSerializers.VECTOR3);
 
@@ -167,7 +168,7 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
      * @return whether any component reaches {@link #PACKET_VELOCITY_LIMIT}, so a motion packet would not carry it exactly
      */
     private static boolean exceedsPacketLimit(double x, double y, double z) {
-        double limit = PACKET_VELOCITY_LIMIT - 1.0E-3;
+        double limit = PACKET_VELOCITY_LIMIT - VELOCITY_EPSILON;
 
         return Math.abs(x) >= limit || Math.abs(y) >= limit || Math.abs(z) >= limit;
     }
@@ -266,7 +267,7 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
         Vec3 motion = getDeltaMovement();
         double speed = motion.length();
 
-        if (speed < 1.0E-3 || length > speed * MAX_LAG_TICKS)
+        if (speed < VELOCITY_EPSILON || length > speed * MAX_LAG_TICKS)
             return false;
 
         return gap.dot(motion) / (length * speed) >= ON_TRAJECTORY_COS;

@@ -1,0 +1,35 @@
+package dev.artorias.obsidia.siege.mixin;
+
+import dev.artorias.obsidia.siege.entity.projectile.ThrownPassengerEntity;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.PlayerList;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * Common mixin into the server's player list: a player thrown by a catapult who logs out in the air lands before
+ * being saved, see {@link ThrownPassengerEntity#landOnLogout()}. Fabric's disconnect event is not used because it may
+ * run on the network thread; this runs on the server thread.
+ */
+@Mixin(PlayerList.class)
+public abstract class PlayerListMixin {
+    /**
+     * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
+     */
+    private PlayerListMixin() {
+    }
+
+    /**
+     * Lands the leaving player's catapult flight before vanilla saves the player and removes them.
+     *
+     * @param player the player who logs out
+     * @param ci     callback of the injection, unused
+     */
+    @Inject(method = "remove(Lnet/minecraft/server/level/ServerPlayer;)V", at = @At("HEAD"))
+    private void obsidia$landThrownPlayer(ServerPlayer player, CallbackInfo ci) {
+        if (player.getVehicle() instanceof ThrownPassengerEntity carrier)
+            carrier.landOnLogout();
+    }
+}

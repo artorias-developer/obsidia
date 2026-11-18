@@ -1,5 +1,7 @@
 package dev.artorias.obsidia.siege.entity.siege;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
+import net.minecraft.SharedConstants;
 import dev.artorias.obsidia.siege.config.SiegeWeaponConfig;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -158,7 +160,7 @@ public record SiegeWeaponProperties(
          * @return this builder
          */
         public Builder reloadSeconds(float seconds) {
-            this.reloadTicks = Math.round(seconds * 20);
+            this.reloadTicks = Math.round(seconds * SharedConstants.TICKS_PER_SECOND);
             return this;
         }
 
@@ -169,7 +171,7 @@ public record SiegeWeaponProperties(
          * @return this builder
          */
         public Builder fireSeconds(float seconds) {
-            this.fireTicks = Math.round(seconds * 20);
+            this.fireTicks = Math.round(seconds * SharedConstants.TICKS_PER_SECOND);
             return this;
         }
 
@@ -180,7 +182,7 @@ public record SiegeWeaponProperties(
          * @return this builder
          */
         public Builder launchSeconds(float seconds) {
-            this.launchTicks = Math.max(1, Math.round(seconds * 20));
+            this.launchTicks = Math.max(1, Math.round(seconds * SharedConstants.TICKS_PER_SECOND));
             return this;
         }
 
@@ -206,8 +208,8 @@ public record SiegeWeaponProperties(
          * @return this builder
          */
         public Builder turnSpeed(float yawDegreesPerSecond, float pitchDegreesPerSecond) {
-            this.yawSpeed = yawDegreesPerSecond / 20.0F;
-            this.pitchSpeed = pitchDegreesPerSecond / 20.0F;
+            this.yawSpeed = yawDegreesPerSecond / SharedConstants.TICKS_PER_SECOND;
+            this.pitchSpeed = pitchDegreesPerSecond / SharedConstants.TICKS_PER_SECOND;
             return this;
         }
 
@@ -235,8 +237,8 @@ public record SiegeWeaponProperties(
          * @return this builder
          */
         public Builder rolling(float blocksPerSecond, double wheelRadiusPixels) {
-            this.rollSpeed = blocksPerSecond / 20.0F;
-            this.wheelRadius = wheelRadiusPixels / 16.0;
+            this.rollSpeed = blocksPerSecond / SharedConstants.TICKS_PER_SECOND;
+            this.wheelRadius = wheelRadiusPixels / ModelUnits.PIXELS_PER_BLOCK;
             return this;
         }
 
@@ -250,7 +252,7 @@ public record SiegeWeaponProperties(
          */
         public Builder recoil(double blocks, float seconds) {
             this.recoilDistance = blocks;
-            this.recoilTicks = Math.max(1, Math.round(seconds * 20));
+            this.recoilTicks = Math.max(1, Math.round(seconds * SharedConstants.TICKS_PER_SECOND));
             return this;
         }
 
@@ -317,9 +319,9 @@ public record SiegeWeaponProperties(
          * @return this builder
          */
         public Builder ammoSlotPixels(double pitchPivotHeight, double forward, double up) {
-            this.pitchPivotHeight = pitchPivotHeight / 16.0;
-            this.ammoSlotForward = forward / 16.0;
-            this.ammoSlotUp = up / 16.0;
+            this.pitchPivotHeight = pitchPivotHeight / ModelUnits.PIXELS_PER_BLOCK;
+            this.ammoSlotForward = forward / ModelUnits.PIXELS_PER_BLOCK;
+            this.ammoSlotUp = up / ModelUnits.PIXELS_PER_BLOCK;
             return this;
         }
 
@@ -333,8 +335,8 @@ public record SiegeWeaponProperties(
          * @return this builder
          */
         public Builder pivotOffsetPixels(double yawPivotBack, double pitchPivotBack) {
-            this.yawPivotBack = yawPivotBack / 16.0;
-            this.pitchPivotBack = pitchPivotBack / 16.0;
+            this.yawPivotBack = yawPivotBack / ModelUnits.PIXELS_PER_BLOCK;
+            this.pitchPivotBack = pitchPivotBack / ModelUnits.PIXELS_PER_BLOCK;
             return this;
         }
 

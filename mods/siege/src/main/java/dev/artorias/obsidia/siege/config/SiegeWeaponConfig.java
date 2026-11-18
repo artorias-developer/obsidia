@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.config;
 
+import net.minecraft.SharedConstants;
 import dev.artorias.obsidia.core.config.ModConfig;
 import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponProperties;
 
@@ -86,7 +87,7 @@ public abstract class SiegeWeaponConfig implements ModConfig {
     protected SiegeWeaponConfig(SiegeWeaponProperties properties) {
         this.maxHealth = properties.maxHealth();
         this.breakHardness = properties.breakHardness();
-        this.reloadSeconds = properties.reloadTicks() / 20.0F;
+        this.reloadSeconds = (float) properties.reloadTicks() / SharedConstants.TICKS_PER_SECOND;
     }
 
     /**
@@ -95,7 +96,7 @@ public abstract class SiegeWeaponConfig implements ModConfig {
      * @return {@link #reloadSeconds} rounded to ticks, at least 1
      */
     public int getReloadTicks() {
-        return Math.max(1, Math.round(this.reloadSeconds * 20.0F));
+        return Math.max(1, Math.round(this.reloadSeconds * SharedConstants.TICKS_PER_SECOND));
     }
 
     /**
