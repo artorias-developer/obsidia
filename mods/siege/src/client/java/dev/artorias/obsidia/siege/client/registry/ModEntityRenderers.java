@@ -21,7 +21,7 @@ public final class ModEntityRenderers {
 
     /**
      * Registers a renderer for every mod entity type. The catapult turns its {@code catapult} bone, has no pitch bone,
-     * two wheel bones and zero-thickness ropes (drawn with back-face culling); the boulder's centre lies 4.5 pixels
+     * two wheel bones and ropes one pixel thick; the boulder's centre lies 4.5 pixels
      * high in its model, the cannon ball's 2 pixels. The carrier of a thrown player is invisible, only the player is
      * drawn.
      */

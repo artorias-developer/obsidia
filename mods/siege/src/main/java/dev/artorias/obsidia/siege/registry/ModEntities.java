@@ -66,7 +66,7 @@ public final class ModEntities {
      */
     public static final EntityType<CatapultEntity> CATAPULT = ObsidiaSiege.REGISTRAR.entityType("catapult",
             EntityType.Builder.<CatapultEntity>of(CatapultEntity::new, MobCategory.MISC)
-                    .sized(3.4F, 3.2F)
+                    .sized(3.15F, 2.95F)
                     .clientTrackingRange(10)
                     .updateInterval(1));
 

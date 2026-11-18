@@ -43,18 +43,18 @@ public class CatapultEntity extends SiegeWeaponEntity {
      */
     public static final float ARM_SWING_DEGREES = 70.0F;
     /**
-     * Height of {@code projectile_slot} above the pivot of the {@code arm} bone with the arm up, in blocks (59.78 px).
+     * Height of {@code projectile_slot} above the pivot of the {@code arm} bone with the arm up, in blocks (53.85 px).
      */
-    public static final double ARM_SLOT_UP = 59.77968 / 16.0;
+    public static final double ARM_SLOT_UP = 53.85354 / 16.0;
     /**
      * Distance of {@code projectile_slot} behind the pivot of the {@code arm} bone with the arm up, in blocks
-     * (8.83 px).
+     * (7.90 px).
      */
-    public static final double ARM_SLOT_BACK = 8.83457 / 16.0;
+    public static final double ARM_SLOT_BACK = 7.89596 / 16.0;
     /**
      * Tuning of the catapult. Positions match {@code geo/entity/catapult.geo.json} in its rest pose, with the arm up as
      * it is when the boulder leaves: the {@code catapult} bone turns around a pivot 4.52 pixels in front of the origin
-     * and {@code projectile_slot}, the bottom of the cup, lies 65.89 pixels high and 2.28 pixels behind that pivot. The
+     * and {@code projectile_slot}, the bottom of the cup, lies 59.97 pixels high and 1.34 pixels behind that pivot. The
      * wheel bones turn around the axles 6.1 pixels high, the rims are 6 pixels from them. The gunner stands behind the
      * frame on the left, clear of the cup when the arm is wound down; the first-person camera stays 0.1 blocks behind the gunner's eyes, so the view looks past the arm. Its health, break hardness and reload length are the defaults
      * of {@link CatapultConfig}. A second player can sit in the cup in place of the boulder.
@@ -70,8 +70,8 @@ public class CatapultEntity extends SiegeWeaponEntity {
             .rolling(1.0F, 6.0)
             .seat(3.3, 0.5, -1.8)
             .cameraOffset(0, 0, -0.1)
-            .pivotOffsetPixels(-4.52, 2.28)
-            .ammoSlotPixels(65.89, 0, 0)
+            .pivotOffsetPixels(-4.52, 1.34)
+            .ammoSlotPixels(59.97, 0, 0)
             .maxHealth(100)
             .ammoSeat()
             .breakHardness(4)
