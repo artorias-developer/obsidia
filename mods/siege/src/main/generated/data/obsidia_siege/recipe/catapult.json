@@ -3,31 +3,40 @@
   "category": "equipment",
   "key": {
     "B": {
+      "count": 3,
       "ingredient": {
         "item": "obsidia_core:wooden_beam"
       }
     },
+    "F": {
+      "count": 4,
+      "ingredient": {
+        "item": "obsidia_core:wooden_beam"
+      }
+    },
+    "K": {
+      "count": 2,
+      "ingredient": {
+        "item": "obsidia_core:wheel"
+      }
+    },
     "R": {
+      "count": 2,
       "ingredient": {
         "item": "obsidia_core:iron_ring"
       }
     },
     "S": {
+      "count": 2,
       "ingredient": {
         "item": "minecraft:string"
-      }
-    },
-    "W": {
-      "count": 4,
-      "ingredient": {
-        "item": "obsidia_core:wooden_beam"
       }
     }
   },
   "pattern": [
-    " B ",
-    "SRS",
-    "WBW"
+    " R ",
+    "SBS",
+    "KFK"
   ],
   "result": {
     "count": 1,
