@@ -54,13 +54,13 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer
          * Compares two stacks by item and components, ignoring the count, so every stack of the same ammo shares one
          * dummy projectile.
          *
-         * @param a first stack, may be null
-         * @param b second stack, may be null
+         * @param first  first stack, may be null
+         * @param second second stack, may be null
          * @return whether both are the same stack, or both are not null with the same item and components
          */
         @Override
-        public boolean equals(@Nullable ItemStack a, @Nullable ItemStack b) {
-            return a == b || a != null && b != null && ItemStack.isSameItemSameComponents(a, b);
+        public boolean equals(@Nullable ItemStack first, @Nullable ItemStack second) {
+            return first == second || first != null && second != null && ItemStack.isSameItemSameComponents(first, second);
         }
     };
 

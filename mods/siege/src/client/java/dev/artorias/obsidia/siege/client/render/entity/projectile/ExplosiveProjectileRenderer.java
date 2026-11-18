@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.client.render.entity.projectile;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.siege.entity.projectile.ExplosiveProjectileEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 
@@ -19,6 +20,6 @@ public class ExplosiveProjectileRenderer<T extends ExplosiveProjectileEntity> ex
      * @param centerHeightPixels height of the projectile's centre in the model, in pixels
      */
     public ExplosiveProjectileRenderer(EntityRendererProvider.Context context, String name, float centerHeightPixels) {
-        super(context, name, -centerHeightPixels / 16.0F, 0.0F);
+        super(context, name, (float) (-centerHeightPixels / ModelUnits.PIXELS_PER_BLOCK), 0.0F);
     }
 }

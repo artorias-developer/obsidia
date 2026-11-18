@@ -89,7 +89,5 @@
   "config.obsidia_siege.catapult.crater_size.tooltip": "Розмір вирви у відсотках від вирви динаміту.",
   "config.obsidia_siege.repair_hammer": "Ремонтний молоток",
   "config.obsidia_siege.repair_hammer.health_per_use": "Здоров'я за удар",
-  "config.obsidia_siege.repair_hammer.health_per_use.tooltip": "Здоров'я зброї за один удар молотка.",
-  "config.obsidia_siege.repair_hammer.uses": "Кількість ударів",
-  "config.obsidia_siege.repair_hammer.uses.tooltip": "Скільки ударів витримує молоток."
+  "config.obsidia_siege.repair_hammer.health_per_use.tooltip": "Здоров'я зброї за один удар молотка."
 }

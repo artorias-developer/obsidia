@@ -13,6 +13,10 @@ import net.minecraft.client.renderer.entity.NoopRenderer;
  * Client registry of the renderers of the mod's entities.
  */
 public final class ModEntityRenderers {
+    private static final float NO_SHADOW = 0.0F;
+    private static final float CANNON_BALL_CENTER_PIXELS = 2.0F;
+    private static final float CATAPULT_BOULDER_CENTER_PIXELS = 4.5F;
+
     /**
      * Prevents instantiation; the class only holds the static registration.
      */
@@ -26,15 +30,16 @@ public final class ModEntityRenderers {
      * drawn.
      */
     public static void init() {
-        EntityRendererRegistry.register(ModEntities.BALLISTA, ctx -> new SiegeWeaponRenderer<>(ctx, "ballista", 0.0F));
+        EntityRendererRegistry.register(ModEntities.BALLISTA, context -> new SiegeWeaponRenderer<>(context, "ballista", NO_SHADOW));
         EntityRendererRegistry.register(ModEntities.BALLISTA_BOLT, BallistaBoltRenderer::new);
         EntityRendererRegistry.register(ModEntities.BALLISTA_ARROW, BallistaArrowRenderer::new);
-        EntityRendererRegistry.register(ModEntities.CANNON, ctx -> new SiegeWeaponRenderer<>(ctx, "cannon", "cannon", "barrel", 0.0F, true,
+        EntityRendererRegistry.register(ModEntities.CANNON, context -> new SiegeWeaponRenderer<>(context, "cannon", "cannon", "barrel", NO_SHADOW, true,
                 SiegeWeaponModel.WHEELS_BONE));
-        EntityRendererRegistry.register(ModEntities.CANNON_BALL, ctx -> new ExplosiveProjectileRenderer<>(ctx, "cannon_ball", 2.0F));
-        EntityRendererRegistry.register(ModEntities.CATAPULT, ctx -> new SiegeWeaponRenderer<>(ctx, "catapult", "catapult", null, 0.0F, true,
+        EntityRendererRegistry.register(ModEntities.CANNON_BALL, context -> new ExplosiveProjectileRenderer<>(context, "cannon_ball", CANNON_BALL_CENTER_PIXELS));
+        EntityRendererRegistry.register(ModEntities.CATAPULT, context -> new SiegeWeaponRenderer<>(context, "catapult", "catapult", null, NO_SHADOW, true,
                 "wheels_front", "wheels_back"));
-        EntityRendererRegistry.register(ModEntities.CATAPULT_BOULDER, ctx -> new ExplosiveProjectileRenderer<>(ctx, "catapult_boulder", 4.5F));
+        EntityRendererRegistry.register(ModEntities.CATAPULT_BOULDER, context -> new ExplosiveProjectileRenderer<>(context, "catapult_boulder",
+                CATAPULT_BOULDER_CENTER_PIXELS));
         EntityRendererRegistry.register(ModEntities.THROWN_PASSENGER, NoopRenderer::new);
     }
 }

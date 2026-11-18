@@ -45,6 +45,10 @@ import java.util.function.ToIntFunction;
 public abstract class ConfigScreen<T extends ModConfig> extends Screen {
     private static final String CORE_PREFIX = "config." + ObsidiaCore.MOD_ID + ".";
     private static final int ROW_HEIGHT = 24;
+    private static final int HEADER_SPACING = 4;
+    private static final int FOOTER_SPACING = 8;
+    private static final int BUTTON_WIDTH = 100;
+    private static final int MAX_INPUT_LENGTH = 16;
     private static final int ROW_WIDTH = 310;
     private static final int FIELD_WIDTH = 80;
     private static final int FIELD_HEIGHT = 20;
@@ -82,7 +86,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
      */
     @Override
     protected void init() {
-        LinearLayout header = this.layout.addToHeader(LinearLayout.vertical().spacing(4));
+        LinearLayout header = this.layout.addToHeader(LinearLayout.vertical().spacing(HEADER_SPACING));
 
         header.defaultCellSetting().alignHorizontallyCenter();
         header.addChild(new StringWidget(this.title, this.font));
@@ -93,11 +97,11 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
         this.list = this.layout.addToContents(new SettingsList(this.minecraft));
         fillList();
 
-        LinearLayout footer = this.layout.addToFooter(LinearLayout.horizontal().spacing(8));
+        LinearLayout footer = this.layout.addToFooter(LinearLayout.horizontal().spacing(FOOTER_SPACING));
 
-        footer.addChild(Button.builder(Component.translatable(CORE_PREFIX + "reset"), button -> resetToDefaults()).width(100).build());
-        footer.addChild(Button.builder(CommonComponents.GUI_CANCEL, button -> onClose()).width(100).build());
-        this.doneButton = footer.addChild(Button.builder(CommonComponents.GUI_DONE, button -> save()).width(100).build());
+        footer.addChild(Button.builder(Component.translatable(CORE_PREFIX + "reset"), button -> resetToDefaults()).width(BUTTON_WIDTH).build());
+        footer.addChild(Button.builder(CommonComponents.GUI_CANCEL, button -> onClose()).width(BUTTON_WIDTH).build());
+        this.doneButton = footer.addChild(Button.builder(CommonComponents.GUI_DONE, button -> save()).width(BUTTON_WIDTH).build());
 
         this.layout.visitWidgets(this::addRenderableWidget);
         repositionElements();
@@ -173,7 +177,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
                 .append(Component.translatable(CORE_PREFIX + "range", format(min), format(max)).withStyle(ChatFormatting.GRAY));
         EditBox box = new EditBox(this.font, 0, 0, FIELD_WIDTH, FIELD_HEIGHT, label);
 
-        box.setMaxLength(16);
+        box.setMaxLength(MAX_INPUT_LENGTH);
         box.setValue(format(value));
         box.setTooltip(Tooltip.create(tooltip));
 
@@ -504,7 +508,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
                 boolean whole = !this.wholeOnly || value == Math.rint(value);
 
                 return Float.isFinite(value) && whole && value >= this.min && value <= this.max ? value : null;
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException exception) {
                 return null;
             }
         }
