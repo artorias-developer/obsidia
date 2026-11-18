@@ -62,7 +62,7 @@ public class CatapultEntity extends SiegeWeaponEntity {
     public static final SiegeWeaponProperties PROPERTIES = SiegeWeaponProperties.builder("catapult")
             .ammo(ModTags.CATAPULT_AMMO)
             .reloadSeconds(5)
-            .fireSeconds(0.05F)
+            .fireSeconds(0.55F)
             .launchSeconds(0.05F)
             .pitch(-30, 15)
             .turnSpeed(30, 0)

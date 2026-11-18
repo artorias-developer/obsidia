@@ -306,6 +306,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     private float bodyPitch;
     @Nullable
     private Player firingGunner;
+    @Nullable
+    private Player queuedReloader;
     private int lastFireAttemptTick = -1;
     private final List<Breaker> breakers = new ArrayList<>(1);
     private int lastHurtTick = -HURT_FLASH_TICKS;
@@ -1271,7 +1273,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      *     {@link #AMMO_REFILL_INTERVAL} ticks, e.g. after the gunner picks up arrows or comes back.</li>
      *     <li>Firing launches the projectile, or the passenger of the ammo seat, at
      *     {@link SiegeWeaponProperties#launchTicks()}, the moment the fire animation releases it, and after {@link SiegeWeaponProperties#fireTicks()} leaves the weapon unloaded until the gunner
-     *     loads it again. The fire animation itself is triggered in {@link #tryFire}.</li>
+     *     loads it again, or starts drawing at once when the gunner pressed reload while it was firing. The fire animation itself is triggered in {@link #tryFire}.</li>
      * </ul>
      */
     @Override
@@ -1368,6 +1370,11 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
                 if (this.stateTicks >= this.properties.fireTicks()) {
                     this.firingGunner = null;
                     setState(STATE_UNLOADED);
+
+                    if (this.queuedReloader != null && this.queuedReloader == gunner)
+                        tryReload(this.queuedReloader);
+
+                    this.queuedReloader = null;
                 }
             }
             default -> {
@@ -1855,13 +1862,22 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     /**
      * Starts drawing (reloading) the empty weapon. The ammo is put on it only when drawing ends. Clients release the held
      * last frame of the previous shot themselves when they see drawing start, see {@link #tickClientState()}.
-     * Called on the server when the gunner presses the reload key.
+     * Called on the server when the gunner presses the reload key. Pressed while the weapon is still firing (its fire
+     * animation playing), the reload is remembered and starts when firing ends, if the same player is still the gunner.
      *
      * @param gunner player who pressed the reload key; must be in the gunner seat
      * @return whether drawing started
      */
     public boolean tryReload(Player gunner) {
-        if (level().isClientSide || getState() != STATE_UNLOADED || getGunner() != gunner)
+        if (level().isClientSide || getGunner() != gunner)
+            return false;
+
+        if (getState() == STATE_FIRING) {
+            this.queuedReloader = gunner;
+            return false;
+        }
+
+        if (getState() != STATE_UNLOADED)
             return false;
 
         setState(STATE_RELOADING);

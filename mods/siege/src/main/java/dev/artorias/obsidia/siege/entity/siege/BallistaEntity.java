@@ -30,7 +30,7 @@ public class BallistaEntity extends SiegeWeaponEntity {
     public static final SiegeWeaponProperties PROPERTIES = SiegeWeaponProperties.builder("ballista")
             .ammo(ModTags.BALLISTA_AMMO)
             .reloadSeconds(3)
-            .fireSeconds(0.05F)
+            .fireSeconds(0.6F)
             .launchSeconds(0.05F)
             .pitch(-30, 20)
             .seat(1.3, 0.4)
