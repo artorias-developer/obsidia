@@ -92,6 +92,9 @@ public class CatapultEntity extends SiegeWeaponEntity {
      */
     public static final double AIM_DISTANCE = 128.0;
 
+    private static final float THROW_SOUND_VOLUME = 2.0F;
+    private static final float THROW_SOUND_PITCH = 0.5F;
+
     /**
      * Creates a catapult with {@link #PROPERTIES}. The boulder leaves on the first tick of the fire animation, when the
      * arm swings up; the fire animation itself is one tick long (0.0417 s).
@@ -322,7 +325,8 @@ public class CatapultEntity extends SiegeWeaponEntity {
 
         shootProjectile(carrier, slot, gunner, throwDirection, aimed.speed(), config.boulderInaccuracy);
         passenger.startRiding(carrier, true);
-        level().playSound(null, slot.x, slot.y, slot.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 2.0F, 0.5F);
+        level().playSound(null, slot.x, slot.y, slot.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, THROW_SOUND_VOLUME,
+                THROW_SOUND_PITCH);
     }
 
     /**
@@ -390,7 +394,8 @@ public class CatapultEntity extends SiegeWeaponEntity {
 
         boulder.setBaseDamage(baseDamageFor(config, speed));
         shootProjectile(boulder, origin, gunner, throwDirection, speed, config.boulderInaccuracy);
-        level().playSound(null, origin.x, origin.y, origin.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 2.0F, 0.5F);
+        level().playSound(null, origin.x, origin.y, origin.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, THROW_SOUND_VOLUME,
+                THROW_SOUND_PITCH);
     }
 
     /**

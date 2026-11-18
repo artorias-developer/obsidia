@@ -65,6 +65,12 @@ public class CannonEntity extends SiegeWeaponEntity {
      */
     public static final double AIM_DISTANCE = 64.0;
 
+    private static final float SHOT_SOUND_VOLUME = 2.0F;
+    private static final float SHOT_SOUND_PITCH = 1.3F;
+    private static final int SMOKE_PARTICLES = 10;
+    private static final double SMOKE_SPREAD = 0.15;
+    private static final double SMOKE_SPEED = 0.03;
+
     /**
      * Item spent on every shot besides the cannon ball.
      */
@@ -245,10 +251,12 @@ public class CannonEntity extends SiegeWeaponEntity {
 
         ball.setBaseDamage(baseDamageFor(config));
         shootProjectile(ball, origin, gunner, direction, BALL_SPEED, config.ballInaccuracy);
-        level().playSound(null, tail.x, tail.y, tail.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.0F, 1.3F);
+        level().playSound(null, tail.x, tail.y, tail.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, SHOT_SOUND_VOLUME,
+                SHOT_SOUND_PITCH);
 
         if (level() instanceof ServerLevel serverLevel)
-            serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE, tail.x, tail.y, tail.z, 10, 0.15, 0.15, 0.15, 0.03);
+            serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE, tail.x, tail.y, tail.z, SMOKE_PARTICLES, SMOKE_SPREAD, SMOKE_SPREAD,
+                    SMOKE_SPREAD, SMOKE_SPEED);
     }
 
     /**

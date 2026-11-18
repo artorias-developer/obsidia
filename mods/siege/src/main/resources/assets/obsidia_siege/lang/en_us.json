@@ -89,7 +89,5 @@
   "config.obsidia_siege.catapult.crater_size.tooltip": "Crater size as a percentage of the TNT crater.",
   "config.obsidia_siege.repair_hammer": "Repair Hammer",
   "config.obsidia_siege.repair_hammer.health_per_use": "Health per Hit",
-  "config.obsidia_siege.repair_hammer.health_per_use.tooltip": "Weapon health restored by one hammer hit.",
-  "config.obsidia_siege.repair_hammer.uses": "Number of Hits",
-  "config.obsidia_siege.repair_hammer.uses.tooltip": "How many hits a hammer lasts."
+  "config.obsidia_siege.repair_hammer.health_per_use.tooltip": "Weapon health restored by one hammer hit."
 }

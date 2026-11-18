@@ -108,7 +108,8 @@ public abstract class ServerPlaceRecipeMixin {
 
     /**
      * Reports a grid stack of a counted cell as the number of crafts it holds, where vanilla compares grid stack sizes
-     * with numbers of crafts (whether more crafts fit, how many crafts the grid already holds).
+     * with numbers of crafts (whether more crafts fit, how many crafts the grid already holds). For every other recipe
+     * no grid stack is counted, so the count is returned at once without a lookup.
      *
      * @param stack    grid stack
      * @param original vanilla count getter
@@ -120,6 +121,10 @@ public abstract class ServerPlaceRecipeMixin {
     )
     private int obsidia$countCrafts(ItemStack stack, Operation<Integer> original) {
         int count = original.call(stack);
+
+        if (this.obsidia$gridCounts.isEmpty())
+            return count;
+
         Integer required = this.obsidia$gridCounts.get(stack);
 
         return required == null ? count : count / required;

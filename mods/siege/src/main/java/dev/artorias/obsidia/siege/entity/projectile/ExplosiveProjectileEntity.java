@@ -33,6 +33,8 @@ public abstract class ExplosiveProjectileEntity extends SiegeProjectileEntity im
      */
     public static final double ENTITY_HIT_MARGIN = 0.3;
 
+    private static final double FULL_CRATER_SIZE = 100.0;
+
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     /**
@@ -132,7 +134,7 @@ public abstract class ExplosiveProjectileEntity extends SiegeProjectileEntity im
      */
     public void limitBlocksToBlow(Explosion explosion) {
         List<BlockPos> toBlow = explosion.getToBlow();
-        double scale = getCraterSize() / 100.0;
+        double scale = getCraterSize() / FULL_CRATER_SIZE;
         int keep = (int) Math.ceil(toBlow.size() * scale * scale * scale);
 
         if (keep >= toBlow.size())

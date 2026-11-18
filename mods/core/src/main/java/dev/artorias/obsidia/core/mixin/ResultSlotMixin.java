@@ -59,6 +59,7 @@ public abstract class ResultSlotMixin {
                     .getRecipeFor(RecipeType.CRAFTING, this.craftSlots.asCraftInput(), player.level())
                     .map(RecipeHolder::value)
                     .orElse(null);
+
         this.obsidia$requiredCounts = CountedShapedRecipe.requiredCountsBySlot(this.craftSlots, recipe);
     }
 

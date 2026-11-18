@@ -22,6 +22,9 @@ import net.minecraft.world.phys.Vec3;
  * Item that places a {@link SiegeWeaponEntity} of the given type. One class serves every siege weapon.
  */
 public class SiegeWeaponItem extends Item {
+    private static final float PLACE_SOUND_VOLUME = 1.0F;
+    private static final float PLACE_SOUND_PITCH = 0.8F;
+
     private final EntityType<? extends SiegeWeaponEntity> entityType;
 
     /**
@@ -70,7 +73,8 @@ public class SiegeWeaponItem extends Item {
 
             weapon.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, yaw, 0);
             serverLevel.addFreshEntity(weapon);
-            level.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 1.0F, 0.8F);
+            level.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, PLACE_SOUND_VOLUME,
+                    PLACE_SOUND_PITCH);
             weapon.gameEvent(GameEvent.ENTITY_PLACE, player);
         }
 

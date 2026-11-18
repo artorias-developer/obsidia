@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -14,6 +15,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(AbstractClientPlayer.class)
 public abstract class AbstractClientPlayerMixin {
+    @Unique
+    private static final float OBSIDIA$ZOOM_FOV_MODIFIER = 0.85F;
+
     /**
      * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
      */
@@ -33,7 +37,7 @@ public abstract class AbstractClientPlayerMixin {
         if (self.getVehicle() instanceof SiegeWeaponEntity) {
             float effectScale = Minecraft.getInstance().options.fovEffectScale().get().floatValue();
 
-            cir.setReturnValue(cir.getReturnValueF() * Mth.lerp(effectScale, 1.0F, 0.85F));
+            cir.setReturnValue(cir.getReturnValueF() * Mth.lerp(effectScale, 1.0F, OBSIDIA$ZOOM_FOV_MODIFIER));
         }
     }
 }
