@@ -2,6 +2,7 @@ package dev.artorias.obsidia.core;
 
 import dev.artorias.obsidia.core.api.ModRegistrar;
 import dev.artorias.obsidia.core.api.ObsidiaCreativeTab;
+import dev.artorias.obsidia.core.block.BlockDamage;
 import dev.artorias.obsidia.core.registry.CoreItems;
 import dev.artorias.obsidia.core.registry.CoreRecipeSerializers;
 import net.fabricmc.api.ModInitializer;
@@ -10,7 +11,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Common initializer of Obsidia Core, the library every Obsidia mod depends on: registers the shared creative tab,
- * the shared crafting parts and the shared recipe types.
+ * the shared crafting parts, the shared recipe types and the block damage of every level.
  */
 public class ObsidiaCore implements ModInitializer {
     /**
@@ -34,12 +35,13 @@ public class ObsidiaCore implements ModInitializer {
 
     /**
      * Registers the creative tab, then the core items, which put themselves at the start of the tab, then the recipe
-     * serializers.
+     * serializers, then the resending of block damage cracks.
      */
     @Override
     public void onInitialize() {
         ObsidiaCreativeTab.init();
         CoreItems.init();
         CoreRecipeSerializers.init();
+        BlockDamage.init();
     }
 }

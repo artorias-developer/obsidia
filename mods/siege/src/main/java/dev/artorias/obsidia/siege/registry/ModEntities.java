@@ -9,6 +9,7 @@ import dev.artorias.obsidia.siege.entity.projectile.ThrownPassengerEntity;
 import dev.artorias.obsidia.siege.entity.siege.BallistaEntity;
 import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
 import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
+import dev.artorias.obsidia.siege.entity.siege.RamEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 
@@ -78,6 +79,16 @@ public final class ModEntities {
                     .sized(0.6F, 0.6F)
                     .clientTrackingRange(10)
                     .updateInterval(20));
+    /**
+     * Battering ram siege weapon. Its hitbox is as wide as the wheels and as high as the roof; the model reaches
+     * farther along its length.
+     */
+    public static final EntityType<RamEntity> RAM = ObsidiaSiege.REGISTRAR.entityType("ram",
+            EntityType.Builder.<RamEntity>of(RamEntity::new, MobCategory.MISC)
+                    .sized(3.15F, 3.35F)
+                    .clientTrackingRange(10)
+                    .updateInterval(1));
+
     /**
      * Invisible carrier a player thrown by a catapult rides; tracked like the boulder and never saved.
      */

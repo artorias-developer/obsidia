@@ -6,6 +6,7 @@
     "CrafterBlockMixin",
     "ResultSlotMixin",
     "ServerEntityAccessor",
+    "ServerLevelMixin",
     "ServerPlaceRecipeMixin",
     "StackedContentsRecipePickerMixin"
   ],

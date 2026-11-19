@@ -4,6 +4,7 @@ import dev.artorias.obsidia.core.animation.PausableAnimationController;
 import dev.artorias.obsidia.core.config.ConfigFile;
 import dev.artorias.obsidia.core.mixin.ServerEntityAccessor;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
+import dev.artorias.obsidia.siege.config.RollingWeaponConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.config.SiegeWeaponConfig;
 import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
@@ -26,6 +27,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -72,7 +74,8 @@ import java.util.Optional;
  * limited speed of {@link SiegeWeaponProperties#yawSpeed()} and {@link SiegeWeaponProperties#pitchSpeed()}),
  * health, manual loading from the gunner's inventory, the reload/fire state machine with its animations,
  * breaking by hand, dismounting behind the weapon and saving. Subclasses provide the item, the accepted ammo and
- * the projectile, and may change how ammo is taken (see {@link #loadsAmmoWhenDrawn()}, {@link #prepareShot}).
+ * the projectile, and may change how ammo is taken (see {@link #loadsAmmoWhenDrawn()}, {@link #prepareShot}); a
+ * weapon without ammo strikes instead of shooting, see {@link #strike}.
  * Weapons with a {@link SiegeWeaponProperties#rollSpeed()} are rolled by the gunner's movement keys. Weapons with
  * {@link SiegeWeaponProperties#ammoSeat()} take a second player on the ammo slot in place of the ammo, see
  * {@link #SEAT_AMMO}.
@@ -335,6 +338,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     private float clientBodyPitchO;
     private boolean autoReload;
     private float breakHardness;
+    private float rollSpeed;
     private int settingsVersion;
     @Nullable
     private BlockParticleOption breakParticle;
@@ -371,6 +375,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         this.entityData.set(DATA_AMMO_SEAT, isAmmoSeatConfigured());
         this.autoReload = getConfig().autoReload;
         this.breakHardness = getConfig().breakHardness;
+        this.rollSpeed = getConfiguredRollSpeed();
         this.settingsVersion = SiegeConfig.FILE.getVersion();
     }
 
@@ -393,10 +398,12 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      * Checks whether a stack is accepted ammo: an item in {@link SiegeWeaponProperties#ammoTag()}.
      *
      * @param stack stack to check
-     * @return whether the stack can be loaded into this weapon
+     * @return whether the stack can be loaded into this weapon; always {@code false} for a weapon without ammo
      */
     public boolean isAmmo(ItemStack stack) {
-        return stack.is(this.properties.ammoTag());
+        TagKey<Item> ammoTag = this.properties.ammoTag();
+
+        return ammoTag != null && stack.is(ammoTag);
     }
 
     /**
@@ -874,8 +881,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
     /**
      * Applies the settings again once they changed, that is when {@link ConfigFile#getVersion()} differs from the version
-     * last applied: the maximum health, the reload length, the ammo seat, and auto reload and the break hardness, which
-     * are cached on the weapon. Called on the server every tick; while the settings stay the same it only compares the
+     * last applied: the maximum health, the reload length, the ammo seat, and auto reload, the break hardness and the
+     * rolling speed, which are cached on the weapon. Called on the server every tick; while the settings stay the same it only compares the
      * version, so no weapon reads the settings every tick.
      */
     private void applyChangedSettings() {
@@ -887,9 +894,22 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         this.settingsVersion = version;
         this.autoReload = getConfig().autoReload;
         this.breakHardness = getConfig().breakHardness;
+        this.rollSpeed = getConfiguredRollSpeed();
         updateMaxHealth();
         updateReloadTicks();
         updateAmmoSeat();
+    }
+
+    /**
+     * Returns the speed the gunner rolls the weapon at according to the settings. Called on the server from the
+     * constructor and when the settings change, see {@link #applyChangedSettings()}; the value is cached for
+     * {@link #getRollMotion}.
+     *
+     * @return {@link RollingWeaponConfig#getRollSpeedPerTick()} for a weapon on wheels, otherwise
+     *         {@link SiegeWeaponProperties#rollSpeed()}, in blocks per tick
+     */
+    private float getConfiguredRollSpeed() {
+        return getConfig() instanceof RollingWeaponConfig rolling ? rolling.getRollSpeedPerTick() : this.properties.rollSpeed();
     }
 
     /**
@@ -1171,9 +1191,13 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      *
      * @param inventory inventory to scan
      * @param slots     array receiving the inventory slot indices; at most its length slots are found
-     * @return number of slot indices written to the start of {@code slots}
+     * @return number of slot indices written to the start of {@code slots}; 0 without scanning for a weapon without
+     *         ammo
      */
     public int findAmmoSlots(Inventory inventory, int[] slots) {
+        if (!this.properties.usesAmmo())
+            return 0;
+
         int count = 0;
 
         for (int slot = 0; slot < inventory.items.size() && count < slots.length; slot++) {
@@ -1272,7 +1296,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      *     <li>Such a drawn weapon without ammo tries to take ammo from the selected cell every
      *     {@link #AMMO_REFILL_INTERVAL} ticks, e.g. after the gunner picks up arrows or comes back.</li>
      *     <li>Firing launches the projectile, or the passenger of the ammo seat, at
-     *     {@link SiegeWeaponProperties#launchTicks()}, the moment the fire animation releases it, and after {@link SiegeWeaponProperties#fireTicks()} leaves the weapon unloaded until the gunner
+     *     {@link SiegeWeaponProperties#launchTicks()}, the moment the fire animation releases it (a weapon without ammo
+     *     strikes then, see {@link #strike}), and after {@link SiegeWeaponProperties#fireTicks()} leaves the weapon unloaded until the gunner
      *     loads it again, or starts drawing at once when the gunner pressed reload while it was firing. The fire animation itself is triggered in {@link #tryFire}.</li>
      * </ul>
      */
@@ -1366,6 +1391,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
             case STATE_FIRING -> {
                 if (this.stateTicks >= this.properties.launchTicks() && (!getLoadedAmmo().isEmpty() || getAmmoSeatPassenger() != null))
                     launchLoadedAmmo();
+                else if (this.stateTicks == this.properties.launchTicks() && !this.properties.usesAmmo())
+                    strike(getPresentFiringGunner());
 
                 if (this.stateTicks >= this.properties.fireTicks()) {
                     this.firingGunner = null;
@@ -1386,15 +1413,17 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      * Computes the horizontal motion the gunner gives a rolling weapon this tick from their forward and back keys,
      * which the server already knows: vanilla clients send them every tick while riding
      * ({@code ServerboundPlayerInputPacket}), clamped to -1..1 by the server. The weapon rolls only along the direction
-     * it faces, at {@link SiegeWeaponProperties#rollSpeed()}, like a real gun carriage; to go elsewhere the gunner
+     * it faces, at the speed of the settings ({@link RollingWeaponConfig#rollSpeed}, cached on the weapon), like a
+     * real gun carriage; to go elsewhere the gunner
      * turns it first. The left and right keys do nothing. The server moves the weapon and clients receive its
      * position, so a client cannot move it on its own.
      *
      * @param gunner the entity riding the weapon, may be null
-     * @return motion in blocks per tick, or {@link Vec3#ZERO} (the same instance) when the weapon does not roll now
+     * @return motion in blocks per tick, or {@link Vec3#ZERO} (the same instance) when the weapon does not roll now,
+     *         also when {@link #canRoll} forbids the motion
      */
     private Vec3 getRollMotion(@Nullable Entity gunner) {
-        float speed = this.properties.rollSpeed();
+        float speed = this.rollSpeed;
 
         if (speed <= 0.0F || !(gunner instanceof Player player))
             return Vec3.ZERO;
@@ -1404,7 +1433,21 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         if (Math.abs(input) < ROLL_INPUT_DEADZONE)
             return Vec3.ZERO;
 
-        return Vec3.directionFromRotation(0.0F, getYRot() + getTurretYaw()).scale(Math.signum(input) * speed);
+        Vec3 motion = Vec3.directionFromRotation(0.0F, getYRot() + getTurretYaw()).scale(Math.signum(input) * speed);
+
+        return canRoll(motion) ? motion : Vec3.ZERO;
+    }
+
+    /**
+     * Checks whether the gunner may roll the weapon by a motion this tick, before the collision with blocks and
+     * entities, which still applies. Called on the server on every tick the gunner holds a movement key, so it must be
+     * cheap.
+     *
+     * @param motion horizontal motion of this tick, in blocks
+     * @return {@code true} unless a subclass stops a part of the model outside its hitbox from rolling into blocks
+     */
+    protected boolean canRoll(Vec3 motion) {
+        return true;
     }
 
     /**
@@ -2252,6 +2295,16 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         this.firingGunner = null;
         setLoadedAmmo(ItemStack.EMPTY);
         this.propellantLoaded = false;
+    }
+
+    /**
+     * Strikes with a weapon without ammo ({@link SiegeWeaponProperties#usesAmmo()} false), once per shot, at
+     * {@link SiegeWeaponProperties#launchTicks()} of the firing state, the moment its fire animation hits. Called on the
+     * server.
+     *
+     * @param gunner the player who fired if they are still in this weapon's level, otherwise null
+     */
+    protected void strike(@Nullable Player gunner) {
     }
 
     /**

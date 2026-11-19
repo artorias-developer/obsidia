@@ -26,7 +26,8 @@ public final class ModEntityRenderers {
     /**
      * Registers a renderer for every mod entity type. The catapult turns its {@code catapult} bone, has no pitch bone,
      * two wheel bones and ropes one pixel thick; the boulder's centre lies 4.5 pixels
-     * high in its model, the cannon ball's 2 pixels. The carrier of a thrown player is invisible, only the player is
+     * high in its model, the cannon ball's 2 pixels. The ram turns its {@code ram} bone like the catapult, without a
+     * pitch bone, with two wheel bones. The carrier of a thrown player is invisible, only the player is
      * drawn.
      */
     public static void init() {
@@ -40,6 +41,8 @@ public final class ModEntityRenderers {
                 "wheels_front", "wheels_back"));
         EntityRendererRegistry.register(ModEntities.CATAPULT_BOULDER, context -> new ExplosiveProjectileRenderer<>(context, "catapult_boulder",
                 CATAPULT_BOULDER_CENTER_PIXELS));
+        EntityRendererRegistry.register(ModEntities.RAM, context -> new SiegeWeaponRenderer<>(context, "ram", "ram", null, NO_SHADOW, true,
+                "wheels_front", "wheels_back"));
         EntityRendererRegistry.register(ModEntities.THROWN_PASSENGER, NoopRenderer::new);
     }
 }
