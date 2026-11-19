@@ -25,21 +25,21 @@
         "item": "obsidia_core:wheel"
       }
     },
-    "R": {
+    "O": {
       "ingredient": {
-        "item": "obsidia_core:wooden_beam"
+        "item": "obsidia_core:iron_ring"
       }
     },
     "S": {
       "count": 2,
       "ingredient": {
-        "item": "minecraft:string"
+        "item": "obsidia_core:rope"
       }
     }
   },
   "pattern": [
-    "RSR",
-    "IBB",
+    "BIB",
+    "OSO",
     "KFK"
   ],
   "result": {

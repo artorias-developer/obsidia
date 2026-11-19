@@ -6,6 +6,8 @@
   "item.obsidia_core.iron_ring.desc": "Материал для крафта.",
   "item.obsidia_core.wheel": "Колесо",
   "item.obsidia_core.wheel.desc": "Материал для крафта.",
+  "item.obsidia_core.rope": "Верёвка",
+  "item.obsidia_core.rope.desc": "Материал для крафта.",
   "key.categories.obsidia_core": "Obsidia",
   "config.obsidia_core.remote_server": "Изменения действуют только в ваших мирах: у этого сервера свои настройки",
   "config.obsidia_core.reset": "Сбросить",
