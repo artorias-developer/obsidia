@@ -34,7 +34,9 @@ public class ModRecipeProvider extends FabricRecipeProvider {
      * its base taking stacks of rings and beams; the cannon is a barrel of two iron blocks over a flint and steel to
      * light the charge, a wheel on each side of a stack of beams below; the catapult has a pair of iron rings on top,
      * pairs of strings for the torsion skein beside a stack of beams, and a stack of beams for the frame between pairs
-     * of wheels; all three are counted recipes. Cannon balls are cast from iron, catapult boulders hewn from four
+     * of wheels; the ram has a roof of beams with pairs of strings for the ropes in the middle, the beam as an iron
+     * block head before two pairs of beams and a stack of beams for the frame between pairs of wheels; all four are
+     * counted recipes. Cannon balls are cast from iron, catapult boulders hewn from four
      * cobblestone-like blocks. The repair hammer is a row of iron ingots as the head over an iron ring and a stick as
      * the handle.
      *
@@ -99,6 +101,19 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .pattern("CC")
                 .define('C', ItemTags.STONE_CRAFTING_MATERIALS)
                 .unlockedBy("has_stone_crafting_material", has(ItemTags.STONE_CRAFTING_MATERIALS))
+                .save(output);
+
+        CountedShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.RAM)
+                .pattern("RSR")
+                .pattern("IBB")
+                .pattern("KFK")
+                .define('R', CoreItems.WOODEN_BEAM)
+                .define('S', Items.STRING, 2)
+                .define('I', Items.IRON_BLOCK)
+                .define('B', CoreItems.WOODEN_BEAM, 2)
+                .define('K', CoreItems.WHEEL, 2)
+                .define('F', CoreItems.WOODEN_BEAM, 4)
+                .unlockedBy(getHasName(CoreItems.WOODEN_BEAM), has(CoreItems.WOODEN_BEAM))
                 .save(output);
 
         ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.REPAIR_HAMMER)

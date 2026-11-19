@@ -4,7 +4,9 @@ import dev.artorias.obsidia.core.client.config.ConfigScreen;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 import dev.artorias.obsidia.siege.config.CannonConfig;
 import dev.artorias.obsidia.siege.config.CatapultConfig;
+import dev.artorias.obsidia.siege.config.RamConfig;
 import dev.artorias.obsidia.siege.config.RepairHammerConfig;
+import dev.artorias.obsidia.siege.config.RollingWeaponConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.config.SiegeWeaponConfig;
 import net.minecraft.client.gui.screens.Screen;
@@ -27,7 +29,8 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
     }
 
     /**
-     * Adds the ballista section, then the cannon section, then the catapult section, then the repair hammer section.
+     * Adds the ballista section, then the cannon section, then the catapult section, then the ram section, then the
+     * repair hammer section. The sections of the weapons on wheels have the rolling speed right after the common rows.
      */
     @Override
     protected void addSettings() {
@@ -39,6 +42,7 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
         addNumber("ballista.ballista_arrow_damage", config -> config.ballista.ballistaArrowDamage, (config, value) -> config.ballista.ballistaArrowDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
         addWeaponSection("cannon", config -> config.cannon);
+        addRollSpeed("cannon", config -> config.cannon);
         addNumber("cannon.ball_inaccuracy", config -> config.cannon.ballInaccuracy, (config, value) -> config.cannon.ballInaccuracy = value,
                 SiegeWeaponConfig.MIN_INACCURACY, SiegeWeaponConfig.MAX_INACCURACY);
         addNumber("cannon.ball_damage", config -> config.cannon.ballDamage, (config, value) -> config.cannon.ballDamage = value,
@@ -48,6 +52,7 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
         addNumber("cannon.recoil_distance", config -> config.cannon.recoilDistance, (config, value) -> config.cannon.recoilDistance = value,
                 CannonConfig.MIN_RECOIL_DISTANCE, CannonConfig.MAX_RECOIL_DISTANCE);
         addWeaponSection("catapult", config -> config.catapult);
+        addRollSpeed("catapult", config -> config.catapult);
         addToggle("catapult.cup_seat", config -> config.catapult.cupSeat, (config, value) -> config.catapult.cupSeat = value);
         addNumber("catapult.landing_health_kept", config -> config.catapult.landingHealthKept, (config, value) -> config.catapult.landingHealthKept = value,
                 CatapultConfig.MIN_LANDING_HEALTH_KEPT, CatapultConfig.MAX_LANDING_HEALTH_KEPT);
@@ -57,6 +62,12 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
         addNumber("catapult.crater_size", config -> config.catapult.craterSize, (config, value) -> config.catapult.craterSize = value,
                 SiegeWeaponConfig.MIN_CRATER_SIZE, SiegeWeaponConfig.MAX_CRATER_SIZE);
+        addWeaponSection("ram", config -> config.ram);
+        addRollSpeed("ram", config -> config.ram);
+        addInteger("ram.hits_to_break", config -> config.ram.hitsToBreak, (config, value) -> config.ram.hitsToBreak = value,
+                RamConfig.MIN_HITS_TO_BREAK, RamConfig.MAX_HITS_TO_BREAK);
+        addNumber("ram.strike_damage", config -> config.ram.strikeDamage, (config, value) -> config.ram.strikeDamage = value,
+                SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
         addSection("repair_hammer");
         addNumber("repair_hammer.health_per_use", config -> config.repairHammer.healthPerUse, (config, value) -> config.repairHammer.healthPerUse = value,
                 RepairHammerConfig.MIN_HEALTH_PER_USE, RepairHammerConfig.MAX_HEALTH_PER_USE);
@@ -78,5 +89,17 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
         addNumber(name + ".reload_seconds", config -> section.apply(config).reloadSeconds, (config, value) -> section.apply(config).reloadSeconds = value,
                 SiegeWeaponConfig.MIN_RELOAD_SECONDS, SiegeWeaponConfig.MAX_RELOAD_SECONDS);
         addToggle(name + ".auto_reload", config -> section.apply(config).autoReload, (config, value) -> section.apply(config).autoReload = value);
+    }
+
+    /**
+     * Adds the rolling speed row of a weapon on wheels, see {@link RollingWeaponConfig}. The key is
+     * {@code <name>.roll_speed}.
+     *
+     * @param name    name of the weapon, the prefix of its setting keys
+     * @param section reads the weapon's section from the edited settings
+     */
+    private void addRollSpeed(String name, Function<SiegeConfig, RollingWeaponConfig> section) {
+        addNumber(name + ".roll_speed", config -> section.apply(config).rollSpeed, (config, value) -> section.apply(config).rollSpeed = value,
+                RollingWeaponConfig.MIN_ROLL_SPEED, RollingWeaponConfig.MAX_ROLL_SPEED);
     }
 }

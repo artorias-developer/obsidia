@@ -4,11 +4,11 @@ import dev.artorias.obsidia.core.config.ModConfig;
 import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
 
 /**
- * Cannon section of {@link SiegeConfig}: the common weapon settings of {@link SiegeWeaponConfig}, ball spread, damage,
- * crater size and recoil. Field initializers are the defaults, so values missing from the file keep them. Instances
+ * Cannon section of {@link SiegeConfig}: the common settings of a weapon on wheels ({@link RollingWeaponConfig}), ball
+ * spread, damage, crater size and recoil. Field initializers are the defaults, so values missing from the file keep them. Instances
  * are never changed after they are applied, see {@link dev.artorias.obsidia.core.config.ConfigFile#apply}.
  */
-public final class CannonConfig extends SiegeWeaponConfig {
+public final class CannonConfig extends RollingWeaponConfig {
     /**
      * Lowest allowed {@link #recoilDistance}: the cannon stays in place when it fires.
      */

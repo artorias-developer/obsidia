@@ -4,12 +4,12 @@ import dev.artorias.obsidia.core.config.ModConfig;
 import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
 
 /**
- * Catapult section of {@link SiegeConfig}: the common weapon settings of {@link SiegeWeaponConfig}, the seat in the
+ * Catapult section of {@link SiegeConfig}: the common settings of a weapon on wheels ({@link RollingWeaponConfig}), the seat in the
  * cup and the health a thrown player keeps after landing, spread, damage and crater size. Field initializers are the
  * defaults, so values missing from the file keep them. Instances are never changed after they are applied, see
  * {@link dev.artorias.obsidia.core.config.ConfigFile#apply}.
  */
-public final class CatapultConfig extends SiegeWeaponConfig {
+public final class CatapultConfig extends RollingWeaponConfig {
     /**
      * Lowest allowed {@link #landingHealthKept}: the landing kills.
      */

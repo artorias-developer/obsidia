@@ -44,6 +44,12 @@ public final class ModItems {
     public static final Item CATAPULT_BOULDER = ObsidiaSiege.REGISTRAR.item("catapult_boulder", new Item(new Item.Properties()));
 
     /**
+     * Item that places a battering ram.
+     */
+    public static final SiegeWeaponItem RAM = ObsidiaSiege.REGISTRAR.item("ram",
+            new SiegeWeaponItem(ModEntities.RAM, new Item.Properties().stacksTo(1)));
+
+    /**
      * Hammer that repairs every siege weapon.
      */
     public static final RepairHammerItem REPAIR_HAMMER = ObsidiaSiege.REGISTRAR.item("repair_hammer",
@@ -61,7 +67,7 @@ public final class ModItems {
      */
     public static void init() {
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, REPAIR_HAMMER);
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.SPAWN_ITEMS, BALLISTA, CANNON, CATAPULT);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.SPAWN_ITEMS, BALLISTA, CANNON, CATAPULT, RAM);
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.AMMO, BALLISTA_ARROW, CANNON_BALL, CATAPULT_BOULDER);
     }
 }
