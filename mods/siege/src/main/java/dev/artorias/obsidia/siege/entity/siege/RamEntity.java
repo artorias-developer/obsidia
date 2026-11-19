@@ -8,7 +8,6 @@ import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.registry.ModDamageTypes;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -79,10 +78,12 @@ public class RamEntity extends SiegeWeaponEntity {
      */
     public static final int STRIKE_SIDE_HEIGHT = 2;
     /**
-     * How many blocks beyond the block the head strikes into the area reaches: each of its points hits the first
-     * block with a collision shape this deep at most, so rounded and uneven walls are hit too.
+     * How far beyond the swung out head the lines of the area reach, in blocks: each line finds the first block with a
+     * collision shape this far beyond the head at most; the hole spreads to it only through blocks touching each
+     * other, so a ram standing against a wall at an angle hits its whole stepped face, not only the blocks the head
+     * reaches.
      */
-    public static final int STRIKE_DEPTH = 2;
+    public static final double STRIKE_DEPTH = 2.0;
 
     /**
      * Half the size of the beam's head across the beam, in blocks (8 px square): how far around its path mobs and
@@ -271,7 +272,7 @@ public class RamEntity extends SiegeWeaponEntity {
         Vec3 point = slot.add(forward.scale(STRIKE_REACH));
         RamConfig config = getConfig();
         boolean hitEntity = strikeEntities(level, gunner, slot.subtract(forward.scale(HEAD_LENGTH)), point, forward, config.strikeDamage);
-        BlockState struck = findStruckBlocks(level, gunner, yaw, point, config.hitsToBreak);
+        BlockState struck = findStruckBlocks(level, gunner, forward, point, config.hitsToBreak);
 
         if (!hitEntity && struck == null)
             return;
@@ -364,44 +365,44 @@ public class RamEntity extends SiegeWeaponEntity {
 
     /**
      * Finds the blocks in front of the beam's head and, for a gunner who may build, damages them. The area is a face
-     * across the ram's facing, snapped to the nearest horizontal direction: a square of {@link #STRIKE_SIZE} by
-     * {@link #STRIKE_SIZE} blocks with a column of {@link #STRIKE_SIDE_HEIGHT} blocks centred on each side (rows of
-     * 4, 6, 6 and 4 blocks), its bottom row at the height of the wheels, its middle on the block edge nearest to the
-     * head across the facing, so the hole lies as evenly around the ram as the blocks allow. Each point of the area
-     * hits the first block with a collision shape from the first block in front of the ram's hitbox up to
-     * {@link #STRIKE_DEPTH} blocks beyond the block the swung out head reaches ({@link #STRIKE_REACH}); blocks
-     * without a collision shape (plants, torches, fluids) are passed. Starting at the hitbox, the blocks left under
-     * the beam between the hitbox and the head are hit too, instead of being skipped or climbed by the wheels. Nothing
-     * is hit unless some point finds a block before the head or right where it reaches, so a ram short of a wall
-     * swings in the air. Every hit
-     * block takes a hit of {@link BlockDamage} and breaks without drops once it took {@link RamConfig#hitsToBreak};
-     * blocks that cannot be broken (negative hardness, such as bedrock) stop their point but take no hits, and blocks
-     * the gunner may not change (spawn protection, world border) are left alone. The area lies within a few blocks of
-     * the ram, in chunks next to the one it ticks in, which are always loaded.
+     * across the ram's facing, turned with the ram exactly as it faces: a square of {@link #STRIKE_SIZE} by
+     * {@link #STRIKE_SIZE} points with a column of {@link #STRIKE_SIDE_HEIGHT} points centred on each side (rows of 4,
+     * 6, 6 and 4 points one block apart), its bottom row at the height of the wheels, its middle on the beam, so the
+     * hole lies evenly around the ram. From each point a line runs along the facing from the front of the ram's
+     * hitbox to {@link #STRIKE_DEPTH} blocks beyond the swung out head ({@link #STRIKE_REACH}) and finds the first
+     * block on it with a collision shape; blocks without one (plants, torches, fluids) are passed, and a block two
+     * lines meet counts once. Starting at the hitbox, the blocks left under the beam between the hitbox and the head
+     * are found too, instead of being skipped or climbed by the wheels. The found blocks the head reaches are struck,
+     * and the hole spreads from them through the wall ({@link #spreadFromImpact}): every found block touching a
+     * struck one by a face, an edge or a corner is struck too. So a ram against a wall at an angle to the grid hits
+     * its whole stepped face, while a block standing apart behind the wall, found by a line passing beside it, is
+     * left alone. Nothing is hit unless some line finds a block the head reaches, so a ram short of a wall swings in
+     * the air. Every struck block takes a hit of {@link BlockDamage} and breaks without drops once it took
+     * {@link RamConfig#hitsToBreak}; blocks that cannot be broken (negative hardness, such as bedrock) stop their line
+     * and pass the hole on but take no hits, and blocks the gunner may not change (spawn protection, world border) are
+     * left alone. The area lies within a few blocks of the ram, in chunks next to the one it ticks in, which are always
+     * loaded.
      *
      * @param level       level of the ram
      * @param gunner      the player who fired
-     * @param yaw         yaw the ram faces, in degrees
+     * @param forward     horizontal facing of the ram, normalized
      * @param point       front of the head swung out
      * @param hitsToBreak number of strikes that break a block
-     * @return the state of a block found before the head or where it reaches, or null when there is none
+     * @return the state of the first block the head reaches, or null when there is none
      */
     @Nullable
-    private BlockState findStruckBlocks(ServerLevel level, Player gunner, float yaw, Vec3 point, int hitsToBreak) {
-        Direction forward = Direction.fromYRot(yaw);
-        Direction.Axis across = forward.getClockWise().getAxis();
-        BlockPos head = BlockPos.containing(point);
-        int edge = (int) Math.round(point.get(across));
+    private BlockState findStruckBlocks(ServerLevel level, Player gunner, Vec3 forward, Vec3 point, int hitsToBreak) {
+        double front = getBbWidth() / 2.0;
+        double reach = (point.x - getX()) * forward.x + (point.z - getZ()) * forward.z - front;
+        double startX = getX() + forward.x * front;
+        double startZ = getZ() + forward.z * front;
         int bottom = Mth.floor(getY() + FEET_EPSILON);
-        int step = forward.getAxisDirection().getStep();
-        double hitboxFront = position().get(forward.getAxis()) + step * getBbWidth() / 2.0;
-        int firstInFront = step > 0 ? Mth.floor(hitboxFront) : Mth.ceil(hitboxFront) - 1;
-        int first = -Math.max(0, step * (head.get(forward.getAxis()) - firstInFront));
         int width = STRIKE_SIZE + 2;
         int sideBottom = (STRIKE_SIZE - STRIKE_SIDE_HEIGHT) / 2;
         int points = width * STRIKE_SIZE;
         BlockPos[] targets = new BlockPos[points];
         BlockState[] states = new BlockState[points];
+        boolean[] struckBlocks = new boolean[points];
         BlockState struck = null;
         int count = 0;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -413,36 +414,33 @@ public class RamEntity extends SiegeWeaponEntity {
             if ((side == 0 || side == width - 1) && (up < sideBottom || up >= sideBottom + STRIKE_SIDE_HEIGHT))
                 continue;
 
-            int column = edge - width / 2 + side;
-            int row = bottom + up;
+            double offset = side - (width - 1) / 2.0;
+            double distance = findFirstSolid(level, pos, startX - forward.z * offset, bottom + up, startZ + forward.x * offset,
+                    forward.x, forward.z, reach + STRIKE_DEPTH, states, count);
 
-            for (int depth = first; depth <= STRIKE_DEPTH; depth++) {
-                pos.set(across == Direction.Axis.X ? column : head.getX(), row, across == Direction.Axis.Z ? column : head.getZ())
-                        .move(forward, depth);
+            if (distance < 0.0 || contains(targets, count, pos))
+                continue;
 
-                BlockState state = level.getBlockState(pos);
+            if (distance <= reach) {
+                struckBlocks[count] = true;
 
-                if (state.isAir() || state.getCollisionShape(level, pos).isEmpty())
-                    continue;
-
-                if (depth <= 0 && struck == null)
-                    struck = state;
-
-                targets[count] = pos.immutable();
-                states[count++] = state;
-                break;
+                if (struck == null)
+                    struck = states[count];
             }
+
+            targets[count++] = pos.immutable();
         }
 
         if (struck == null || !gunner.mayBuild())
             return struck;
 
+        spreadFromImpact(targets, struckBlocks, count);
         BlockDamage damage = BlockDamage.of(level);
 
         for (int i = 0; i < count; i++) {
             BlockPos target = targets[i];
 
-            if (states[i].getDestroySpeed(level, target) < 0.0F || !level.mayInteract(gunner, target))
+            if (!struckBlocks[i] || states[i].getDestroySpeed(level, target) < 0.0F || !level.mayInteract(gunner, target))
                 continue;
 
             if (damage.hit(target, states[i], hitsToBreak))
@@ -450,5 +448,119 @@ public class RamEntity extends SiegeWeaponEntity {
         }
 
         return struck;
+    }
+
+    /**
+     * Spreads the hole from the blocks the head reaches through the wall: marks every found block that touches a
+     * marked one by a face, an edge or a corner, again and again until no more are marked. Only positions are
+     * compared, no blocks are read; with at most 20 found blocks this takes a few hundred comparisons once per strike.
+     *
+     * @param targets      found blocks
+     * @param struckBlocks marks of the struck blocks, set beforehand for the blocks the head reaches and extended here
+     * @param count        number of found blocks
+     */
+    private static void spreadFromImpact(BlockPos[] targets, boolean[] struckBlocks, int count) {
+        boolean spread = true;
+
+        while (spread) {
+            spread = false;
+
+            for (int i = 0; i < count; i++) {
+                if (struckBlocks[i])
+                    continue;
+
+                for (int j = 0; j < count; j++) {
+                    if (struckBlocks[j] && touches(targets[i], targets[j])) {
+                        struckBlocks[i] = true;
+                        spread = true;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Checks whether two different blocks touch by a face, an edge or a corner.
+     *
+     * @param a one block
+     * @param b the other block
+     * @return whether they are at most one block apart along every axis
+     */
+    private static boolean touches(BlockPos a, BlockPos b) {
+        return Math.abs(a.getX() - b.getX()) <= 1 && Math.abs(a.getY() - b.getY()) <= 1 && Math.abs(a.getZ() - b.getZ()) <= 1;
+    }
+
+    /**
+     * Walks the blocks a horizontal line crosses at one block height, in order, and finds the first one with a
+     * collision shape. Every block the line touches is visited once (grid traversal), so none is skipped however the
+     * line is turned; a line of about three and a half blocks reads at most seven blocks.
+     *
+     * @param level  level to read
+     * @param pos    set to the found block; its position is undefined when nothing is found
+     * @param x      x of the start of the line
+     * @param y      block height of the line
+     * @param z      z of the start of the line
+     * @param dirX   x of the line's horizontal direction, normalized together with {@code dirZ}
+     * @param dirZ   z of the line's horizontal direction
+     * @param length length of the line, in blocks
+     * @param states array the state of the found block is written to
+     * @param index  index in {@code states} to write it at
+     * @return how far along the line it enters the found block, in blocks, or -1 when there is none
+     */
+    private static double findFirstSolid(ServerLevel level, BlockPos.MutableBlockPos pos, double x, int y, double z, double dirX,
+            double dirZ, double length, BlockState[] states, int index) {
+        int cellX = Mth.floor(x);
+        int cellZ = Mth.floor(z);
+        int stepX = dirX > 0.0 ? 1 : -1;
+        int stepZ = dirZ > 0.0 ? 1 : -1;
+        double deltaX = dirX == 0.0 ? Double.POSITIVE_INFINITY : 1.0 / Math.abs(dirX);
+        double deltaZ = dirZ == 0.0 ? Double.POSITIVE_INFINITY : 1.0 / Math.abs(dirZ);
+        double nextX = dirX == 0.0 ? Double.POSITIVE_INFINITY : (dirX > 0.0 ? cellX + 1 - x : x - cellX) * deltaX;
+        double nextZ = dirZ == 0.0 ? Double.POSITIVE_INFINITY : (dirZ > 0.0 ? cellZ + 1 - z : z - cellZ) * deltaZ;
+        double entered = 0.0;
+
+        while (true) {
+            pos.set(cellX, y, cellZ);
+            BlockState state = level.getBlockState(pos);
+
+            if (!state.isAir() && !state.getCollisionShape(level, pos).isEmpty()) {
+                states[index] = state;
+                return entered;
+            }
+
+            if (nextX < nextZ) {
+                if (nextX > length)
+                    return -1.0;
+
+                entered = nextX;
+                cellX += stepX;
+                nextX += deltaX;
+            } else {
+                if (nextZ > length)
+                    return -1.0;
+
+                entered = nextZ;
+                cellZ += stepZ;
+                nextZ += deltaZ;
+            }
+        }
+    }
+
+    /**
+     * Checks whether a block is already among the first entries of an array.
+     *
+     * @param targets blocks found so far
+     * @param count   number of entries in use
+     * @param pos     block to look for
+     * @return whether the block is among them
+     */
+    private static boolean contains(BlockPos[] targets, int count, BlockPos pos) {
+        for (int i = 0; i < count; i++) {
+            if (targets[i].equals(pos))
+                return true;
+        }
+
+        return false;
     }
 }
