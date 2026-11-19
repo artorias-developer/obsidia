@@ -29,16 +29,15 @@ public class ModRecipeProvider extends FabricRecipeProvider {
     }
 
     /**
-     * Generates the recipes and their recipe book unlock advancements. Beams, rings and wheels are the core crafting
-     * parts. The ballista is assembled from them, two strings per cell for the bow and a tripwire hook as the trigger,
-     * its base taking stacks of rings and beams; the cannon is a barrel of two iron blocks over a flint and steel to
-     * light the charge, a wheel on each side of a stack of beams below; the catapult has a pair of iron rings on top,
-     * pairs of strings for the torsion skein beside a stack of beams, and a stack of beams for the frame between pairs
-     * of wheels; the ram has a roof of beams with pairs of strings for the ropes in the middle, the beam as an iron
-     * block head before two pairs of beams and a stack of beams for the frame between pairs of wheels; all four are
-     * counted recipes. Cannon balls are cast from iron, catapult boulders hewn from four
-     * cobblestone-like blocks. The repair hammer is a row of iron ingots as the head over an iron ring and a stick as
-     * the handle.
+     * Generates the recipes and their recipe book unlock advancements. Beams, rings, wheels and ropes are the core
+     * crafting parts. The ballista is assembled from them, a rope per cell for the bow and a tripwire hook as the
+     * trigger, its base taking stacks of rings and beams; the cannon is a barrel of two iron blocks over a flint and
+     * steel to light the charge, a wheel on each side of a stack of beams below; the catapult has an iron block between
+     * two iron rings on top, single ropes for the torsion skein beside a stack of beams, and a stack of beams for the
+     * frame between pairs of wheels; the ram has an iron block head between two pairs of beams on top, two ropes
+     * between two iron rings in the middle and a stack of beams for the frame between pairs of wheels; all four are
+     * counted recipes. Cannon balls are cast from iron, catapult boulders hewn from four cobblestone-like blocks. The
+     * repair hammer is a row of iron ingots as the head over an iron ring and a stick as the handle.
      *
      * @param output receiver of the generated recipes and their advancements
      */
@@ -59,7 +58,7 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .pattern("STS")
                 .pattern("RWR")
                 .define('B', CoreItems.WOODEN_BEAM)
-                .define('S', Items.STRING, 2)
+                .define('S', CoreItems.ROPE)
                 .define('T', Items.TRIPWIRE_HOOK)
                 .define('R', CoreItems.IRON_RING, 2)
                 .define('W', CoreItems.WOODEN_BEAM, 4)
@@ -85,11 +84,12 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         CountedShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CATAPULT)
-                .pattern(" R ")
+                .pattern("RIR")
                 .pattern("SBS")
                 .pattern("KFK")
-                .define('R', CoreItems.IRON_RING, 2)
-                .define('S', Items.STRING, 2)
+                .define('R', CoreItems.IRON_RING)
+                .define('I', Items.IRON_BLOCK)
+                .define('S', CoreItems.ROPE)
                 .define('B', CoreItems.WOODEN_BEAM, 3)
                 .define('K', CoreItems.WHEEL, 2)
                 .define('F', CoreItems.WOODEN_BEAM, 4)
@@ -104,11 +104,11 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         CountedShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.RAM)
-                .pattern("RSR")
-                .pattern("IBB")
+                .pattern("BIB")
+                .pattern("OSO")
                 .pattern("KFK")
-                .define('R', CoreItems.WOODEN_BEAM)
-                .define('S', Items.STRING, 2)
+                .define('O', CoreItems.IRON_RING)
+                .define('S', CoreItems.ROPE, 2)
                 .define('I', Items.IRON_BLOCK)
                 .define('B', CoreItems.WOODEN_BEAM, 2)
                 .define('K', CoreItems.WHEEL, 2)
