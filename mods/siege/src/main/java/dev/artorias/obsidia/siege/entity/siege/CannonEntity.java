@@ -228,20 +228,17 @@ public class CannonEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * Base damage for the launched projectile, so that a direct hit deals {@link CannonConfig#ballDamage}, or for a
-     * smoke shell {@link CannonConfig#smokeShellDamage}, or for a grapeshot pellet {@link CannonConfig#grapeshotDamage}.
-     * Arrows, and so these projectiles, multiply their base damage by their speed, so it is divided by
-     * {@link #BALL_SPEED} here.
+     * Base damage for the launched projectile, which its direct hit deals exactly (see
+     * {@link SiegeProjectileEntity#isModAmmo()}): {@link CannonConfig#ballDamage}, or for a smoke shell
+     * {@link CannonConfig#smokeShellDamage}, or for a grapeshot pellet {@link CannonConfig#grapeshotDamage}.
      *
      * @param config     cannon settings the projectile is launched with
      * @param projectile the launched ball, smoke shell or pellet
      * @return base damage to set on the projectile
      */
     public static double baseDamageFor(CannonConfig config, SiegeProjectileEntity projectile) {
-        float damage = projectile instanceof CannonGrapeshotEntity ? config.grapeshotDamage
+        return projectile instanceof CannonGrapeshotEntity ? config.grapeshotDamage
                 : projectile instanceof CannonSmokeShellEntity ? config.smokeShellDamage : config.ballDamage;
-
-        return damage / BALL_SPEED;
     }
 
     /**

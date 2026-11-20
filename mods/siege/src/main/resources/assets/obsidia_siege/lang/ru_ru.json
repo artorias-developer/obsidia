@@ -135,6 +135,8 @@
   "config.obsidia_siege.catapult.fire_pot_damage.tooltip": "Урон при прямом попадании горшка, без учёта огня.",
   "config.obsidia_siege.catapult.fire_radius": "Радиус поджога",
   "config.obsidia_siege.catapult.fire_radius.tooltip": "Радиус области, которую поджигает горшок, в блоках.",
+  "config.obsidia_siege.catapult.beehive_damage": "Урон улья",
+  "config.obsidia_siege.catapult.beehive_damage.tooltip": "Урон при прямом попадании улья, без учёта пчёл.",
   "config.obsidia_siege.catapult.bee_count": "Количество пчёл",
   "config.obsidia_siege.catapult.bee_count.tooltip": "Сколько злых пчёл выпускает улей.",
   "config.obsidia_siege.ram": "Таран",

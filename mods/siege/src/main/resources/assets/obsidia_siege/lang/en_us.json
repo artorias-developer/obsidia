@@ -135,6 +135,8 @@
   "config.obsidia_siege.catapult.fire_pot_damage.tooltip": "Damage of a direct hit by a fire pot, not counting the fire.",
   "config.obsidia_siege.catapult.fire_radius": "Fire Radius",
   "config.obsidia_siege.catapult.fire_radius.tooltip": "Radius of the area a fire pot sets on fire, in blocks.",
+  "config.obsidia_siege.catapult.beehive_damage": "Bee Skep Damage",
+  "config.obsidia_siege.catapult.beehive_damage.tooltip": "Damage of a direct hit by a bee skep, not counting the bees.",
   "config.obsidia_siege.catapult.bee_count": "Bee Count",
   "config.obsidia_siege.catapult.bee_count.tooltip": "Number of angry bees a beehive releases.",
   "config.obsidia_siege.ram": "Battering Ram",

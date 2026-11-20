@@ -11,6 +11,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Bee;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -28,8 +29,8 @@ import java.util.function.Predicate;
 
 /**
  * Beehive thrown by the catapult: a woven straw skep full of bees with arrow physics, falling as fast as an arrow. On its
- * first hit it breaks and releases angry vanilla bees at the impact ({@link #releaseBees}); it deals no damage itself,
- * is never picked up and leaves no arrow stuck in the entity it hits.
+ * first hit it breaks and releases angry vanilla bees at the impact ({@link #releaseBees}); an entity hit directly first
+ * takes the arrow damage. It is never picked up and leaves no arrow stuck in the entity it hits.
  */
 public class CatapultBeehiveEntity extends SiegeProjectileEntity implements GeoEntity {
     /**
@@ -104,23 +105,29 @@ public class CatapultBeehiveEntity extends SiegeProjectileEntity implements GeoE
     }
 
     /**
-     * Breaks where the path enters the entity's hitbox, so the bees start on the entity ({@link #breakOpen}). The
-     * entity takes no damage. A client stops the beehive like a vanilla arrow, so it does not fly on until the server
-     * removes it.
+     * Deals the arrow damage to the entity, then breaks where the path entered its hitbox, so the bees start on the
+     * entity ({@link #breakOpen}). The point is taken before the vanilla hit, which may turn the beehive back. The stuck
+     * arrow count the vanilla hit raises is set back, since nothing stays stuck in the entity. A client stops the
+     * beehive like a vanilla arrow, so it does not fly on until the server removes it.
      *
      * @param result the entity that was hit
      */
     @Override
     protected void onHitEntity(EntityHitResult result) {
-        if (level().isClientSide) {
-            super.onHitEntity(result);
-            return;
-        }
-
         Entity target = result.getEntity();
+        int arrows = target instanceof LivingEntity living ? living.getArrowCount() : 0;
         Vec3 from = position();
+        Vec3 impact = target.getBoundingBox().clip(from, from.add(getDeltaMovement())).orElse(from);
 
-        breakOpen(target.getBoundingBox().clip(from, from.add(getDeltaMovement())).orElse(from));
+        super.onHitEntity(result);
+
+        if (level().isClientSide)
+            return;
+
+        if (target instanceof LivingEntity living && living.getArrowCount() != arrows)
+            living.setArrowCount(arrows);
+
+        breakOpen(impact);
     }
 
     /**

@@ -89,6 +89,8 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
         addInteger("catapult.fire_radius", config -> config.catapult.fireRadius, (config, value) -> config.catapult.fireRadius = value,
                 CatapultConfig.MIN_FIRE_RADIUS, CatapultConfig.MAX_FIRE_RADIUS);
         addSubsection("catapult.beehive");
+        addNumber("catapult.beehive_damage", config -> config.catapult.beehiveDamage, (config, value) -> config.catapult.beehiveDamage = value,
+                SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
         addInteger("catapult.bee_count", config -> config.catapult.beeCount, (config, value) -> config.catapult.beeCount = value,
                 CatapultConfig.MIN_BEE_COUNT, CatapultConfig.MAX_BEE_COUNT);
         addWeaponSection("ram", config -> config.ram);

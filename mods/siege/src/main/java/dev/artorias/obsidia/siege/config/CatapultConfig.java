@@ -81,6 +81,10 @@ public final class CatapultConfig extends RollingWeaponConfig {
      */
     public int fireRadius = 3;
     /**
+     * Damage of a direct hit by a beehive, in health points; the bees it releases deal their own damage.
+     */
+    public float beehiveDamage = 10.0F;
+    /**
      * Number of angry vanilla bees a beehive releases where it breaks.
      */
     public int beeCount = 3;
@@ -111,6 +115,7 @@ public final class CatapultConfig extends RollingWeaponConfig {
         this.fragmentRadius = ModConfig.clamp(this.fragmentRadius, defaults.fragmentRadius, MIN_FRAGMENT_RADIUS, MAX_FRAGMENT_RADIUS);
         this.firePotDamage = ModConfig.clamp(this.firePotDamage, defaults.firePotDamage, MIN_DAMAGE, MAX_DAMAGE);
         this.fireRadius = ModConfig.clamp(this.fireRadius, MIN_FIRE_RADIUS, MAX_FIRE_RADIUS);
+        this.beehiveDamage = ModConfig.clamp(this.beehiveDamage, defaults.beehiveDamage, MIN_DAMAGE, MAX_DAMAGE);
         this.beeCount = ModConfig.clamp(this.beeCount, MIN_BEE_COUNT, MAX_BEE_COUNT);
         this.craterSize = ModConfig.clamp(this.craterSize, defaults.craterSize, MIN_CRATER_SIZE, MAX_CRATER_SIZE);
         this.landingHealthKept = ModConfig.clamp(this.landingHealthKept, defaults.landingHealthKept, MIN_LANDING_HEALTH_KEPT, MAX_LANDING_HEALTH_KEPT);

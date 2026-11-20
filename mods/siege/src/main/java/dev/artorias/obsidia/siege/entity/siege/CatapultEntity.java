@@ -281,30 +281,26 @@ public class CatapultEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * Base damage for the thrown projectile, so that a direct hit deals {@link CatapultConfig#boulderDamage}, or for a
-     * stone bundle, whose fragments keep it, {@link CatapultConfig#fragmentDamage} per fragment, or for a fire pot
-     * {@link CatapultConfig#firePotDamage}, or none for a beehive, which deals no damage itself. Arrows, and so these
-     * projectiles, multiply their base damage by their speed, so it is divided by the speed of the throw here; a
-     * fragment lands about as fast as the bundle was thrown.
+     * Base damage for the thrown projectile, which its direct hit deals exactly (see
+     * {@link SiegeProjectileEntity#isModAmmo()}): {@link CatapultConfig#boulderDamage}, or for a stone bundle, whose
+     * fragments keep it, {@link CatapultConfig#fragmentDamage} per fragment, or for a fire pot
+     * {@link CatapultConfig#firePotDamage}, or for a beehive {@link CatapultConfig#beehiveDamage}.
      *
      * @param config     catapult settings the projectile is thrown with
      * @param projectile the thrown projectile
-     * @param speed      launch speed of the throw, in blocks per tick
      * @return base damage to set on the projectile
      */
-    public static double baseDamageFor(CatapultConfig config, SiegeProjectileEntity projectile, float speed) {
-        float damage;
-
+    public static double baseDamageFor(CatapultConfig config, SiegeProjectileEntity projectile) {
         if (projectile instanceof CatapultStoneBundleEntity)
-            damage = config.fragmentDamage;
-        else if (projectile instanceof CatapultFirePotEntity)
-            damage = config.firePotDamage;
-        else if (projectile instanceof CatapultBeehiveEntity)
-            damage = 0.0F;
-        else
-            damage = config.boulderDamage;
+            return config.fragmentDamage;
 
-        return damage / speed;
+        if (projectile instanceof CatapultFirePotEntity)
+            return config.firePotDamage;
+
+        if (projectile instanceof CatapultBeehiveEntity)
+            return config.beehiveDamage;
+
+        return config.boulderDamage;
     }
 
     /**
@@ -424,7 +420,7 @@ public class CatapultEntity extends SiegeWeaponEntity {
         float speed = aimed.speed();
         Vec3 origin = tail.add(throwDirection.scale(projectile.getTailOffset()));
 
-        projectile.setBaseDamage(baseDamageFor(config, projectile, speed));
+        projectile.setBaseDamage(baseDamageFor(config, projectile));
         shootProjectile(projectile, origin, gunner, throwDirection, speed, config.boulderInaccuracy);
         level().playSound(null, origin.x, origin.y, origin.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, THROW_SOUND_VOLUME,
                 THROW_SOUND_PITCH);
