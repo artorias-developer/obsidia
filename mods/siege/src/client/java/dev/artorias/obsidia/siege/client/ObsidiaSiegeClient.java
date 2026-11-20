@@ -2,6 +2,7 @@ package dev.artorias.obsidia.siege.client;
 
 import dev.artorias.obsidia.siege.client.registry.ModEntityRenderers;
 import dev.artorias.obsidia.siege.client.registry.ModKeyMappings;
+import dev.artorias.obsidia.siege.client.registry.ModParticleProviders;
 import dev.artorias.obsidia.siege.client.render.entity.siege.LoadedAmmoLayer;
 import dev.artorias.obsidia.siege.client.siege.SiegeWeaponBreaking;
 import dev.artorias.obsidia.siege.client.siege.SiegeWeaponControls;
@@ -25,6 +26,7 @@ public class ObsidiaSiegeClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ModEntityRenderers.init();
+        ModParticleProviders.init();
         ModKeyMappings.init();
         SiegeWeaponControls.init();
         SiegeWeaponBreaking.init();

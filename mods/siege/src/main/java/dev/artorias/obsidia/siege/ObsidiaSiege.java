@@ -5,12 +5,13 @@ import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.entity.HiveBees;
 import dev.artorias.obsidia.siege.registry.ModEntities;
 import dev.artorias.obsidia.siege.registry.ModItems;
+import dev.artorias.obsidia.siege.registry.ModParticles;
 import dev.artorias.obsidia.siege.registry.ModPayloads;
 import net.fabricmc.api.ModInitializer;
 
 /**
- * Common initializer of Obsidia Siege: loads the settings, registers entities, items and network payloads, and holds
- * the mod id and the registration helper.
+ * Common initializer of Obsidia Siege: loads the settings, registers particle types, entities, items and network
+ * payloads, and holds the mod id and the registration helper.
  */
 public class ObsidiaSiege implements ModInitializer {
     /**
@@ -30,13 +31,14 @@ public class ObsidiaSiege implements ModInitializer {
 
     /**
      * Loads the settings from {@code config/obsidia_siege.json}, then registers all content. Every registry class
-     * lives in {@code registry} and exposes an {@code init()}. Entities go first because items reference their types;
-     * the items add themselves to the Obsidia creative tab. Then the extra goals of bees released by a beehive
-     * ({@link HiveBees}).
+     * lives in {@code registry} and exposes an {@code init()}. Particle types go first, then entities, because items
+     * reference their types; the items add themselves to the Obsidia creative tab. Then the extra goals of bees released
+     * by a beehive ({@link HiveBees}).
      */
     @Override
     public void onInitialize() {
         SiegeConfig.FILE.load();
+        ModParticles.init();
         ModEntities.init();
         ModItems.init();
         ModPayloads.init();

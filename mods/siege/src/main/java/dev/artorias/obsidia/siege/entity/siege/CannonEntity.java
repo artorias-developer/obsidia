@@ -3,6 +3,8 @@ package dev.artorias.obsidia.siege.entity.siege;
 import dev.artorias.obsidia.siege.config.CannonConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.entity.projectile.CannonBallEntity;
+import dev.artorias.obsidia.siege.entity.projectile.CannonSmokeShellEntity;
+import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.registry.ModEntities;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import dev.artorias.obsidia.siege.registry.ModTags;
@@ -21,8 +23,8 @@ import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animation.AnimatableManager;
 
 /**
- * Cannon: 80 health by default, fires a {@link CannonBallEntity} made from anything in the {@code obsidia_siege:cannon_ammo}
- * item tag. The gunner reloads it with the reload key for 5 seconds by default after every shot; when the reload ends
+ * Cannon: 80 health by default, fires a {@link CannonSmokeShellEntity} made from a smoke shell or a
+ * {@link CannonBallEntity} made from anything else in the {@code obsidia_siege:cannon_ammo} item tag. The gunner reloads it with the reload key for 5 seconds by default after every shot; when the reload ends
  * it takes one ammo item from the selected ammo bar cell and one {@link #PROPELLANT} from anywhere in the inventory,
  * which stay inside until the shot and drop when the cannon is destroyed. It has no animations, the reload shows only
  * on the gunner's crosshair, and the loaded ball is hidden in the barrel. The cannon turns and
@@ -107,13 +109,17 @@ public class CannonEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * Every ammo item becomes a {@link CannonBallEntity}.
+     * A smoke shell becomes a {@link CannonSmokeShellEntity}, every other ammo item a {@link CannonBallEntity}. Both
+     * fall as fast, so the shot is aimed the same way.
      *
      * @param ammo ammo item the projectile is made from
-     * @return a new, not yet positioned or spawned cannon ball
+     * @return a new, not yet positioned or spawned cannon ball or smoke shell
      */
     @Override
-    public CannonBallEntity createProjectile(ItemStack ammo) {
+    public SiegeProjectileEntity createProjectile(ItemStack ammo) {
+        if (ammo.is(ModItems.CANNON_SMOKE_SHELL))
+            return new CannonSmokeShellEntity(ModEntities.CANNON_SMOKE_SHELL, level(), ammo);
+
         return new CannonBallEntity(ModEntities.CANNON_BALL, level(), ammo);
     }
 
@@ -128,7 +134,7 @@ public class CannonEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * The ball falls half as fast as an arrow.
+     * The ball and the smoke shell fall half as fast as an arrow.
      *
      * @return {@link CannonBallEntity#GRAVITY}
      */
@@ -213,14 +219,16 @@ public class CannonEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * Base damage for the launched ball, so that a direct hit deals {@link CannonConfig#ballDamage}. Arrows, and so the
-     * ball, multiply their base damage by their speed, so it is divided by {@link #BALL_SPEED} here.
+     * Base damage for the launched projectile, so that a direct hit deals {@link CannonConfig#ballDamage}, or for a
+     * smoke shell {@link CannonConfig#smokeShellDamage}. Arrows, and so these projectiles, multiply their base damage by
+     * their speed, so it is divided by {@link #BALL_SPEED} here.
      *
-     * @param config cannon settings the ball is launched with
-     * @return base damage to set on the ball
+     * @param config     cannon settings the projectile is launched with
+     * @param projectile the launched ball or smoke shell
+     * @return base damage to set on the projectile
      */
-    public static double baseDamageFor(CannonConfig config) {
-        return config.ballDamage / BALL_SPEED;
+    public static double baseDamageFor(CannonConfig config, SiegeProjectileEntity projectile) {
+        return (projectile instanceof CannonSmokeShellEntity ? config.smokeShellDamage : config.ballDamage) / BALL_SPEED;
     }
 
     /**
@@ -234,23 +242,24 @@ public class CannonEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * Launches the ball from the muzzle at {@link #BALL_SPEED}, with the spread and damage from {@link CannonConfig}, with the boom and
-     * a puff of smoke at the muzzle, sent once by the server. The ball explodes on its first hit, so it is never
-     * picked up.
+     * Launches the ball or the smoke shell from the muzzle at {@link #BALL_SPEED}, with the spread and the damage of
+     * the projectile from {@link CannonConfig}, with the boom and
+     * a puff of smoke at the muzzle, sent once by the server. The ball explodes and the shell bursts on its first hit,
+     * so neither is ever picked up.
      *
      * @param gunner    the player who fired, may be null if they left the world meanwhile
      * @param ammo      the ammo item taken for the shot
-     * @param tail      world position of the ball's back at launch
+     * @param tail      world position of the projectile's back at launch
      * @param direction normalized aim direction
      */
     @Override
     protected void launch(@Nullable Player gunner, ItemStack ammo, Vec3 tail, Vec3 direction) {
         CannonConfig config = getConfig();
-        CannonBallEntity ball = createProjectile(ammo);
-        Vec3 origin = tail.add(direction.scale(ball.getTailOffset()));
+        SiegeProjectileEntity projectile = createProjectile(ammo);
+        Vec3 origin = tail.add(direction.scale(projectile.getTailOffset()));
 
-        ball.setBaseDamage(baseDamageFor(config));
-        shootProjectile(ball, origin, gunner, direction, BALL_SPEED, config.ballInaccuracy);
+        projectile.setBaseDamage(baseDamageFor(config, projectile));
+        shootProjectile(projectile, origin, gunner, direction, BALL_SPEED, config.ballInaccuracy);
         level().playSound(null, tail.x, tail.y, tail.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, SHOT_SOUND_VOLUME,
                 SHOT_SOUND_PITCH);
 

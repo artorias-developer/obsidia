@@ -36,10 +36,11 @@ public class ModRecipeProvider extends FabricRecipeProvider {
      * two iron rings on top, single ropes for the torsion skein beside a stack of beams, and a stack of beams for the
      * frame between pairs of wheels; the ram has an iron block head between two pairs of beams on top, two ropes
      * between two iron rings in the middle and a stack of beams for the frame between pairs of wheels; all four are
-     * counted recipes. Cannon balls are cast from iron, catapult boulders hewn from four cobblestone-like blocks, stone
-     * bundles are four of them around a rope, fire pots a brick pot around a fire charge plugged with a wooden button,
-     * beehives a skep of wheat around a honeycomb with a rope at the bottom. The repair hammer is a row of iron ingots as
-     * the head over an iron ring and a stick as the handle.
+     * counted recipes. Cannon balls are cast from iron, smoke shells are three iron ingots around coal or charcoal with
+     * a string on top as the fuse, catapult boulders hewn from four cobblestone-like blocks, stone bundles are four of them
+     * around a rope, fire pots a brick pot around a fire charge plugged with a wooden button, beehives a skep of wheat
+     * around a honeycomb with a rope at the bottom. The repair hammer is a row of iron ingots as the head over an iron
+     * ring and a stick as the handle.
      *
      * @param output receiver of the generated recipes and their advancements
      */
@@ -83,6 +84,16 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .pattern("II")
                 .define('I', Items.IRON_INGOT)
                 .unlockedBy(getHasName(Items.IRON_INGOT), has(Items.IRON_INGOT))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CANNON_SMOKE_SHELL, 2)
+                .pattern(" S ")
+                .pattern("ICI")
+                .pattern(" I ")
+                .define('I', Items.IRON_INGOT)
+                .define('C', ItemTags.COALS)
+                .define('S', Items.STRING)
+                .unlockedBy("has_coal", has(ItemTags.COALS))
                 .save(output);
 
         CountedShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CATAPULT)

@@ -1,9 +1,11 @@
 package dev.artorias.obsidia.siege.registry;
 
 import dev.artorias.obsidia.siege.ObsidiaSiege;
+import dev.artorias.obsidia.siege.entity.CannonSmokeCloudEntity;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaArrowEntity;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaBoltEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CannonBallEntity;
+import dev.artorias.obsidia.siege.entity.projectile.CannonSmokeShellEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultBeehiveEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultBoulderEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultFirePotEntity;
@@ -65,6 +67,25 @@ public final class ModEntities {
                     .sized(0.25F, 0.25F)
                     .clientTrackingRange(8)
                     .updateInterval(20));
+
+    /**
+     * Smoke shell in flight. Tracked like the cannon ball.
+     */
+    public static final EntityType<CannonSmokeShellEntity> CANNON_SMOKE_SHELL = ObsidiaSiege.REGISTRAR.entityType("cannon_smoke_shell",
+            EntityType.Builder.<CannonSmokeShellEntity>of(CannonSmokeShellEntity::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F)
+                    .clientTrackingRange(8)
+                    .updateInterval(20));
+
+    /**
+     * Smoke cloud left by a smoke shell. Tracked from afar, since the cloud is seen from far away; it never moves, so
+     * it sends no movement updates, like a vanilla area effect cloud.
+     */
+    public static final EntityType<CannonSmokeCloudEntity> CANNON_SMOKE_CLOUD = ObsidiaSiege.REGISTRAR.entityType("cannon_smoke_cloud",
+            EntityType.Builder.<CannonSmokeCloudEntity>of(CannonSmokeCloudEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(10)
+                    .updateInterval(Integer.MAX_VALUE));
 
     /**
      * Catapult siege weapon. Its hitbox is as wide as the frame; the model reaches farther along its length.
