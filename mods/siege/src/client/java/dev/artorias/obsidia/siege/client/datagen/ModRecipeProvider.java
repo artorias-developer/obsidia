@@ -36,8 +36,9 @@ public class ModRecipeProvider extends FabricRecipeProvider {
      * two iron rings on top, single ropes for the torsion skein beside a stack of beams, and a stack of beams for the
      * frame between pairs of wheels; the ram has an iron block head between two pairs of beams on top, two ropes
      * between two iron rings in the middle and a stack of beams for the frame between pairs of wheels; all four are
-     * counted recipes. Cannon balls are cast from iron, catapult boulders hewn from four cobblestone-like blocks. The
-     * repair hammer is a row of iron ingots as the head over an iron ring and a stick as the handle.
+     * counted recipes. Cannon balls are cast from iron, catapult boulders hewn from four cobblestone-like blocks, stone
+     * bundles are four of them around a rope. The repair hammer is a row of iron ingots as the head over an iron ring
+     * and a stick as the handle.
      *
      * @param output receiver of the generated recipes and their advancements
      */
@@ -101,6 +102,15 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .pattern("CC")
                 .define('C', ItemTags.STONE_CRAFTING_MATERIALS)
                 .unlockedBy("has_stone_crafting_material", has(ItemTags.STONE_CRAFTING_MATERIALS))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CATAPULT_STONE_BUNDLE)
+                .pattern(" C ")
+                .pattern("CRC")
+                .pattern(" C ")
+                .define('C', ItemTags.STONE_CRAFTING_MATERIALS)
+                .define('R', CoreItems.ROPE)
+                .unlockedBy(getHasName(CoreItems.ROPE), has(CoreItems.ROPE))
                 .save(output);
 
         CountedShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.RAM)

@@ -5,6 +5,8 @@ import dev.artorias.obsidia.siege.entity.projectile.BallistaArrowEntity;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaBoltEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CannonBallEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultBoulderEntity;
+import dev.artorias.obsidia.siege.entity.projectile.CatapultStoneBundleEntity;
+import dev.artorias.obsidia.siege.entity.projectile.CatapultStoneFragmentEntity;
 import dev.artorias.obsidia.siege.entity.projectile.ThrownPassengerEntity;
 import dev.artorias.obsidia.siege.entity.siege.BallistaEntity;
 import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
@@ -79,6 +81,26 @@ public final class ModEntities {
                     .sized(0.6F, 0.6F)
                     .clientTrackingRange(10)
                     .updateInterval(20));
+
+    /**
+     * Stone bundle in flight, until it breaks apart. Tracked like the boulder, because it is thrown as high and far.
+     */
+    public static final EntityType<CatapultStoneBundleEntity> CATAPULT_STONE_BUNDLE = ObsidiaSiege.REGISTRAR.entityType("catapult_stone_bundle",
+            EntityType.Builder.<CatapultStoneBundleEntity>of(CatapultStoneBundleEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F)
+                    .clientTrackingRange(10)
+                    .updateInterval(20));
+
+    /**
+     * Stone fragment of a stone bundle that broke apart. Tracked like the bundle, since it appears where the bundle
+     * was.
+     */
+    public static final EntityType<CatapultStoneFragmentEntity> CATAPULT_STONE_FRAGMENT = ObsidiaSiege.REGISTRAR.entityType("catapult_stone_fragment",
+            EntityType.Builder.<CatapultStoneFragmentEntity>of(CatapultStoneFragmentEntity::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F)
+                    .clientTrackingRange(10)
+                    .updateInterval(20));
+
     /**
      * Battering ram siege weapon. Its hitbox is as wide as the wheels and as high as the roof; the model reaches
      * farther along its length.

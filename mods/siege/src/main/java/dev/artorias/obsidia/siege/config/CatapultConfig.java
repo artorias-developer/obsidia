@@ -5,7 +5,7 @@ import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
 
 /**
  * Catapult section of {@link SiegeConfig}: the common settings of a weapon on wheels ({@link RollingWeaponConfig}), the seat in the
- * cup and the health a thrown player keeps after landing, spread, damage and crater size. Field initializers are the
+ * cup and the health a thrown player keeps after landing, spread, boulder and fragment damage and crater size. Field initializers are the
  * defaults, so values missing from the file keep them. Instances are never changed after they are applied, see
  * {@link dev.artorias.obsidia.core.config.ConfigFile#apply}.
  */
@@ -38,6 +38,10 @@ public final class CatapultConfig extends RollingWeaponConfig {
      */
     public float boulderDamage = 40.0F;
     /**
+     * Damage of a hit by one fragment of a stone bundle, in health points.
+     */
+    public float fragmentDamage = 10.0F;
+    /**
      * Size of the boulder's crater, in percent of the crater TNT leaves at the same spot (width and depth); the
      * explosion's damage to entities is TNT's regardless.
      */
@@ -60,6 +64,7 @@ public final class CatapultConfig extends RollingWeaponConfig {
         validateCommon(defaults);
         this.boulderInaccuracy = ModConfig.clamp(this.boulderInaccuracy, defaults.boulderInaccuracy, MIN_INACCURACY, MAX_INACCURACY);
         this.boulderDamage = ModConfig.clamp(this.boulderDamage, defaults.boulderDamage, MIN_DAMAGE, MAX_DAMAGE);
+        this.fragmentDamage = ModConfig.clamp(this.fragmentDamage, defaults.fragmentDamage, MIN_DAMAGE, MAX_DAMAGE);
         this.craterSize = ModConfig.clamp(this.craterSize, defaults.craterSize, MIN_CRATER_SIZE, MAX_CRATER_SIZE);
         this.landingHealthKept = ModConfig.clamp(this.landingHealthKept, defaults.landingHealthKept, MIN_LANDING_HEALTH_KEPT, MAX_LANDING_HEALTH_KEPT);
     }

@@ -60,6 +60,8 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
                 SiegeWeaponConfig.MIN_INACCURACY, SiegeWeaponConfig.MAX_INACCURACY);
         addNumber("catapult.boulder_damage", config -> config.catapult.boulderDamage, (config, value) -> config.catapult.boulderDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
+        addNumber("catapult.fragment_damage", config -> config.catapult.fragmentDamage, (config, value) -> config.catapult.fragmentDamage = value,
+                SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
         addNumber("catapult.crater_size", config -> config.catapult.craterSize, (config, value) -> config.catapult.craterSize = value,
                 SiegeWeaponConfig.MIN_CRATER_SIZE, SiegeWeaponConfig.MAX_CRATER_SIZE);
         addWeaponSection("ram", config -> config.ram);
