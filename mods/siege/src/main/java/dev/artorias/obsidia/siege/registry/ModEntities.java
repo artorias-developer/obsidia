@@ -4,6 +4,7 @@ import dev.artorias.obsidia.siege.ObsidiaSiege;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaArrowEntity;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaBoltEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CannonBallEntity;
+import dev.artorias.obsidia.siege.entity.projectile.CatapultBeehiveEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultBoulderEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultFirePotEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultStoneBundleEntity;
@@ -108,6 +109,15 @@ public final class ModEntities {
     public static final EntityType<CatapultFirePotEntity> CATAPULT_FIRE_POT = ObsidiaSiege.REGISTRAR.entityType("catapult_fire_pot",
             EntityType.Builder.<CatapultFirePotEntity>of(CatapultFirePotEntity::new, MobCategory.MISC)
                     .sized(0.5F, 0.5F)
+                    .clientTrackingRange(10)
+                    .updateInterval(20));
+
+    /**
+     * Beehive in flight. Tracked like the boulder, because it is thrown as high and far.
+     */
+    public static final EntityType<CatapultBeehiveEntity> CATAPULT_BEEHIVE = ObsidiaSiege.REGISTRAR.entityType("catapult_beehive",
+            EntityType.Builder.<CatapultBeehiveEntity>of(CatapultBeehiveEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F)
                     .clientTrackingRange(10)
                     .updateInterval(20));
 

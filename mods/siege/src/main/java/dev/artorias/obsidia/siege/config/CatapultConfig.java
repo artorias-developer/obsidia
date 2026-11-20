@@ -6,7 +6,8 @@ import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
 /**
  * Catapult section of {@link SiegeConfig}: the common settings of a weapon on wheels ({@link RollingWeaponConfig}), the seat in the
  * cup and the health a thrown player keeps after landing, spread, boulder, fragment and fire pot damage, the radius
- * the fragments land in, the fire radius of a fire pot and crater size. Field initializers are the
+ * the fragments land in, the fire radius of a fire pot, crater size and the number of bees a beehive releases. Field
+ * initializers are the
  * defaults, so values missing from the file keep them. Instances are never changed after they are applied, see
  * {@link dev.artorias.obsidia.core.config.ConfigFile#apply}.
  */
@@ -23,6 +24,14 @@ public final class CatapultConfig extends RollingWeaponConfig {
      * Smallest allowed {@link #fireRadius}, in blocks.
      */
     public static final int MIN_FIRE_RADIUS = 1;
+    /**
+     * Smallest allowed {@link #beeCount}.
+     */
+    public static final int MIN_BEE_COUNT = 1;
+    /**
+     * Largest allowed {@link #beeCount}.
+     */
+    public static final int MAX_BEE_COUNT = 6;
     /**
      * Smallest allowed {@link #fragmentRadius}, in blocks.
      */
@@ -72,6 +81,10 @@ public final class CatapultConfig extends RollingWeaponConfig {
      */
     public int fireRadius = 3;
     /**
+     * Number of angry vanilla bees a beehive releases where it breaks.
+     */
+    public int beeCount = 3;
+    /**
      * Size of the boulder's crater, in percent of the crater TNT leaves at the same spot (width and depth); the
      * explosion's damage to entities is TNT's regardless.
      */
@@ -98,6 +111,7 @@ public final class CatapultConfig extends RollingWeaponConfig {
         this.fragmentRadius = ModConfig.clamp(this.fragmentRadius, defaults.fragmentRadius, MIN_FRAGMENT_RADIUS, MAX_FRAGMENT_RADIUS);
         this.firePotDamage = ModConfig.clamp(this.firePotDamage, defaults.firePotDamage, MIN_DAMAGE, MAX_DAMAGE);
         this.fireRadius = ModConfig.clamp(this.fireRadius, MIN_FIRE_RADIUS, MAX_FIRE_RADIUS);
+        this.beeCount = ModConfig.clamp(this.beeCount, MIN_BEE_COUNT, MAX_BEE_COUNT);
         this.craterSize = ModConfig.clamp(this.craterSize, defaults.craterSize, MIN_CRATER_SIZE, MAX_CRATER_SIZE);
         this.landingHealthKept = ModConfig.clamp(this.landingHealthKept, defaults.landingHealthKept, MIN_LANDING_HEALTH_KEPT, MAX_LANDING_HEALTH_KEPT);
     }

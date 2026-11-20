@@ -2,6 +2,7 @@ package dev.artorias.obsidia.siege;
 
 import dev.artorias.obsidia.core.api.ModRegistrar;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
+import dev.artorias.obsidia.siege.entity.HiveBees;
 import dev.artorias.obsidia.siege.registry.ModEntities;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import dev.artorias.obsidia.siege.registry.ModPayloads;
@@ -30,7 +31,8 @@ public class ObsidiaSiege implements ModInitializer {
     /**
      * Loads the settings from {@code config/obsidia_siege.json}, then registers all content. Every registry class
      * lives in {@code registry} and exposes an {@code init()}. Entities go first because items reference their types;
-     * the items add themselves to the Obsidia creative tab.
+     * the items add themselves to the Obsidia creative tab. Then the extra goals of bees released by a beehive
+     * ({@link HiveBees}).
      */
     @Override
     public void onInitialize() {
@@ -38,5 +40,6 @@ public class ObsidiaSiege implements ModInitializer {
         ModEntities.init();
         ModItems.init();
         ModPayloads.init();
+        HiveBees.init();
     }
 }

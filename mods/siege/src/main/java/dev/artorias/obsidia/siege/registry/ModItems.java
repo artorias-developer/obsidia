@@ -54,6 +54,11 @@ public final class ModItems {
     public static final Item CATAPULT_FIRE_POT = ObsidiaSiege.REGISTRAR.item("catapult_fire_pot", new Item(new Item.Properties()));
 
     /**
+     * Catapult ammo that releases angry bees where it hits.
+     */
+    public static final Item CATAPULT_BEEHIVE = ObsidiaSiege.REGISTRAR.item("catapult_beehive", new Item(new Item.Properties()));
+
+    /**
      * Item that places a battering ram.
      */
     public static final SiegeWeaponItem RAM = ObsidiaSiege.REGISTRAR.item("ram",
@@ -78,6 +83,7 @@ public final class ModItems {
     public static void init() {
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, REPAIR_HAMMER);
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.SPAWN_ITEMS, BALLISTA, CANNON, CATAPULT, RAM);
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.AMMO, BALLISTA_ARROW, CANNON_BALL, CATAPULT_BOULDER, CATAPULT_STONE_BUNDLE, CATAPULT_FIRE_POT);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.AMMO, BALLISTA_ARROW, CANNON_BALL, CATAPULT_BOULDER, CATAPULT_STONE_BUNDLE, CATAPULT_FIRE_POT,
+                CATAPULT_BEEHIVE);
     }
 }

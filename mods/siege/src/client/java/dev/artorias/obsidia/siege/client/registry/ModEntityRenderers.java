@@ -21,6 +21,7 @@ public final class ModEntityRenderers {
     private static final float CATAPULT_STONE_BUNDLE_CENTER_PIXELS = 4.75F;
     private static final float CATAPULT_STONE_FRAGMENT_CENTER_PIXELS = 2.0F;
     private static final float CATAPULT_FIRE_POT_CENTER_PIXELS = 5.0F;
+    private static final float CATAPULT_BEEHIVE_CENTER_PIXELS = 5.0F;
 
     /**
      * Prevents instantiation; the class only holds the static registration.
@@ -31,7 +32,7 @@ public final class ModEntityRenderers {
     /**
      * Registers a renderer for every mod entity type. The catapult turns its {@code catapult} bone, has no pitch bone,
      * two wheel bones and ropes one pixel thick; the boulder's centre lies 4.5 pixels
-     * high in its model, the cannon ball's 2 pixels, the stone bundle's 4.75 pixels, its fragment's 2 pixels and the fire pot's 5 pixels. The ram turns its {@code ram} bone like the catapult, without a
+     * high in its model, the cannon ball's 2 pixels, the stone bundle's 4.75 pixels, its fragment's 2 pixels, the fire pot's and the beehive's 5 pixels. The ram turns its {@code ram} bone like the catapult, without a
      * pitch bone, with two wheel bones. The carrier of a thrown player is invisible, only the player is
      * drawn.
      */
@@ -52,6 +53,8 @@ public final class ModEntityRenderers {
                 (float) (-CATAPULT_STONE_FRAGMENT_CENTER_PIXELS / ModelUnits.PIXELS_PER_BLOCK), 0.0F));
         EntityRendererRegistry.register(ModEntities.CATAPULT_FIRE_POT, context -> new GeoProjectileRenderer<>(context, "catapult_fire_pot",
                 (float) (-CATAPULT_FIRE_POT_CENTER_PIXELS / ModelUnits.PIXELS_PER_BLOCK), 0.0F));
+        EntityRendererRegistry.register(ModEntities.CATAPULT_BEEHIVE, context -> new GeoProjectileRenderer<>(context, "catapult_beehive",
+                (float) (-CATAPULT_BEEHIVE_CENTER_PIXELS / ModelUnits.PIXELS_PER_BLOCK), 0.0F));
         EntityRendererRegistry.register(ModEntities.RAM, context -> new SiegeWeaponRenderer<>(context, "ram", "ram", null, NO_SHADOW, true,
                 "wheels_front", "wheels_back"));
         EntityRendererRegistry.register(ModEntities.THROWN_PASSENGER, NoopRenderer::new);
