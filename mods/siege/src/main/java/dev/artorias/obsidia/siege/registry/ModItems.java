@@ -49,6 +49,11 @@ public final class ModItems {
     public static final Item CATAPULT_STONE_BUNDLE = ObsidiaSiege.REGISTRAR.item("catapult_stone_bundle", new Item(new Item.Properties()));
 
     /**
+     * Catapult ammo that sets the ground around its impact on fire.
+     */
+    public static final Item CATAPULT_FIRE_POT = ObsidiaSiege.REGISTRAR.item("catapult_fire_pot", new Item(new Item.Properties()));
+
+    /**
      * Item that places a battering ram.
      */
     public static final SiegeWeaponItem RAM = ObsidiaSiege.REGISTRAR.item("ram",
@@ -73,6 +78,6 @@ public final class ModItems {
     public static void init() {
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, REPAIR_HAMMER);
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.SPAWN_ITEMS, BALLISTA, CANNON, CATAPULT, RAM);
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.AMMO, BALLISTA_ARROW, CANNON_BALL, CATAPULT_BOULDER, CATAPULT_STONE_BUNDLE);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.AMMO, BALLISTA_ARROW, CANNON_BALL, CATAPULT_BOULDER, CATAPULT_STONE_BUNDLE, CATAPULT_FIRE_POT);
     }
 }

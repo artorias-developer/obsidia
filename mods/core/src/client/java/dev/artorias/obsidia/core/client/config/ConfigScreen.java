@@ -55,6 +55,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
     private static final int INVALID_COLOR = 0xFF5555;
     private static final int VALID_COLOR = 0xE0E0E0;
     private static final int LABEL_COLOR = 0xFFFFFF;
+    private static final int SUBSECTION_COLOR = 0xFFD37F;
 
     private final Screen parent;
     private final ConfigFile<T> file;
@@ -118,8 +119,8 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
     }
 
     /**
-     * Adds the rows of the mod's settings in display order with {@link #addSection}, {@link #addNumber} and
-     * {@link #addToggle}. Called whenever the list is rebuilt.
+     * Adds the rows of the mod's settings in display order with {@link #addSection}, {@link #addSubsection},
+     * {@link #addNumber}, {@link #addInteger} and {@link #addToggle}. Called whenever the list is rebuilt.
      */
     protected abstract void addSettings();
 
@@ -130,6 +131,16 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
      */
     protected void addSection(String key) {
         this.list.addSection(Component.translatable(this.prefix + key));
+    }
+
+    /**
+     * Adds a subsection header row inside a section, grouping the rows below it up to the next header; the title is
+     * {@code config.<mod id>.<key>}.
+     *
+     * @param key translation key suffix of the subsection
+     */
+    protected void addSubsection(String key) {
+        this.list.addRow(new SubsectionEntry(Component.translatable(this.prefix + key)));
     }
 
     /**
@@ -383,6 +394,64 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
                            boolean hovering, float partialTick) {
             graphics.drawCenteredString(ConfigScreen.this.font, this.title, left + width / 2,
                     top + (height - ConfigScreen.this.font.lineHeight) / 2, LABEL_COLOR);
+        }
+
+        /**
+         * Returns no children; the row is not interactive.
+         *
+         * @return an empty list
+         */
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return List.of();
+        }
+
+        /**
+         * Returns no narratable children; the title is narrated with the screen.
+         *
+         * @return an empty list
+         */
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return List.of();
+        }
+    }
+
+    /**
+     * Row with a left-aligned subsection title, underlined in a warm colour, so it stands apart from the white setting
+     * labels and the centered, bold section titles.
+     */
+    private class SubsectionEntry extends Row {
+        private final Component title;
+
+        /**
+         * Creates the row.
+         *
+         * @param title subsection title
+         */
+        SubsectionEntry(Component title) {
+            this.title = title.copy().withStyle(ChatFormatting.UNDERLINE);
+        }
+
+        /**
+         * Draws the title at the left edge of the row.
+         *
+         * @param graphics    graphics to draw with
+         * @param index       unused
+         * @param top         top of the row
+         * @param left        left edge of the row
+         * @param width       unused
+         * @param height      height of the row
+         * @param mouseX      unused
+         * @param mouseY      unused
+         * @param hovering    unused
+         * @param partialTick unused
+         */
+        @Override
+        public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY,
+                           boolean hovering, float partialTick) {
+            graphics.drawString(ConfigScreen.this.font, this.title, left,
+                    top + (height - ConfigScreen.this.font.lineHeight) / 2, SUBSECTION_COLOR);
         }
 
         /**

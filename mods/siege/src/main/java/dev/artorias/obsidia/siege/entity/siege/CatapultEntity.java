@@ -3,6 +3,7 @@ package dev.artorias.obsidia.siege.entity.siege;
 import dev.artorias.obsidia.siege.config.CatapultConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultBoulderEntity;
+import dev.artorias.obsidia.siege.entity.projectile.CatapultFirePotEntity;
 import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultStoneBundleEntity;
 import dev.artorias.obsidia.siege.entity.projectile.ThrownPassengerEntity;
@@ -129,16 +130,19 @@ public class CatapultEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * A stone bundle becomes a {@link CatapultStoneBundleEntity}, every other ammo item a {@link CatapultBoulderEntity}. Both
-     * fall as fast as an arrow, so the throw is aimed the same way.
+     * A stone bundle becomes a {@link CatapultStoneBundleEntity}, a fire pot a {@link CatapultFirePotEntity}, every other
+     * ammo item a {@link CatapultBoulderEntity}. All of them fall as fast as an arrow, so the throw is aimed the same way.
      *
      * @param ammo ammo item the projectile is made from
-     * @return a new, not yet positioned or spawned boulder or stone bundle
+     * @return a new, not yet positioned or spawned boulder, stone bundle or fire pot
      */
     @Override
     public SiegeProjectileEntity createProjectile(ItemStack ammo) {
         if (ammo.is(ModItems.CATAPULT_STONE_BUNDLE))
             return new CatapultStoneBundleEntity(ModEntities.CATAPULT_STONE_BUNDLE, level(), ammo);
+
+        if (ammo.is(ModItems.CATAPULT_FIRE_POT))
+            return new CatapultFirePotEntity(ModEntities.CATAPULT_FIRE_POT, level(), ammo);
 
         return new CatapultBoulderEntity(ModEntities.CATAPULT_BOULDER, level(), ammo);
     }
@@ -273,7 +277,8 @@ public class CatapultEntity extends SiegeWeaponEntity {
 
     /**
      * Base damage for the thrown projectile, so that a direct hit deals {@link CatapultConfig#boulderDamage}, or for a
-     * stone bundle, whose fragments keep it, {@link CatapultConfig#fragmentDamage} per fragment. Arrows, and so these
+     * stone bundle, whose fragments keep it, {@link CatapultConfig#fragmentDamage} per fragment, or for a fire pot
+     * {@link CatapultConfig#firePotDamage}. Arrows, and so these
      * projectiles, multiply their base damage by their speed, so it is divided by the speed of the throw here; a
      * fragment lands about as fast as the bundle was thrown.
      *
@@ -283,7 +288,14 @@ public class CatapultEntity extends SiegeWeaponEntity {
      * @return base damage to set on the projectile
      */
     public static double baseDamageFor(CatapultConfig config, SiegeProjectileEntity projectile, float speed) {
-        float damage = projectile instanceof CatapultStoneBundleEntity ? config.fragmentDamage : config.boulderDamage;
+        float damage;
+
+        if (projectile instanceof CatapultStoneBundleEntity)
+            damage = config.fragmentDamage;
+        else if (projectile instanceof CatapultFirePotEntity)
+            damage = config.firePotDamage;
+        else
+            damage = config.boulderDamage;
 
         return damage / speed;
     }
@@ -385,10 +397,10 @@ public class CatapultEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * Throws the boulder or stone bundle from the cup at the fixed launch angle, aimed by {@link #aimThrow}: towards
+     * Throws the boulder, stone bundle or fire pot from the cup at the fixed launch angle, aimed by {@link #aimThrow}: towards
      * the point under the crosshair at the speed that lands it there, with the spread and damage from
-     * {@link CatapultConfig}, with the thump of the arm, sent once by the server. The boulder explodes on its first hit
-     * and the bundle breaks apart in flight, so neither is ever picked up.
+     * {@link CatapultConfig}, with the thump of the arm, sent once by the server. The boulder explodes and the fire pot
+     * shatters on its first hit, the bundle breaks apart in flight, so none of them is ever picked up.
      *
      * @param gunner    the player who fired, may be null if they left the world meanwhile
      * @param ammo      the ammo item taken for the shot

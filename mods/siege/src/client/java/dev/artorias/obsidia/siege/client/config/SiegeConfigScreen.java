@@ -30,42 +30,57 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
 
     /**
      * Adds the ballista section, then the cannon section, then the catapult section, then the ram section, then the
-     * repair hammer section. The sections of the weapons on wheels have the rolling speed right after the common rows.
+     * repair hammer section. Every weapon section starts with the general subsection (the common rows, the rolling
+     * speed of a weapon on wheels, then the weapon's own general settings such as spread), followed by a subsection per
+     * projectile or per kind of action with its settings.
      */
     @Override
     protected void addSettings() {
         addWeaponSection("ballista", config -> config.ballista);
         addNumber("ballista.bolt_inaccuracy", config -> config.ballista.boltInaccuracy, (config, value) -> config.ballista.boltInaccuracy = value,
                 SiegeWeaponConfig.MIN_INACCURACY, SiegeWeaponConfig.MAX_INACCURACY);
+        addSubsection("ballista.projectiles");
         addNumber("ballista.arrow_damage", config -> config.ballista.arrowDamage, (config, value) -> config.ballista.arrowDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
         addNumber("ballista.ballista_arrow_damage", config -> config.ballista.ballistaArrowDamage, (config, value) -> config.ballista.ballistaArrowDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
         addWeaponSection("cannon", config -> config.cannon);
         addRollSpeed("cannon", config -> config.cannon);
+        addNumber("cannon.recoil_distance", config -> config.cannon.recoilDistance, (config, value) -> config.cannon.recoilDistance = value,
+                CannonConfig.MIN_RECOIL_DISTANCE, CannonConfig.MAX_RECOIL_DISTANCE);
         addNumber("cannon.ball_inaccuracy", config -> config.cannon.ballInaccuracy, (config, value) -> config.cannon.ballInaccuracy = value,
                 SiegeWeaponConfig.MIN_INACCURACY, SiegeWeaponConfig.MAX_INACCURACY);
+        addSubsection("cannon.ball");
         addNumber("cannon.ball_damage", config -> config.cannon.ballDamage, (config, value) -> config.cannon.ballDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
         addNumber("cannon.crater_size", config -> config.cannon.craterSize, (config, value) -> config.cannon.craterSize = value,
                 SiegeWeaponConfig.MIN_CRATER_SIZE, SiegeWeaponConfig.MAX_CRATER_SIZE);
-        addNumber("cannon.recoil_distance", config -> config.cannon.recoilDistance, (config, value) -> config.cannon.recoilDistance = value,
-                CannonConfig.MIN_RECOIL_DISTANCE, CannonConfig.MAX_RECOIL_DISTANCE);
         addWeaponSection("catapult", config -> config.catapult);
         addRollSpeed("catapult", config -> config.catapult);
+        addNumber("catapult.boulder_inaccuracy", config -> config.catapult.boulderInaccuracy, (config, value) -> config.catapult.boulderInaccuracy = value,
+                SiegeWeaponConfig.MIN_INACCURACY, SiegeWeaponConfig.MAX_INACCURACY);
+        addSubsection("catapult.passenger");
         addToggle("catapult.cup_seat", config -> config.catapult.cupSeat, (config, value) -> config.catapult.cupSeat = value);
         addNumber("catapult.landing_health_kept", config -> config.catapult.landingHealthKept, (config, value) -> config.catapult.landingHealthKept = value,
                 CatapultConfig.MIN_LANDING_HEALTH_KEPT, CatapultConfig.MAX_LANDING_HEALTH_KEPT);
-        addNumber("catapult.boulder_inaccuracy", config -> config.catapult.boulderInaccuracy, (config, value) -> config.catapult.boulderInaccuracy = value,
-                SiegeWeaponConfig.MIN_INACCURACY, SiegeWeaponConfig.MAX_INACCURACY);
+        addSubsection("catapult.boulder");
         addNumber("catapult.boulder_damage", config -> config.catapult.boulderDamage, (config, value) -> config.catapult.boulderDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
+        addNumber("catapult.boulder_crater_size", config -> config.catapult.craterSize, (config, value) -> config.catapult.craterSize = value,
+                SiegeWeaponConfig.MIN_CRATER_SIZE, SiegeWeaponConfig.MAX_CRATER_SIZE);
+        addSubsection("catapult.stone_bundle");
         addNumber("catapult.fragment_damage", config -> config.catapult.fragmentDamage, (config, value) -> config.catapult.fragmentDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
-        addNumber("catapult.crater_size", config -> config.catapult.craterSize, (config, value) -> config.catapult.craterSize = value,
-                SiegeWeaponConfig.MIN_CRATER_SIZE, SiegeWeaponConfig.MAX_CRATER_SIZE);
+        addNumber("catapult.fragment_radius", config -> config.catapult.fragmentRadius, (config, value) -> config.catapult.fragmentRadius = value,
+                CatapultConfig.MIN_FRAGMENT_RADIUS, CatapultConfig.MAX_FRAGMENT_RADIUS);
+        addSubsection("catapult.fire_pot");
+        addNumber("catapult.fire_pot_damage", config -> config.catapult.firePotDamage, (config, value) -> config.catapult.firePotDamage = value,
+                SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
+        addInteger("catapult.fire_radius", config -> config.catapult.fireRadius, (config, value) -> config.catapult.fireRadius = value,
+                CatapultConfig.MIN_FIRE_RADIUS, CatapultConfig.MAX_FIRE_RADIUS);
         addWeaponSection("ram", config -> config.ram);
         addRollSpeed("ram", config -> config.ram);
+        addSubsection("ram.strike");
         addInteger("ram.hits_to_break", config -> config.ram.hitsToBreak, (config, value) -> config.ram.hitsToBreak = value,
                 RamConfig.MIN_HITS_TO_BREAK, RamConfig.MAX_HITS_TO_BREAK);
         addNumber("ram.strike_damage", config -> config.ram.strikeDamage, (config, value) -> config.ram.strikeDamage = value,
@@ -76,14 +91,16 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
     }
 
     /**
-     * Adds the header of a weapon section and the rows every weapon has: maximum health, break hardness, reload length
-     * and auto reload, see {@link SiegeWeaponConfig}. The keys are {@code <name>.<setting>}.
+     * Adds the header of a weapon section, the general subsection ({@code general}, shared by every weapon) and the rows
+     * every weapon has: maximum health, break hardness, reload length and auto reload, see {@link SiegeWeaponConfig}.
+     * The keys are {@code <name>.<setting>}.
      *
      * @param name    name of the weapon, the section key and the prefix of its setting keys
      * @param section reads the weapon's section from the edited settings
      */
     private void addWeaponSection(String name, Function<SiegeConfig, SiegeWeaponConfig> section) {
         addSection(name);
+        addSubsection("general");
         addNumber(name + ".max_health", config -> section.apply(config).maxHealth, (config, value) -> section.apply(config).maxHealth = value,
                 SiegeWeaponConfig.MIN_MAX_HEALTH, SiegeWeaponConfig.MAX_MAX_HEALTH);
         addNumber(name + ".break_hardness", config -> section.apply(config).breakHardness, (config, value) -> section.apply(config).breakHardness = value,

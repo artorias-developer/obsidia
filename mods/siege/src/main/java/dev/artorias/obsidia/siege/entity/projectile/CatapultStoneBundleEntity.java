@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.projectile;
 
+import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.registry.ModEntities;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -15,7 +16,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Stone bundle thrown by the catapult: stones tied with rope that break apart at the top of the flight. Until then it
  * flies like a {@link CatapultStoneFragmentEntity} and hits like one. On the first server tick it no longer rises it breaks
- * into {@link #FRAGMENTS} fragments ({@link #split}) that scatter over about {@link #SPREAD_RADIUS} blocks around the
+ * into {@link #FRAGMENTS} fragments ({@link #split}) that scatter over about
+ * {@link dev.artorias.obsidia.siege.config.CatapultConfig#fragmentRadius} blocks around the
  * spot it would have landed on, each hitting on its own.
  */
 public class CatapultStoneBundleEntity extends CatapultStoneFragmentEntity {
@@ -23,11 +25,6 @@ public class CatapultStoneBundleEntity extends CatapultStoneFragmentEntity {
      * Number of fragments the bundle breaks into.
      */
     public static final int FRAGMENTS = 8;
-    /**
-     * Radius of the landing area of the fragments around the bundle's own landing point, in blocks, on level ground and
-     * without air drag.
-     */
-    public static final double SPREAD_RADIUS = 4.0;
     /**
      * Distance from the origin, the centre of the bundle, back to its surface, in blocks (the model reaches 5 pixels
      * behind its centre).
@@ -86,13 +83,14 @@ public class CatapultStoneBundleEntity extends CatapultStoneFragmentEntity {
     /**
      * Breaks the bundle into {@link #FRAGMENTS} fragments at its position and removes it. Each fragment keeps the
      * bundle's velocity, owner and base damage plus a random horizontal push, evenly spread over a disc whose radius is
-     * {@link #SPREAD_RADIUS} divided by the ticks flown so far: the way down from the top takes about as long as the way
-     * up, so the fragments land about that far apart whatever the throw. Clients play the snap of the rope and a puff of
+     * {@link dev.artorias.obsidia.siege.config.CatapultConfig#fragmentRadius} divided by the ticks flown so far: the way
+     * down from the top takes about as long as the way up, so the fragments land about that far apart whatever the
+     * throw. Clients play the snap of the rope and a puff of
      * stone dust themselves from one entity event ({@link #handleEntityEvent}).
      */
     private void split() {
         Vec3 motion = getDeltaMovement();
-        double push = SPREAD_RADIUS / Math.max(this.tickCount, 1);
+        double push = SiegeConfig.get().catapult.fragmentRadius / Math.max(this.tickCount, 1);
 
         for (int i = 0; i < FRAGMENTS; i++) {
             CatapultStoneFragmentEntity fragment = new CatapultStoneFragmentEntity(ModEntities.CATAPULT_STONE_FRAGMENT, level());

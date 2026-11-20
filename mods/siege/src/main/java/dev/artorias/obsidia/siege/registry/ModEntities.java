@@ -5,6 +5,7 @@ import dev.artorias.obsidia.siege.entity.projectile.BallistaArrowEntity;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaBoltEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CannonBallEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultBoulderEntity;
+import dev.artorias.obsidia.siege.entity.projectile.CatapultFirePotEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultStoneBundleEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultStoneFragmentEntity;
 import dev.artorias.obsidia.siege.entity.projectile.ThrownPassengerEntity;
@@ -98,6 +99,15 @@ public final class ModEntities {
     public static final EntityType<CatapultStoneFragmentEntity> CATAPULT_STONE_FRAGMENT = ObsidiaSiege.REGISTRAR.entityType("catapult_stone_fragment",
             EntityType.Builder.<CatapultStoneFragmentEntity>of(CatapultStoneFragmentEntity::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F)
+                    .clientTrackingRange(10)
+                    .updateInterval(20));
+
+    /**
+     * Fire pot in flight. Tracked like the boulder, because it is thrown as high and far.
+     */
+    public static final EntityType<CatapultFirePotEntity> CATAPULT_FIRE_POT = ObsidiaSiege.REGISTRAR.entityType("catapult_fire_pot",
+            EntityType.Builder.<CatapultFirePotEntity>of(CatapultFirePotEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
                     .clientTrackingRange(10)
                     .updateInterval(20));
 
