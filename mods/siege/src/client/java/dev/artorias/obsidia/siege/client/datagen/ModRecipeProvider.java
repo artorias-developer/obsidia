@@ -56,6 +56,15 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .unlockedBy(getHasName(Items.IRON_INGOT), has(Items.IRON_INGOT))
                 .save(output);
 
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.BALLISTA_BOLA)
+                .pattern(" N ")
+                .pattern(" R ")
+                .pattern("N N")
+                .define('N', Items.IRON_NUGGET)
+                .define('R', CoreItems.ROPE)
+                .unlockedBy(getHasName(CoreItems.ROPE), has(CoreItems.ROPE))
+                .save(output);
+
         CountedShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.BALLISTA)
                 .pattern("BBB")
                 .pattern("STS")

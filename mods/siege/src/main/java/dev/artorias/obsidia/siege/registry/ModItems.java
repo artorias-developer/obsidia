@@ -22,6 +22,11 @@ public final class ModItems {
     public static final Item BALLISTA_ARROW = ObsidiaSiege.REGISTRAR.item("ballista_arrow", new Item(new Item.Properties()));
 
     /**
+     * Ballista ammo that binds the legs of the entity it hits.
+     */
+    public static final Item BALLISTA_BOLA = ObsidiaSiege.REGISTRAR.item("ballista_bola", new Item(new Item.Properties()));
+
+    /**
      * Item that places a cannon.
      */
     public static final SiegeWeaponItem CANNON = ObsidiaSiege.REGISTRAR.item("cannon",
@@ -93,7 +98,7 @@ public final class ModItems {
     public static void init() {
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, REPAIR_HAMMER);
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.SPAWN_ITEMS, BALLISTA, CANNON, CATAPULT, RAM);
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.AMMO, BALLISTA_ARROW, CANNON_BALL, CANNON_SMOKE_SHELL, CANNON_GRAPESHOT, CATAPULT_BOULDER, CATAPULT_STONE_BUNDLE, CATAPULT_FIRE_POT,
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.AMMO, BALLISTA_ARROW, BALLISTA_BOLA, CANNON_BALL, CANNON_SMOKE_SHELL, CANNON_GRAPESHOT, CATAPULT_BOULDER, CATAPULT_STONE_BUNDLE, CATAPULT_FIRE_POT,
                 CATAPULT_BEEHIVE);
     }
 }

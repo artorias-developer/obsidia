@@ -2,6 +2,7 @@ package dev.artorias.obsidia.siege.client.config;
 
 import dev.artorias.obsidia.core.client.config.ConfigScreen;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
+import dev.artorias.obsidia.siege.config.BallistaConfig;
 import dev.artorias.obsidia.siege.config.CannonConfig;
 import dev.artorias.obsidia.siege.config.CatapultConfig;
 import dev.artorias.obsidia.siege.config.RamConfig;
@@ -45,6 +46,13 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
         addSubsection("ballista.ballista_arrow");
         addNumber("ballista.ballista_arrow_damage", config -> config.ballista.ballistaArrowDamage, (config, value) -> config.ballista.ballistaArrowDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
+        addSubsection("ballista.bola");
+        addNumber("ballista.bola_damage", config -> config.ballista.bolaDamage, (config, value) -> config.ballista.bolaDamage = value,
+                SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
+        addNumber("ballista.entangle_slowdown", config -> config.ballista.entangleSlowdown, (config, value) -> config.ballista.entangleSlowdown = value,
+                BallistaConfig.MIN_ENTANGLE_SLOWDOWN, BallistaConfig.MAX_ENTANGLE_SLOWDOWN);
+        addInteger("ballista.entangle_seconds", config -> config.ballista.entangleSeconds, (config, value) -> config.ballista.entangleSeconds = value,
+                BallistaConfig.MIN_ENTANGLE_SECONDS, BallistaConfig.MAX_ENTANGLE_SECONDS);
         addWeaponSection("cannon", config -> config.cannon);
         addRollSpeed("cannon", config -> config.cannon);
         addNumber("cannon.recoil_distance", config -> config.cannon.recoilDistance, (config, value) -> config.cannon.recoilDistance = value,

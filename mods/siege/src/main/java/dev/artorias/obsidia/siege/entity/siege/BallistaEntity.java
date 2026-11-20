@@ -3,7 +3,9 @@ package dev.artorias.obsidia.siege.entity.siege;
 import dev.artorias.obsidia.siege.config.BallistaConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaArrowEntity;
+import dev.artorias.obsidia.siege.entity.projectile.BallistaBolaEntity;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaBoltEntity;
+import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.registry.ModEntities;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import dev.artorias.obsidia.siege.registry.ModTags;
@@ -20,7 +22,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Ballista: 60 health by default (three rows of hearts), loads anything in the {@code obsidia_siege:ballista_ammo} item tag
- * (all vanilla arrows and the ballista arrow), reloads for 3 seconds by default and fires a {@link BallistaBoltEntity}.
+ * (all vanilla arrows, the ballista arrow and the bola), reloads for 3 seconds by default and fires a
+ * {@link BallistaBoltEntity} or a {@link BallistaBolaEntity}.
  * Health, break hardness, reload length, spread and damage come from {@link BallistaConfig}.
  */
 public class BallistaEntity extends SiegeWeaponEntity {
@@ -83,14 +86,18 @@ public class BallistaEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * The ballista arrow becomes a {@link BallistaArrowEntity} with its own model; vanilla arrows become a
-     * {@link BallistaBoltEntity} carrying the arrow item (tipped and spectral effects included).
+     * The ballista arrow becomes a {@link BallistaArrowEntity} with its own model, the bola a
+     * {@link BallistaBolaEntity}; vanilla arrows become a {@link BallistaBoltEntity} carrying the arrow item (tipped and
+     * spectral effects included).
      *
      * @param ammo ammo item the projectile is made from
      * @return a new, not yet positioned or spawned projectile
      */
     @Override
-    public BallistaBoltEntity createProjectile(ItemStack ammo) {
+    public SiegeProjectileEntity createProjectile(ItemStack ammo) {
+        if (ammo.is(ModItems.BALLISTA_BOLA))
+            return new BallistaBolaEntity(ModEntities.BALLISTA_BOLA, level(), ammo);
+
         if (ammo.is(ModItems.BALLISTA_ARROW))
             return new BallistaArrowEntity(ModEntities.BALLISTA_ARROW, level(), ammo);
 
@@ -108,7 +115,7 @@ public class BallistaEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * Vanilla arrows and the ballista arrow both fall 4 times slower than an arrow.
+     * Vanilla arrows, the ballista arrow and the bola all fall 4 times slower than an arrow.
      *
      * @return {@link BallistaBoltEntity#GRAVITY}
      */
@@ -129,14 +136,17 @@ public class BallistaEntity extends SiegeWeaponEntity {
 
     /**
      * Base damage for the launched projectile: {@link BallistaConfig#arrowDamage} for a vanilla arrow (18 by default),
-     * {@link BallistaConfig#ballistaArrowDamage} for the ballista arrow (36 by default). Both deal exactly their base
-     * damage whatever their speed, see {@link dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity#isModAmmo()}.
+     * {@link BallistaConfig#ballistaArrowDamage} for the ballista arrow (36 by default), {@link BallistaConfig#bolaDamage}
+     * for the bola (4 by default). All deal exactly their base damage whatever their speed, see {@link dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity#isModAmmo()}.
      *
      * @param ammo   ammo item being launched
      * @param config ballista settings the projectile is launched with
      * @return base damage to set on the projectile
      */
     public static double baseDamageFor(ItemStack ammo, BallistaConfig config) {
+        if (ammo.is(ModItems.BALLISTA_BOLA))
+            return config.bolaDamage;
+
         return ammo.is(ModItems.BALLISTA_ARROW) ? config.ballistaArrowDamage : config.arrowDamage;
     }
 
@@ -153,7 +163,7 @@ public class BallistaEntity extends SiegeWeaponEntity {
     @Override
     protected void launch(@Nullable Player gunner, ItemStack ammo, Vec3 tail, Vec3 direction) {
         BallistaConfig config = getConfig();
-        BallistaBoltEntity bolt = createProjectile(ammo);
+        SiegeProjectileEntity bolt = createProjectile(ammo);
         Vec3 origin = tail.add(direction.scale(bolt.getTailOffset()));
 
         bolt.setBaseDamage(baseDamageFor(ammo, config));

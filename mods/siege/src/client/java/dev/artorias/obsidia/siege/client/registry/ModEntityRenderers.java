@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.entity.NoopRenderer;
  */
 public final class ModEntityRenderers {
     private static final float NO_SHADOW = 0.0F;
+    private static final float BALLISTA_BOLA_LIFT_PIXELS = 0.5F;
     private static final float CANNON_BALL_CENTER_PIXELS = 2.0F;
     private static final float CANNON_SMOKE_SHELL_CENTER_PIXELS = 2.0F;
     private static final float CANNON_GRAPESHOT_CENTER_PIXELS = 1.0F;
@@ -33,7 +34,8 @@ public final class ModEntityRenderers {
 
     /**
      * Registers a renderer for every mod entity type. The catapult turns its {@code catapult} bone, has no pitch bone,
-     * two wheel bones and ropes one pixel thick; the boulder's centre lies 4.5 pixels
+     * two wheel bones and ropes one pixel thick; the bola is lowered by half a pixel, so its weights lie on the
+     * ballista's trough; the boulder's centre lies 4.5 pixels
      * high in its model, the cannon ball's and the smoke shell's 2 pixels, the grapeshot pellet's 1 pixel, the stone bundle's 4.75 pixels, its fragment's 2 pixels, the fire pot's and the beehive's 5 pixels. The ram turns its {@code ram} bone like the catapult, without a
      * pitch bone, with two wheel bones. The carrier of a thrown player is invisible, only the player is
      * drawn; the smoke cloud has no model, its smoke is particles.
@@ -42,6 +44,8 @@ public final class ModEntityRenderers {
         EntityRendererRegistry.register(ModEntities.BALLISTA, context -> new SiegeWeaponRenderer<>(context, "ballista", NO_SHADOW));
         EntityRendererRegistry.register(ModEntities.BALLISTA_BOLT, BallistaBoltRenderer::new);
         EntityRendererRegistry.register(ModEntities.BALLISTA_ARROW, BallistaArrowRenderer::new);
+        EntityRendererRegistry.register(ModEntities.BALLISTA_BOLA, context -> new GeoProjectileRenderer<>(context, "ballista_bola",
+                (float) (-BALLISTA_BOLA_LIFT_PIXELS / ModelUnits.PIXELS_PER_BLOCK), 0.0F));
         EntityRendererRegistry.register(ModEntities.CANNON, context -> new SiegeWeaponRenderer<>(context, "cannon", "cannon", "barrel", NO_SHADOW, true,
                 SiegeWeaponModel.WHEELS_BONE));
         EntityRendererRegistry.register(ModEntities.CANNON_BALL, context -> new ExplosiveProjectileRenderer<>(context, "cannon_ball", CANNON_BALL_CENTER_PIXELS));

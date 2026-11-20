@@ -3,6 +3,7 @@ package dev.artorias.obsidia.siege.registry;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 import dev.artorias.obsidia.siege.entity.CannonSmokeCloudEntity;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaArrowEntity;
+import dev.artorias.obsidia.siege.entity.projectile.BallistaBolaEntity;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaBoltEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CannonBallEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CannonGrapeshotEntity;
@@ -47,6 +48,15 @@ public final class ModEntities {
      */
     public static final EntityType<BallistaArrowEntity> BALLISTA_ARROW = ObsidiaSiege.REGISTRAR.entityType("ballista_arrow",
             EntityType.Builder.<BallistaArrowEntity>of(BallistaArrowEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(8)
+                    .updateInterval(20));
+
+    /**
+     * Bola in flight. Tracked like the ballista arrow.
+     */
+    public static final EntityType<BallistaBolaEntity> BALLISTA_BOLA = ObsidiaSiege.REGISTRAR.entityType("ballista_bola",
+            EntityType.Builder.<BallistaBolaEntity>of(BallistaBolaEntity::new, MobCategory.MISC)
                     .sized(0.5F, 0.5F)
                     .clientTrackingRange(8)
                     .updateInterval(20));
