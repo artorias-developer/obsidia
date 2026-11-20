@@ -195,8 +195,8 @@ public class BallistaBoltEntity extends SiegeProjectileEntity {
     }
 
     /**
-     * A vanilla arrow fired from the ballista hits like a vanilla arrow: its damage scales with its speed and shields
-     * block it.
+     * A vanilla arrow fired from the ballista deals exactly its base damage like every siege projectile, but shields
+     * block it like a vanilla arrow.
      *
      * @return false
      */

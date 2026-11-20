@@ -10,6 +10,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -17,8 +18,11 @@ import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -32,7 +36,11 @@ import java.util.function.ToIntFunction;
 /**
  * Base settings screen of an Obsidia mod, opened from Mod Menu. Edits a copy of the mod's {@link ConfigFile} settings
  * and applies it on Done, so nothing changes until the player confirms. Fields with text that is not a number in the
- * allowed range turn red and disable Done. A mod subclasses it and lists its settings in {@link #addSettings()}.
+ * allowed range turn red, as does the tab holding them, and disable Done. A mod subclasses it and lists its settings
+ * in {@link #addSettings()}.
+ * <p>
+ * Every section is a separate tab: the tabs are listed in a sidebar on the left, the rows of the selected one, with
+ * their subsection headers, fill the list on the right. On/off buttons show their value in green or red.
  * <p>
  * The settings are read by the logical server: they take effect in single player and LAN worlds hosted by this
  * client; on a remote server its own file is used, which the screen points out.
@@ -50,19 +58,29 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
     private static final int BUTTON_WIDTH = 100;
     private static final int MAX_INPUT_LENGTH = 16;
     private static final int ROW_WIDTH = 310;
+    private static final int ROW_MARGIN = 20;
     private static final int FIELD_WIDTH = 80;
     private static final int FIELD_HEIGHT = 20;
+    private static final int SIDEBAR_WIDTH = 120;
+    private static final int TAB_HEIGHT = 20;
+    private static final int TAB_MARGIN = 6;
+    private static final int TAB_TEXT_PADDING = 4;
+    private static final int SCROLLBAR_WIDTH = 6;
     private static final int INVALID_COLOR = 0xFF5555;
     private static final int VALID_COLOR = 0xE0E0E0;
     private static final int LABEL_COLOR = 0xFFFFFF;
+    private static final int TAB_COLOR = 0xA0A0A0;
     private static final int SUBSECTION_COLOR = 0xFFD37F;
 
     private final Screen parent;
     private final ConfigFile<T> file;
     private final String prefix;
     private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
+    private final List<Tab> tabs = new ArrayList<>();
     private final List<NumberEntry> numberEntries = new ArrayList<>();
     private T config;
+    private int selectedTab;
+    private TabList tabList;
     private SettingsList list;
     private Button doneButton;
 
@@ -82,8 +100,8 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
     }
 
     /**
-     * Builds the header (title and, on a remote server, a note that its settings apply), the list of settings and
-     * the footer buttons.
+     * Builds the header (title and, on a remote server, a note that its settings apply), the sidebar of tabs, the list
+     * of settings and the footer buttons. The selected tab is kept when the screen is rebuilt, for example on resize.
      */
     @Override
     protected void init() {
@@ -95,42 +113,72 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
         if (isOnRemoteServer())
             header.addChild(new StringWidget(Component.translatable(CORE_PREFIX + "remote_server").withStyle(ChatFormatting.GRAY), this.font));
 
-        this.list = this.layout.addToContents(new SettingsList(this.minecraft));
-        fillList();
-
         LinearLayout footer = this.layout.addToFooter(LinearLayout.horizontal().spacing(FOOTER_SPACING));
 
         footer.addChild(Button.builder(Component.translatable(CORE_PREFIX + "reset"), button -> resetToDefaults()).width(BUTTON_WIDTH).build());
         footer.addChild(Button.builder(CommonComponents.GUI_CANCEL, button -> onClose()).width(BUTTON_WIDTH).build());
         this.doneButton = footer.addChild(Button.builder(CommonComponents.GUI_DONE, button -> save()).width(BUTTON_WIDTH).build());
 
+        this.layout.arrangeElements();
+        this.tabList = addRenderableWidget(new TabList(this.minecraft));
+        this.list = addRenderableWidget(new SettingsList(this.minecraft));
         this.layout.visitWidgets(this::addRenderableWidget);
+        fillList();
         repositionElements();
         updateDoneButton();
     }
 
     /**
-     * Recreates the list rows from the edited settings.
+     * Recreates the tabs and their rows from the edited settings and shows the selected tab again.
      */
     private void fillList() {
-        this.list.clear();
+        this.tabs.clear();
         this.numberEntries.clear();
         addSettings();
+        this.tabList.setTabs(this.tabs);
+        selectTab(Mth.clamp(this.selectedTab, 0, Math.max(this.tabs.size() - 1, 0)));
+    }
+
+    /**
+     * Shows the rows of a tab in the settings list, scrolled to the top, and marks the tab in the sidebar.
+     *
+     * @param index index of the tab
+     */
+    private void selectTab(int index) {
+        if (index >= this.tabs.size())
+            return;
+
+        this.selectedTab = index;
+        this.list.showRows(this.tabs.get(index).rows);
+        this.tabList.markSelected(index);
     }
 
     /**
      * Adds the rows of the mod's settings in display order with {@link #addSection}, {@link #addSubsection},
-     * {@link #addNumber}, {@link #addInteger} and {@link #addToggle}. Called whenever the list is rebuilt.
+     * {@link #addNumber}, {@link #addInteger} and {@link #addToggle}. Every section becomes a tab holding the rows
+     * added after it up to the next section. Called whenever the rows are rebuilt.
      */
     protected abstract void addSettings();
 
     /**
-     * Adds a section header row; the title is {@code config.<mod id>.<key>}.
+     * Starts a section, a separate tab in the sidebar; the title is {@code config.<mod id>.<key>}.
      *
      * @param key translation key suffix of the section
      */
     protected void addSection(String key) {
-        this.list.addSection(Component.translatable(this.prefix + key));
+        this.tabs.add(new Tab(Component.translatable(this.prefix + key)));
+    }
+
+    /**
+     * Adds a row to the last section; rows added before any section go to a tab named like the screen.
+     *
+     * @param row row to add
+     */
+    private void addRow(Row row) {
+        if (this.tabs.isEmpty())
+            this.tabs.add(new Tab(this.title));
+
+        this.tabs.getLast().rows.add(row);
     }
 
     /**
@@ -140,7 +188,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
      * @param key translation key suffix of the subsection
      */
     protected void addSubsection(String key) {
-        this.list.addRow(new SubsectionEntry(Component.translatable(this.prefix + key)));
+        addRow(new SubsectionEntry(Component.translatable(this.prefix + key)));
     }
 
     /**
@@ -197,20 +245,21 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
         box.setResponder(text -> {
             Float parsed = entry.parse();
 
-            box.setTextColor(parsed != null ? VALID_COLOR : INVALID_COLOR);
+            entry.valid = parsed != null;
+            box.setTextColor(entry.valid ? VALID_COLOR : INVALID_COLOR);
 
-            if (parsed != null)
+            if (entry.valid)
                 setter.accept(this.config, parsed);
 
             updateDoneButton();
         });
         this.numberEntries.add(entry);
-        this.list.addRow(entry);
+        addRow(entry);
     }
 
     /**
-     * Adds a row with an on/off button bound to one setting. The label is {@code config.<mod id>.<key>}, the tooltip
-     * {@code config.<mod id>.<key>.tooltip}.
+     * Adds a row with an on/off button bound to one setting, showing its value in green or red. The label is
+     * {@code config.<mod id>.<key>}, the tooltip {@code config.<mod id>.<key>.tooltip}.
      *
      * @param key    translation key suffix of the setting
      * @param getter reads the setting from the edited settings
@@ -219,12 +268,15 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
     protected void addToggle(String key, Predicate<T> getter, BiConsumer<T, Boolean> setter) {
         Component label = Component.translatable(this.prefix + key);
         Tooltip tooltip = Tooltip.create(Component.translatable(this.prefix + key + ".tooltip"));
-        CycleButton<Boolean> button = CycleButton.onOffBuilder(getter.test(this.config))
+        CycleButton<Boolean> button = CycleButton.booleanBuilder(
+                        CommonComponents.OPTION_ON.copy().withStyle(ChatFormatting.GREEN),
+                        CommonComponents.OPTION_OFF.copy().withStyle(ChatFormatting.RED))
+                .withInitialValue(getter.test(this.config))
                 .displayOnlyValue()
                 .withTooltip(value -> tooltip)
                 .create(0, 0, FIELD_WIDTH, FIELD_HEIGHT, label, (cycle, value) -> setter.accept(this.config, value));
 
-        this.list.addRow(new ToggleEntry(label, button));
+        addRow(new ToggleEntry(label, button));
     }
 
     /**
@@ -247,7 +299,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
         boolean valid = true;
 
         for (NumberEntry entry : this.numberEntries) {
-            valid &= entry.parse() != null;
+            valid &= entry.valid;
         }
 
         this.doneButton.active = valid;
@@ -280,14 +332,23 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
     }
 
     /**
-     * Lays the header, list and footer out for the current window size.
+     * Lays the header and footer out for the current window size, puts the sidebar of tabs on the left of the space
+     * between them and the settings list on the rest.
      */
     @Override
     protected void repositionElements() {
         this.layout.arrangeElements();
 
-        if (this.list != null)
-            this.list.updateSize(this.width, this.layout);
+        int top = this.layout.getHeaderHeight();
+        int height = this.layout.getContentHeight();
+
+        if (this.tabList != null)
+            this.tabList.updateSizeAndPosition(SIDEBAR_WIDTH, height, top);
+
+        if (this.list != null) {
+            this.list.updateSizeAndPosition(this.width - SIDEBAR_WIDTH, height, top);
+            this.list.setX(SIDEBAR_WIDTH);
+        }
     }
 
     /**
@@ -300,7 +361,191 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
     }
 
     /**
-     * Scrollable list of section headers and setting rows.
+     * One section of the settings, shown as a tab: its title and its rows, built once per {@link #fillList()} and
+     * kept while other tabs are shown, so edits and invalid text survive switching tabs.
+     */
+    private final class Tab {
+        private final Component title;
+        private final List<Row> rows = new ArrayList<>();
+
+        /**
+         * Creates an empty tab.
+         *
+         * @param title section title shown in the sidebar
+         */
+        Tab(Component title) {
+            this.title = title;
+        }
+
+        /**
+         * Checks whether a number field of this tab holds invalid text.
+         *
+         * @return whether the tab has an invalid field
+         */
+        boolean hasInvalidField() {
+            for (Row row : this.rows) {
+                if (row.isInvalid())
+                    return true;
+            }
+
+            return false;
+        }
+    }
+
+    /**
+     * Sidebar listing the tabs; selecting one by click or keys shows its rows in the settings list.
+     */
+    private class TabList extends ObjectSelectionList<TabEntry> {
+        private boolean marking;
+
+        /**
+         * Creates an empty sidebar; its size is set by {@link ConfigScreen#repositionElements()}.
+         *
+         * @param minecraft client instance
+         */
+        TabList(Minecraft minecraft) {
+            super(minecraft, SIDEBAR_WIDTH, ConfigScreen.this.layout.getContentHeight(),
+                    ConfigScreen.this.layout.getHeaderHeight(), TAB_HEIGHT);
+        }
+
+        /**
+         * Replaces the entries with one per tab.
+         *
+         * @param tabs tabs in display order
+         */
+        void setTabs(List<Tab> tabs) {
+            List<TabEntry> entries = new ArrayList<>(tabs.size());
+
+            for (int i = 0; i < tabs.size(); i++) {
+                entries.add(new TabEntry(tabs.get(i), i));
+            }
+
+            replaceEntries(entries);
+        }
+
+        /**
+         * Marks the entry of a tab as selected without switching tabs again.
+         *
+         * @param index index of the tab
+         */
+        void markSelected(int index) {
+            this.marking = true;
+            setSelected(getEntry(index));
+            this.marking = false;
+        }
+
+        /**
+         * Selects an entry and, when the player chose it, shows its tab.
+         *
+         * @param entry entry to select, or null
+         */
+        @Override
+        public void setSelected(@Nullable TabEntry entry) {
+            super.setSelected(entry);
+
+            if (entry != null && !this.marking)
+                selectTab(entry.index);
+        }
+
+        /**
+         * Makes the entries as wide as the sidebar without its margins.
+         *
+         * @return row width in GUI pixels
+         */
+        @Override
+        public int getRowWidth() {
+            return getWidth() - TAB_MARGIN * 2;
+        }
+
+        /**
+         * Puts the scroll bar at the sidebar's right edge, so it stays inside the sidebar.
+         *
+         * @return left edge of the scroll bar
+         */
+        @Override
+        protected int getScrollbarPosition() {
+            return getRight() - SCROLLBAR_WIDTH;
+        }
+    }
+
+    /**
+     * Sidebar entry of one tab: its title, white when selected or hovered, gray otherwise, red while the tab holds an
+     * invalid field; cut to the entry width.
+     */
+    private class TabEntry extends ObjectSelectionList.Entry<TabEntry> {
+        private final Tab tab;
+        private final int index;
+        private FormattedCharSequence text = FormattedCharSequence.EMPTY;
+        private int textWidth = -1;
+
+        /**
+         * Creates the entry.
+         *
+         * @param tab   tab it selects
+         * @param index index of the tab
+         */
+        TabEntry(Tab tab, int index) {
+            this.tab = tab;
+            this.index = index;
+        }
+
+        /**
+         * Draws the title at the left of the entry, cut to its width, which is measured again only when it changes.
+         *
+         * @param graphics    graphics to draw with
+         * @param index       unused
+         * @param top         top of the entry
+         * @param left        left edge of the entry
+         * @param width       width of the entry
+         * @param height      height of the entry
+         * @param mouseX      unused
+         * @param mouseY      unused
+         * @param hovering    whether the mouse is over the entry
+         * @param partialTick unused
+         */
+        @Override
+        public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY,
+                           boolean hovering, float partialTick) {
+            int available = width - TAB_TEXT_PADDING * 2;
+
+            if (available != this.textWidth) {
+                this.textWidth = available;
+                this.text = Language.getInstance().getVisualOrder(ConfigScreen.this.font.substrByWidth(this.tab.title, available));
+            }
+
+            int color = this.tab.hasInvalidField() ? INVALID_COLOR
+                    : this.index == ConfigScreen.this.selectedTab || hovering ? LABEL_COLOR : TAB_COLOR;
+
+            graphics.drawString(ConfigScreen.this.font, this.text, left + TAB_TEXT_PADDING,
+                    top + (height - ConfigScreen.this.font.lineHeight) / 2, color);
+        }
+
+        /**
+         * Accepts every click, so the list selects the entry.
+         *
+         * @param mouseX unused
+         * @param mouseY unused
+         * @param button unused
+         * @return true
+         */
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            return true;
+        }
+
+        /**
+         * Narrates the tab title.
+         *
+         * @return the title
+         */
+        @Override
+        public Component getNarration() {
+            return this.tab.title;
+        }
+    }
+
+    /**
+     * Scrollable list of the selected tab's subsection headers and setting rows.
      */
     private class SettingsList extends ContainerObjectSelectionList<Row> {
         /**
@@ -309,43 +554,28 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
          * @param minecraft client instance
          */
         SettingsList(Minecraft minecraft) {
-            super(minecraft, ConfigScreen.this.width, ConfigScreen.this.layout.getContentHeight(),
+            super(minecraft, ConfigScreen.this.width - SIDEBAR_WIDTH, ConfigScreen.this.layout.getContentHeight(),
                     ConfigScreen.this.layout.getHeaderHeight(), ROW_HEIGHT);
         }
 
         /**
-         * Removes all rows.
-         */
-        void clear() {
-            clearEntries();
-        }
-
-        /**
-         * Adds a section header row.
+         * Replaces the rows and scrolls to the top.
          *
-         * @param title section title
+         * @param rows rows of the selected tab
          */
-        void addSection(Component title) {
-            addEntry(new SectionEntry(title));
+        void showRows(List<Row> rows) {
+            replaceEntries(rows);
+            setScrollAmount(0.0);
         }
 
         /**
-         * Adds a setting row.
-         *
-         * @param entry row to add
-         */
-        void addRow(Row entry) {
-            addEntry(entry);
-        }
-
-        /**
-         * Makes the rows wide enough for a label and a number field.
+         * Makes the rows wide enough for a label and a number field, narrower when the list leaves no room for that.
          *
          * @return row width in GUI pixels
          */
         @Override
         public int getRowWidth() {
-            return ROW_WIDTH;
+            return Math.min(ROW_WIDTH, getWidth() - ROW_MARGIN * 2);
         }
     }
 
@@ -358,68 +588,20 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
          */
         Row() {
         }
-    }
-
-    /**
-     * Row with a centered, bold section title.
-     */
-    private class SectionEntry extends Row {
-        private final Component title;
 
         /**
-         * Creates the row.
+         * Checks whether the row holds a value that cannot be saved.
          *
-         * @param title section title
+         * @return false; rows with a field override it
          */
-        SectionEntry(Component title) {
-            this.title = title.copy().withStyle(ChatFormatting.BOLD);
-        }
-
-        /**
-         * Draws the title centered in the row.
-         *
-         * @param graphics    graphics to draw with
-         * @param index       unused
-         * @param top         top of the row
-         * @param left        left edge of the row
-         * @param width       width of the row
-         * @param height      height of the row
-         * @param mouseX      unused
-         * @param mouseY      unused
-         * @param hovering    unused
-         * @param partialTick unused
-         */
-        @Override
-        public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY,
-                           boolean hovering, float partialTick) {
-            graphics.drawCenteredString(ConfigScreen.this.font, this.title, left + width / 2,
-                    top + (height - ConfigScreen.this.font.lineHeight) / 2, LABEL_COLOR);
-        }
-
-        /**
-         * Returns no children; the row is not interactive.
-         *
-         * @return an empty list
-         */
-        @Override
-        public List<? extends GuiEventListener> children() {
-            return List.of();
-        }
-
-        /**
-         * Returns no narratable children; the title is narrated with the screen.
-         *
-         * @return an empty list
-         */
-        @Override
-        public List<? extends NarratableEntry> narratables() {
-            return List.of();
+        boolean isInvalid() {
+            return false;
         }
     }
 
     /**
      * Row with a left-aligned subsection title, underlined in a warm colour, so it stands apart from the white setting
-     * labels and the centered, bold section titles.
+     * labels.
      */
     private class SubsectionEntry extends Row {
         private final Component title;
@@ -546,6 +728,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
         private final float min;
         private final float max;
         private final boolean wholeOnly;
+        private boolean valid = true;
 
         /**
          * Creates the row.
@@ -562,6 +745,16 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
             this.min = min;
             this.max = max;
             this.wholeOnly = wholeOnly;
+        }
+
+        /**
+         * Checks whether the field text is not a valid value, as found when it last changed.
+         *
+         * @return whether the field is invalid
+         */
+        @Override
+        boolean isInvalid() {
+            return !this.valid;
         }
 
         /**

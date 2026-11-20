@@ -56,7 +56,8 @@
   "config.obsidia_siege.title": "Настройки Obsidia Siege",
   "config.obsidia_siege.general": "Основное",
   "config.obsidia_siege.ballista": "Баллиста",
-  "config.obsidia_siege.ballista.projectiles": "Снаряды",
+  "config.obsidia_siege.ballista.arrow": "Обычная стрела",
+  "config.obsidia_siege.ballista.ballista_arrow": "Стрела баллисты",
   "config.obsidia_siege.ballista.max_health": "Здоровье",
   "config.obsidia_siege.ballista.max_health.tooltip": "Запас здоровья баллисты.",
   "config.obsidia_siege.ballista.break_hardness": "Прочность",
@@ -157,5 +158,6 @@
   "config.obsidia_siege.ram.strike_damage.tooltip": "Урон от удара тарана.",
   "config.obsidia_siege.repair_hammer": "Ремонтный молоток",
   "config.obsidia_siege.repair_hammer.health_per_use": "Здоровье за удар",
-  "config.obsidia_siege.repair_hammer.health_per_use.tooltip": "Здоровье орудия за один удар молотка."
+  "config.obsidia_siege.repair_hammer.health_per_use.tooltip": "Здоровье орудия за один удар молотка.",
+  "config.jade.plugin_obsidia_siege.siege_weapon_health": "Здоровье осадных орудий"
 }

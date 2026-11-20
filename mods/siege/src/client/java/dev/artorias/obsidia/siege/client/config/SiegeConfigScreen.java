@@ -30,7 +30,7 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
 
     /**
      * Adds the ballista section, then the cannon section, then the catapult section, then the ram section, then the
-     * repair hammer section. Every weapon section starts with the general subsection (the common rows, the rolling
+     * repair hammer section, whose rows are under the general subsection. Every weapon section starts with the general subsection (the common rows, the rolling
      * speed of a weapon on wheels, then the weapon's own general settings such as spread), followed by a subsection per
      * projectile or per kind of action with its settings.
      */
@@ -39,9 +39,10 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
         addWeaponSection("ballista", config -> config.ballista);
         addNumber("ballista.bolt_inaccuracy", config -> config.ballista.boltInaccuracy, (config, value) -> config.ballista.boltInaccuracy = value,
                 SiegeWeaponConfig.MIN_INACCURACY, SiegeWeaponConfig.MAX_INACCURACY);
-        addSubsection("ballista.projectiles");
+        addSubsection("ballista.arrow");
         addNumber("ballista.arrow_damage", config -> config.ballista.arrowDamage, (config, value) -> config.ballista.arrowDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
+        addSubsection("ballista.ballista_arrow");
         addNumber("ballista.ballista_arrow_damage", config -> config.ballista.ballistaArrowDamage, (config, value) -> config.ballista.ballistaArrowDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
         addWeaponSection("cannon", config -> config.cannon);
@@ -101,6 +102,7 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
         addNumber("ram.strike_damage", config -> config.ram.strikeDamage, (config, value) -> config.ram.strikeDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
         addSection("repair_hammer");
+        addSubsection("general");
         addNumber("repair_hammer.health_per_use", config -> config.repairHammer.healthPerUse, (config, value) -> config.repairHammer.healthPerUse = value,
                 RepairHammerConfig.MIN_HEALTH_PER_USE, RepairHammerConfig.MAX_HEALTH_PER_USE);
     }

@@ -18,8 +18,8 @@ import org.spongepowered.asm.mixin.injection.At;
 /**
  * Common mixin into arrows: lets the carrier of a player thrown by a catapult trace its move once a tick against
  * blocks with collision, blocks without collision and fluids together, instead of a second trace of its own next to
- * the vanilla one, which sees only block collision; makes the direct hit of a projectile made from the mod's own
- * ammo deal exactly its base damage as a damage type shields do not block.
+ * the vanilla one, which sees only block collision; makes the direct hit of every siege projectile deal exactly its
+ * base damage, and of one made from the mod's own ammo as a damage type shields do not block.
  */
 @Mixin(AbstractArrow.class)
 public abstract class AbstractArrowMixin {
@@ -74,9 +74,9 @@ public abstract class AbstractArrowMixin {
     }
 
     /**
-     * Makes a direct hit of a projectile made from the mod's own ammo ({@link SiegeProjectileEntity#isModAmmo()})
-     * deal exactly its base damage, the value from the settings, instead of the vanilla base damage times the
-     * current speed rounded up; every other arrow keeps the vanilla damage.
+     * Makes a direct hit of every siege projectile, vanilla arrows fired from the ballista included, deal exactly its
+     * base damage, the value from the settings, instead of the vanilla base damage times the current speed rounded up
+     * plus the random critical bonus; every other arrow keeps the vanilla damage.
      *
      * @param target   the entity that was hit
      * @param source   damage source of the hit
@@ -90,7 +90,7 @@ public abstract class AbstractArrowMixin {
     )
     private boolean obsidia$siegeProjectileFixedDamage(Entity target, DamageSource source, float amount,
                                                        Operation<Boolean> original) {
-        if ((Object) this instanceof SiegeProjectileEntity projectile && projectile.isModAmmo())
+        if ((Object) this instanceof SiegeProjectileEntity projectile)
             return original.call(target, source, (float) projectile.getBaseDamage());
 
         return original.call(target, source, amount);

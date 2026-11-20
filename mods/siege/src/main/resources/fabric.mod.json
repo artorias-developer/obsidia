@@ -27,6 +27,9 @@
     ],
     "modmenu": [
       "dev.artorias.obsidia.siege.client.compat.ModMenuIntegration"
+    ],
+    "jade": [
+      "dev.artorias.obsidia.siege.client.compat.JadeIntegration"
     ]
   },
   "mixins": [
@@ -45,7 +48,8 @@
     "obsidia_core": "${version}"
   },
   "suggests": {
-    "modmenu": "*"
+    "modmenu": "*",
+    "jade": "*"
   },
   "custom": {
     "modmenu": {

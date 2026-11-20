@@ -49,6 +49,7 @@ Dependencies:
 
 Integrations:
   - [Mod Menu](https://www.curseforge.com/minecraft/mc-mods/modmenu) - opens the mod settings from the mods list.
+  - [Jade](https://www.curseforge.com/minecraft/mc-mods/jade) - shows the health of the siege weapon you look at.
 
 ## FAQ
 

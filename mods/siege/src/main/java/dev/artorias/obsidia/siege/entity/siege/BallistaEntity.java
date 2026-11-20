@@ -129,19 +129,15 @@ public class BallistaEntity extends SiegeWeaponEntity {
 
     /**
      * Base damage for the launched projectile: {@link BallistaConfig#arrowDamage} for a vanilla arrow (18 by default),
-     * {@link BallistaConfig#ballistaArrowDamage} for the ballista arrow (36 by default). The ballista arrow deals exactly
-     * its base damage (see {@link dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity#isModAmmo()}); a
-     * vanilla arrow multiplies it by its speed like any arrow, so for it the damage is divided by {@link #BOLT_SPEED}.
+     * {@link BallistaConfig#ballistaArrowDamage} for the ballista arrow (36 by default). Both deal exactly their base
+     * damage whatever their speed, see {@link dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity#isModAmmo()}.
      *
      * @param ammo   ammo item being launched
      * @param config ballista settings the projectile is launched with
      * @return base damage to set on the projectile
      */
     public static double baseDamageFor(ItemStack ammo, BallistaConfig config) {
-        if (ammo.is(ModItems.BALLISTA_ARROW))
-            return config.ballistaArrowDamage;
-
-        return config.arrowDamage / BOLT_SPEED;
+        return ammo.is(ModItems.BALLISTA_ARROW) ? config.ballistaArrowDamage : config.arrowDamage;
     }
 
     /**

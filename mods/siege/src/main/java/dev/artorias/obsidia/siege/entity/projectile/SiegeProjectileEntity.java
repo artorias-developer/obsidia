@@ -86,10 +86,10 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
     public abstract double getTailOffset();
 
     /**
-     * Tells whether the projectile is made from the mod's own ammo. A direct hit of such a projectile deals exactly its
-     * base damage, whatever its speed, as damage shields do not block, see
-     * {@link dev.artorias.obsidia.siege.registry.ModDamageTypes#SIEGE_PROJECTILE}; other projectiles hit like a vanilla
-     * arrow.
+     * Tells whether the projectile is made from the mod's own ammo. A direct hit of every siege projectile deals exactly
+     * its base damage, whatever its speed; that of a projectile made from the mod's own ammo is also a damage type
+     * shields do not block, see {@link dev.artorias.obsidia.siege.registry.ModDamageTypes#SIEGE_PROJECTILE}, while
+     * others are blocked like a vanilla arrow.
      *
      * @return whether the projectile is made from the mod's own ammo
      */
