@@ -1453,7 +1453,8 @@
 				{
 					"name": "projectile_slot",
 					"parent": "arm",
-					"pivot": [0, 59.96718, -3.18304]
+					"pivot": [0, 59.96718, -3.18304],
+					"rotation": [-9, 0, 0]
 				},
 				{
 					"name": "left_rope",
