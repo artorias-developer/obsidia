@@ -60,6 +60,11 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
         addInteger("cannon.smoke_radius", config -> config.cannon.smokeRadius, (config, value) -> config.cannon.smokeRadius = value,
                 CannonConfig.MIN_SMOKE_RADIUS, CannonConfig.MAX_SMOKE_RADIUS);
+        addSubsection("cannon.grapeshot");
+        addNumber("cannon.grapeshot_damage", config -> config.cannon.grapeshotDamage, (config, value) -> config.cannon.grapeshotDamage = value,
+                SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
+        addNumber("cannon.grapeshot_inaccuracy", config -> config.cannon.grapeshotInaccuracy, (config, value) -> config.cannon.grapeshotInaccuracy = value,
+                SiegeWeaponConfig.MIN_INACCURACY, SiegeWeaponConfig.MAX_INACCURACY);
         addWeaponSection("catapult", config -> config.catapult);
         addRollSpeed("catapult", config -> config.catapult);
         addNumber("catapult.boulder_inaccuracy", config -> config.catapult.boulderInaccuracy, (config, value) -> config.catapult.boulderInaccuracy = value,

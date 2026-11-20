@@ -5,6 +5,7 @@ import dev.artorias.obsidia.siege.entity.CannonSmokeCloudEntity;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaArrowEntity;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaBoltEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CannonBallEntity;
+import dev.artorias.obsidia.siege.entity.projectile.CannonGrapeshotEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CannonSmokeShellEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultBeehiveEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultBoulderEntity;
@@ -73,6 +74,15 @@ public final class ModEntities {
      */
     public static final EntityType<CannonSmokeShellEntity> CANNON_SMOKE_SHELL = ObsidiaSiege.REGISTRAR.entityType("cannon_smoke_shell",
             EntityType.Builder.<CannonSmokeShellEntity>of(CannonSmokeShellEntity::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F)
+                    .clientTrackingRange(8)
+                    .updateInterval(20));
+
+    /**
+     * Grapeshot pellet in flight. Tracked like the cannon ball.
+     */
+    public static final EntityType<CannonGrapeshotEntity> CANNON_GRAPESHOT = ObsidiaSiege.REGISTRAR.entityType("cannon_grapeshot",
+            EntityType.Builder.<CannonGrapeshotEntity>of(CannonGrapeshotEntity::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F)
                     .clientTrackingRange(8)
                     .updateInterval(20));

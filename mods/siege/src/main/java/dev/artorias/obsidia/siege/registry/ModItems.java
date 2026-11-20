@@ -38,6 +38,11 @@ public final class ModItems {
     public static final Item CANNON_SMOKE_SHELL = ObsidiaSiege.REGISTRAR.item("cannon_smoke_shell", new Item(new Item.Properties()));
 
     /**
+     * Cannon ammo that scatters into small iron pellets at the muzzle.
+     */
+    public static final Item CANNON_GRAPESHOT = ObsidiaSiege.REGISTRAR.item("cannon_grapeshot", new Item(new Item.Properties()));
+
+    /**
      * Item that places a catapult.
      */
     public static final SiegeWeaponItem CATAPULT = ObsidiaSiege.REGISTRAR.item("catapult",
@@ -88,7 +93,7 @@ public final class ModItems {
     public static void init() {
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, REPAIR_HAMMER);
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.SPAWN_ITEMS, BALLISTA, CANNON, CATAPULT, RAM);
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.AMMO, BALLISTA_ARROW, CANNON_BALL, CANNON_SMOKE_SHELL, CATAPULT_BOULDER, CATAPULT_STONE_BUNDLE, CATAPULT_FIRE_POT,
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.AMMO, BALLISTA_ARROW, CANNON_BALL, CANNON_SMOKE_SHELL, CANNON_GRAPESHOT, CATAPULT_BOULDER, CATAPULT_STONE_BUNDLE, CATAPULT_FIRE_POT,
                 CATAPULT_BEEHIVE);
     }
 }

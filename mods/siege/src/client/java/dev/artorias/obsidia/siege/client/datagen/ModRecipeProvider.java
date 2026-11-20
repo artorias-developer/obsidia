@@ -37,7 +37,7 @@ public class ModRecipeProvider extends FabricRecipeProvider {
      * frame between pairs of wheels; the ram has an iron block head between two pairs of beams on top, two ropes
      * between two iron rings in the middle and a stack of beams for the frame between pairs of wheels; all four are
      * counted recipes. Cannon balls are cast from iron, smoke shells are three iron ingots around coal or charcoal with
-     * a string on top as the fuse, catapult boulders hewn from four cobblestone-like blocks, stone bundles are four of them
+     * a string on top as the fuse, grapeshot is iron nuggets around an iron ingot, catapult boulders hewn from four cobblestone-like blocks, stone bundles are four of them
      * around a rope, fire pots a brick pot around a fire charge plugged with a wooden button, beehives a skep of wheat
      * around a honeycomb with a rope at the bottom. The repair hammer is a row of iron ingots as the head over an iron
      * ring and a stick as the handle.
@@ -94,6 +94,15 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .define('C', ItemTags.COALS)
                 .define('S', Items.STRING)
                 .unlockedBy("has_coal", has(ItemTags.COALS))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CANNON_GRAPESHOT, 2)
+                .pattern("NNN")
+                .pattern("NIN")
+                .pattern("NNN")
+                .define('N', Items.IRON_NUGGET)
+                .define('I', Items.IRON_INGOT)
+                .unlockedBy(getHasName(Items.IRON_NUGGET), has(Items.IRON_NUGGET))
                 .save(output);
 
         CountedShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CATAPULT)

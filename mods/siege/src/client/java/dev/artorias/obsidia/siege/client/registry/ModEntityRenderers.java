@@ -18,6 +18,7 @@ public final class ModEntityRenderers {
     private static final float NO_SHADOW = 0.0F;
     private static final float CANNON_BALL_CENTER_PIXELS = 2.0F;
     private static final float CANNON_SMOKE_SHELL_CENTER_PIXELS = 2.0F;
+    private static final float CANNON_GRAPESHOT_CENTER_PIXELS = 1.0F;
     private static final float CATAPULT_BOULDER_CENTER_PIXELS = 4.5F;
     private static final float CATAPULT_STONE_BUNDLE_CENTER_PIXELS = 4.75F;
     private static final float CATAPULT_STONE_FRAGMENT_CENTER_PIXELS = 2.0F;
@@ -33,7 +34,7 @@ public final class ModEntityRenderers {
     /**
      * Registers a renderer for every mod entity type. The catapult turns its {@code catapult} bone, has no pitch bone,
      * two wheel bones and ropes one pixel thick; the boulder's centre lies 4.5 pixels
-     * high in its model, the cannon ball's and the smoke shell's 2 pixels, the stone bundle's 4.75 pixels, its fragment's 2 pixels, the fire pot's and the beehive's 5 pixels. The ram turns its {@code ram} bone like the catapult, without a
+     * high in its model, the cannon ball's and the smoke shell's 2 pixels, the grapeshot pellet's 1 pixel, the stone bundle's 4.75 pixels, its fragment's 2 pixels, the fire pot's and the beehive's 5 pixels. The ram turns its {@code ram} bone like the catapult, without a
      * pitch bone, with two wheel bones. The carrier of a thrown player is invisible, only the player is
      * drawn; the smoke cloud has no model, its smoke is particles.
      */
@@ -46,6 +47,8 @@ public final class ModEntityRenderers {
         EntityRendererRegistry.register(ModEntities.CANNON_BALL, context -> new ExplosiveProjectileRenderer<>(context, "cannon_ball", CANNON_BALL_CENTER_PIXELS));
         EntityRendererRegistry.register(ModEntities.CANNON_SMOKE_SHELL, context -> new GeoProjectileRenderer<>(context, "cannon_smoke_shell",
                 (float) (-CANNON_SMOKE_SHELL_CENTER_PIXELS / ModelUnits.PIXELS_PER_BLOCK), 0.0F));
+        EntityRendererRegistry.register(ModEntities.CANNON_GRAPESHOT, context -> new GeoProjectileRenderer<>(context, "cannon_grapeshot",
+                (float) (-CANNON_GRAPESHOT_CENTER_PIXELS / ModelUnits.PIXELS_PER_BLOCK), 0.0F));
         EntityRendererRegistry.register(ModEntities.CANNON_SMOKE_CLOUD, NoopRenderer::new);
         EntityRendererRegistry.register(ModEntities.CATAPULT, context -> new SiegeWeaponRenderer<>(context, "catapult", "catapult", null, NO_SHADOW, true,
                 "wheels_front", "wheels_back"));

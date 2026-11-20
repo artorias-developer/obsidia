@@ -5,7 +5,7 @@ import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
 
 /**
  * Cannon section of {@link SiegeConfig}: the common settings of a weapon on wheels ({@link RollingWeaponConfig}), ball
- * spread, damage, crater size, recoil, smoke shell damage and the radius of its cloud. Field initializers are the defaults, so values missing from the file keep them. Instances
+ * spread, damage, crater size, recoil, smoke shell damage, the radius of its cloud, and grapeshot spread and pellet damage. Field initializers are the defaults, so values missing from the file keep them. Instances
  * are never changed after they are applied, see {@link dev.artorias.obsidia.core.config.ConfigFile#apply}.
  */
 public final class CannonConfig extends RollingWeaponConfig {
@@ -52,6 +52,14 @@ public final class CannonConfig extends RollingWeaponConfig {
      * Damage of a direct hit by a smoke shell, in health points.
      */
     public float smokeShellDamage = 10.0F;
+    /**
+     * Random spread of every grapeshot pellet, same scale as {@link #ballInaccuracy}.
+     */
+    public float grapeshotInaccuracy = 6.0F;
+    /**
+     * Damage of one grapeshot pellet, in health points.
+     */
+    public float grapeshotDamage = 4.0F;
 
     /**
      * Creates the section with default values. Also used by Gson when reading the file.
@@ -74,5 +82,7 @@ public final class CannonConfig extends RollingWeaponConfig {
         this.recoilDistance = ModConfig.clamp(this.recoilDistance, defaults.recoilDistance, MIN_RECOIL_DISTANCE, MAX_RECOIL_DISTANCE);
         this.smokeShellDamage = ModConfig.clamp(this.smokeShellDamage, defaults.smokeShellDamage, MIN_DAMAGE, MAX_DAMAGE);
         this.smokeRadius = ModConfig.clamp(this.smokeRadius, MIN_SMOKE_RADIUS, MAX_SMOKE_RADIUS);
+        this.grapeshotInaccuracy = ModConfig.clamp(this.grapeshotInaccuracy, defaults.grapeshotInaccuracy, MIN_INACCURACY, MAX_INACCURACY);
+        this.grapeshotDamage = ModConfig.clamp(this.grapeshotDamage, defaults.grapeshotDamage, MIN_DAMAGE, MAX_DAMAGE);
     }
 }
