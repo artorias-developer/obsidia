@@ -28,6 +28,13 @@ configure([rootProject] + modProjects) {
 			}
 		}
 		maven {
+			name = "Modrinth"
+			url = "https://api.modrinth.com/maven"
+			content {
+				includeGroup("maven.modrinth")
+			}
+		}
+		maven {
 			name = "BlameJared"
 			url = "https://maven.blamejared.com/"
 			content {
@@ -53,6 +60,10 @@ configure([rootProject] + modProjects) {
 		// Mod Menu: optional, opens the settings screens from the mod list
 		modCompileOnly "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
 		modLocalRuntime "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
+
+		// Jade: optional, shows what the player looks at; siege weapons add their health to it
+		modCompileOnly "maven.modrinth:jade:${rootProject.jade_version}"
+		modLocalRuntime "maven.modrinth:jade:${rootProject.jade_version}"
 
 		// EMI and JEI: optional recipe viewers; the game runs with the one named by recipe_viewer (emi, jei or none)
 		modCompileOnly "dev.emi:emi-fabric:${rootProject.emi_version}:api"
