@@ -98,6 +98,8 @@
   "config.obsidia_siege.cannon.smoke_shell_damage.tooltip": "Damage of a direct hit by a smoke shell.",
   "config.obsidia_siege.cannon.smoke_radius": "Smoke Radius",
   "config.obsidia_siege.cannon.smoke_radius.tooltip": "Radius of the smoke cloud, in blocks.",
+  "config.obsidia_siege.cannon.smoke_seconds": "Smoke Duration",
+  "config.obsidia_siege.cannon.smoke_seconds.tooltip": "How long the smoke cloud lasts, in seconds.",
   "config.obsidia_siege.cannon.grapeshot_damage": "Grapeshot Damage",
   "config.obsidia_siege.cannon.grapeshot_damage.tooltip": "Damage of one grapeshot pellet.",
   "config.obsidia_siege.cannon.grapeshot_inaccuracy": "Grapeshot Spread",

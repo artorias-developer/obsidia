@@ -25,21 +25,22 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Cloud of dense smoke left by a cannon smoke shell
  * ({@link dev.artorias.obsidia.siege.entity.projectile.CannonSmokeShellEntity}): a ball of smoke of a set radius around
- * the burst point that lasts {@link #DURATION_TICKS}. Every living entity whose eyes are inside it is blinded while it
+ * the burst point that lasts as long as set when it is created
+ * ({@link dev.artorias.obsidia.siege.config.CannonConfig#smokeSeconds}). Every living entity whose eyes are inside it is blinded while it
  * stays there and briefly after it leaves.
  * <p>
- * The server keeps only the radius and the game time the cloud ends at, both synced once when the cloud comes into a
+ * The server keeps only the radius, the duration and the game time the cloud ends at, all synced once when the cloud comes into a
  * player's range, and looks for entities in the cloud every {@link #BLIND_INTERVAL} ticks. Each client draws the smoke
- * itself from these two values: a burst billowing out from the centre when the cloud is new, or the whole cloud at once
+ * itself from these values: a burst billowing out from the centre when the cloud is new, or the whole cloud at once
  * for a player who comes into range later, then a steady stream of puffs that keeps it dense. No puff lives past the
  * end, so the whole cloud shrinks away at the end. The cloud never moves, so it
  * sends no movement packets.
  */
 public class CannonSmokeCloudEntity extends Entity {
     /**
-     * How long the cloud lasts, in ticks (30 seconds).
+     * Duration of a cloud saved without one, in ticks (30 seconds, the duration before it became a setting).
      */
-    public static final int DURATION_TICKS = 30 * 20;
+    public static final int DEFAULT_DURATION_TICKS = 30 * 20;
     /**
      * How often the server looks for entities in the cloud, in ticks.
      */
@@ -86,9 +87,12 @@ public class CannonSmokeCloudEntity extends Entity {
 
     private static final EntityDataAccessor<Float> DATA_RADIUS = SynchedEntityData.defineId(CannonSmokeCloudEntity.class,
             EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> DATA_DURATION = SynchedEntityData.defineId(CannonSmokeCloudEntity.class,
+            EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> DATA_END_TIME = SynchedEntityData.defineId(CannonSmokeCloudEntity.class,
             EntityDataSerializers.LONG);
     private static final String RADIUS_TAG = "Radius";
+    private static final String DURATION_TAG = "Duration";
     private static final String TICKS_LEFT_TAG = "TicksLeft";
     private static final int FRESH_TICKS = 10;
     private static final int PLACE_ATTEMPTS = 4;
@@ -115,28 +119,31 @@ public class CannonSmokeCloudEntity extends Entity {
     }
 
     /**
-     * Creates a cloud centred on the given point that ends {@link #DURATION_TICKS} from now. Runs on the server.
+     * Creates a cloud centred on the given point that ends the given number of ticks from now. Runs on the server.
      *
-     * @param type   entity type of the cloud
-     * @param level  level the cloud is created in
-     * @param center centre of the cloud
-     * @param radius radius of the cloud, in blocks
+     * @param type     entity type of the cloud
+     * @param level    level the cloud is created in
+     * @param center   centre of the cloud
+     * @param radius   radius of the cloud, in blocks
+     * @param duration how long the cloud lasts, in ticks
      */
-    public CannonSmokeCloudEntity(EntityType<? extends CannonSmokeCloudEntity> type, Level level, Vec3 center, float radius) {
+    public CannonSmokeCloudEntity(EntityType<? extends CannonSmokeCloudEntity> type, Level level, Vec3 center, float radius, int duration) {
         this(type, level);
         setPos(center);
         this.entityData.set(DATA_RADIUS, radius);
-        this.entityData.set(DATA_END_TIME, level.getGameTime() + DURATION_TICKS);
+        this.entityData.set(DATA_DURATION, duration);
+        this.entityData.set(DATA_END_TIME, level.getGameTime() + duration);
     }
 
     /**
-     * Defines the synced radius and end time.
+     * Defines the synced radius, duration and end time.
      *
      * @param builder builder of the synced data
      */
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_RADIUS, 1.0F);
+        builder.define(DATA_DURATION, DEFAULT_DURATION_TICKS);
         builder.define(DATA_END_TIME, 0L);
     }
 
@@ -147,6 +154,15 @@ public class CannonSmokeCloudEntity extends Entity {
      */
     public float getRadius() {
         return this.entityData.get(DATA_RADIUS);
+    }
+
+    /**
+     * How long the cloud lasts in all.
+     *
+     * @return duration in ticks
+     */
+    public int getDuration() {
+        return this.entityData.get(DATA_DURATION);
     }
 
     /**
@@ -220,7 +236,7 @@ public class CannonSmokeCloudEntity extends Entity {
             this.smokeStarted = true;
             this.puffsPerTick = puffs / AVERAGE_PUFF_LIFE;
 
-            boolean fresh = left >= DURATION_TICKS - FRESH_TICKS;
+            boolean fresh = left >= getDuration() - FRESH_TICKS;
 
             if (fresh) {
                 level().playLocalSound(getX(), getY(), getZ(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.NEUTRAL, POP_SOUND_VOLUME,
@@ -326,24 +342,27 @@ public class CannonSmokeCloudEntity extends Entity {
     }
 
     /**
-     * Reads the radius and the ticks the cloud had left when saved, so it ends as many ticks after loading.
+     * Reads the radius, the duration ({@link #DEFAULT_DURATION_TICKS} for a cloud saved without one) and the ticks the
+     * cloud had left when saved, so it ends as many ticks after loading.
      *
      * @param tag saved data of the cloud
      */
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         this.entityData.set(DATA_RADIUS, tag.getFloat(RADIUS_TAG));
+        this.entityData.set(DATA_DURATION, tag.contains(DURATION_TAG) ? tag.getInt(DURATION_TAG) : DEFAULT_DURATION_TICKS);
         this.entityData.set(DATA_END_TIME, level().getGameTime() + Math.max(0, tag.getInt(TICKS_LEFT_TAG)));
     }
 
     /**
-     * Saves the radius and the ticks the cloud has left.
+     * Saves the radius, the duration and the ticks the cloud has left.
      *
      * @param tag saved data of the cloud
      */
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putFloat(RADIUS_TAG, getRadius());
+        tag.putInt(DURATION_TAG, getDuration());
         tag.putInt(TICKS_LEFT_TAG, (int) Math.max(0L, getEndTime() - level().getGameTime()));
     }
 }

@@ -5,7 +5,7 @@ import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
 
 /**
  * Cannon section of {@link SiegeConfig}: the common settings of a weapon on wheels ({@link RollingWeaponConfig}), ball
- * spread, damage, crater size, recoil, smoke shell damage, the radius of its cloud, and grapeshot spread and pellet damage. Field initializers are the defaults, so values missing from the file keep them. Instances
+ * spread, damage, crater size, recoil, smoke shell damage, the radius and duration of its cloud, and grapeshot spread and pellet damage. Field initializers are the defaults, so values missing from the file keep them. Instances
  * are never changed after they are applied, see {@link dev.artorias.obsidia.core.config.ConfigFile#apply}.
  */
 public final class CannonConfig extends RollingWeaponConfig {
@@ -25,6 +25,14 @@ public final class CannonConfig extends RollingWeaponConfig {
      * Largest allowed {@link #smokeRadius}, in blocks.
      */
     public static final int MAX_SMOKE_RADIUS = 8;
+    /**
+     * Shortest allowed {@link #smokeSeconds}.
+     */
+    public static final int MIN_SMOKE_SECONDS = 1;
+    /**
+     * Longest allowed {@link #smokeSeconds}.
+     */
+    public static final int MAX_SMOKE_SECONDS = 60;
 
     /**
      * Random spread of the ball direction, same scale as vanilla bows (a fully drawn bow has 1).
@@ -48,6 +56,10 @@ public final class CannonConfig extends RollingWeaponConfig {
      * Radius of the cloud of blinding smoke a smoke shell leaves where it hits, in blocks.
      */
     public int smokeRadius = 5;
+    /**
+     * How long the cloud of a smoke shell lasts, in seconds.
+     */
+    public int smokeSeconds = 30;
     /**
      * Damage of a direct hit by a smoke shell, in health points.
      */
@@ -82,6 +94,7 @@ public final class CannonConfig extends RollingWeaponConfig {
         this.recoilDistance = ModConfig.clamp(this.recoilDistance, defaults.recoilDistance, MIN_RECOIL_DISTANCE, MAX_RECOIL_DISTANCE);
         this.smokeShellDamage = ModConfig.clamp(this.smokeShellDamage, defaults.smokeShellDamage, MIN_DAMAGE, MAX_DAMAGE);
         this.smokeRadius = ModConfig.clamp(this.smokeRadius, MIN_SMOKE_RADIUS, MAX_SMOKE_RADIUS);
+        this.smokeSeconds = ModConfig.clamp(this.smokeSeconds, MIN_SMOKE_SECONDS, MAX_SMOKE_SECONDS);
         this.grapeshotInaccuracy = ModConfig.clamp(this.grapeshotInaccuracy, defaults.grapeshotInaccuracy, MIN_INACCURACY, MAX_INACCURACY);
         this.grapeshotDamage = ModConfig.clamp(this.grapeshotDamage, defaults.grapeshotDamage, MIN_DAMAGE, MAX_DAMAGE);
     }

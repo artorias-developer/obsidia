@@ -1,9 +1,11 @@
 package dev.artorias.obsidia.siege.entity.projectile;
 
+import dev.artorias.obsidia.siege.config.CannonConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.entity.CannonSmokeCloudEntity;
 import dev.artorias.obsidia.siege.registry.ModEntities;
 import dev.artorias.obsidia.siege.registry.ModItems;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Entity;
@@ -139,14 +141,16 @@ public class CannonSmokeShellEntity extends SiegeProjectileEntity implements Geo
     }
 
     /**
-     * Leaves a smoke cloud centred on the given point with the radius from the settings, then removes the shell. The
+     * Leaves a smoke cloud centred on the given point with the radius and duration from the settings, then removes the shell. The
      * cloud plays the burst on every client itself, so no event is sent. Runs on the server only.
      *
      * @param center centre of the cloud
      */
     private void burst(Vec3 center) {
-        level().addFreshEntity(new CannonSmokeCloudEntity(ModEntities.CANNON_SMOKE_CLOUD, level(), center,
-                SiegeConfig.get().cannon.smokeRadius));
+        CannonConfig config = SiegeConfig.get().cannon;
+
+        level().addFreshEntity(new CannonSmokeCloudEntity(ModEntities.CANNON_SMOKE_CLOUD, level(), center, config.smokeRadius,
+                config.smokeSeconds * SharedConstants.TICKS_PER_SECOND));
         discard();
     }
 

@@ -61,6 +61,8 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
         addInteger("cannon.smoke_radius", config -> config.cannon.smokeRadius, (config, value) -> config.cannon.smokeRadius = value,
                 CannonConfig.MIN_SMOKE_RADIUS, CannonConfig.MAX_SMOKE_RADIUS);
+        addInteger("cannon.smoke_seconds", config -> config.cannon.smokeSeconds, (config, value) -> config.cannon.smokeSeconds = value,
+                CannonConfig.MIN_SMOKE_SECONDS, CannonConfig.MAX_SMOKE_SECONDS);
         addSubsection("cannon.grapeshot");
         addNumber("cannon.grapeshot_damage", config -> config.cannon.grapeshotDamage, (config, value) -> config.cannon.grapeshotDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);

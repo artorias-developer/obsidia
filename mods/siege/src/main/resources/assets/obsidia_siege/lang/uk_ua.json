@@ -98,6 +98,8 @@
   "config.obsidia_siege.cannon.smoke_shell_damage.tooltip": "Шкода від прямого влучання димового снаряда.",
   "config.obsidia_siege.cannon.smoke_radius": "Радіус диму",
   "config.obsidia_siege.cannon.smoke_radius.tooltip": "Радіус хмари диму в блоках.",
+  "config.obsidia_siege.cannon.smoke_seconds": "Тривалість диму",
+  "config.obsidia_siege.cannon.smoke_seconds.tooltip": "Скільки тримається хмара диму, у секундах.",
   "config.obsidia_siege.cannon.grapeshot_damage": "Шкода картечі",
   "config.obsidia_siege.cannon.grapeshot_damage.tooltip": "Шкода однієї кулі картечі.",
   "config.obsidia_siege.cannon.grapeshot_inaccuracy": "Розкид картечі",
