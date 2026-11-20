@@ -1,10 +1,12 @@
 package dev.artorias.obsidia.core.api;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
@@ -63,6 +65,28 @@ public record ModRegistrar(String namespace) {
      */
     public <T extends Entity> EntityType<T> entityType(String path, EntityType.Builder<T> builder) {
         return register(BuiltInRegistries.ENTITY_TYPE, path, builder.build(path));
+    }
+
+    /**
+     * Registers a mob effect under the mod namespace.
+     *
+     * @param path   id path of the effect
+     * @param effect effect to register
+     * @return the registry holder of the effect, which is what entities and effect instances take
+     */
+    public Holder<MobEffect> mobEffect(String path, MobEffect effect) {
+        return Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, id(path), effect);
+    }
+
+    /**
+     * Creates an entity type tag key under the mod namespace; contents live in
+     * {@code data/<namespace>/tags/entity_type/<path>.json}.
+     *
+     * @param path id path of the tag
+     * @return the entity type tag key
+     */
+    public TagKey<EntityType<?>> entityTypeTag(String path) {
+        return TagKey.create(Registries.ENTITY_TYPE, id(path));
     }
 
     /**

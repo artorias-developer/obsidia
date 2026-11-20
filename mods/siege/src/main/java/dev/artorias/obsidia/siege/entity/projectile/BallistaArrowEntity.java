@@ -53,6 +53,16 @@ public class BallistaArrowEntity extends BallistaBoltEntity implements GeoEntity
     }
 
     /**
+     * The ballista arrow is the mod's own ammo, see {@link SiegeProjectileEntity#isModAmmo()}.
+     *
+     * @return true
+     */
+    @Override
+    public boolean isModAmmo() {
+        return true;
+    }
+
+    /**
      * Fallback pickup item when the arrow was created without ammo.
      *
      * @return a single ballista arrow item

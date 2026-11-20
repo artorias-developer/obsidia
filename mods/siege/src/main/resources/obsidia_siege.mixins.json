@@ -4,7 +4,9 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AbstractArrowMixin",
+    "EntityMixin",
     "ExplosionMixin",
+    "LivingEntityMixin",
     "PlayerListMixin",
     "PlayerMixin"
   ],

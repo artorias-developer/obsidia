@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.mixin;
 
+import dev.artorias.obsidia.siege.entity.EntangledEntity;
 import dev.artorias.obsidia.siege.entity.projectile.ThrownPassengerEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
@@ -10,7 +11,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Mixin into players that lays a player thrown by a catapult face down for the whole flight and keeps them on it.
+ * Mixin into players that lays a player thrown by a catapult face down for the whole flight and keeps them on it, and
+ * stops an entangled player from jumping.
  */
 @Mixin(Player.class)
 public abstract class PlayerMixin {
@@ -47,5 +49,17 @@ public abstract class PlayerMixin {
     private void obsidia$stayWhenThrown(CallbackInfoReturnable<Boolean> cir) {
         if (((Player) (Object) this).getVehicle() instanceof ThrownPassengerEntity)
             cir.setReturnValue(false);
+    }
+
+    /**
+     * Cancels the jump of an entangled player before the player override counts it (statistic, exhaustion). Runs on
+     * every side, so the local player does not jump either.
+     *
+     * @param info callback info, cancelled for an entangled player
+     */
+    @Inject(method = "jumpFromGround", at = @At("HEAD"), cancellable = true)
+    private void obsidia$noEntangledJump(CallbackInfo info) {
+        if (((EntangledEntity) this).obsidia$isEntangled())
+            info.cancel();
     }
 }

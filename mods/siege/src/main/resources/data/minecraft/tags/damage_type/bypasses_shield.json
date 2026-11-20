@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "obsidia_siege:catapult_landing"
+    "obsidia_siege:catapult_landing",
+    "obsidia_siege:siege_projectile"
   ]
 }

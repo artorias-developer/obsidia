@@ -1,10 +1,18 @@
 package dev.artorias.obsidia.siege.registry;
 
 import dev.artorias.obsidia.siege.ObsidiaSiege;
+import dev.artorias.obsidia.siege.entity.CannonSmokeCloudEntity;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaArrowEntity;
+import dev.artorias.obsidia.siege.entity.projectile.BallistaBolaEntity;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaBoltEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CannonBallEntity;
+import dev.artorias.obsidia.siege.entity.projectile.CannonGrapeshotEntity;
+import dev.artorias.obsidia.siege.entity.projectile.CannonSmokeShellEntity;
+import dev.artorias.obsidia.siege.entity.projectile.CatapultBeehiveEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultBoulderEntity;
+import dev.artorias.obsidia.siege.entity.projectile.CatapultFirePotEntity;
+import dev.artorias.obsidia.siege.entity.projectile.CatapultStoneBundleEntity;
+import dev.artorias.obsidia.siege.entity.projectile.CatapultStoneFragmentEntity;
 import dev.artorias.obsidia.siege.entity.projectile.ThrownPassengerEntity;
 import dev.artorias.obsidia.siege.entity.siege.BallistaEntity;
 import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
@@ -45,6 +53,15 @@ public final class ModEntities {
                     .updateInterval(20));
 
     /**
+     * Bola in flight. Tracked like the ballista arrow.
+     */
+    public static final EntityType<BallistaBolaEntity> BALLISTA_BOLA = ObsidiaSiege.REGISTRAR.entityType("ballista_bola",
+            EntityType.Builder.<BallistaBolaEntity>of(BallistaBolaEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(8)
+                    .updateInterval(20));
+
+    /**
      * Cannon siege weapon.
      */
     public static final EntityType<CannonEntity> CANNON = ObsidiaSiege.REGISTRAR.entityType("cannon",
@@ -63,6 +80,34 @@ public final class ModEntities {
                     .updateInterval(20));
 
     /**
+     * Smoke shell in flight. Tracked like the cannon ball.
+     */
+    public static final EntityType<CannonSmokeShellEntity> CANNON_SMOKE_SHELL = ObsidiaSiege.REGISTRAR.entityType("cannon_smoke_shell",
+            EntityType.Builder.<CannonSmokeShellEntity>of(CannonSmokeShellEntity::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F)
+                    .clientTrackingRange(8)
+                    .updateInterval(20));
+
+    /**
+     * Grapeshot pellet in flight. Tracked like the cannon ball.
+     */
+    public static final EntityType<CannonGrapeshotEntity> CANNON_GRAPESHOT = ObsidiaSiege.REGISTRAR.entityType("cannon_grapeshot",
+            EntityType.Builder.<CannonGrapeshotEntity>of(CannonGrapeshotEntity::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F)
+                    .clientTrackingRange(8)
+                    .updateInterval(20));
+
+    /**
+     * Smoke cloud left by a smoke shell. Tracked from afar, since the cloud is seen from far away; it never moves, so
+     * it sends no movement updates, like a vanilla area effect cloud.
+     */
+    public static final EntityType<CannonSmokeCloudEntity> CANNON_SMOKE_CLOUD = ObsidiaSiege.REGISTRAR.entityType("cannon_smoke_cloud",
+            EntityType.Builder.<CannonSmokeCloudEntity>of(CannonSmokeCloudEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(10)
+                    .updateInterval(Integer.MAX_VALUE));
+
+    /**
      * Catapult siege weapon. Its hitbox is as wide as the frame; the model reaches farther along its length.
      */
     public static final EntityType<CatapultEntity> CATAPULT = ObsidiaSiege.REGISTRAR.entityType("catapult",
@@ -79,6 +124,44 @@ public final class ModEntities {
                     .sized(0.6F, 0.6F)
                     .clientTrackingRange(10)
                     .updateInterval(20));
+
+    /**
+     * Stone bundle in flight, until it breaks apart. Tracked like the boulder, because it is thrown as high and far.
+     */
+    public static final EntityType<CatapultStoneBundleEntity> CATAPULT_STONE_BUNDLE = ObsidiaSiege.REGISTRAR.entityType("catapult_stone_bundle",
+            EntityType.Builder.<CatapultStoneBundleEntity>of(CatapultStoneBundleEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F)
+                    .clientTrackingRange(10)
+                    .updateInterval(20));
+
+    /**
+     * Stone fragment of a stone bundle that broke apart. Tracked like the bundle, since it appears where the bundle
+     * was.
+     */
+    public static final EntityType<CatapultStoneFragmentEntity> CATAPULT_STONE_FRAGMENT = ObsidiaSiege.REGISTRAR.entityType("catapult_stone_fragment",
+            EntityType.Builder.<CatapultStoneFragmentEntity>of(CatapultStoneFragmentEntity::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F)
+                    .clientTrackingRange(10)
+                    .updateInterval(20));
+
+    /**
+     * Fire pot in flight. Tracked like the boulder, because it is thrown as high and far.
+     */
+    public static final EntityType<CatapultFirePotEntity> CATAPULT_FIRE_POT = ObsidiaSiege.REGISTRAR.entityType("catapult_fire_pot",
+            EntityType.Builder.<CatapultFirePotEntity>of(CatapultFirePotEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(10)
+                    .updateInterval(20));
+
+    /**
+     * Beehive in flight. Tracked like the boulder, because it is thrown as high and far.
+     */
+    public static final EntityType<CatapultBeehiveEntity> CATAPULT_BEEHIVE = ObsidiaSiege.REGISTRAR.entityType("catapult_beehive",
+            EntityType.Builder.<CatapultBeehiveEntity>of(CatapultBeehiveEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F)
+                    .clientTrackingRange(10)
+                    .updateInterval(20));
+
     /**
      * Battering ram siege weapon. Its hitbox is as wide as the wheels and as high as the roof; the model reaches
      * farther along its length.

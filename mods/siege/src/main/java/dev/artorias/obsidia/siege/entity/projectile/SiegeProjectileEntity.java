@@ -67,7 +67,7 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
 
     /**
      * Creates a projectile made from one item of the given ammo, which is also its pickup item. The weapon sets its base
-     * damage when launching it, and like any arrow the final damage scales with the current speed.
+     * damage when launching it; how a hit uses it is described at {@link #isModAmmo()}.
      *
      * @param type  entity type of the projectile
      * @param level level the projectile is created in
@@ -84,6 +84,18 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
      * @return the tail offset in blocks
      */
     public abstract double getTailOffset();
+
+    /**
+     * Tells whether the projectile is made from the mod's own ammo. A direct hit of every siege projectile deals exactly
+     * its base damage, whatever its speed; that of a projectile made from the mod's own ammo is also a damage type
+     * shields do not block, see {@link dev.artorias.obsidia.siege.registry.ModDamageTypes#SIEGE_PROJECTILE}, while
+     * others are blocked like a vanilla arrow.
+     *
+     * @return whether the projectile is made from the mod's own ammo
+     */
+    public boolean isModAmmo() {
+        return true;
+    }
 
     /**
      * Adds the exact velocity to the synced data, see {@link #syncVelocity()}.

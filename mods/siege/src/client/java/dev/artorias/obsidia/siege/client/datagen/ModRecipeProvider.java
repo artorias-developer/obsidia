@@ -36,8 +36,11 @@ public class ModRecipeProvider extends FabricRecipeProvider {
      * two iron rings on top, single ropes for the torsion skein beside a stack of beams, and a stack of beams for the
      * frame between pairs of wheels; the ram has an iron block head between two pairs of beams on top, two ropes
      * between two iron rings in the middle and a stack of beams for the frame between pairs of wheels; all four are
-     * counted recipes. Cannon balls are cast from iron, catapult boulders hewn from four cobblestone-like blocks. The
-     * repair hammer is a row of iron ingots as the head over an iron ring and a stick as the handle.
+     * counted recipes. Cannon balls are cast from iron, smoke shells are three iron ingots around coal or charcoal with
+     * a string on top as the fuse, grapeshot is iron nuggets around an iron ingot, catapult boulders hewn from four cobblestone-like blocks, stone bundles are four of them
+     * around a rope, fire pots a brick pot around a fire charge plugged with a wooden button, beehives a skep of wheat
+     * around a honeycomb with a rope at the bottom. The repair hammer is a row of iron ingots as the head over an iron
+     * ring and a stick as the handle.
      *
      * @param output receiver of the generated recipes and their advancements
      */
@@ -51,6 +54,15 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .define('S', Items.STICK)
                 .define('F', Items.FEATHER)
                 .unlockedBy(getHasName(Items.IRON_INGOT), has(Items.IRON_INGOT))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.BALLISTA_BOLA)
+                .pattern(" N ")
+                .pattern(" R ")
+                .pattern("N N")
+                .define('N', Items.IRON_NUGGET)
+                .define('R', CoreItems.ROPE)
+                .unlockedBy(getHasName(CoreItems.ROPE), has(CoreItems.ROPE))
                 .save(output);
 
         CountedShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.BALLISTA)
@@ -83,6 +95,25 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .unlockedBy(getHasName(Items.IRON_INGOT), has(Items.IRON_INGOT))
                 .save(output);
 
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CANNON_SMOKE_SHELL, 2)
+                .pattern(" S ")
+                .pattern("ICI")
+                .pattern(" I ")
+                .define('I', Items.IRON_INGOT)
+                .define('C', ItemTags.COALS)
+                .define('S', Items.STRING)
+                .unlockedBy("has_coal", has(ItemTags.COALS))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CANNON_GRAPESHOT, 2)
+                .pattern("NNN")
+                .pattern("NIN")
+                .pattern("NNN")
+                .define('N', Items.IRON_NUGGET)
+                .define('I', Items.IRON_INGOT)
+                .unlockedBy(getHasName(Items.IRON_NUGGET), has(Items.IRON_NUGGET))
+                .save(output);
+
         CountedShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CATAPULT)
                 .pattern("RIR")
                 .pattern("SBS")
@@ -101,6 +132,35 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .pattern("CC")
                 .define('C', ItemTags.STONE_CRAFTING_MATERIALS)
                 .unlockedBy("has_stone_crafting_material", has(ItemTags.STONE_CRAFTING_MATERIALS))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CATAPULT_STONE_BUNDLE)
+                .pattern(" C ")
+                .pattern("CRC")
+                .pattern(" C ")
+                .define('C', ItemTags.STONE_CRAFTING_MATERIALS)
+                .define('R', CoreItems.ROPE)
+                .unlockedBy(getHasName(CoreItems.ROPE), has(CoreItems.ROPE))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CATAPULT_FIRE_POT)
+                .pattern(" W ")
+                .pattern("BFB")
+                .pattern(" B ")
+                .define('W', ItemTags.WOODEN_BUTTONS)
+                .define('B', Items.BRICK)
+                .define('F', Items.FIRE_CHARGE)
+                .unlockedBy(getHasName(Items.FIRE_CHARGE), has(Items.FIRE_CHARGE))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CATAPULT_BEEHIVE)
+                .pattern("WWW")
+                .pattern("WHW")
+                .pattern("WRW")
+                .define('W', Items.WHEAT)
+                .define('H', Items.HONEYCOMB)
+                .define('R', CoreItems.ROPE)
+                .unlockedBy(getHasName(Items.HONEYCOMB), has(Items.HONEYCOMB))
                 .save(output);
 
         CountedShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.RAM)

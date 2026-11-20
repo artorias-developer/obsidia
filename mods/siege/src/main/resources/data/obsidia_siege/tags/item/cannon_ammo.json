@@ -1,5 +1,7 @@
 {
   "values": [
-    "obsidia_siege:cannon_ball"
+    "obsidia_siege:cannon_ball",
+    "obsidia_siege:cannon_smoke_shell",
+    "obsidia_siege:cannon_grapeshot"
   ]
 }

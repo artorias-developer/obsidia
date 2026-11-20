@@ -2197,22 +2197,23 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
     /**
      * Tells the gunner what is missing for a shot, in red above the hotbar with a failure click, both only for the
-     * gunner and at most once per {@link #MISSING_FEEDBACK_COOLDOWN} ticks. The messages are
-     * {@code message.obsidia_siege.<name>.no_ammo} (no accepted ammo in the inventory at all),
-     * {@code .ammo_not_selected} (the selected ammo bar cell is empty), {@code .no_propellant} and {@code .missing_both}
-     * (an ammo message and the propellant message joined), where {@code <name>} is
-     * {@link SiegeWeaponProperties#name()}.
+     * gunner and at most once per {@link #MISSING_FEEDBACK_COOLDOWN} ticks. The ammo messages are shared by every
+     * weapon: {@code message.obsidia_siege.no_ammo} (no accepted ammo in the inventory at all) and
+     * {@code message.obsidia_siege.ammo_not_selected} (the selected ammo bar cell is empty); the propellant ones belong
+     * to the weapon: {@code message.obsidia_siege.<name>.no_propellant} and {@code .missing_both} (an ammo message and
+     * the propellant message joined), where {@code <name>} is {@link SiegeWeaponProperties#name()}.
      *
      * @param gunner            gunner who tried to fire
      * @param missingAmmo       whether the selected ammo bar cell holds no ammo
      * @param missingPropellant whether the inventory holds no {@link #getPropellant() propellant}
      */
     protected void reportMissing(Player gunner, boolean missingAmmo, boolean missingPropellant) {
-        String prefix = "message." + ObsidiaSiege.MOD_ID + "." + this.properties.name() + ".";
+        String shared = "message." + ObsidiaSiege.MOD_ID + ".";
+        String prefix = shared + this.properties.name() + ".";
         MutableComponent message = null;
 
         if (missingAmmo)
-            message = Component.translatable(prefix + (hasAnyAmmo(gunner.getInventory()) ? "ammo_not_selected" : "no_ammo"));
+            message = Component.translatable(shared + (hasAnyAmmo(gunner.getInventory()) ? "ammo_not_selected" : "no_ammo"));
 
         if (missingPropellant) {
             MutableComponent propellant = Component.translatable(prefix + "no_propellant");
