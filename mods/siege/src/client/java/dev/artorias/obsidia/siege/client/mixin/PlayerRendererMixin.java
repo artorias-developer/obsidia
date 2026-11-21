@@ -26,11 +26,11 @@ public abstract class PlayerRendererMixin {
      *
      * @param player      player being rendered
      * @param partialTick fraction of the current tick, unused
-     * @param cir         callback holding the vanilla render offset, replaced with the lifted one
+     * @param info        callback holding the vanilla render offset, replaced with the lifted one
      */
     @Inject(method = "getRenderOffset(Lnet/minecraft/client/player/AbstractClientPlayer;F)Lnet/minecraft/world/phys/Vec3;", at = @At("RETURN"), cancellable = true)
-    private void obsidia$standOnGround(AbstractClientPlayer player, float partialTick, CallbackInfoReturnable<Vec3> cir) {
+    private void obsidia$standOnGround(AbstractClientPlayer player, float partialTick, CallbackInfoReturnable<Vec3> info) {
         if (player.getVehicle() instanceof SiegeWeaponEntity weapon && weapon.getSeat(player) != SiegeWeaponEntity.SEAT_AMMO)
-            cir.setReturnValue(cir.getReturnValue().add(0.0, weapon.getStandingGunnerRenderOffset(player), 0.0));
+            info.setReturnValue(info.getReturnValue().add(0.0, weapon.getStandingGunnerRenderOffset(player), 0.0));
     }
 }

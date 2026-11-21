@@ -13,10 +13,10 @@ configure([rootProject] + modProjects) {
 
 	repositories {
 		maven {
-			name = "GeckoLib"
-			url = "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/"
+			name = "AzureLib"
+			url = "https://maven.azuredoom.com/mods"
 			content {
-				includeGroupAndSubgroups("software.bernie")
+				includeGroupAndSubgroups("mod.azure")
 			}
 		}
 		maven {
@@ -25,6 +25,13 @@ configure([rootProject] + modProjects) {
 			content {
 				includeGroup("com.terraformersmc")
 				includeGroup("dev.emi")
+			}
+		}
+		maven {
+			name = "Modrinth"
+			url = "https://api.modrinth.com/maven"
+			content {
+				includeGroup("maven.modrinth")
 			}
 		}
 		maven {
@@ -47,12 +54,20 @@ configure([rootProject] + modProjects) {
 		modImplementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
 		modImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
 
-		// GeckoLib: animated entity/block/item models (Blockbench .geo.json + .animation.json)
-		modImplementation "software.bernie.geckolib:geckolib-fabric-${rootProject.minecraft_version}:${rootProject.geckolib_version}"
+		// AzureLib: animated entity/block/item models (Blockbench .geo.json + .animation.json)
+		modImplementation "mod.azure.azurelib:azurelib-fabric-${rootProject.minecraft_version}:${rootProject.azurelib_version}"
 
 		// Mod Menu: optional, opens the settings screens from the mod list
 		modCompileOnly "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
 		modLocalRuntime "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
+
+		// Jade: optional, shows what the player looks at; siege weapons add their health to it
+		modCompileOnly "maven.modrinth:jade:${rootProject.jade_version}"
+		modLocalRuntime "maven.modrinth:jade:${rootProject.jade_version}"
+
+		// BetterF3: dev only, a clearer debug screen; Cloth Config is its required dependency
+		modLocalRuntime "maven.modrinth:betterf3:${rootProject.betterf3_version}"
+		modLocalRuntime "maven.modrinth:cloth-config:${rootProject.cloth_config_version}"
 
 		// EMI and JEI: optional recipe viewers; the game runs with the one named by recipe_viewer (emi, jei or none)
 		modCompileOnly "dev.emi:emi-fabric:${rootProject.emi_version}:api"
@@ -156,6 +171,8 @@ loom {
 	runs {
 		client {
 			programArgs "--username", "ArtoriasDev"
+			// Lets Java Flight Recorder attribute samples to inlined methods precisely
+			vmArgs "-XX:+UnlockDiagnosticVMOptions", "-XX:+DebugNonSafepoints"
 		}
 	}
 }

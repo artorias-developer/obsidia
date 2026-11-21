@@ -60,10 +60,10 @@ public abstract class ServerPlaceRecipeMixin {
      *
      * @param holder  clicked recipe
      * @param maximum whether the player asked for as many crafts as possible, unused
-     * @param ci      callback info, unused
+     * @param info    callback info, unused
      */
     @Inject(method = "handleRecipeClicked", at = @At("HEAD"))
-    private void obsidia$startPlacing(RecipeHolder<?> holder, boolean maximum, CallbackInfo ci) {
+    private void obsidia$startPlacing(RecipeHolder<?> holder, boolean maximum, CallbackInfo info) {
         this.obsidia$gridCounts.clear();
         this.obsidia$nextCell = 0;
         this.obsidia$recipe = holder.value() instanceof CountedShapedRecipe counted ? counted : null;
@@ -98,10 +98,10 @@ public abstract class ServerPlaceRecipeMixin {
      *
      * @param holder  clicked recipe, unused
      * @param maximum whether the player asked for as many crafts as possible, unused
-     * @param ci      callback info, unused
+     * @param info    callback info, unused
      */
     @Inject(method = "handleRecipeClicked", at = @At("RETURN"))
-    private void obsidia$finishPlacing(RecipeHolder<?> holder, boolean maximum, CallbackInfo ci) {
+    private void obsidia$finishPlacing(RecipeHolder<?> holder, boolean maximum, CallbackInfo info) {
         this.obsidia$recipe = null;
         this.obsidia$gridCounts.clear();
     }

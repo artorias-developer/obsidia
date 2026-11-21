@@ -29,14 +29,18 @@ public class ModRecipeProvider extends FabricRecipeProvider {
     }
 
     /**
-     * Generates the recipes and their recipe book unlock advancements. Beams, rings and wheels are the core crafting
-     * parts. The ballista is assembled from them, two strings per cell for the bow and a tripwire hook as the trigger,
-     * its base taking stacks of rings and beams; the cannon is a barrel of two iron blocks over a flint and steel to
-     * light the charge, a wheel on each side of a stack of beams below; the catapult has a pair of iron rings on top,
-     * pairs of strings for the torsion skein beside a stack of beams, and a stack of beams for the frame between pairs
-     * of wheels; all three are counted recipes. Cannon balls are cast from iron, catapult boulders hewn from four
-     * cobblestone-like blocks. The repair hammer is a row of iron ingots as the head over an iron ring and a stick as
-     * the handle.
+     * Generates the recipes and their recipe book unlock advancements. Beams, rings, wheels and ropes are the core
+     * crafting parts. The ballista is assembled from them, a rope per cell for the bow and a tripwire hook as the
+     * trigger, its base taking stacks of rings and beams; the cannon is a barrel of two iron blocks over a flint and
+     * steel to light the charge, a wheel on each side of a stack of beams below; the catapult has an iron block between
+     * two iron rings on top, single ropes for the torsion skein beside a stack of beams, and a stack of beams for the
+     * frame between pairs of wheels; the ram has an iron block head between two pairs of beams on top, two ropes
+     * between two iron rings in the middle and a stack of beams for the frame between pairs of wheels; all four are
+     * counted recipes. Cannon balls are cast from iron, smoke shells are three iron ingots around coal or charcoal with
+     * a string on top as the fuse, grapeshot is iron nuggets around an iron ingot, catapult boulders hewn from four cobblestone-like blocks, stone bundles are four of them
+     * around a rope, fire pots a brick pot around a fire charge plugged with a wooden button, beehives a skep of wheat
+     * around a honeycomb with a rope at the bottom. The repair hammer is a row of iron ingots as the head over an iron
+     * ring and a stick as the handle.
      *
      * @param output receiver of the generated recipes and their advancements
      */
@@ -52,12 +56,21 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .unlockedBy(getHasName(Items.IRON_INGOT), has(Items.IRON_INGOT))
                 .save(output);
 
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.BALLISTA_BOLA)
+                .pattern(" N ")
+                .pattern(" R ")
+                .pattern("N N")
+                .define('N', Items.IRON_NUGGET)
+                .define('R', CoreItems.ROPE)
+                .unlockedBy(getHasName(CoreItems.ROPE), has(CoreItems.ROPE))
+                .save(output);
+
         CountedShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.BALLISTA)
                 .pattern("BBB")
                 .pattern("STS")
                 .pattern("RWR")
                 .define('B', CoreItems.WOODEN_BEAM)
-                .define('S', Items.STRING, 2)
+                .define('S', CoreItems.ROPE)
                 .define('T', Items.TRIPWIRE_HOOK)
                 .define('R', CoreItems.IRON_RING, 2)
                 .define('W', CoreItems.WOODEN_BEAM, 4)
@@ -82,12 +95,32 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .unlockedBy(getHasName(Items.IRON_INGOT), has(Items.IRON_INGOT))
                 .save(output);
 
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CANNON_SMOKE_SHELL, 2)
+                .pattern(" S ")
+                .pattern("ICI")
+                .pattern(" I ")
+                .define('I', Items.IRON_INGOT)
+                .define('C', ItemTags.COALS)
+                .define('S', Items.STRING)
+                .unlockedBy("has_coal", has(ItemTags.COALS))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CANNON_GRAPESHOT, 2)
+                .pattern("NNN")
+                .pattern("NIN")
+                .pattern("NNN")
+                .define('N', Items.IRON_NUGGET)
+                .define('I', Items.IRON_INGOT)
+                .unlockedBy(getHasName(Items.IRON_NUGGET), has(Items.IRON_NUGGET))
+                .save(output);
+
         CountedShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CATAPULT)
-                .pattern(" R ")
+                .pattern("RIR")
                 .pattern("SBS")
                 .pattern("KFK")
-                .define('R', CoreItems.IRON_RING, 2)
-                .define('S', Items.STRING, 2)
+                .define('R', CoreItems.IRON_RING)
+                .define('I', Items.IRON_BLOCK)
+                .define('S', CoreItems.ROPE)
                 .define('B', CoreItems.WOODEN_BEAM, 3)
                 .define('K', CoreItems.WHEEL, 2)
                 .define('F', CoreItems.WOODEN_BEAM, 4)
@@ -99,6 +132,48 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .pattern("CC")
                 .define('C', ItemTags.STONE_CRAFTING_MATERIALS)
                 .unlockedBy("has_stone_crafting_material", has(ItemTags.STONE_CRAFTING_MATERIALS))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CATAPULT_STONE_BUNDLE)
+                .pattern(" C ")
+                .pattern("CRC")
+                .pattern(" C ")
+                .define('C', ItemTags.STONE_CRAFTING_MATERIALS)
+                .define('R', CoreItems.ROPE)
+                .unlockedBy(getHasName(CoreItems.ROPE), has(CoreItems.ROPE))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CATAPULT_FIRE_POT)
+                .pattern(" W ")
+                .pattern("BFB")
+                .pattern(" B ")
+                .define('W', ItemTags.WOODEN_BUTTONS)
+                .define('B', Items.BRICK)
+                .define('F', Items.FIRE_CHARGE)
+                .unlockedBy(getHasName(Items.FIRE_CHARGE), has(Items.FIRE_CHARGE))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CATAPULT_BEEHIVE)
+                .pattern("WWW")
+                .pattern("WHW")
+                .pattern("WRW")
+                .define('W', Items.WHEAT)
+                .define('H', Items.HONEYCOMB)
+                .define('R', CoreItems.ROPE)
+                .unlockedBy(getHasName(Items.HONEYCOMB), has(Items.HONEYCOMB))
+                .save(output);
+
+        CountedShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.RAM)
+                .pattern("BIB")
+                .pattern("OSO")
+                .pattern("KFK")
+                .define('O', CoreItems.IRON_RING)
+                .define('S', CoreItems.ROPE, 2)
+                .define('I', Items.IRON_BLOCK)
+                .define('B', CoreItems.WOODEN_BEAM, 2)
+                .define('K', CoreItems.WHEEL, 2)
+                .define('F', CoreItems.WOODEN_BEAM, 4)
+                .unlockedBy(getHasName(CoreItems.WOODEN_BEAM), has(CoreItems.WOODEN_BEAM))
                 .save(output);
 
         ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.REPAIR_HAMMER)

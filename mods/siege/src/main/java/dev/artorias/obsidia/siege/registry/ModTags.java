@@ -2,6 +2,7 @@ package dev.artorias.obsidia.siege.registry;
 
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 
@@ -21,6 +22,11 @@ public final class ModTags {
      * Items a catapult accepts as ammo.
      */
     public static final TagKey<Item> CATAPULT_AMMO = ObsidiaSiege.REGISTRAR.itemTag("catapult_ammo");
+    /**
+     * Entities a ballista bola can entangle: humanoids (players, zombies, skeletons, piglins, illagers, villagers,
+     * witches, endermen) and whatever a data pack adds; the bola falls off anything else without hurting it.
+     */
+    public static final TagKey<EntityType<?>> ENTANGLEABLE = ObsidiaSiege.REGISTRAR.entityTypeTag("entangleable");
     /**
      * Blocks a player thrown by a catapult lands on, or in, without the landing damage, like a fall into water.
      */

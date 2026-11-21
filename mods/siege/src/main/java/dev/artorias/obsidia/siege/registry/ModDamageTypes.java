@@ -18,6 +18,20 @@ public final class ModDamageTypes {
             ResourceKey.create(Registries.DAMAGE_TYPE, ObsidiaSiege.REGISTRAR.id("catapult_landing"));
 
     /**
+     * Damage of a battering ram's strike to the mobs and players its beam's head hits, caused by the gunner; armor,
+     * shields, enchantments and knockback apply as for a melee hit.
+     */
+    public static final ResourceKey<DamageType> RAM = ResourceKey.create(Registries.DAMAGE_TYPE, ObsidiaSiege.REGISTRAR.id("ram"));
+
+    /**
+     * Damage of a direct hit by a siege projectile made from the mod's own ammo: a vanilla arrow hit (same death
+     * message, tags and scaling) that shields do not block. Explosions and other effects after the hit keep their own
+     * damage types.
+     */
+    public static final ResourceKey<DamageType> SIEGE_PROJECTILE =
+            ResourceKey.create(Registries.DAMAGE_TYPE, ObsidiaSiege.REGISTRAR.id("siege_projectile"));
+
+    /**
      * Prevents instantiation; the class only holds static keys.
      */
     private ModDamageTypes() {

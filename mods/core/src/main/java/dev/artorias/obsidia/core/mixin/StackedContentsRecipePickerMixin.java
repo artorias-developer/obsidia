@@ -59,11 +59,11 @@ public abstract class StackedContentsRecipePickerMixin {
      *
      * @param crafts number of crafts matched, unused
      * @param picks  receiver of the picked item ids, or {@code null} when only the result matters
-     * @param cir    callback info holding whether the match succeeded
+     * @param info   callback info holding whether the match succeeded
      */
     @Inject(method = "tryPick", at = @At("RETURN"))
-    private void obsidia$collapsePicks(int crafts, @Nullable IntList picks, CallbackInfoReturnable<Boolean> cir) {
-        if (picks != null && cir.getReturnValueZ() && this.recipe instanceof CountedShapedRecipe counted)
+    private void obsidia$collapsePicks(int crafts, @Nullable IntList picks, CallbackInfoReturnable<Boolean> info) {
+        if (picks != null && info.getReturnValueZ() && this.recipe instanceof CountedShapedRecipe counted)
             counted.collapsePicks(picks);
     }
 }

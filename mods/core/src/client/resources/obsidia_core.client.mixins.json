@@ -3,9 +3,13 @@
   "package": "dev.artorias.obsidia.core.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "AgeableListModelAccessor",
     "CreativeModeInventoryScreenMixin",
+    "EntityRenderDispatcherMixin",
     "GhostRecipeMixin",
-    "KeyMappingMixin"
+    "KeyMappingMixin",
+    "LocalPlayerMixin",
+    "ModelPartAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

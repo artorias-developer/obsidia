@@ -2,7 +2,11 @@ package dev.artorias.obsidia.siege.entity.siege;
 
 import dev.artorias.obsidia.siege.config.CatapultConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
+import dev.artorias.obsidia.siege.entity.projectile.CatapultBeehiveEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultBoulderEntity;
+import dev.artorias.obsidia.siege.entity.projectile.CatapultFirePotEntity;
+import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
+import dev.artorias.obsidia.siege.entity.projectile.CatapultStoneBundleEntity;
 import dev.artorias.obsidia.siege.entity.projectile.ThrownPassengerEntity;
 import dev.artorias.obsidia.siege.registry.ModEntities;
 import dev.artorias.obsidia.siege.registry.ModItems;
@@ -20,8 +24,8 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Catapult: 100 health by default, throws a {@link CatapultBoulderEntity} made from anything in the
- * {@code obsidia_siege:catapult_ammo} item tag. The gunner winds the arm down with the reload key for 5 seconds by
+ * Catapult: 100 health by default, throws a {@link CatapultBoulderEntity}, or a {@link CatapultStoneBundleEntity} for a stone
+ * bundle, made from anything in the {@code obsidia_siege:catapult_ammo} item tag. The gunner winds the arm down with the reload key for 5 seconds by
  * default; when the reload ends one ammo item from the selected ammo bar cell lies in the cup, and the fire key
  * releases the arm. The boulder always leaves at 45 degrees above the horizon towards the point under the crosshair
  * ({@link SiegeWeaponEntity#getThrowTarget}) and is thrown as hard as needed to land there, between {@link #MIN_THROW_SPEED}
@@ -29,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
  * after the gunner's view at a limited speed and the gunner rolls it with the movement keys; it has no recoil.
  * A second player can sit in the cup in place of the boulder ({@link #SEAT_AMMO}), moves with the arm and is thrown
  * by the next shot exactly like a boulder, riding a {@link ThrownPassengerEntity} ({@link #launchPassenger}). Health,
- * break hardness, reload length, spread, damage, crater size and the seat in the cup come from
+ * break hardness, reload length, spread, boulder and fragment damage, crater size and the seat in the cup come from
  * {@link CatapultConfig}.
  */
 public class CatapultEntity extends SiegeWeaponEntity {
@@ -60,9 +64,10 @@ public class CatapultEntity extends SiegeWeaponEntity {
      * of {@link CatapultConfig}. A second player can sit in the cup in place of the boulder.
      */
     public static final SiegeWeaponProperties PROPERTIES = SiegeWeaponProperties.builder("catapult")
+            .aimBones("catapult", null)
             .ammo(ModTags.CATAPULT_AMMO)
             .reloadSeconds(5)
-            .fireSeconds(0.05F)
+            .fireSeconds(0.55F)
             .launchSeconds(0.05F)
             .pitch(-30, 15)
             .turnSpeed(30, 0)
@@ -127,13 +132,24 @@ public class CatapultEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * Every ammo item becomes a {@link CatapultBoulderEntity}.
+     * A stone bundle becomes a {@link CatapultStoneBundleEntity}, a fire pot a {@link CatapultFirePotEntity}, a beehive a
+     * {@link CatapultBeehiveEntity}, every other ammo item a {@link CatapultBoulderEntity}. All of them fall as fast as an
+     * arrow, so the throw is aimed the same way.
      *
      * @param ammo ammo item the projectile is made from
-     * @return a new, not yet positioned or spawned boulder
+     * @return a new, not yet positioned or spawned boulder, stone bundle, fire pot or beehive
      */
     @Override
-    public CatapultBoulderEntity createProjectile(ItemStack ammo) {
+    public SiegeProjectileEntity createProjectile(ItemStack ammo) {
+        if (ammo.is(ModItems.CATAPULT_STONE_BUNDLE))
+            return new CatapultStoneBundleEntity(ModEntities.CATAPULT_STONE_BUNDLE, level(), ammo);
+
+        if (ammo.is(ModItems.CATAPULT_FIRE_POT))
+            return new CatapultFirePotEntity(ModEntities.CATAPULT_FIRE_POT, level(), ammo);
+
+        if (ammo.is(ModItems.CATAPULT_BEEHIVE))
+            return new CatapultBeehiveEntity(ModEntities.CATAPULT_BEEHIVE, level(), ammo);
+
         return new CatapultBoulderEntity(ModEntities.CATAPULT_BOULDER, level(), ammo);
     }
 
@@ -266,15 +282,26 @@ public class CatapultEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * Base damage for the thrown boulder, so that a direct hit deals {@link CatapultConfig#boulderDamage}. Arrows, and
-     * so the boulder, multiply their base damage by their speed, so it is divided by the speed of the throw here.
+     * Base damage for the thrown projectile, which its direct hit deals exactly (see
+     * {@link SiegeProjectileEntity#isModAmmo()}): {@link CatapultConfig#boulderDamage}, or for a stone bundle, whose
+     * fragments keep it, {@link CatapultConfig#fragmentDamage} per fragment, or for a fire pot
+     * {@link CatapultConfig#firePotDamage}, or for a beehive {@link CatapultConfig#beehiveDamage}.
      *
-     * @param config catapult settings the boulder is thrown with
-     * @param speed  launch speed of the throw, in blocks per tick
-     * @return base damage to set on the boulder
+     * @param config     catapult settings the projectile is thrown with
+     * @param projectile the thrown projectile
+     * @return base damage to set on the projectile
      */
-    public static double baseDamageFor(CatapultConfig config, float speed) {
-        return config.boulderDamage / speed;
+    public static double baseDamageFor(CatapultConfig config, SiegeProjectileEntity projectile) {
+        if (projectile instanceof CatapultStoneBundleEntity)
+            return config.fragmentDamage;
+
+        if (projectile instanceof CatapultFirePotEntity)
+            return config.firePotDamage;
+
+        if (projectile instanceof CatapultBeehiveEntity)
+            return config.beehiveDamage;
+
+        return config.boulderDamage;
     }
 
     /**
@@ -374,26 +401,28 @@ public class CatapultEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * Throws the boulder from the cup at the fixed launch angle, aimed by {@link #aimThrow}: towards the point under the
-     * crosshair at the speed that lands it there, with the spread and damage from {@link CatapultConfig}, with the
-     * thump of the arm, sent once by the server. The boulder explodes on its first hit, so it is never picked up.
+     * Throws the boulder, stone bundle, fire pot or beehive from the cup at the fixed launch angle, aimed by
+     * {@link #aimThrow}: towards the point under the crosshair at the speed that lands it there, with the spread and
+     * damage from {@link CatapultConfig}, with the thump of the arm, sent once by the server. The boulder explodes, the
+     * fire pot shatters and the beehive breaks on its first hit, the bundle breaks apart in flight, so none of them is
+     * ever picked up.
      *
      * @param gunner    the player who fired, may be null if they left the world meanwhile
      * @param ammo      the ammo item taken for the shot
-     * @param tail      world position of the boulder's back at launch
+     * @param tail      world position of the projectile's back at launch
      * @param direction normalized launch direction
      */
     @Override
     protected void launch(@Nullable Player gunner, ItemStack ammo, Vec3 tail, Vec3 direction) {
         CatapultConfig config = getConfig();
-        CatapultBoulderEntity boulder = createProjectile(ammo);
-        Throw aimed = aimThrow(gunner, tail.add(direction.scale(boulder.getTailOffset())), direction);
+        SiegeProjectileEntity projectile = createProjectile(ammo);
+        Throw aimed = aimThrow(gunner, tail.add(direction.scale(projectile.getTailOffset())), direction);
         Vec3 throwDirection = aimed.direction();
         float speed = aimed.speed();
-        Vec3 origin = tail.add(throwDirection.scale(boulder.getTailOffset()));
+        Vec3 origin = tail.add(throwDirection.scale(projectile.getTailOffset()));
 
-        boulder.setBaseDamage(baseDamageFor(config, speed));
-        shootProjectile(boulder, origin, gunner, throwDirection, speed, config.boulderInaccuracy);
+        projectile.setBaseDamage(baseDamageFor(config, projectile));
+        shootProjectile(projectile, origin, gunner, throwDirection, speed, config.boulderInaccuracy);
         level().playSound(null, origin.x, origin.y, origin.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, THROW_SOUND_VOLUME,
                 THROW_SOUND_PITCH);
     }

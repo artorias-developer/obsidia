@@ -39,15 +39,15 @@ public abstract class LivingEntityMixin {
      * still none. The passenger of the ammo seat sits and keeps the vanilla measurement.
      *
      * @param flying whether vertical movement counts, unused: the gunner walks on the ground
-     * @param ci     callback used to skip the vanilla measurement
+     * @param info   callback used to skip the vanilla measurement
      */
     @Inject(method = "calculateEntityAnimation(Z)V", at = @At("HEAD"), cancellable = true)
-    private void obsidia$walkWithSiegeWeapon(boolean flying, CallbackInfo ci) {
+    private void obsidia$walkWithSiegeWeapon(boolean flying, CallbackInfo info) {
         LivingEntity self = (LivingEntity) (Object) this;
 
         if (self.getVehicle() instanceof SiegeWeaponEntity weapon && weapon.getSeat(self) != SiegeWeaponEntity.SEAT_AMMO) {
             updateWalkAnimation((float) Mth.length(weapon.getX() - weapon.xo, weapon.getZ() - weapon.zo));
-            ci.cancel();
+            info.cancel();
         }
     }
 
@@ -56,11 +56,11 @@ public abstract class LivingEntityMixin {
      * already the swimming one (see {@code PlayerMixin}), but vanilla eases into it over about half a second.
      *
      * @param partialTick fraction of the current tick, unused
-     * @param cir         callback holding the vanilla swim amount, replaced with 1 while thrown
+     * @param info        callback holding the vanilla swim amount, replaced with 1 while thrown
      */
     @Inject(method = "getSwimAmount(F)F", at = @At("HEAD"), cancellable = true)
-    private void obsidia$lieAtOnceWhenThrown(float partialTick, CallbackInfoReturnable<Float> cir) {
+    private void obsidia$lieAtOnceWhenThrown(float partialTick, CallbackInfoReturnable<Float> info) {
         if (((LivingEntity) (Object) this).getVehicle() instanceof ThrownPassengerEntity)
-            cir.setReturnValue(1.0F);
+            info.setReturnValue(1.0F);
     }
 }

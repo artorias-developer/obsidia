@@ -46,10 +46,10 @@ public abstract class ResultSlotMixin {
      *
      * @param player player taking the result
      * @param stack  taken result, unused
-     * @param ci     callback info, unused
+     * @param info   callback info, unused
      */
     @Inject(method = "onTake", at = @At("HEAD"))
-    private void obsidia$findRequiredCounts(Player player, ItemStack stack, CallbackInfo ci) {
+    private void obsidia$findRequiredCounts(Player player, ItemStack stack, CallbackInfo info) {
         Recipe<?> recipe;
 
         if (((Slot) (Object) this).container instanceof RecipeCraftingHolder holder && holder.getRecipeUsed() != null)

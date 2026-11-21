@@ -28,7 +28,8 @@ public class ModRecipeProvider extends FabricRecipeProvider {
 
     /**
      * Generates the recipes and their recipe book unlock advancements: wooden beams are cut from planks, iron rings
-     * are bent from iron ingots, wheels are four wooden beams around an iron nugget.
+     * are bent from iron ingots, wheels are four wooden beams around an iron nugget,
+     * ropes are twisted from three strings.
      *
      * @param output receiver of the generated recipes and their advancements
      */
@@ -57,6 +58,14 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .define('B', CoreItems.WOODEN_BEAM)
                 .define('R', Items.IRON_NUGGET)
                 .unlockedBy(getHasName(CoreItems.WOODEN_BEAM), has(CoreItems.WOODEN_BEAM))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, CoreItems.ROPE)
+                .pattern("S")
+                .pattern("S")
+                .pattern("S")
+                .define('S', Items.STRING)
+                .unlockedBy(getHasName(Items.STRING), has(Items.STRING))
                 .save(output);
     }
 }

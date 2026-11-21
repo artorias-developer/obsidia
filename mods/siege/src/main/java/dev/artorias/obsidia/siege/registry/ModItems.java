@@ -22,6 +22,11 @@ public final class ModItems {
     public static final Item BALLISTA_ARROW = ObsidiaSiege.REGISTRAR.item("ballista_arrow", new Item(new Item.Properties()));
 
     /**
+     * Ballista ammo that binds the legs of the entity it hits.
+     */
+    public static final Item BALLISTA_BOLA = ObsidiaSiege.REGISTRAR.item("ballista_bola", new Item(new Item.Properties()));
+
+    /**
      * Item that places a cannon.
      */
     public static final SiegeWeaponItem CANNON = ObsidiaSiege.REGISTRAR.item("cannon",
@@ -33,6 +38,16 @@ public final class ModItems {
     public static final Item CANNON_BALL = ObsidiaSiege.REGISTRAR.item("cannon_ball", new Item(new Item.Properties()));
 
     /**
+     * Cannon ammo that leaves a cloud of blinding smoke where it hits.
+     */
+    public static final Item CANNON_SMOKE_SHELL = ObsidiaSiege.REGISTRAR.item("cannon_smoke_shell", new Item(new Item.Properties()));
+
+    /**
+     * Cannon ammo that scatters into small iron pellets at the muzzle.
+     */
+    public static final Item CANNON_GRAPESHOT = ObsidiaSiege.REGISTRAR.item("cannon_grapeshot", new Item(new Item.Properties()));
+
+    /**
      * Item that places a catapult.
      */
     public static final SiegeWeaponItem CATAPULT = ObsidiaSiege.REGISTRAR.item("catapult",
@@ -42,6 +57,27 @@ public final class ModItems {
      * Catapult ammo.
      */
     public static final Item CATAPULT_BOULDER = ObsidiaSiege.REGISTRAR.item("catapult_boulder", new Item(new Item.Properties()));
+
+    /**
+     * Catapult ammo that breaks apart in flight.
+     */
+    public static final Item CATAPULT_STONE_BUNDLE = ObsidiaSiege.REGISTRAR.item("catapult_stone_bundle", new Item(new Item.Properties()));
+
+    /**
+     * Catapult ammo that sets the ground around its impact on fire.
+     */
+    public static final Item CATAPULT_FIRE_POT = ObsidiaSiege.REGISTRAR.item("catapult_fire_pot", new Item(new Item.Properties()));
+
+    /**
+     * Catapult ammo that releases angry bees where it hits.
+     */
+    public static final Item CATAPULT_BEEHIVE = ObsidiaSiege.REGISTRAR.item("catapult_beehive", new Item(new Item.Properties()));
+
+    /**
+     * Item that places a battering ram.
+     */
+    public static final SiegeWeaponItem RAM = ObsidiaSiege.REGISTRAR.item("ram",
+            new SiegeWeaponItem(ModEntities.RAM, new Item.Properties().stacksTo(1)));
 
     /**
      * Hammer that repairs every siege weapon.
@@ -61,7 +97,8 @@ public final class ModItems {
      */
     public static void init() {
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, REPAIR_HAMMER);
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.SPAWN_ITEMS, BALLISTA, CANNON, CATAPULT);
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.AMMO, BALLISTA_ARROW, CANNON_BALL, CATAPULT_BOULDER);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.SPAWN_ITEMS, BALLISTA, CANNON, CATAPULT, RAM);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.AMMO, BALLISTA_ARROW, BALLISTA_BOLA, CANNON_BALL, CANNON_SMOKE_SHELL, CANNON_GRAPESHOT, CATAPULT_BOULDER, CATAPULT_STONE_BUNDLE, CATAPULT_FIRE_POT,
+                CATAPULT_BEEHIVE);
     }
 }

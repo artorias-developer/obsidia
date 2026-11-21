@@ -4,8 +4,13 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "CrafterBlockMixin",
+    "EntityMixin",
+    "LevelMixin",
+    "MobAccessor",
+    "ProjectileUtilMixin",
     "ResultSlotMixin",
     "ServerEntityAccessor",
+    "ServerLevelMixin",
     "ServerPlaceRecipeMixin",
     "StackedContentsRecipePickerMixin"
   ],

@@ -6,20 +6,21 @@ import dev.artorias.obsidia.siege.config.SiegeWeaponConfig;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.Vec3;
-
-import java.util.Objects;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Immutable tuning of a {@link SiegeWeaponEntity}: timings, aim limits and turning speed, throwing angle, rolling speed, recoil, gunner seat and ammo seat,
- * aim pivots, ammo slot position, accepted ammo, health and break hardness. Created with {@link #builder(String)}.
+ * aim pivots, ammo slot position, accepted ammo, health, break hardness and the bones turned by the aim. Created with {@link #builder(String)}.
  *
  * @param name               asset name; animations are looked up as {@code animation.<name>.reload} and {@code animation.<name>.fire}
- * @param ammoTag            item tag of the accepted ammo, see {@link SiegeWeaponEntity#isAmmo}
+ * @param ammoTag            item tag of the accepted ammo, see {@link SiegeWeaponEntity#isAmmo}; null for a weapon that
+ *                           takes no ammo and strikes instead of shooting, see {@link SiegeWeaponEntity#strike}
  * @param reloadTicks        length of the reload, should match the reload animation; the default of
  *                           {@link SiegeWeaponConfig#reloadSeconds}, the animation is played faster or slower to last
  *                           the configured time
  * @param fireTicks          how long the weapon stays in the firing state, should match the fire animation
- * @param launchTicks        tick of the firing state at which the projectile leaves, i.e. when the fire animation releases it
+ * @param launchTicks        tick of the firing state at which the projectile leaves, i.e. when the fire animation releases it,
+ *                           or at which a weapon without ammo strikes
  * @param minPitch           highest aim in degrees (negative is up)
  * @param maxPitch           lowest aim in degrees
  * @param seatDistance       how far behind the turret pivot the gunner stands, in blocks
@@ -38,8 +39,8 @@ import java.util.Objects;
  *                           leaves at; the weapon then throws at the point under the crosshair instead of tilting,
  *                           see {@link SiegeWeaponEntity#getThrowTarget}; 0 or less for a weapon aimed with its body
  *                           pitch
- * @param rollSpeed          speed the gunner rolls the weapon at with the movement keys, in blocks per tick; 0 or less
- *                           keeps the weapon in place
+ * @param rollSpeed          default speed the gunner rolls the weapon at with the movement keys, in blocks per tick;
+ *                           0 or less keeps the weapon in place
  * @param wheelRadius        radius of the wheels turned while the weapon rolls, in blocks; 0 or less for no wheels
  * @param recoilDistance     how far every shot pushes the weapon back along its aim, in blocks; 0 or less for no recoil
  * @param recoilTicks        how many ticks the recoil lasts, slowing down to the end
@@ -54,10 +55,13 @@ import java.util.Objects;
  *                           launched by the next shot, see {@link SiegeWeaponEntity#SEAT_AMMO}
  * @param breakHardness      block-like hardness for breaking by holding the attack key (oak planks are 2); the default
  *                           of {@link SiegeWeaponConfig#breakHardness}
+ * @param yawBone            bone of the model turned around Y by the turret yaw
+ * @param pitchBone          bone of the model tilted around X by the body pitch, or null for a model that does not
+ *                           tilt (a throwing weapon)
  */
 public record SiegeWeaponProperties(
         String name,
-        TagKey<Item> ammoTag,
+        @Nullable TagKey<Item> ammoTag,
         int reloadTicks,
         int fireTicks,
         int launchTicks,
@@ -82,12 +86,24 @@ public record SiegeWeaponProperties(
         double ammoSlotUp,
         float maxHealth,
         boolean ammoSeat,
-        float breakHardness
+        float breakHardness,
+        String yawBone,
+        @Nullable String pitchBone
 ) {
     /**
      * Creates the tuning of a {@link SiegeWeaponEntity}; the components are described on the record.
      */
     public SiegeWeaponProperties {
+    }
+
+    /**
+     * Tells whether the weapon takes ammo.
+     *
+     * @return whether it has an ammo tag; without one it strikes instead of shooting, see
+     *         {@link SiegeWeaponEntity#strike}
+     */
+    public boolean usesAmmo() {
+        return this.ammoTag != null;
     }
 
     /**
@@ -106,6 +122,7 @@ public record SiegeWeaponProperties(
      */
     public static final class Builder {
         private final String name;
+        @Nullable
         private TagKey<Item> ammoTag;
         private int reloadTicks = 100;
         private int fireTicks = 20;
@@ -132,6 +149,9 @@ public record SiegeWeaponProperties(
         private float maxHealth = 40.0F;
         private boolean ammoSeat = false;
         private float breakHardness = 3.0F;
+        private String yawBone = "turret";
+        @Nullable
+        private String pitchBone = "trough";
 
         /**
          * Starts a builder for the weapon with the given asset name.
@@ -143,7 +163,8 @@ public record SiegeWeaponProperties(
         }
 
         /**
-         * Sets the item tag of the accepted ammo; required.
+         * Sets the item tag of the accepted ammo. Without this call the weapon takes no ammo: it has no ammo bar and
+         * strikes when the fire animation reaches {@link #launchSeconds}, see {@link SiegeWeaponEntity#strike}.
          *
          * @param tag item tag listing the ammo, under {@code data/<mod id>/tags/item/}
          * @return this builder
@@ -176,7 +197,8 @@ public record SiegeWeaponProperties(
         }
 
         /**
-         * Sets the moment the projectile leaves, in seconds after firing starts, rounded to whole ticks (minimum 1).
+         * Sets the moment the projectile leaves, or a weapon without ammo strikes, in seconds after firing starts,
+         * rounded to whole ticks (minimum 1).
          *
          * @param seconds delay from the start of firing to the launch
          * @return this builder
@@ -228,8 +250,9 @@ public record SiegeWeaponProperties(
         }
 
         /**
-         * Lets the gunner roll the weapon with the movement keys; its {@code wheels} bone turns as it rolls. Without this
-         * call the weapon stays in place.
+         * Lets the gunner roll the weapon with the movement keys; its {@code wheels} bone turns as it rolls. The speed is
+         * the default of {@code RollingWeaponConfig.rollSpeed}, which the weapon's settings section must extend.
+         * Without this call the weapon stays in place.
          *
          * @param blocksPerSecond   rolling speed, in blocks per second
          * @param wheelRadiusPixels radius of the wheels from their axle (the {@code wheels} bone pivot) to the rim, in
@@ -375,17 +398,29 @@ public record SiegeWeaponProperties(
         }
 
         /**
+         * Sets the bones turned by the aim. Without this call the {@code turret} bone turns with the turret yaw and the
+         * {@code trough} bone tilts with the body pitch.
+         *
+         * @param yawBone   bone turned around Y by the turret yaw
+         * @param pitchBone bone tilted around X by the body pitch, or null for a model that does not tilt
+         * @return this builder
+         */
+        public Builder aimBones(String yawBone, @Nullable String pitchBone) {
+            this.yawBone = yawBone;
+            this.pitchBone = pitchBone;
+            return this;
+        }
+
+        /**
          * Creates the properties from the values set so far.
          *
          * @return the immutable properties
-         * @throws NullPointerException when no ammo tag was set, see {@link #ammo}
          */
         public SiegeWeaponProperties build() {
-            Objects.requireNonNull(this.ammoTag, () -> "No ammo tag set for siege weapon " + this.name);
-
             return new SiegeWeaponProperties(this.name, this.ammoTag, this.reloadTicks, this.fireTicks, this.launchTicks, this.minPitch, this.maxPitch,
                     this.yawSpeed, this.pitchSpeed, this.lobAngle, this.rollSpeed, this.wheelRadius, this.recoilDistance, this.recoilTicks, this.seatDistance, this.seatHeight, this.seatRight, this.cameraOffset, this.cameraFollowsPitch, this.yawPivotBack, this.pitchPivotHeight,
-                    this.pitchPivotBack, this.ammoSlotForward, this.ammoSlotUp, this.maxHealth, this.ammoSeat, this.breakHardness);
+                    this.pitchPivotBack, this.ammoSlotForward, this.ammoSlotUp, this.maxHealth, this.ammoSeat, this.breakHardness,
+                    this.yawBone, this.pitchBone);
         }
     }
 }

@@ -27,6 +27,10 @@ public final class SiegeConfig implements ModConfig {
      */
     public CatapultConfig catapult = new CatapultConfig();
     /**
+     * Battering ram settings.
+     */
+    public RamConfig ram = new RamConfig();
+    /**
      * Repair hammer settings.
      */
     public RepairHammerConfig repairHammer = new RepairHammerConfig();
@@ -65,6 +69,11 @@ public final class SiegeConfig implements ModConfig {
             this.catapult = new CatapultConfig();
 
         this.catapult.validate();
+
+        if (this.ram == null)
+            this.ram = new RamConfig();
+
+        this.ram.validate();
 
         if (this.repairHammer == null)
             this.repairHammer = new RepairHammerConfig();

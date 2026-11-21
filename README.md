@@ -30,7 +30,7 @@ The base of the Obsidia collection, required by every other Obsidia mod. It cont
 
 Dependencies:
   - [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) - provides the hooks the mod is built on.
-  - [GeckoLib](https://www.curseforge.com/minecraft/mc-mods/geckolib) - renders and animates the models.
+  - [AzureLib](https://www.curseforge.com/minecraft/mc-mods/azurelib) - renders and animates the models.
 
 Integrations:
   - [EMI](https://www.curseforge.com/minecraft/mc-mods/emi) - shows Obsidia recipes and fills the crafting grid from them.
@@ -43,12 +43,11 @@ Integrations:
 Adds siege weapons and their ammo for attacking and defending castles. Weapons are mounted, aimed and fired by the player, and their behavior can be adjusted in the settings.
 
 Dependencies:
-  - [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) - provides the hooks the mod is built on.
-  - [GeckoLib](https://www.curseforge.com/minecraft/mc-mods/geckolib) - renders and animates the models.
   - Obsidia Core - provides the shared content and features of the collection.
 
 Integrations:
   - [Mod Menu](https://www.curseforge.com/minecraft/mc-mods/modmenu) - opens the mod settings from the mods list.
+  - [Jade](https://www.curseforge.com/minecraft/mc-mods/jade) - shows the health of the siege weapon you look at.
 
 ## FAQ
 

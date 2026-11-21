@@ -38,10 +38,10 @@ public abstract class KeyMappingMixin {
      * a vanilla one (swap hands) at random. After every rebuild the non-Obsidia mappings are put back on top.
      * Obsidia mappings do not need the map: they read the physical key state.
      *
-     * @param ci callback of the injected method, unused
+     * @param info callback of the injected method, unused
      */
     @Inject(method = "resetMapping", at = @At("TAIL"))
-    private static void obsidia$keepVanillaPriority(CallbackInfo ci) {
+    private static void obsidia$keepVanillaPriority(CallbackInfo info) {
         for (KeyMapping mapping : ALL.values()) {
             if (!ObsidiaKeyMappings.isObsidiaMapping(mapping))
                 MAP.put(KeyBindingHelper.getBoundKeyOf(mapping), mapping);

@@ -14,6 +14,11 @@
         "item": "obsidia_core:wooden_beam"
       }
     },
+    "I": {
+      "ingredient": {
+        "item": "minecraft:iron_block"
+      }
+    },
     "K": {
       "count": 2,
       "ingredient": {
@@ -21,20 +26,18 @@
       }
     },
     "R": {
-      "count": 2,
       "ingredient": {
         "item": "obsidia_core:iron_ring"
       }
     },
     "S": {
-      "count": 2,
       "ingredient": {
-        "item": "minecraft:string"
+        "item": "obsidia_core:rope"
       }
     }
   },
   "pattern": [
-    " R ",
+    "RIR",
     "SBS",
     "KFK"
   ],

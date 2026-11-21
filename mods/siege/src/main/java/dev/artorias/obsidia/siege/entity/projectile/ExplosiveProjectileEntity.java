@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.projectile;
 
+import dev.artorias.obsidia.core.model.ShapedEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
@@ -8,21 +9,17 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.Comparator;
 import java.util.List;
 
 /**
  * Heavy projectile that explodes on its first hit: the arrow physics of {@link SiegeProjectileEntity} (exact fast
- * velocity sync, entity hits) drawn with its own GeckoLib model. On its first hit, an entity or a block, it explodes with the
+ * velocity sync, entity hits) drawn with its own AzureLib model. On its first hit, an entity or a block, it explodes with the
  * power of TNT, leaving a crater of a configured share of TNT's size ({@link #getCraterSize()}), and vanishes; it is
  * never picked up. Subclasses give the gravity, the size ({@link #getTailOffset()}) and the crater size.
  */
-public abstract class ExplosiveProjectileEntity extends SiegeProjectileEntity implements GeoEntity {
+public abstract class ExplosiveProjectileEntity extends SiegeProjectileEntity {
     /**
      * Power of the explosion on hit, the same as TNT's, so it deals the same damage to entities.
      */
@@ -34,8 +31,6 @@ public abstract class ExplosiveProjectileEntity extends SiegeProjectileEntity im
     public static final double ENTITY_HIT_MARGIN = 0.3;
 
     private static final double FULL_CRATER_SIZE = 100.0;
-
-    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     /**
      * Constructor used by the entity type (client spawn packets, loading from disk).
@@ -76,7 +71,7 @@ public abstract class ExplosiveProjectileEntity extends SiegeProjectileEntity im
     @Override
     protected void onHitEntity(EntityHitResult result) {
         Vec3 from = position();
-        Vec3 impact = result.getEntity().getBoundingBox().inflate(ENTITY_HIT_MARGIN)
+        Vec3 impact = ShapedEntities.hitBox(result.getEntity()).inflate(ENTITY_HIT_MARGIN)
                 .clip(from, from.add(getDeltaMovement()))
                 .orElse(from);
 
@@ -144,24 +139,5 @@ public abstract class ExplosiveProjectileEntity extends SiegeProjectileEntity im
 
         toBlow.sort(Comparator.comparingDouble(pos -> pos.distToCenterSqr(center)));
         toBlow.subList(keep, toBlow.size()).clear();
-    }
-
-    /**
-     * The projectile has no animations.
-     *
-     * @param controllers registrar of animation controllers, left empty
-     */
-    @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-    }
-
-    /**
-     * Returns the GeckoLib animation cache.
-     *
-     * @return the GeckoLib animation cache of this projectile
-     */
-    @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return this.geoCache;
     }
 }

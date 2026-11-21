@@ -1,6 +1,7 @@
 {
   "values": [
     "#minecraft:arrows",
-    "obsidia_siege:ballista_arrow"
+    "obsidia_siege:ballista_arrow",
+    "obsidia_siege:ballista_bola"
   ]
 }

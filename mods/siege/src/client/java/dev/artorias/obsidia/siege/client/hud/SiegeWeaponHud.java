@@ -29,7 +29,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Client HUD of an operated siege weapon: the ammo bar in place of the hotbar (with a propellant slot on its right for
+ * Client HUD of an operated siege weapon: the ammo bar in place of the hotbar (none for a weapon without ammo; with a propellant slot on its right for
  * weapons that need one and the seats on its left for weapons with the ammo seat enabled), the weapon health in place of the food bar, drawn with vanilla sprites, and the reload
  * crosshair.
  */
@@ -92,7 +92,8 @@ public final class SiegeWeaponHud {
     /**
      * Draws the ammo bar in place of the hotbar: {@link SiegeWeaponEntity#AMMO_BAR_SIZE} cells cut from the vanilla
      * hotbar texture, filled with the first matching ammo stacks of the inventory (cached per tick by
-     * {@link SiegeWeaponControls#getAmmoSlots()}), with the vanilla selection frame.
+     * {@link SiegeWeaponControls#getAmmoSlots()}), with the vanilla selection frame. A weapon without ammo
+     * ({@link dev.artorias.obsidia.siege.entity.siege.SiegeWeaponProperties#usesAmmo()} false) shows no bar.
      *
      * @param graphics    GUI graphics to draw with
      * @param player      local player whose inventory stacks fill the cells
@@ -100,6 +101,9 @@ public final class SiegeWeaponHud {
      * @param partialTick fraction of the current tick, for the seat cooldown overlay
      */
     public static void renderAmmoBar(GuiGraphics graphics, Player player, SiegeWeaponEntity weapon, float partialTick) {
+        if (!weapon.getProperties().usesAmmo())
+            return;
+
         int cells = SiegeWeaponEntity.AMMO_BAR_SIZE;
         int width = barWidth(cells);
         int left = graphics.guiWidth() / 2 - width / 2;

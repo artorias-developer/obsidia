@@ -195,6 +195,17 @@ public class BallistaBoltEntity extends SiegeProjectileEntity {
     }
 
     /**
+     * A vanilla arrow fired from the ballista deals exactly its base damage like every siege projectile, but shields
+     * block it like a vanilla arrow.
+     *
+     * @return false
+     */
+    @Override
+    public boolean isModAmmo() {
+        return false;
+    }
+
+    /**
      * The arrow model spans from 0.675 blocks behind its origin to 0.225 in front of it.
      *
      * @return {@link #TAIL_OFFSET}, in blocks

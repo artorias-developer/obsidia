@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "N": {
+      "item": "minecraft:iron_nugget"
+    },
+    "R": {
+      "item": "obsidia_core:rope"
+    }
+  },
+  "pattern": [
+    " N ",
+    " R ",
+    "N N"
+  ],
+  "result": {
+    "count": 1,
+    "id": "obsidia_siege:ballista_bola"
+  }
+}
