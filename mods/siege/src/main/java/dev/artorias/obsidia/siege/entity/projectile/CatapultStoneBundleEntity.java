@@ -30,6 +30,11 @@ public class CatapultStoneBundleEntity extends CatapultStoneFragmentEntity {
      * behind its centre).
      */
     public static final double TAIL_OFFSET = 5.0 / 16.0;
+    /**
+     * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers the whole bundle,
+     * whose centre lies on the entity position.
+     */
+    public static final double HITBOX_DROP = 4.75 / 16.0;
 
     private static final byte SPLIT_EVENT = 62;
     private static final int SPLIT_PARTICLES = 24;
@@ -67,6 +72,16 @@ public class CatapultStoneBundleEntity extends CatapultStoneFragmentEntity {
     @Override
     public double getTailOffset() {
         return TAIL_OFFSET;
+    }
+
+    /**
+     * The hitbox is lowered so it covers the whole bundle, whose centre lies on the entity position.
+     *
+     * @return {@link #HITBOX_DROP}, in blocks
+     */
+    @Override
+    protected double getHitboxDrop() {
+        return HITBOX_DROP;
     }
 
     /**
@@ -126,9 +141,10 @@ public class CatapultStoneBundleEntity extends CatapultStoneFragmentEntity {
 
         BlockParticleOption dust = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState());
 
-        for (int i = 0; i < SPLIT_PARTICLES; i++)
+        for (int i = 0; i < SPLIT_PARTICLES; i++) {
             level().addParticle(dust, getX() + this.random.nextGaussian() * SPLIT_PARTICLE_SPREAD,
                     getY() + this.random.nextGaussian() * SPLIT_PARTICLE_SPREAD,
                     getZ() + this.random.nextGaussian() * SPLIT_PARTICLE_SPREAD, 0.0, 0.0, 0.0);
+        }
     }
 }

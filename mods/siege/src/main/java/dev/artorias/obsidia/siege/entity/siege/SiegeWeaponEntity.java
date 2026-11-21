@@ -15,6 +15,7 @@ import dev.artorias.obsidia.siege.config.SiegeWeaponConfig;
 import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.item.RepairHammerItem;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -66,10 +67,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
 /**
@@ -252,7 +253,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     private static final byte REPAIR_EVENT = 61;
     private static final byte FIRE_EVENT = 62;
     private static final int POSE_KEY_SIZE = 3;
-    private static final Map<String, WeaponShape> SHAPES = new ConcurrentHashMap<>();
+    private static final Map<String, WeaponShape> SHAPES = new HashMap<>();
     private static final float DRAW_SOUND_VOLUME = 1.0F;
     private static final float DRAW_START_SOUND_PITCH = 0.6F;
     private static final float DRAW_MIDDLE_SOUND_PITCH = 0.8F;
@@ -328,8 +329,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * Tuning of this weapon.
      */
     protected final SiegeWeaponProperties properties;
-    @Nullable
-    private WeaponShape weaponShape;
+    private final WeaponShape weaponShape;
 
     private int stateTicks;
     private boolean propellantLoaded;
@@ -396,6 +396,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     protected SiegeWeaponEntity(EntityType<? extends SiegeWeaponEntity> type, Level level, SiegeWeaponProperties properties) {
         super(type, level);
         this.properties = properties;
+        this.weaponShape = shapeOf(properties);
         this.blocksBuilding = true;
 
         if (level.isClientSide)
@@ -1176,8 +1177,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         TagKey<Item> ammoTag = this.properties.ammoTag();
 
         if (isLiveAutopilot() && ammoTag != null && getLoadedAmmo().isEmpty()) {
-            BuiltInRegistries.ITEM.getTag(ammoTag).flatMap(items -> items.getRandomElement(this.random))
-                    .ifPresent(item -> setLoadedAmmo(new ItemStack(item)));
+            loadRandomAmmo(ammoTag);
             this.propellantLoaded = true;
         }
 
@@ -1188,6 +1188,23 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
         if (playsFireAnimation())
             level().broadcastEntityEvent(this, FIRE_EVENT);
+    }
+
+    /**
+     * Puts a random item of the given tag on the weapon as its loaded ammo, without lambdas or optional chains, since
+     * it runs on the autopilot's ticks. Leaves the weapon empty when the tag is unknown or empty.
+     *
+     * @param ammoTag item tag of the ammo the weapon accepts
+     */
+    private void loadRandomAmmo(TagKey<Item> ammoTag) {
+        Optional<HolderSet.Named<Item>> items = BuiltInRegistries.ITEM.getTag(ammoTag);
+
+        if (items.isEmpty() || items.get().size() == 0)
+            return;
+
+        HolderSet.Named<Item> tag = items.get();
+
+        setLoadedAmmo(new ItemStack(tag.get(this.random.nextInt(tag.size()))));
     }
 
     /**
@@ -3287,19 +3304,35 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      */
     @Override
     public ModelShape getModelShape() {
-        return getWeaponShape().shape();
+        return this.weaponShape.shape();
     }
 
     /**
-     * Returns the model shape of this weapon type with the bones and the animation its pose uses, found once per type.
+     * Loads the model shapes of the given weapon types from the mod jar. Called once at mod initialization for every
+     * weapon type, so no file is read or parsed when the first weapon of a type appears during play.
      *
-     * @return the shape of this weapon type
+     * @param types tuning of every weapon type: its asset name and the bones turned by the aim
      */
-    private WeaponShape getWeaponShape() {
-        if (this.weaponShape == null)
-            this.weaponShape = SHAPES.computeIfAbsent(this.properties.name(), name -> WeaponShape.load(this.properties));
+    public static void loadShapes(SiegeWeaponProperties... types) {
+        for (SiegeWeaponProperties properties : types) {
+            SHAPES.put(properties.name(), WeaponShape.load(properties));
+        }
+    }
 
-        return this.weaponShape;
+    /**
+     * Returns the model shape of a weapon type loaded by {@link #loadShapes}.
+     *
+     * @param properties tuning of the weapon type
+     * @return the shape of this weapon type with the bones and the animation its pose uses
+     * @throws IllegalStateException when the shape of the type was not loaded at mod initialization
+     */
+    private static WeaponShape shapeOf(SiegeWeaponProperties properties) {
+        WeaponShape shape = SHAPES.get(properties.name());
+
+        if (shape == null)
+            throw new IllegalStateException("Shape of siege weapon " + properties.name() + " was not loaded at initialization");
+
+        return shape;
     }
 
     /**
@@ -3336,7 +3369,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      */
     @Override
     protected void poseModel(ModelPose pose) {
-        WeaponShape shape = getWeaponShape();
+        WeaponShape shape = this.weaponShape;
         float drawn = getDrawProgress();
 
         pose.rotate(shape.yawBone(), 0.0F, -getTurretYaw() * Mth.DEG_TO_RAD, 0.0F);

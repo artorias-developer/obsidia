@@ -1,8 +1,12 @@
 package dev.artorias.obsidia.core.model;
 
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.minecraft.core.SectionPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.AABB;
@@ -19,12 +23,14 @@ import java.util.function.Predicate;
  * ({@link #withCollisions}) and the ray search of projectiles and the player's aim ({@link #withShapedCandidates}).
  * Hitboxes may reach out of the entity's own box, so shaped entities are looked up in the searched area grown by the
  * largest {@link ModelShape#reach() reach} of any loaded one, through the entity section index by class, which only
- * visits sections holding shaped entities. In a level without any loaded shaped entity both searches are left as
- * vanilla does them.
+ * visits sections holding shaped entities. Every shaped entity marks the chunks its reach touches
+ * ({@link ShapedEntityLevel}); a search whose area lies in no marked chunk ({@link #mayBeNear}) is left as vanilla
+ * does it, so entities away from shaped entities pay one map lookup per movement.
  */
 public final class ShapedEntities {
     private static final EntityTypeTest<Entity, ShapedEntity> SHAPED = EntityTypeTest.forClass(ShapedEntity.class);
     private static final double STEP_MARGIN = 1.0E-5;
+    private static final long MAX_CHECKED_CHUNKS = 16;
     private static volatile double reach;
 
     /**
@@ -34,8 +40,8 @@ public final class ShapedEntities {
     }
 
     /**
-     * Counts the shaped entities loaded into and unloaded from every server level. Clients count theirs from the
-     * core's client initializer.
+     * Marks the chunks of the shaped entities loaded into every server level and removes the marks of unloaded ones.
+     * Clients mark theirs from the core's client initializer.
      */
     public static void init() {
         ServerEntityEvents.ENTITY_LOAD.register(ShapedEntities::onLoad);
@@ -43,7 +49,8 @@ public final class ShapedEntities {
     }
 
     /**
-     * Counts an entity that joined a level, if it is shaped, and widens the search margin to its reach.
+     * Marks the chunks an entity that joined a level reaches, if it is shaped, and widens the search margin to its
+     * reach.
      *
      * @param entity entity loaded into the level
      * @param level  level it joined
@@ -52,29 +59,62 @@ public final class ShapedEntities {
         if (!(entity instanceof ShapedEntity shaped))
             return;
 
-        ((ShapedEntityLevel) level).obsidia$addShapedEntities(1);
         reach = Math.max(reach, shaped.getModelShape().reach());
+        shaped.markChunks(((ShapedEntityLevel) level).obsidia$getShapedChunks());
     }
 
     /**
-     * Stops counting an entity that left a level, if it is shaped.
+     * Removes the chunk marks of an entity that left a level, if it is shaped.
      *
      * @param entity entity unloaded from the level
-     * @param level  level it left
+     * @param level  level it left, unused: the entity removes its marks from the level it marked
      */
     public static void onUnload(Entity entity, Level level) {
-        if (entity instanceof ShapedEntity)
-            ((ShapedEntityLevel) level).obsidia$addShapedEntities(-1);
+        if (entity instanceof ShapedEntity shaped)
+            shaped.unmarkChunks();
     }
 
     /**
      * Tells whether any shaped entity is loaded in a level.
      *
      * @param level level to check
-     * @return whether the level has at least one loaded shaped entity
+     * @return whether some chunk of the level is marked
      */
     public static boolean isPresent(Level level) {
-        return ((ShapedEntityLevel) level).obsidia$getShapedEntityCount() > 0;
+        return !((ShapedEntityLevel) level).obsidia$getShapedChunks().isEmpty();
+    }
+
+    /**
+     * Tells whether the hitboxes of a shaped entity may touch an area: whether a chunk the area lies in is marked. An
+     * area across more than {@value #MAX_CHECKED_CHUNKS} chunks (a long ray) is not checked chunk by chunk and counts
+     * as near while the level has any shaped entity. Usually one map lookup.
+     *
+     * @param level level of the search
+     * @param area  area of the search
+     * @return false when no shaped entity can reach the area, so the search can be skipped
+     */
+    public static boolean mayBeNear(Level level, AABB area) {
+        Long2IntOpenHashMap chunks = ((ShapedEntityLevel) level).obsidia$getShapedChunks();
+
+        if (chunks.isEmpty())
+            return false;
+
+        int minX = SectionPos.blockToSectionCoord(Mth.floor(area.minX));
+        int minZ = SectionPos.blockToSectionCoord(Mth.floor(area.minZ));
+        int maxX = SectionPos.blockToSectionCoord(Mth.floor(area.maxX));
+        int maxZ = SectionPos.blockToSectionCoord(Mth.floor(area.maxZ));
+
+        if ((maxX - minX + 1L) * (maxZ - minZ + 1L) > MAX_CHECKED_CHUNKS)
+            return true;
+
+        for (int chunkX = minX; chunkX <= maxX; chunkX++) {
+            for (int chunkZ = minZ; chunkZ <= maxZ; chunkZ++) {
+                if (chunks.containsKey(ChunkPos.asLong(chunkX, chunkZ)))
+                    return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -116,7 +156,7 @@ public final class ShapedEntities {
      * @return the shapes with the hitboxes added, or the given list unchanged when nothing touches the area
      */
     public static List<VoxelShape> withCollisions(Level level, @Nullable Entity mover, AABB area, List<VoxelShape> shapes) {
-        if (!isPresent(level))
+        if (!mayBeNear(level, area))
             return shapes;
 
         List<ShapedEntity> found = findSolid(level, mover, area);
@@ -221,11 +261,11 @@ public final class ShapedEntities {
      * @param area       area of the search
      * @param filter     condition every found entity has to meet
      * @param candidates entities vanilla found by their own boxes
-     * @return the candidates with the shaped entities replaced, or the given list when the level has none
+     * @return the candidates with the shaped entities replaced, or the given list when no shaped entity is near
      */
     public static List<Entity> withShapedCandidates(Level level, @Nullable Entity except, AABB area, Predicate<? super Entity> filter,
                                                     List<Entity> candidates) {
-        if (!isPresent(level))
+        if (!mayBeNear(level, area))
             return candidates;
 
         List<ShapedEntity> found = level.getEntities(SHAPED, area.inflate(reach), filter);

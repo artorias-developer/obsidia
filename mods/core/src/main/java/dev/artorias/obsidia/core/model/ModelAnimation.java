@@ -107,8 +107,9 @@ public final class ModelAnimation {
         TreeMap<Float, float[]> keyframes = new TreeMap<>();
 
         if (json.isJsonObject()) {
-            for (Map.Entry<String, JsonElement> keyframe : json.getAsJsonObject().entrySet())
+            for (Map.Entry<String, JsonElement> keyframe : json.getAsJsonObject().entrySet()) {
                 keyframes.put(Float.parseFloat(keyframe.getKey()) * TICKS_PER_SECOND, readValue(keyframe.getValue(), location));
+            }
         } else {
             keyframes.put(0.0F, readValue(json, location));
         }
@@ -229,8 +230,9 @@ public final class ModelAnimation {
 
             int next = 1;
 
-            while (this.times[next] < tick)
+            while (this.times[next] < tick) {
                 next++;
+            }
 
             float start = this.times[next - 1];
             float delta = (tick - start) / (this.times[next] - start);

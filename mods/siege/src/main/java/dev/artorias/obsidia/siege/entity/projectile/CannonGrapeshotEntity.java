@@ -31,6 +31,11 @@ public class CannonGrapeshotEntity extends SiegeProjectileEntity {
      */
     public static final double TAIL_OFFSET = 1.0 / 16.0;
     /**
+     * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers the whole pellet,
+     * whose centre lies on the entity position.
+     */
+    public static final double HITBOX_DROP = 1.0 / 16.0;
+    /**
      * Ticks of flight after which a pellet that hit nothing vanishes on the server.
      */
     public static final int MAX_AGE = 40;
@@ -77,6 +82,16 @@ public class CannonGrapeshotEntity extends SiegeProjectileEntity {
     @Override
     public double getTailOffset() {
         return TAIL_OFFSET;
+    }
+
+    /**
+     * The hitbox is lowered so it covers the whole pellet, whose centre lies on the entity position.
+     *
+     * @return {@link #HITBOX_DROP}, in blocks
+     */
+    @Override
+    protected double getHitboxDrop() {
+        return HITBOX_DROP;
     }
 
     /**

@@ -153,6 +153,8 @@
   "config.obsidia_siege.catapult.beehive_damage.tooltip": "Урон при прямом попадании улья, без учёта пчёл.",
   "config.obsidia_siege.catapult.bee_count": "Количество пчёл",
   "config.obsidia_siege.catapult.bee_count.tooltip": "Сколько злых пчёл выпускает улей.",
+  "config.obsidia_siege.catapult.bee_lifetime_seconds": "Время жизни пчёл",
+  "config.obsidia_siege.catapult.bee_lifetime_seconds.tooltip": "Сколько живёт пчела из улья, в секундах.",
   "config.obsidia_siege.ram": "Таран",
   "config.obsidia_siege.ram.strike": "Удар",
   "config.obsidia_siege.ram.max_health": "Здоровье",

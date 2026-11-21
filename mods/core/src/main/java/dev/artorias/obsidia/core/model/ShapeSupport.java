@@ -101,6 +101,9 @@ public final class ShapeSupport {
         AABB box = entity.getBoundingBox();
         AABB feet = new AABB(box.minX + EDGE, box.minY - PROBE, box.minZ + EDGE, box.maxX - EDGE, box.minY, box.maxZ - EDGE);
 
+        if (!ShapedEntities.mayBeNear(entity.level(), feet))
+            return;
+
         for (ShapedEntity shaped : ShapedEntities.findSolid(entity.level(), entity, feet)) {
             EntityShape shape = shaped.getShape();
             int found = shape.findSolid(feet);

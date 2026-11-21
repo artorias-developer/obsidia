@@ -45,6 +45,11 @@ public class CatapultFirePotEntity extends SiegeProjectileEntity {
      */
     public static final double TAIL_OFFSET = 3.5 / 16.0;
     /**
+     * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers the whole pot,
+     * whose centre lies on the entity position.
+     */
+    public static final double HITBOX_DROP = 5.0 / 16.0;
+    /**
      * Chance of every splashed spot except the impact spot, which always burns, to catch fire.
      */
     public static final float FIRE_CHANCE = 0.6F;
@@ -111,6 +116,16 @@ public class CatapultFirePotEntity extends SiegeProjectileEntity {
     @Override
     public double getTailOffset() {
         return TAIL_OFFSET;
+    }
+
+    /**
+     * The hitbox is lowered so it covers the whole pot, whose centre lies on the entity position.
+     *
+     * @return {@link #HITBOX_DROP}, in blocks
+     */
+    @Override
+    protected double getHitboxDrop() {
+        return HITBOX_DROP;
     }
 
     /**
@@ -293,15 +308,19 @@ public class CatapultFirePotEntity extends SiegeProjectileEntity {
 
     /**
      * Sets on fire for {@link #ENTITY_BURN_SECONDS} every entity standing in a splashed spot: its feet are in one, or
-     * in the block under one (a slab, a path). One query of the entities in the box around the splashed spots.
+     * in the block under one (a slab, a path). On purpose every kind of entity, not only living ones: dropped items,
+     * experience orbs, armor stands, vehicles and siege weapons lying or standing there burn as well; vanilla fire
+     * immunity still protects the ones that cannot burn. One query of the entities in the box around the splashed
+     * spots.
      *
      * @param splashed every splashed spot
      */
     private void igniteEntities(Set<BlockPos> splashed) {
         AABB box = null;
 
-        for (BlockPos pos : splashed)
+        for (BlockPos pos : splashed) {
             box = box == null ? new AABB(pos) : box.minmax(new AABB(pos));
+        }
 
         if (box == null)
             return;
@@ -334,16 +353,18 @@ public class CatapultFirePotEntity extends SiegeProjectileEntity {
 
         BlockParticleOption shards = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.TERRACOTTA.defaultBlockState());
 
-        for (int i = 0; i < SHARD_PARTICLES; i++)
+        for (int i = 0; i < SHARD_PARTICLES; i++) {
             level().addParticle(shards, getX() + this.random.nextGaussian() * PARTICLE_SPREAD,
                     getY() + this.random.nextGaussian() * PARTICLE_SPREAD,
                     getZ() + this.random.nextGaussian() * PARTICLE_SPREAD, 0.0, 0.0, 0.0);
+        }
 
-        for (int i = 0; i < FLAME_PARTICLES; i++)
+        for (int i = 0; i < FLAME_PARTICLES; i++) {
             level().addParticle(ParticleTypes.FLAME, getX() + this.random.nextGaussian() * PARTICLE_SPREAD,
                     getY() + this.random.nextGaussian() * PARTICLE_SPREAD,
                     getZ() + this.random.nextGaussian() * PARTICLE_SPREAD, this.random.nextGaussian() * FLAME_SIDE_SPEED,
                     this.random.nextDouble() * FLAME_RISE_SPEED, this.random.nextGaussian() * FLAME_SIDE_SPEED);
+        }
     }
 
     /**

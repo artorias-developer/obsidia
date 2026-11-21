@@ -153,6 +153,8 @@
   "config.obsidia_siege.catapult.beehive_damage.tooltip": "Damage of a direct hit by a bee skep, not counting the bees.",
   "config.obsidia_siege.catapult.bee_count": "Bee Count",
   "config.obsidia_siege.catapult.bee_count.tooltip": "Number of angry bees a beehive releases.",
+  "config.obsidia_siege.catapult.bee_lifetime_seconds": "Bee Lifetime",
+  "config.obsidia_siege.catapult.bee_lifetime_seconds.tooltip": "How long a bee from a beehive lives, in seconds.",
   "config.obsidia_siege.ram": "Battering Ram",
   "config.obsidia_siege.ram.strike": "Strike",
   "config.obsidia_siege.ram.max_health": "Health",

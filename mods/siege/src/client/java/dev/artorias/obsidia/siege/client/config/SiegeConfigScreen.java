@@ -104,6 +104,9 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
         addInteger("catapult.bee_count", config -> config.catapult.beeCount, (config, value) -> config.catapult.beeCount = value,
                 CatapultConfig.MIN_BEE_COUNT, CatapultConfig.MAX_BEE_COUNT);
+        addInteger("catapult.bee_lifetime_seconds", config -> config.catapult.beeLifetimeSeconds,
+                (config, value) -> config.catapult.beeLifetimeSeconds = value, CatapultConfig.MIN_BEE_LIFETIME_SECONDS,
+                CatapultConfig.MAX_BEE_LIFETIME_SECONDS);
         addWeaponSection("ram", config -> config.ram);
         addRollSpeed("ram", config -> config.ram);
         addSubsection("ram.strike");
