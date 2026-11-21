@@ -17,7 +17,7 @@ public final class RepairHammerConfig implements ModConfig {
     /**
      * Highest allowed {@link #healthPerUse}.
      */
-    public static final float MAX_HEALTH_PER_USE = 1000.0F;
+    public static final float MAX_HEALTH_PER_USE = 5000.0F;
 
     /**
      * Health points one use of the hammer restores at most; 2 points are one heart in the HUD.

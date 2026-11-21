@@ -1,0 +1,36 @@
+{
+  "type": "obsidia_core:crafting_shaped_counted",
+  "category": "equipment",
+  "key": {
+    "B": {
+      "ingredient": {
+        "item": "obsidia_core:wooden_beam"
+      }
+    },
+    "K": {
+      "ingredient": {
+        "item": "obsidia_core:wheel"
+      }
+    },
+    "P": {
+      "count": 2,
+      "ingredient": {
+        "tag": "minecraft:planks"
+      }
+    },
+    "R": {
+      "ingredient": {
+        "item": "obsidia_core:iron_ring"
+      }
+    }
+  },
+  "pattern": [
+    "PRP",
+    "PPP",
+    "KBK"
+  ],
+  "result": {
+    "count": 1,
+    "id": "obsidia_siege:mantlet"
+  }
+}

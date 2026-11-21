@@ -9,7 +9,8 @@ import dev.artorias.obsidia.core.model.ModelSkeleton;
 import dev.artorias.obsidia.core.model.ShapedEntities;
 import dev.artorias.obsidia.core.model.ShapedEntity;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
-import dev.artorias.obsidia.siege.config.RollingWeaponConfig;
+import dev.artorias.obsidia.siege.config.ArmedWeaponConfig;
+import dev.artorias.obsidia.siege.config.RollingConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.config.SiegeWeaponConfig;
 import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
@@ -406,7 +407,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         this.entityData.set(DATA_HEALTH, getMaxHealth());
         this.entityData.set(DATA_RELOAD_TICKS, getConfiguredReloadTicks());
         this.entityData.set(DATA_AMMO_SEAT, isAmmoSeatConfigured());
-        this.autoReload = getConfig().autoReload;
+        this.autoReload = getConfiguredAutoReload();
         this.breakHardness = getConfig().breakHardness;
         this.rollSpeed = getConfiguredRollSpeed();
         this.settingsVersion = SiegeConfig.FILE.getVersion();
@@ -421,7 +422,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
     /**
      * Returns the settings section of this weapon. Called on the server from the constructor, when the settings change
-     * and on shots, so it must be cheap and must not read subclass fields.
+     * and on shots, so it must be cheap and must not read subclass fields. An armed weapon returns an
+     * {@link ArmedWeaponConfig}, a weapon on wheels a {@link RollingConfig}.
      *
      * @return the weapon's section of the current {@link SiegeConfig}
      */
@@ -960,7 +962,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
             return;
 
         this.settingsVersion = version;
-        this.autoReload = getConfig().autoReload;
+        this.autoReload = getConfiguredAutoReload();
         this.breakHardness = getConfig().breakHardness;
         this.rollSpeed = getConfiguredRollSpeed();
         updateMaxHealth();
@@ -973,11 +975,22 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * constructor and when the settings change, see {@link #applyChangedSettings()}; the value is cached for
      * {@link #getRollMotion}.
      *
-     * @return {@link RollingWeaponConfig#getRollSpeedPerTick()} for a weapon on wheels, otherwise
+     * @return {@link RollingConfig#getRollSpeedPerTick()} for a weapon on wheels, otherwise
      *         {@link SiegeWeaponProperties#rollSpeed()}, in blocks per tick
      */
     private float getConfiguredRollSpeed() {
-        return getConfig() instanceof RollingWeaponConfig rolling ? rolling.getRollSpeedPerTick() : this.properties.rollSpeed();
+        return getConfig() instanceof RollingConfig rolling ? rolling.getRollSpeedPerTick() : this.properties.rollSpeed();
+    }
+
+    /**
+     * Returns whether the weapon reloads by itself according to the settings. Called on the server from the
+     * constructor and when the settings change, see {@link #applyChangedSettings()}; the value is cached.
+     *
+     * @return {@link ArmedWeaponConfig#autoReload} for an armed weapon, {@code false} for an unarmed one, which never
+     *         reloads
+     */
+    private boolean getConfiguredAutoReload() {
+        return getConfig() instanceof ArmedWeaponConfig armed && armed.autoReload;
     }
 
     /**
@@ -1009,10 +1022,11 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * Returns the length of the reload according to the settings. Called on the server from the constructor and when
      * the settings change, see {@link #applyChangedSettings()}.
      *
-     * @return reload length in ticks, {@link SiegeWeaponConfig#getReloadTicks()}
+     * @return reload length in ticks, {@link ArmedWeaponConfig#getReloadTicks()} for an armed weapon; an unarmed one
+     *         never reloads and keeps {@link SiegeWeaponProperties#reloadTicks()}
      */
     private int getConfiguredReloadTicks() {
-        return getConfig().getReloadTicks();
+        return getConfig() instanceof ArmedWeaponConfig armed ? armed.getReloadTicks() : this.properties.reloadTicks();
     }
 
     /**
@@ -1416,7 +1430,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      *     <li>Turns the server-side aim towards the gunner's rotation (see {@link #getTurretYaw()}), at once or at the
      *     limited turning speed of the properties.</li>
      *     <li>Applies at most one ammo swap per tick, however many selection packets arrived.</li>
-     *     <li>With auto reload on ({@link SiegeWeaponConfig#autoReload}) an unloaded weapon with a player gunner starts reloading
+     *     <li>With auto reload on ({@link ArmedWeaponConfig#autoReload}) an unloaded weapon with a player gunner starts reloading
      *     by itself, as if the gunner pressed the reload key: after every shot and when a player mounts it unloaded.</li>
      *     <li>Reloading draws the weapon empty, pausing while nobody rides it; after
      *     {@link #getReloadTicks()} ticks of drawing it is drawn
@@ -1508,7 +1522,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
             case STATE_UNLOADED -> {
                 if (this.autoReload && gunner instanceof Player player)
                     tryReload(player);
-                else if (gunner == null && isAutopilot())
+                else if (gunner == null && isAutopilot() && this.properties.armed())
                     setState(STATE_RELOADING);
             }
             case STATE_RELOADING -> {
@@ -1552,7 +1566,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * Computes the horizontal motion the gunner gives a rolling weapon this tick from their forward and back keys,
      * which the server already knows: vanilla clients send them every tick while riding
      * ({@code ServerboundPlayerInputPacket}), clamped to -1..1 by the server. The weapon rolls only along the direction
-     * it faces, at the speed of the settings ({@link RollingWeaponConfig#rollSpeed}, cached on the weapon), like a
+     * it faces, at the speed of the settings ({@link RollingConfig#getRollSpeed()}, cached on the weapon), like a
      * real gun carriage; to go elsewhere the gunner
      * turns it first. The left and right keys do nothing. The server moves the weapon and clients receive its
      * position, so a client cannot move it on its own.
@@ -2114,12 +2128,13 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * last frame of the previous shot themselves when they see drawing start, see {@link #tickClientState()}.
      * Called on the server when the gunner presses the reload key. Pressed while the weapon is still firing (its fire
      * animation playing), the reload is remembered and starts when firing ends, if the same player is still the gunner.
+     * An unarmed weapon ({@link SiegeWeaponProperties#armed()} false) never draws.
      *
      * @param gunner player who pressed the reload key; must be in the gunner seat
      * @return whether drawing started
      */
     public boolean tryReload(Player gunner) {
-        if (level().isClientSide || getGunner() != gunner)
+        if (level().isClientSide || getGunner() != gunner || !this.properties.armed())
             return false;
 
         if (getState() == STATE_FIRING) {
@@ -2356,13 +2371,15 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * on the weapon until the animation releases it ({@link SiegeWeaponProperties#launchTicks()}) and is then launched
      * by {@link #tick()}. The fire animation is triggered only for a weapon that {@link #playsFireAnimation()}. Called
      * on the server when the gunner presses the fire key; only the first attempt in a tick is handled, so spammed fire
-     * packets do not repeat the inventory search of {@link #prepareShot}.
+     * packets do not repeat the inventory search of {@link #prepareShot}. An unarmed weapon
+     * ({@link SiegeWeaponProperties#armed()} false) never fires.
      *
      * @param gunner player who pressed the fire key; must be in the gunner seat
      * @return whether firing started
      */
     public boolean tryFire(Player gunner) {
-        if (level().isClientSide || !isLoaded() || getGunner() != gunner || this.lastFireAttemptTick == this.tickCount)
+        if (level().isClientSide || !isLoaded() || getGunner() != gunner || this.lastFireAttemptTick == this.tickCount
+                || !this.properties.armed())
             return false;
 
         this.lastFireAttemptTick = this.tickCount;

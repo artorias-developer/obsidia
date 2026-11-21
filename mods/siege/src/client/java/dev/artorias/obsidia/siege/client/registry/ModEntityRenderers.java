@@ -11,6 +11,7 @@ import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.siege.entity.siege.BallistaEntity;
 import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
 import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
+import dev.artorias.obsidia.siege.entity.siege.MantletEntity;
 import dev.artorias.obsidia.siege.entity.siege.RamEntity;
 import dev.artorias.obsidia.siege.registry.ModEntities;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
@@ -42,7 +43,7 @@ public final class ModEntityRenderers {
      * two wheel bones and ropes one pixel thick; the bola is lowered by half a pixel, so its weights lie on the
      * ballista's trough; the boulder's centre lies 4.5 pixels
      * high in its model, the cannon ball's and the smoke shell's 2 pixels, the grapeshot pellet's 1 pixel, the stone bundle's 4.75 pixels, its fragment's 2 pixels, the fire pot's and the beehive's 5 pixels. The ram turns its {@code ram} bone like the catapult, without a
-     * pitch bone, with two wheel bones. The carrier of a thrown player is invisible, only the player is
+     * pitch bone, with two wheel bones; the mantlet turns its {@code mantlet} bone the same way, with one wheel bone. The carrier of a thrown player is invisible, only the player is
      * drawn; the smoke cloud has no model, its smoke is particles.
      */
     public static void init() {
@@ -74,6 +75,8 @@ public final class ModEntityRenderers {
                 (float) (-CATAPULT_BEEHIVE_CENTER_PIXELS / ModelUnits.PIXELS_PER_BLOCK), 0.0F));
         EntityRendererRegistry.register(ModEntities.RAM, context -> new SiegeWeaponRenderer<>(context, RamEntity.PROPERTIES, NO_SHADOW, true,
                 "wheels_front", "wheels_back"));
+        EntityRendererRegistry.register(ModEntities.MANTLET, context -> new SiegeWeaponRenderer<>(context, MantletEntity.PROPERTIES, NO_SHADOW, true,
+                SiegeWeaponAnimator.WHEELS_BONE));
         EntityRendererRegistry.register(ModEntities.THROWN_PASSENGER, NoopRenderer::new);
     }
 }

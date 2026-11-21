@@ -17,6 +17,7 @@ import dev.artorias.obsidia.siege.entity.projectile.ThrownPassengerEntity;
 import dev.artorias.obsidia.siege.entity.siege.BallistaEntity;
 import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
 import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
+import dev.artorias.obsidia.siege.entity.siege.MantletEntity;
 import dev.artorias.obsidia.siege.entity.siege.RamEntity;
 import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
 import net.minecraft.world.entity.EntityType;
@@ -174,6 +175,16 @@ public final class ModEntities {
                     .updateInterval(1));
 
     /**
+     * Mantlet, the wheeled shield. Its hitbox is as wide as the wall and as high as it; the pole dragged behind
+     * reaches farther back.
+     */
+    public static final EntityType<MantletEntity> MANTLET = ObsidiaSiege.REGISTRAR.entityType("mantlet",
+            EntityType.Builder.<MantletEntity>of(MantletEntity::new, MobCategory.MISC)
+                    .sized(2.5F, 2.25F)
+                    .clientTrackingRange(10)
+                    .updateInterval(1));
+
+    /**
      * Invisible carrier a player thrown by a catapult rides; tracked like the boulder and never saved.
      */
     public static final EntityType<ThrownPassengerEntity> THROWN_PASSENGER = ObsidiaSiege.REGISTRAR.entityType("thrown_passenger",
@@ -194,6 +205,7 @@ public final class ModEntities {
      * all siege weapons so none is read from the jar during play.
      */
     public static void init() {
-        SiegeWeaponEntity.loadShapes(BallistaEntity.PROPERTIES, CannonEntity.PROPERTIES, CatapultEntity.PROPERTIES, RamEntity.PROPERTIES);
+        SiegeWeaponEntity.loadShapes(BallistaEntity.PROPERTIES, CannonEntity.PROPERTIES, CatapultEntity.PROPERTIES, RamEntity.PROPERTIES,
+                MantletEntity.PROPERTIES);
     }
 }
