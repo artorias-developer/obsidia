@@ -2,6 +2,10 @@ package dev.artorias.obsidia.siege.registry;
 
 import dev.artorias.obsidia.core.api.ObsidiaCreativeTab;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
+import dev.artorias.obsidia.siege.entity.siege.BallistaEntity;
+import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
+import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
+import dev.artorias.obsidia.siege.entity.siege.RamEntity;
 import dev.artorias.obsidia.siege.item.RepairHammerItem;
 import dev.artorias.obsidia.siege.item.SiegeWeaponItem;
 import net.minecraft.world.item.Item;
@@ -14,7 +18,7 @@ public final class ModItems {
      * Item that places a ballista.
      */
     public static final SiegeWeaponItem BALLISTA = ObsidiaSiege.REGISTRAR.item("ballista",
-            new SiegeWeaponItem(ModEntities.BALLISTA, new Item.Properties().stacksTo(1)));
+            new SiegeWeaponItem(ModEntities.BALLISTA, BallistaEntity.PROPERTIES, new Item.Properties().stacksTo(1)));
 
     /**
      * Dedicated ballista ammo.
@@ -30,7 +34,7 @@ public final class ModItems {
      * Item that places a cannon.
      */
     public static final SiegeWeaponItem CANNON = ObsidiaSiege.REGISTRAR.item("cannon",
-            new SiegeWeaponItem(ModEntities.CANNON, new Item.Properties().stacksTo(1)));
+            new SiegeWeaponItem(ModEntities.CANNON, CannonEntity.PROPERTIES, new Item.Properties().stacksTo(1)));
 
     /**
      * Cannon ammo.
@@ -51,7 +55,7 @@ public final class ModItems {
      * Item that places a catapult.
      */
     public static final SiegeWeaponItem CATAPULT = ObsidiaSiege.REGISTRAR.item("catapult",
-            new SiegeWeaponItem(ModEntities.CATAPULT, new Item.Properties().stacksTo(1)));
+            new SiegeWeaponItem(ModEntities.CATAPULT, CatapultEntity.PROPERTIES, new Item.Properties().stacksTo(1)));
 
     /**
      * Catapult ammo.
@@ -77,7 +81,7 @@ public final class ModItems {
      * Item that places a battering ram.
      */
     public static final SiegeWeaponItem RAM = ObsidiaSiege.REGISTRAR.item("ram",
-            new SiegeWeaponItem(ModEntities.RAM, new Item.Properties().stacksTo(1)));
+            new SiegeWeaponItem(ModEntities.RAM, RamEntity.PROPERTIES, new Item.Properties().stacksTo(1)));
 
     /**
      * Hammer that repairs every siege weapon.

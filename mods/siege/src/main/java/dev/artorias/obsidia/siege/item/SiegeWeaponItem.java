@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.siege.item;
 
 import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
+import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponProperties;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -26,16 +27,30 @@ public class SiegeWeaponItem extends Item {
     private static final float PLACE_SOUND_PITCH = 0.8F;
 
     private final EntityType<? extends SiegeWeaponEntity> entityType;
+    private final SiegeWeaponProperties weaponProperties;
 
     /**
      * Creates the item placing weapons of the given type.
      *
-     * @param entityType type of the weapon entity the item places
-     * @param properties item properties
+     * @param entityType       type of the weapon entity the item places
+     * @param weaponProperties tuning of the placed weapon; its accepted ammo and ammo seat are listed in the item
+     *                         tooltip
+     * @param properties       item properties
      */
-    public SiegeWeaponItem(EntityType<? extends SiegeWeaponEntity> entityType, Properties properties) {
+    public SiegeWeaponItem(EntityType<? extends SiegeWeaponEntity> entityType, SiegeWeaponProperties weaponProperties,
+                           Properties properties) {
         super(properties);
         this.entityType = entityType;
+        this.weaponProperties = weaponProperties;
+    }
+
+    /**
+     * Returns the tuning of the placed weapon.
+     *
+     * @return the weapon's {@code PROPERTIES}
+     */
+    public SiegeWeaponProperties getWeaponProperties() {
+        return this.weaponProperties;
     }
 
     /**
