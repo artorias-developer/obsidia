@@ -3,6 +3,7 @@ package dev.artorias.obsidia.core.model;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
@@ -30,6 +31,10 @@ public abstract class ShapedEntity extends Entity {
     private double placedY;
     private double placedZ;
     private float placedYaw;
+    @Nullable
+    private AABB cullingSource;
+    @Nullable
+    private AABB cullingBox;
 
     /**
      * Creates the entity.
@@ -107,6 +112,29 @@ public abstract class ShapedEntity extends Entity {
         }
 
         return this.shape;
+    }
+
+    /**
+     * Returns the box clients test against the view (and Sodium against the visible sections) to decide whether to
+     * draw the entity. The model reaches out of the own box like its hitboxes (a turned turret, a raised arm), so a
+     * weapon whose own box left the screen vanished while its ends were still in view; this box spans the model's
+     * {@link ModelShape#reach() reach} around the position in every direction, which also covers every yaw and
+     * animation. It is built again only when the own box was replaced, i.e. when the entity moved.
+     *
+     * @return the box around everything the model can cover
+     */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        AABB own = getBoundingBox();
+
+        if (own != this.cullingSource || this.cullingBox == null) {
+            double reach = getModelShape().reach();
+
+            this.cullingSource = own;
+            this.cullingBox = new AABB(getX() - reach, getY() - reach, getZ() - reach, getX() + reach, getY() + reach, getZ() + reach);
+        }
+
+        return this.cullingBox;
     }
 
     /**

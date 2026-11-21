@@ -60,6 +60,9 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -184,9 +187,16 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      */
     public static final int HURT_FLASH_TICKS = 10;
     /**
-     * How often a resting weapon checks whether it should start falling, in ticks; a weapon in motion moves every tick.
+     * How often a resting weapon checks whether it should start falling and refreshes the fluids it touches, in ticks;
+     * a weapon in motion moves and checks fluids every tick.
      */
     public static final int REST_PHYSICS_INTERVAL = 4;
+    /**
+     * How often a resting weapon runs the full movement, in ticks, a multiple of {@link #REST_PHYSICS_INTERVAL}: in
+     * between only a thin layer under it is checked for support, and the effects of the blocks it stands in (fire,
+     * berry bushes) are applied only on these ticks.
+     */
+    public static final int REST_FULL_PHYSICS_INTERVAL = 20;
     /**
      * How long the weapon stays red after being destroyed by damage before it vanishes in smoke, in ticks,
      * as long as the death of mobs.
@@ -242,7 +252,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     private static final byte REPAIR_EVENT = 61;
     private static final byte FIRE_EVENT = 62;
     private static final int POSE_KEY_SIZE = 3;
-    private static final Map<String, ModelShape> SHAPES = new ConcurrentHashMap<>();
+    private static final Map<String, WeaponShape> SHAPES = new ConcurrentHashMap<>();
     private static final float DRAW_SOUND_VOLUME = 1.0F;
     private static final float DRAW_START_SOUND_PITCH = 0.6F;
     private static final float DRAW_MIDDLE_SOUND_PITCH = 0.8F;
@@ -319,7 +329,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      */
     protected final SiegeWeaponProperties properties;
     @Nullable
-    private ModelShape modelShape;
+    private WeaponShape weaponShape;
 
     private int stateTicks;
     private boolean propellantLoaded;
@@ -345,6 +355,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     private float wheelAngleO;
     private boolean clientWheelsStarted;
     private int lerpSteps;
+    @Nullable
+    private AABB fluidCheckedBox;
     private double lerpX;
     private double lerpY;
     private double lerpZ;
@@ -1379,9 +1391,10 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      *     {@link #applyChangedSettings()}.</li>
      *     <li>Simple gravity, so the weapon falls when the block below is removed, and rolling by the gunner's movement
      *     keys, see {@link #getRollMotion}, which the recoil of a shot replaces while it lasts, see
-     *     {@link #getRecoilMotion}. A weapon resting on the ground with no motion and nobody rolling it runs the
-     *     collision check only every {@link #REST_PHYSICS_INTERVAL} ticks. The wheels are turned by the distance moved,
-     *     as on clients ({@link #tickWheels()}), so a client that starts tracking the weapon gets their angle.</li>
+     *     {@link #getRecoilMotion}. A weapon resting on the ground with no motion and nobody rolling it checks a thin
+     *     layer under it for support every {@link #REST_PHYSICS_INTERVAL} ticks ({@link #isSupported}) and runs the
+     *     full movement only when that support is gone and every {@link #REST_FULL_PHYSICS_INTERVAL} ticks. The wheels
+     *     are turned by the distance moved, as on clients ({@link #tickWheels()}), so a client that starts tracking the weapon gets their angle.</li>
      *     <li>Advances breaking by a player holding the attack key, see {@link #startBreaking}.</li>
      *     <li>Turns the server-side aim towards the gunner's rotation (see {@link #getTurretYaw()}), at once or at the
      *     limited turning speed of the properties.</li>
@@ -1420,8 +1433,11 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         Vec3 recoil = getRecoilMotion();
         Vec3 roll = dying ? Vec3.ZERO : recoil != Vec3.ZERO ? recoil : getRollMotion(gunner);
 
-        if (!onGround() || getDeltaMovement().lengthSqr() > 0.0 || roll != Vec3.ZERO
-                || (this.tickCount + getId()) % REST_PHYSICS_INTERVAL == 0) {
+        boolean resting = onGround() && getDeltaMovement().lengthSqr() == 0.0 && roll == Vec3.ZERO;
+        int restPhase = this.tickCount + getId();
+
+        if (!resting || restPhase % REST_FULL_PHYSICS_INTERVAL == 0
+                || restPhase % REST_PHYSICS_INTERVAL == 0 && !isSupported()) {
             if (!isNoGravity())
                 setDeltaMovement(getDeltaMovement().add(0, -GRAVITY, 0));
 
@@ -1554,6 +1570,54 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      */
     protected boolean canRoll(Vec3 motion) {
         return true;
+    }
+
+    /**
+     * Tells whether something still holds a resting weapon up: a block, an entity collision box or a hitbox of a
+     * shaped entity in the layer one gravity step deep under its box. Much cheaper than the full movement, which
+     * walks every block of the box several times.
+     *
+     * @return whether the weapon would not fall this tick
+     */
+    private boolean isSupported() {
+        AABB box = getBoundingBox();
+        AABB below = new AABB(box.minX, box.minY - GRAVITY, box.minZ, box.maxX, box.minY, box.maxZ);
+
+        if (level().getBlockCollisions(this, below).iterator().hasNext())
+            return true;
+
+        List<VoxelShape> shapes = ShapedEntities.withCollisions(level(), this, below, level().getEntityCollisions(this, below));
+
+        if (shapes.isEmpty())
+            return false;
+
+        VoxelShape layer = Shapes.create(below);
+
+        for (int i = 0; i < shapes.size(); i++) {
+            if (Shapes.joinIsNotEmpty(shapes.get(i), layer, BooleanOp.AND))
+                return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Refreshes the fluids the weapon touches, and is pushed by them, only when its box changed since the last check
+     * or every {@link #REST_PHYSICS_INTERVAL} ticks: a weapon standing still touches the same blocks, so only a fluid
+     * flowing in or away can change the result, and that is seen a few ticks later. Between checks the fluid heights
+     * of the last check are kept, so being in water or lava stays as it was.
+     *
+     * @return whether the weapon is in water or lava
+     */
+    @Override
+    protected boolean updateInWaterStateAndDoFluidPushing() {
+        AABB box = getBoundingBox();
+
+        if (box == this.fluidCheckedBox && (this.tickCount + getId()) % REST_PHYSICS_INTERVAL != 0)
+            return isInWater() || isInLava();
+
+        this.fluidCheckedBox = box;
+        return super.updateInWaterStateAndDoFluidPushing();
     }
 
     /**
@@ -3223,10 +3287,19 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      */
     @Override
     public ModelShape getModelShape() {
-        if (this.modelShape == null)
-            this.modelShape = SHAPES.computeIfAbsent(this.properties.name(), name -> ModelShape.load(ObsidiaSiege.MOD_ID, name));
+        return getWeaponShape().shape();
+    }
 
-        return this.modelShape;
+    /**
+     * Returns the model shape of this weapon type with the bones and the animation its pose uses, found once per type.
+     *
+     * @return the shape of this weapon type
+     */
+    private WeaponShape getWeaponShape() {
+        if (this.weaponShape == null)
+            this.weaponShape = SHAPES.computeIfAbsent(this.properties.name(), name -> WeaponShape.load(this.properties));
+
+        return this.weaponShape;
     }
 
     /**
@@ -3263,20 +3336,41 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      */
     @Override
     protected void poseModel(ModelPose pose) {
-        ModelShape shape = getModelShape();
-        ModelSkeleton skeleton = shape.skeleton();
-        String pitchBone = this.properties.pitchBone();
+        WeaponShape shape = getWeaponShape();
         float drawn = getDrawProgress();
 
-        pose.rotate(skeleton.indexOf(this.properties.yawBone()), 0.0F, -getTurretYaw() * Mth.DEG_TO_RAD, 0.0F);
+        pose.rotate(shape.yawBone(), 0.0F, -getTurretYaw() * Mth.DEG_TO_RAD, 0.0F);
+        pose.rotate(shape.pitchBone(), -getBodyPitch() * Mth.DEG_TO_RAD, 0.0F, 0.0F);
 
-        if (pitchBone != null)
-            pose.rotate(skeleton.indexOf(pitchBone), -getBodyPitch() * Mth.DEG_TO_RAD, 0.0F, 0.0F);
+        if (shape.reload() != null && drawn > 0.0F)
+            shape.reload().apply(pose, drawn * shape.reload().lengthTicks());
+    }
 
-        ModelAnimation reload = shape.animation("animation." + this.properties.name() + ".reload");
+    /**
+     * Model shape of a weapon type with what {@link #poseModel} needs from it, looked up once per type instead of on
+     * every pose: the indices of the yaw and pitch bones and the reload animation.
+     *
+     * @param shape     hitboxes, skeleton and animations of the model
+     * @param yawBone   index of the bone turned by the turret yaw
+     * @param pitchBone index of the bone tilted by the body pitch, -1 for a model without one (ignored by
+     *                  {@link ModelPose#rotate})
+     * @param reload    the reload animation, or null for a model without one
+     */
+    private record WeaponShape(ModelShape shape, int yawBone, int pitchBone, @Nullable ModelAnimation reload) {
+        /**
+         * Loads the shape of a weapon type.
+         *
+         * @param properties tuning of the weapon: its asset name and the bones turned by the aim
+         * @return the shape with the bones and the reload animation found
+         */
+        private static WeaponShape load(SiegeWeaponProperties properties) {
+            ModelShape shape = ModelShape.load(ObsidiaSiege.MOD_ID, properties.name());
+            ModelSkeleton skeleton = shape.skeleton();
+            String pitchBone = properties.pitchBone();
 
-        if (reload != null && drawn > 0.0F)
-            reload.apply(pose, drawn * reload.lengthTicks());
+            return new WeaponShape(shape, skeleton.indexOf(properties.yawBone()), pitchBone != null ? skeleton.indexOf(pitchBone) : -1,
+                    shape.animation("animation." + properties.name() + ".reload"));
+        }
     }
 
     /**

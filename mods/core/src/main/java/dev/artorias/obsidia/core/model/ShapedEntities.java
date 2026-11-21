@@ -2,6 +2,7 @@ package dev.artorias.obsidia.core.model;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.AABB;
@@ -125,8 +126,9 @@ public final class ShapedEntities {
 
         List<VoxelShape> result = new ArrayList<>(shapes);
 
-        for (ShapedEntity shaped : found)
-            shaped.getShape().collectCollisions(area, result);
+        for (int i = 0; i < found.size(); i++) {
+            found.get(i).getShape().collectCollisions(area, result);
+        }
 
         return result;
     }
@@ -197,9 +199,16 @@ public final class ShapedEntities {
      * @return the shaped entities whose reach gets to the area
      */
     static List<ShapedEntity> findSolid(Level level, @Nullable Entity mover, AABB area) {
-        return level.getEntities(SHAPED, area.inflate(reach),
-                shaped -> shaped != mover && !shaped.isSpectator() && mayReach(shaped, area)
-                        && (mover == null || !mover.isPassengerOfSameVehicle(shaped)));
+        List<ShapedEntity> found = level.getEntities(SHAPED, area.inflate(reach), EntitySelector.NO_SPECTATORS);
+
+        for (int i = found.size() - 1; i >= 0; i--) {
+            ShapedEntity shaped = found.get(i);
+
+            if (shaped == mover || !mayReach(shaped, area) || mover != null && mover.isPassengerOfSameVehicle(shaped))
+                found.remove(i);
+        }
+
+        return found;
     }
 
     /**
@@ -219,16 +228,22 @@ public final class ShapedEntities {
         if (!isPresent(level))
             return candidates;
 
-        List<ShapedEntity> found = level.getEntities(SHAPED, area.inflate(reach),
-                shaped -> shaped != except && filter.test(shaped) && mayReach(shaped, area) && shaped.getShape().bounds().intersects(area));
+        List<ShapedEntity> found = level.getEntities(SHAPED, area.inflate(reach), filter);
         List<Entity> result = new ArrayList<>(candidates.size() + found.size());
 
-        for (Entity candidate : candidates) {
+        for (int i = 0; i < candidates.size(); i++) {
+            Entity candidate = candidates.get(i);
+
             if (!(candidate instanceof ShapedEntity))
                 result.add(candidate);
         }
 
-        result.addAll(found);
+        for (int i = 0; i < found.size(); i++) {
+            ShapedEntity shaped = found.get(i);
+
+            if (shaped != except && mayReach(shaped, area) && shaped.getShape().bounds().intersects(area))
+                result.add(shaped);
+        }
 
         return result;
     }

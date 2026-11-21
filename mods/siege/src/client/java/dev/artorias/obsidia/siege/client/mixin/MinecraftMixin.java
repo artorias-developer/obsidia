@@ -24,23 +24,23 @@ public abstract class MinecraftMixin {
      * Skips the attack click while operating a siege weapon: no arm swing, no hit on entities or blocks and no reset
      * of the attack cooldown, so the attack indicator does not appear under the crosshair.
      *
-     * @param cir callback used to cancel the attack, returning that no item use was blocked
+     * @param info callback used to cancel the attack, returning that no item use was blocked
      */
     @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
-    private void obsidia$noAttackAtSiegeWeapon(CallbackInfoReturnable<Boolean> cir) {
+    private void obsidia$noAttackAtSiegeWeapon(CallbackInfoReturnable<Boolean> info) {
         if (SiegeWeaponControls.getOperatedWeapon() != null)
-            cir.setReturnValue(false);
+            info.setReturnValue(false);
     }
 
     /**
      * Skips holding the attack key while operating a siege weapon, so blocks in reach are neither mined nor swung at.
      *
      * @param leftClick whether the attack key is held, unused
-     * @param ci        callback used to cancel the continued attack
+     * @param info      callback used to cancel the continued attack
      */
     @Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
-    private void obsidia$noContinuedAttackAtSiegeWeapon(boolean leftClick, CallbackInfo ci) {
+    private void obsidia$noContinuedAttackAtSiegeWeapon(boolean leftClick, CallbackInfo info) {
         if (SiegeWeaponControls.getOperatedWeapon() != null)
-            ci.cancel();
+            info.cancel();
     }
 }

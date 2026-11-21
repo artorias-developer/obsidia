@@ -35,11 +35,11 @@ public abstract class EntityRenderDispatcherMixin {
      * @param red         red of vanilla's box, unused
      * @param green       green of vanilla's box, unused
      * @param blue        blue of vanilla's box, unused
-     * @param ci          callback, cancelled for a shaped entity
+     * @param info        callback, cancelled for a shaped entity
      */
     @Inject(method = "renderHitbox", at = @At("HEAD"), cancellable = true)
     private static void obsidia$renderShape(PoseStack poseStack, VertexConsumer buffer, Entity entity, float partialTick, float red, float green,
-                                            float blue, CallbackInfo ci) {
+                                            float blue, CallbackInfo info) {
         if (!(entity instanceof ShapedEntity shaped))
             return;
 
@@ -57,7 +57,7 @@ public abstract class EntityRenderDispatcherMixin {
             }
         }
 
-        ci.cancel();
+        info.cancel();
     }
 
     /**

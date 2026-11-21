@@ -36,15 +36,15 @@ public abstract class GuiMixin {
      *
      * @param graphics     GUI graphics to draw with
      * @param deltaTracker frame timing, provides the partial tick
-     * @param ci           callback used to cancel the vanilla hotbar
+     * @param info         callback used to cancel the vanilla hotbar
      */
     @Inject(method = "renderItemHotbar", at = @At("HEAD"), cancellable = true)
-    private void obsidia$renderAmmoBar(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void obsidia$renderAmmoBar(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo info) {
         SiegeWeaponEntity weapon = SiegeWeaponControls.getOperatedWeapon();
 
         if (weapon != null && this.minecraft.player != null) {
             SiegeWeaponHud.renderAmmoBar(graphics, this.minecraft.player, weapon, deltaTracker.getGameTimeDeltaPartialTick(false));
-            ci.cancel();
+            info.cancel();
         }
     }
 
@@ -54,10 +54,10 @@ public abstract class GuiMixin {
      *
      * @param graphics     GUI graphics to draw with
      * @param deltaTracker frame timing, provides the partial tick
-     * @param ci           callback used to cancel the vanilla crosshair
+     * @param info         callback used to cancel the vanilla crosshair
      */
     @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
-    private void obsidia$renderReloadCrosshair(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void obsidia$renderReloadCrosshair(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo info) {
         SiegeWeaponEntity weapon = SiegeWeaponControls.getOperatedWeapon();
 
         if (weapon == null)
@@ -66,7 +66,7 @@ public abstract class GuiMixin {
         if (this.minecraft.options.getCameraType().isFirstPerson())
             SiegeWeaponHud.renderReloadCrosshair(graphics, weapon, deltaTracker.getGameTimeDeltaPartialTick(false));
 
-        ci.cancel();
+        info.cancel();
     }
 
     /**
@@ -76,12 +76,12 @@ public abstract class GuiMixin {
      * @param player   player whose food would be drawn, unused
      * @param y        vertical position of the food bar, unused
      * @param x        horizontal position of the food bar, unused
-     * @param ci       callback used to cancel the vanilla food bar
+     * @param info     callback used to cancel the vanilla food bar
      */
     @Inject(method = "renderFood", at = @At("HEAD"), cancellable = true)
-    private void obsidia$hideFood(GuiGraphics graphics, Player player, int y, int x, CallbackInfo ci) {
+    private void obsidia$hideFood(GuiGraphics graphics, Player player, int y, int x, CallbackInfo info) {
         if (SiegeWeaponControls.getOperatedWeapon() != null)
-            ci.cancel();
+            info.cancel();
     }
 
     /**
@@ -89,10 +89,10 @@ public abstract class GuiMixin {
      * since a siege weapon is not a living entity.
      *
      * @param graphics GUI graphics to draw with
-     * @param ci       callback of the injected method, never cancelled
+     * @param info     callback of the injected method, never cancelled
      */
     @Inject(method = "renderVehicleHealth", at = @At("HEAD"))
-    private void obsidia$renderWeaponHealth(GuiGraphics graphics, CallbackInfo ci) {
+    private void obsidia$renderWeaponHealth(GuiGraphics graphics, CallbackInfo info) {
         SiegeWeaponEntity weapon = SiegeWeaponControls.getOperatedWeapon();
 
         if (weapon != null)

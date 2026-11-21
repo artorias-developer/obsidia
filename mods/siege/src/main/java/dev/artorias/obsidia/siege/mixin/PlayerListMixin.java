@@ -30,10 +30,10 @@ public abstract class PlayerListMixin {
      * the player and removes them.
      *
      * @param player the player who logs out
-     * @param ci     callback of the injection, unused
+     * @param info   callback of the injection, unused
      */
     @Inject(method = "remove(Lnet/minecraft/server/level/ServerPlayer;)V", at = @At("HEAD"))
-    private void obsidia$landThrownPlayer(ServerPlayer player, CallbackInfo ci) {
+    private void obsidia$landThrownPlayer(ServerPlayer player, CallbackInfo info) {
         if (player.getVehicle() instanceof ThrownPassengerEntity carrier)
             carrier.landOnLogout();
         else if (player.getVehicle() instanceof SiegeWeaponEntity)

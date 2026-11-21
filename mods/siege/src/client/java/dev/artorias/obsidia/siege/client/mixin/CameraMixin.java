@@ -49,10 +49,10 @@ public abstract class CameraMixin {
      * @param detached    whether the camera is in a third-person view
      * @param mirror      whether the third-person view faces the entity, unused
      * @param partialTick fraction of the current tick
-     * @param ci          callback, unused
+     * @param info        callback, unused
      */
     @Inject(method = "setup", at = @At("TAIL"))
-    private void obsidia$gunnerCameraOffset(BlockGetter level, Entity entity, boolean detached, boolean mirror, float partialTick, CallbackInfo ci) {
+    private void obsidia$gunnerCameraOffset(BlockGetter level, Entity entity, boolean detached, boolean mirror, float partialTick, CallbackInfo info) {
         if (!detached && entity.getVehicle() instanceof SiegeWeaponEntity weapon && weapon.getGunner() == entity)
             setPosition(getPosition().add(weapon.getGunnerCameraOffset(entity, partialTick)));
     }

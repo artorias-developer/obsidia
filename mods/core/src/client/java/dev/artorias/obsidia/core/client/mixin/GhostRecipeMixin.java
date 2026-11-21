@@ -71,11 +71,11 @@ public abstract class GhostRecipeMixin {
      * @param top       top edge of the container screen
      * @param large     whether the result slot is large, unused
      * @param delta     partial tick, unused
-     * @param ci        callback info, unused
+     * @param info      callback info, unused
      */
     @Inject(method = "render", at = @At("RETURN"))
     private void obsidia$renderCounts(GuiGraphics graphics, Minecraft minecraft, int left, int top, boolean large,
-                                      float delta, CallbackInfo ci) {
+                                      float delta, CallbackInfo info) {
         RecipeHolder<?> holder = getRecipe();
 
         if (holder == null || !(holder.value() instanceof CountedShapedRecipe recipe))
