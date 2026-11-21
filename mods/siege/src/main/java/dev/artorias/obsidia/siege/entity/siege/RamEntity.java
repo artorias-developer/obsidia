@@ -52,6 +52,7 @@ public class RamEntity extends SiegeWeaponEntity {
      * 0.25 seconds.
      */
     public static final SiegeWeaponProperties PROPERTIES = SiegeWeaponProperties.builder("ram")
+            .aimBones("ram", null)
             .reloadSeconds(3)
             .fireSeconds(0.875F)
             .launchSeconds(0.25F)

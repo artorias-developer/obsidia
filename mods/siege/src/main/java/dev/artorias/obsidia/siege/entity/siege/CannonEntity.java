@@ -21,7 +21,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.animation.AnimatableManager;
 
 /**
  * Cannon: 80 health by default, fires {@link #GRAPESHOT_PELLETS} {@link CannonGrapeshotEntity} pellets made from
@@ -42,6 +41,7 @@ public class CannonEntity extends SiegeWeaponEntity {
      * Its health, break hardness and reload length are the defaults of {@link CannonConfig}.
      */
     public static final SiegeWeaponProperties PROPERTIES = SiegeWeaponProperties.builder("cannon")
+            .aimBones("cannon", "barrel")
             .ammo(ModTags.CANNON_AMMO)
             .reloadSeconds(5)
             .fireSeconds(0.05F)
@@ -284,14 +284,5 @@ public class CannonEntity extends SiegeWeaponEntity {
         if (level() instanceof ServerLevel serverLevel)
             serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE, tail.x, tail.y, tail.z, SMOKE_PARTICLES, SMOKE_SPREAD, SMOKE_SPREAD,
                     SMOKE_SPREAD, SMOKE_SPEED);
-    }
-
-    /**
-     * The cannon has no animations.
-     *
-     * @param controllers registrar of animation controllers, left empty
-     */
-    @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
     }
 }

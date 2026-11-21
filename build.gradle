@@ -13,10 +13,10 @@ configure([rootProject] + modProjects) {
 
 	repositories {
 		maven {
-			name = "GeckoLib"
-			url = "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/"
+			name = "AzureLib"
+			url = "https://maven.azuredoom.com/mods"
 			content {
-				includeGroupAndSubgroups("software.bernie")
+				includeGroupAndSubgroups("mod.azure")
 			}
 		}
 		maven {
@@ -54,8 +54,8 @@ configure([rootProject] + modProjects) {
 		modImplementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
 		modImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
 
-		// GeckoLib: animated entity/block/item models (Blockbench .geo.json + .animation.json)
-		modImplementation "software.bernie.geckolib:geckolib-fabric-${rootProject.minecraft_version}:${rootProject.geckolib_version}"
+		// AzureLib: animated entity/block/item models (Blockbench .geo.json + .animation.json)
+		modImplementation "mod.azure.azurelib:azurelib-fabric-${rootProject.minecraft_version}:${rootProject.azurelib_version}"
 
 		// Mod Menu: optional, opens the settings screens from the mod list
 		modCompileOnly "com.terraformersmc:modmenu:${rootProject.modmenu_version}"

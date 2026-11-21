@@ -38,7 +38,7 @@ public class BallistaEntity extends SiegeWeaponEntity {
             .pitch(-30, 20)
             .seat(1.3, 0.4)
             .cameraFollowsPitch()
-            .ammoSlotPixels(14.4, 8, 1.1)
+            .ammoSlotPixels(18.4, 8, 1.1)
             .maxHealth(60)
             .build();
     /**

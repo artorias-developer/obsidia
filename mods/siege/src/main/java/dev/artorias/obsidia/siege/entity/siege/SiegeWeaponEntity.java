@@ -1,8 +1,13 @@
 package dev.artorias.obsidia.siege.entity.siege;
 
-import dev.artorias.obsidia.core.animation.PausableAnimationController;
 import dev.artorias.obsidia.core.config.ConfigFile;
 import dev.artorias.obsidia.core.mixin.ServerEntityAccessor;
+import dev.artorias.obsidia.core.model.ModelAnimation;
+import dev.artorias.obsidia.core.model.ModelPose;
+import dev.artorias.obsidia.core.model.ModelShape;
+import dev.artorias.obsidia.core.model.ModelSkeleton;
+import dev.artorias.obsidia.core.model.ShapedEntities;
+import dev.artorias.obsidia.core.model.ShapedEntity;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 import dev.artorias.obsidia.siege.config.RollingWeaponConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
@@ -11,6 +16,7 @@ import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.item.RepairHammerItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.Packet;
@@ -55,17 +61,13 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 
 /**
  * Base class for mountable, aimable weapons placed in the world (ballista, catapult, cannon...).
@@ -79,8 +81,11 @@ import java.util.Optional;
  * Weapons with a {@link SiegeWeaponProperties#rollSpeed()} are rolled by the gunner's movement keys. Weapons with
  * {@link SiegeWeaponProperties#ammoSeat()} take a second player on the ammo slot in place of the ammo, see
  * {@link #SEAT_AMMO}.
+ * <p>
+ * The weapon is a {@link ShapedEntity}: projectiles, the aim and moving entities meet the hitboxes of its model, posed
+ * from the synced aim and drawing on the server and on every client alike (see {@link #poseModel}).
  */
-public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
+public abstract class SiegeWeaponEntity extends ShapedEntity {
     /**
      * State: not drawn; the gunner can start reloading.
      */
@@ -232,11 +237,12 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      */
     public static final int REPAIR_PARTICLES = 8;
 
-    private static final String CONTROLLER = "main";
-    private static final String FIRE_TRIGGER = "fire";
     private static final byte HURT_EVENT = 2;
     private static final byte POOF_EVENT = 60;
     private static final byte REPAIR_EVENT = 61;
+    private static final byte FIRE_EVENT = 62;
+    private static final int POSE_KEY_SIZE = 3;
+    private static final Map<String, ModelShape> SHAPES = new ConcurrentHashMap<>();
     private static final float DRAW_SOUND_VOLUME = 1.0F;
     private static final float DRAW_START_SOUND_PITCH = 0.6F;
     private static final float DRAW_MIDDLE_SOUND_PITCH = 0.8F;
@@ -261,7 +267,6 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     private static final float ROLL_INPUT_DEADZONE = 0.01F;
     private static final double ENTITY_SEARCH_MARGIN = 1.0;
     private static final double CHUNK_BOX_HEIGHT_MARGIN = 1.0;
-    private static final double LOADED_ANIMATION_SPEED = 10000.0;
 
     private static final EntityDataAccessor<Byte> DATA_STATE =
             SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.BYTE);
@@ -291,14 +296,30 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
             SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Float> DATA_WHEEL_ANGLE =
             SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Byte> DATA_AUTOPILOT =
+            SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.BYTE);
+    /**
+     * Autopilot mode: off, the weapon waits for a gunner, see {@link #setAutopilot}.
+     */
+    public static final byte AUTOPILOT_OFF = 0;
+    /**
+     * Autopilot mode: the weapon fires dry shots by itself, see {@link #setAutopilot}.
+     */
+    public static final byte AUTOPILOT_DRY = 1;
+    /**
+     * Autopilot mode: the weapon fires real ammo by itself, see {@link #setAutopilot}.
+     */
+    public static final byte AUTOPILOT_LIVE = 2;
+    private static final int AUTOPILOT_AIM_PERIOD = 200;
+    private static final float AUTOPILOT_YAW_SWING = 60.0F;
+    private static final int AUTOPILOT_HOLD_TICKS = 20;
 
     /**
      * Tuning of this weapon.
      */
     protected final SiegeWeaponProperties properties;
-    private final RawAnimation reloadAnimation;
-    private final RawAnimation fireAnimation;
-    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+    @Nullable
+    private ModelShape modelShape;
 
     private int stateTicks;
     private boolean propellantLoaded;
@@ -331,6 +352,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     private double lerpXRot;
     private byte lastClientState = STATE_UNLOADED;
     private int clientReloadTicks;
+    private int clientShots;
+    private boolean clientShowsFire;
     private boolean clientAimFollowing;
     private float clientTurretYaw;
     private float clientTurretYawO;
@@ -352,8 +375,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      * {@link #getConfiguredReloadTicks()}, remembering the settings version they come from, see
      * {@link #applyChangedSettings()}; subclasses may base both only on the properties and static data because they
      * are called from this constructor. The settings are read on the server only: a client keeps the defaults of the
-     * synced data and receives every value of the server that differs from them. Builds the reload and fire animations
-     * from the asset name.
+     * synced data and receives every value of the server that differs from them.
      *
      * @param type       entity type of the weapon
      * @param level      level the weapon exists in
@@ -362,8 +384,6 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     protected SiegeWeaponEntity(EntityType<? extends SiegeWeaponEntity> type, Level level, SiegeWeaponProperties properties) {
         super(type, level);
         this.properties = properties;
-        this.reloadAnimation = RawAnimation.begin().thenPlayAndHold("animation." + properties.name() + ".reload");
-        this.fireAnimation = RawAnimation.begin().thenPlayAndHold("animation." + properties.name() + ".fire");
         this.blocksBuilding = true;
 
         if (level.isClientSide)
@@ -510,9 +530,10 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     }
 
     /**
-     * Tells whether the weapon has the fire animation, which the server triggers on every shot, see {@link #tryFire}.
+     * Tells whether the weapon has the fire animation, which the server starts on every client with an entity event
+     * on every shot, see {@link #tryFire}.
      *
-     * @return {@code true} unless a subclass has no animations, so no animation packet is sent for its shots
+     * @return {@code true} unless a subclass has no animations, so no event is sent for its shots
      */
     protected boolean playsFireAnimation() {
         return true;
@@ -554,6 +575,40 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         builder.define(DATA_AMMO_SEAT_PASSENGER, NO_SEAT);
         builder.define(DATA_AMMO_SEAT, false);
         builder.define(DATA_WHEEL_ANGLE, 0.0F);
+        builder.define(DATA_AUTOPILOT, AUTOPILOT_OFF);
+    }
+
+    /**
+     * Tells whether the weapon operates itself for load tests (see {@link #setAutopilot}). Synced, but only sent for
+     * weapons that have it, since it is off by default.
+     *
+     * @return whether the autopilot is on, in either mode
+     */
+    public boolean isAutopilot() {
+        return this.entityData.get(DATA_AUTOPILOT) != AUTOPILOT_OFF;
+    }
+
+    /**
+     * Sets the autopilot of a load test; only the development test command turns it on. Without a gunner the weapon
+     * then sweeps its aim back and forth, draws, holds the drawn pose for a second and fires, over and over, through
+     * the same state machine, synced state and animations as with a gunner. {@link #AUTOPILOT_DRY} fires dry shots
+     * (no ammo, the ram strikes nothing); {@link #AUTOPILOT_LIVE} puts a random item of the weapon's ammo tag on it
+     * when drawing ends, with its propellant, and fires it for real (the ram strikes for real). The aim is synced every
+     * tick, which a real gunner does not need (clients follow the gunner's rotation).
+     *
+     * @param mode {@link #AUTOPILOT_OFF}, {@link #AUTOPILOT_DRY} or {@link #AUTOPILOT_LIVE}
+     */
+    public void setAutopilot(byte mode) {
+        this.entityData.set(DATA_AUTOPILOT, mode);
+    }
+
+    /**
+     * Tells whether the weapon is on the autopilot that fires real projectiles, see {@link #setAutopilot}.
+     *
+     * @return whether the autopilot is in {@link #AUTOPILOT_LIVE} mode
+     */
+    private boolean isLiveAutopilot() {
+        return this.entityData.get(DATA_AUTOPILOT) == AUTOPILOT_LIVE;
     }
 
     /**
@@ -779,7 +834,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      * @return whether the weapon is being drawn and nobody is in the gunner seat
      */
     public boolean isDrawingPaused() {
-        return getState() == STATE_RELOADING && getGunner() == null;
+        return getState() == STATE_RELOADING && getGunner() == null && !isAutopilot();
     }
 
     /**
@@ -1087,6 +1142,43 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     }
 
     /**
+     * Sweeps the aim of a weapon on autopilot (see {@link #setAutopilot}): the turret swings
+     * {@value #AUTOPILOT_YAW_SWING} degrees each way and the body tilts between its limits, once every
+     * {@value #AUTOPILOT_AIM_PERIOD} ticks, each weapon at its own phase, and the aim is synced every tick.
+     */
+    private void tickAutopilotAim() {
+        float phase = (this.tickCount + getId() * 37) * Mth.TWO_PI / AUTOPILOT_AIM_PERIOD;
+
+        this.turretYaw = AUTOPILOT_YAW_SWING * Mth.sin(phase);
+        this.bodyPitch = Mth.lerp(0.5F + 0.5F * Mth.cos(phase), this.properties.minPitch(), this.properties.maxPitch());
+        syncAim();
+    }
+
+    /**
+     * Drives a drawn weapon on autopilot: in {@link #AUTOPILOT_LIVE} mode it puts a random item of its ammo tag and
+     * its propellant on itself at once, then after {@value #AUTOPILOT_HOLD_TICKS} ticks it fires like {@link #tryFire}
+     * without a gunner: the firing state and, for a weapon with the fire animation, the fire event. The loaded ammo is
+     * launched at {@link SiegeWeaponProperties#launchTicks()}; without ammo the shot is dry.
+     */
+    private void tickAutopilotLoaded() {
+        TagKey<Item> ammoTag = this.properties.ammoTag();
+
+        if (isLiveAutopilot() && ammoTag != null && getLoadedAmmo().isEmpty()) {
+            BuiltInRegistries.ITEM.getTag(ammoTag).flatMap(items -> items.getRandomElement(this.random))
+                    .ifPresent(item -> setLoadedAmmo(new ItemStack(item)));
+            this.propellantLoaded = true;
+        }
+
+        if (this.stateTicks < AUTOPILOT_HOLD_TICKS)
+            return;
+
+        setState(STATE_FIRING);
+
+        if (playsFireAnimation())
+            level().broadcastEntityEvent(this, FIRE_EVENT);
+    }
+
+    /**
      * Publishes the live aim to clients, so a weapon nobody operates keeps pointing where it was left.
      * The turret yaw is sent in world space, see {@link #getTurretYaw()}.
      */
@@ -1210,7 +1302,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
     /**
      * Restores health, whether the weapon is drawn, a reload in progress with the ticks already drawn, the ammo on it,
-     * the aim, the wheel angle and a death in progress, so the weapon looks and behaves as before: a weapon saved while
+     * the aim, the wheel angle, the autopilot of a load test and a death in progress, so the weapon looks and behaves
+     * as before: a weapon saved while
      * dying goes on dying and drops its loaded ammo when it ends. Missing keys of older saves leave the defaults: full
      * health, not drawn, no reload in progress, wheels at rest, alive.
      *
@@ -1240,11 +1333,14 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
             this.deathTicks = Math.max(0, tag.getInt("DeathTicks"));
             this.entityData.set(DATA_DYING, true);
         }
+
+        setAutopilot(tag.getByte("Autopilot"));
     }
 
     /**
      * Saves health, whether the weapon is drawn, the ticks already drawn of a reload in progress, the ammo and
-     * propellant in it, the aim, the wheel angle and, while it dies, the ticks of its death already played, so a chunk
+     * propellant in it, the aim, the wheel angle, the autopilot of a load test and, while it dies, the ticks of its
+     * death already played, so a chunk
      * unloaded during the death keeps the loaded ammo, which drops when the death ends. A weapon fired but not yet launched ({@link #STATE_FIRING} before
      * {@link SiegeWeaponProperties#launchTicks()}) is saved as drawn, so the ammo and propellant on it are not lost and
      * the shot can be fired again after loading.
@@ -1267,6 +1363,9 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
         if (isDying())
             tag.putInt("DeathTicks", this.deathTicks);
+
+        if (isAutopilot())
+            tag.putByte("Autopilot", this.entityData.get(DATA_AUTOPILOT));
     }
 
     /**
@@ -1356,6 +1455,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         if (gunner != null) {
             this.turretYaw = followYaw(this.turretYaw, gunner);
             this.bodyPitch = followPitch(this.bodyPitch, gunner);
+        } else if (isAutopilot()) {
+            tickAutopilotAim();
         }
 
         if (this.ammoSwapPending) {
@@ -1367,13 +1468,15 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
         byte state = getState();
 
-        if (state != STATE_RELOADING || gunner != null)
+        if (state != STATE_RELOADING || gunner != null || isAutopilot())
             this.stateTicks++;
 
         switch (state) {
             case STATE_UNLOADED -> {
                 if (this.autoReload && gunner instanceof Player player)
                     tryReload(player);
+                else if (gunner == null && isAutopilot())
+                    setState(STATE_RELOADING);
             }
             case STATE_RELOADING -> {
                 if (this.stateTicks >= getReloadTicks()) {
@@ -1387,11 +1490,14 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
                 if (loadsAmmoWhenDrawn() && (getLoadedAmmo().isEmpty() || !isPropellantLoaded()) && gunner instanceof Player player
                         && this.tickCount % AMMO_REFILL_INTERVAL == 0)
                     loadMissing(player);
+                else if (gunner == null && isAutopilot())
+                    tickAutopilotLoaded();
             }
             case STATE_FIRING -> {
                 if (this.stateTicks >= this.properties.launchTicks() && (!getLoadedAmmo().isEmpty() || getAmmoSeatPassenger() != null))
                     launchLoadedAmmo();
-                else if (this.stateTicks == this.properties.launchTicks() && !this.properties.usesAmmo())
+                else if (this.stateTicks == this.properties.launchTicks() && !this.properties.usesAmmo()
+                        && (!isAutopilot() || isLiveAutopilot()))
                     strike(getPresentFiringGunner());
 
                 if (this.stateTicks >= this.properties.fireTicks()) {
@@ -1644,7 +1750,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      * as for everyone else; only the network delay may shift it. While drawing is paused (see
      * {@link #isDrawingPaused()}) the counter stands still and no sound plays. When the client sees drawing start it
      * releases the held last frame of the previous shot, so the state-driven reload animation takes over (see
-     * {@link #registerControllers}); derived from the synced state, this needs no animation packet from the server.
+     * {@link #showsFireAnimation()}); derived from the synced state, this needs no packet from the server.
      */
     private void tickClientState() {
         byte state = getState();
@@ -1652,8 +1758,8 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         if (state == STATE_RELOADING && this.lastClientState == STATE_RELOADING && isDrawingPaused())
             return;
 
-        if (state == STATE_RELOADING && this.lastClientState != STATE_RELOADING && playsFireAnimation())
-            stopTriggeredAnim(CONTROLLER, FIRE_TRIGGER);
+        if (state == STATE_RELOADING && this.lastClientState != STATE_RELOADING)
+            this.clientShowsFire = false;
 
         if (state == STATE_RELOADING)
             this.clientReloadTicks = this.lastClientState == STATE_RELOADING ? this.clientReloadTicks + 1 : this.entityData.get(DATA_DRAW_TICKS);
@@ -1705,14 +1811,14 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
      * Returns the time of the reload animation at the frame being rendered: the ticks drawn as counted by this client
      * (see {@link #tickClientState()}), the same count as the reload ring, plus the fraction of the current tick unless
      * drawing is paused. Before this client has ticked the weapon in the drawing state the synced ticks are used, so
-     * the animation of a weapon that has just come into view starts where the server's drawing is. The fraction comes
-     * from GeckoLib's animation manager, which stores the tick and partial tick of the frame before animating. Being
-     * derived from the tick counter, the animation stays right even after frames in which the weapon was not drawn.
-     * Only meaningful on clients.
+     * the animation of a weapon that has just come into view starts where the server's drawing is. Being derived from
+     * the tick counter, the animation stays right even after frames in which the weapon was not drawn. Only meaningful
+     * on clients.
      *
-     * @return ticks drawn at this frame while the weapon is drawing, otherwise -1 (the controller's own clock applies)
+     * @param partialTick fraction of the current tick
+     * @return ticks drawn at this frame while the weapon is drawing, otherwise -1
      */
-    private double getReloadAnimationTicks() {
+    public double getReloadAnimationTicks(float partialTick) {
         if (getState() != STATE_RELOADING)
             return -1.0;
 
@@ -1721,9 +1827,29 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         if (isDrawingPaused())
             return ticks;
 
-        double frameTime = this.geoCache.getManagerForId(getId()).getLastUpdateTime();
+        return ticks + Mth.clamp(partialTick, 0.0F, 1.0F);
+    }
 
-        return ticks + Mth.clamp(frameTime - this.tickCount, 0.0, 1.0);
+    /**
+     * Tells whether this client shows the fire animation: from the fire event of a shot ({@link #tryFire}) until the
+     * client sees drawing start again ({@link #tickClientState()}), the fire animation plays and then holds its last
+     * frame, the released pose. Otherwise, once it ends, the animation would fall back to the synced state: a client
+     * that has not yet learned the weapon is unloaded would show the drawn pose again. Only meaningful on clients.
+     *
+     * @return whether the fire animation is shown instead of the state-driven reload animation
+     */
+    public boolean showsFireAnimation() {
+        return this.clientShowsFire;
+    }
+
+    /**
+     * Returns how many shots this client has seen the fire event of, so a renderer can start the fire animation once
+     * per shot. Only meaningful on clients.
+     *
+     * @return number of fire events received
+     */
+    public int getClientShots() {
+        return this.clientShots;
     }
 
     /**
@@ -2167,7 +2293,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         setState(STATE_FIRING);
 
         if (playsFireAnimation())
-            triggerAnim(CONTROLLER, FIRE_TRIGGER);
+            level().broadcastEntityEvent(this, FIRE_EVENT);
 
         return true;
     }
@@ -2574,7 +2700,7 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
 
     /**
      * Finds where a line first enters the hitbox of a pickable entity, the hitbox grown by the entity's pick radius as
-     * for the crosshair. Unlike {@code ProjectileUtil.getEntityHitResult}, whose result lies at the entity's feet, this
+     * for the crosshair; a {@link ShapedEntity} is met by the hitboxes of its model. Unlike {@code ProjectileUtil.getEntityHitResult}, whose result lies at the entity's feet, this
      * returns the point on the hitbox the line reaches. The line is searched in pieces of
      * {@link #ENTITY_SEARCH_SEGMENT}, nearest first, and the search stops after the piece the nearest hit lies in, so
      * a long line does not look up every entity in the box around all of it.
@@ -2594,11 +2720,12 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
         for (double start = 0.0; start < length; start += ENTITY_SEARCH_SEGMENT) {
             double end = Math.min(start + ENTITY_SEARCH_SEGMENT, length);
             AABB segment = new AABB(from.add(direction.scale(start)), from.add(direction.scale(end))).inflate(ENTITY_SEARCH_MARGIN);
-            List<Entity> entities = level().getEntities(gunner, segment,
-                    entity -> entity != this && !hasPassenger(entity) && !entity.isSpectator() && entity.isPickable());
+            Predicate<Entity> pickable = entity -> entity != this && !hasPassenger(entity) && !entity.isSpectator() && entity.isPickable();
+            List<Entity> entities = ShapedEntities.withShapedCandidates(level(), gunner, segment, pickable,
+                    level().getEntities(gunner, segment, pickable));
 
             for (Entity entity : entities) {
-                Optional<Vec3> hit = entity.getBoundingBox().inflate(entity.getPickRadius()).clip(from, to);
+                Optional<Vec3> hit = ShapedEntities.hitBox(entity).inflate(entity.getPickRadius()).clip(from, to);
 
                 if (hit.isPresent() && from.distanceToSqr(hit.get()) < nearestDistance) {
                     nearest = hit.get();
@@ -2878,16 +3005,6 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     }
 
     /**
-     * The weapon is solid, like a boat.
-     *
-     * @return always {@code true}
-     */
-    @Override
-    public boolean canBeCollidedWith() {
-        return true;
-    }
-
-    /**
      * The weapon cannot be pushed by entities.
      *
      * @return always {@code false}
@@ -3016,7 +3133,9 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     /**
      * Handles entity events sent by the server: the hurt event starts the red damage flash and plays the hit sound,
      * the poof event spawns the smoke the weapon vanishes in, as for mobs, and the repair event plays the hammer's
-     * sound and particles.
+     * sound and particles. The fire event of a shot starts the fire animation, see {@link #showsFireAnimation()};
+     * like the trigger of a one-shot animation it reaches every client tracking the weapon as one small packet,
+     * while the firing state often lasts a single tick and may never be synced.
      *
      * @param id event id
      */
@@ -3026,6 +3145,10 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
             case HURT_EVENT -> makeHurtEffects();
             case POOF_EVENT -> makePoofParticles();
             case REPAIR_EVENT -> makeRepairEffects();
+            case FIRE_EVENT -> {
+                this.clientShots++;
+                this.clientShowsFire = true;
+            }
             default -> super.handleEntityEvent(id);
         }
     }
@@ -3093,73 +3216,67 @@ public abstract class SiegeWeaponEntity extends Entity implements GeoEntity {
     }
 
     /**
-     * A single controller drives both animations.
-     * <ul>
-     *     <li>{@link #STATE_UNLOADED}: no animation; the controller is reset so the next reload starts from the beginning.</li>
-     *     <li>{@link #STATE_RELOADING}: plays the reload animation and holds its last frame. The animation is made
-     *     {@link SiegeWeaponProperties#reloadTicks()} long and is played faster or slower so that it lasts
-     *     {@link #getReloadTicks()}. Its time is the drawing counted by the client ({@link #getReloadAnimationTicks()}),
-     *     so it freezes on its current frame while drawing is paused ({@link #isDrawingPaused()}), continues from it
-     *     afterwards and starts from the middle on a client that sees drawing from its middle.</li>
-     *     <li>{@link #STATE_LOADED}: the same reload animation at a huge speed, so it jumps straight to the last frame.</li>
-     *     <li>Firing: the fire animation is a GeckoLib triggered animation started on the server ({@link #tryFire}),
-     *     the usual way to play one-shot animations: the trigger reaches clients as its own packet, while the firing
-     *     state often lasts a single tick and may never be synced. It holds its last frame (the released pose) until
-     *     the client sees drawing start and stops it ({@link #tickClientState()}). Otherwise, once it ends, the controller would fall back to the synced state:
-     *     a client that has not yet learned the weapon is unloaded would show the drawn pose again, and stopping the
-     *     controller afterwards makes GeckoLib ease the bones back to rest over several ticks, a slowed down ending.
-     *     The speed-up is off while the triggered animation plays, for the same reason.</li>
-     * </ul>
+     * Returns the hitboxes of the weapon's model, {@code hitboxes/entity/<name>.json} with the model and animations of
+     * the same name, loaded once per weapon type.
      *
-     * @param controllers registrar the animation controller is added to
+     * @return the model shape of this weapon type
      */
     @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        AnimationController<SiegeWeaponEntity> controller = new PausableAnimationController<>(this, CONTROLLER, 0,
-                SiegeWeaponEntity::getReloadAnimationTicks, state -> switch (getState()) {
-            case STATE_RELOADING, STATE_LOADED -> state.setAndContinue(this.reloadAnimation);
-            case STATE_FIRING -> state.setAndContinue(this.fireAnimation);
-            default -> {
-                state.getController().forceAnimationReset();
-                yield PlayState.STOP;
-            }
-        });
+    public ModelShape getModelShape() {
+        if (this.modelShape == null)
+            this.modelShape = SHAPES.computeIfAbsent(this.properties.name(), name -> ModelShape.load(ObsidiaSiege.MOD_ID, name));
 
-        controller.triggerableAnim(FIRE_TRIGGER, this.fireAnimation);
-        controller.setAnimationSpeedHandler(weapon -> {
-            if (controller.isPlayingTriggeredAnimation())
-                return 1.0;
-
-            return switch (weapon.getState()) {
-                case STATE_LOADED -> LOADED_ANIMATION_SPEED;
-                case STATE_RELOADING -> (double) weapon.properties.reloadTicks() / weapon.getReloadTicks();
-                default -> 1.0;
-            };
-        });
-        controllers.add(controller);
+        return this.modelShape;
     }
 
     /**
-     * Keeps GeckoLib updating the animation time while the game is paused. The time comes from the entity's tick count,
-     * which is frozen on pause anyway, so nothing moves; but without it GeckoLib stops updating the time shared by the
-     * model of all weapons of a type, and every weapon is posed with the time of the last one drawn before the pause
-     * (a drawn weapon could show its relaxed pose behind the pause menu).
+     * The pose depends on the turret yaw, the body pitch and how far the weapon is drawn.
      *
-     * @return always {@code true}
+     * @return {@value #POSE_KEY_SIZE}
      */
     @Override
-    public boolean shouldPlayAnimsWhileGamePaused() {
-        return true;
+    protected int getPoseKeySize() {
+        return POSE_KEY_SIZE;
     }
 
     /**
-     * Returns the GeckoLib animation cache.
+     * Writes the synced turret yaw and body pitch and the drawing progress ({@link #getDrawProgress()}, counted by the
+     * server or this client).
      *
-     * @return the GeckoLib animation cache of this weapon
+     * @param key array the three numbers are written to
      */
     @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return this.geoCache;
+    protected void writePoseKey(float[] key) {
+        key[0] = getTurretYaw();
+        key[1] = isThrowing() ? 0.0F : getBodyPitch();
+        key[2] = getDrawProgress();
+    }
+
+    /**
+     * Poses the model like the renderer does, from synced state only: the yaw bone turns by the turret yaw, the pitch
+     * bone, if the model has one, tilts by the body pitch, and the reload animation stands at the drawing progress, so
+     * a drawn catapult arm or ram beam is met where it is drawn. The fire animation is left out: it lasts a fraction
+     * of a second and ends in the rest pose. The wheels keep their rest pose; they are round, so turning does not
+     * change what they cover.
+     *
+     * @param pose pose of the model, reset to the rest pose
+     */
+    @Override
+    protected void poseModel(ModelPose pose) {
+        ModelShape shape = getModelShape();
+        ModelSkeleton skeleton = shape.skeleton();
+        String pitchBone = this.properties.pitchBone();
+        float drawn = getDrawProgress();
+
+        pose.rotate(skeleton.indexOf(this.properties.yawBone()), 0.0F, -getTurretYaw() * Mth.DEG_TO_RAD, 0.0F);
+
+        if (pitchBone != null)
+            pose.rotate(skeleton.indexOf(pitchBone), -getBodyPitch() * Mth.DEG_TO_RAD, 0.0F, 0.0F);
+
+        ModelAnimation reload = shape.animation("animation." + this.properties.name() + ".reload");
+
+        if (reload != null && drawn > 0.0F)
+            reload.apply(pose, drawn * reload.lengthTicks());
     }
 
     /**

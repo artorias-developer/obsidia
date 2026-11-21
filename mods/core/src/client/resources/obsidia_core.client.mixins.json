@@ -5,8 +5,10 @@
   "client": [
     "AgeableListModelAccessor",
     "CreativeModeInventoryScreenMixin",
+    "EntityRenderDispatcherMixin",
     "GhostRecipeMixin",
     "KeyMappingMixin",
+    "LocalPlayerMixin",
     "ModelPartAccessor"
   ],
   "injectors": {

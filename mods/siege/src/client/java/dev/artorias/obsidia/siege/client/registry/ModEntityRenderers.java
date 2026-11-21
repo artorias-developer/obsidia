@@ -1,12 +1,17 @@
 package dev.artorias.obsidia.siege.client.registry;
 
 import dev.artorias.obsidia.siege.client.render.entity.projectile.BallistaArrowRenderer;
+import dev.artorias.obsidia.siege.client.render.entity.projectile.BallistaBolaAnimator;
 import dev.artorias.obsidia.siege.client.render.entity.projectile.BallistaBoltRenderer;
 import dev.artorias.obsidia.siege.client.render.entity.projectile.ExplosiveProjectileRenderer;
 import dev.artorias.obsidia.siege.client.render.entity.projectile.GeoProjectileRenderer;
-import dev.artorias.obsidia.siege.client.render.entity.siege.SiegeWeaponModel;
+import dev.artorias.obsidia.siege.client.render.entity.siege.SiegeWeaponAnimator;
 import dev.artorias.obsidia.siege.client.render.entity.siege.SiegeWeaponRenderer;
 import dev.artorias.obsidia.core.api.ModelUnits;
+import dev.artorias.obsidia.siege.entity.siege.BallistaEntity;
+import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
+import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
+import dev.artorias.obsidia.siege.entity.siege.RamEntity;
 import dev.artorias.obsidia.siege.registry.ModEntities;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.renderer.entity.NoopRenderer;
@@ -41,20 +46,21 @@ public final class ModEntityRenderers {
      * drawn; the smoke cloud has no model, its smoke is particles.
      */
     public static void init() {
-        EntityRendererRegistry.register(ModEntities.BALLISTA, context -> new SiegeWeaponRenderer<>(context, "ballista", NO_SHADOW));
+        EntityRendererRegistry.register(ModEntities.BALLISTA, context -> new SiegeWeaponRenderer<>(context, BallistaEntity.PROPERTIES, NO_SHADOW, false,
+                SiegeWeaponAnimator.WHEELS_BONE));
         EntityRendererRegistry.register(ModEntities.BALLISTA_BOLT, BallistaBoltRenderer::new);
         EntityRendererRegistry.register(ModEntities.BALLISTA_ARROW, BallistaArrowRenderer::new);
         EntityRendererRegistry.register(ModEntities.BALLISTA_BOLA, context -> new GeoProjectileRenderer<>(context, "ballista_bola",
-                (float) (-BALLISTA_BOLA_LIFT_PIXELS / ModelUnits.PIXELS_PER_BLOCK), 0.0F));
-        EntityRendererRegistry.register(ModEntities.CANNON, context -> new SiegeWeaponRenderer<>(context, "cannon", "cannon", "barrel", NO_SHADOW, true,
-                SiegeWeaponModel.WHEELS_BONE));
+                (float) (-BALLISTA_BOLA_LIFT_PIXELS / ModelUnits.PIXELS_PER_BLOCK), 0.0F, BallistaBolaAnimator::new, false));
+        EntityRendererRegistry.register(ModEntities.CANNON, context -> new SiegeWeaponRenderer<>(context, CannonEntity.PROPERTIES, NO_SHADOW, true,
+                SiegeWeaponAnimator.WHEELS_BONE));
         EntityRendererRegistry.register(ModEntities.CANNON_BALL, context -> new ExplosiveProjectileRenderer<>(context, "cannon_ball", CANNON_BALL_CENTER_PIXELS));
         EntityRendererRegistry.register(ModEntities.CANNON_SMOKE_SHELL, context -> new GeoProjectileRenderer<>(context, "cannon_smoke_shell",
                 (float) (-CANNON_SMOKE_SHELL_CENTER_PIXELS / ModelUnits.PIXELS_PER_BLOCK), 0.0F));
         EntityRendererRegistry.register(ModEntities.CANNON_GRAPESHOT, context -> new GeoProjectileRenderer<>(context, "cannon_grapeshot",
                 (float) (-CANNON_GRAPESHOT_CENTER_PIXELS / ModelUnits.PIXELS_PER_BLOCK), 0.0F));
         EntityRendererRegistry.register(ModEntities.CANNON_SMOKE_CLOUD, NoopRenderer::new);
-        EntityRendererRegistry.register(ModEntities.CATAPULT, context -> new SiegeWeaponRenderer<>(context, "catapult", "catapult", null, NO_SHADOW, true,
+        EntityRendererRegistry.register(ModEntities.CATAPULT, context -> new SiegeWeaponRenderer<>(context, CatapultEntity.PROPERTIES, NO_SHADOW, true,
                 "wheels_front", "wheels_back"));
         EntityRendererRegistry.register(ModEntities.CATAPULT_BOULDER, context -> new ExplosiveProjectileRenderer<>(context, "catapult_boulder",
                 CATAPULT_BOULDER_CENTER_PIXELS));
@@ -66,7 +72,7 @@ public final class ModEntityRenderers {
                 (float) (-CATAPULT_FIRE_POT_CENTER_PIXELS / ModelUnits.PIXELS_PER_BLOCK), 0.0F));
         EntityRendererRegistry.register(ModEntities.CATAPULT_BEEHIVE, context -> new GeoProjectileRenderer<>(context, "catapult_beehive",
                 (float) (-CATAPULT_BEEHIVE_CENTER_PIXELS / ModelUnits.PIXELS_PER_BLOCK), 0.0F));
-        EntityRendererRegistry.register(ModEntities.RAM, context -> new SiegeWeaponRenderer<>(context, "ram", "ram", null, NO_SHADOW, true,
+        EntityRendererRegistry.register(ModEntities.RAM, context -> new SiegeWeaponRenderer<>(context, RamEntity.PROPERTIES, NO_SHADOW, true,
                 "wheels_front", "wheels_back"));
         EntityRendererRegistry.register(ModEntities.THROWN_PASSENGER, NoopRenderer::new);
     }

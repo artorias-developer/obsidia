@@ -1,0 +1,11 @@
+{
+	"format_version": 1,
+	"hitboxes": [
+		{"name": "carriage_front", "bone": "carriage", "center": [0.0, 13.48438, 1.46207], "size": [14, 12.0, 12.0], "solid": true},
+		{"name": "carriage_back", "bone": "carriage", "center": [0.0, 11.48438, 11.46207], "size": [14, 8.0, 8.0], "solid": true},
+		{"name": "trails", "bone": "carriage", "center": [0.0, 7.98438, 19.46207], "size": [14, 1.0, 8.0], "solid": true},
+		{"name": "barrel", "bone": "barrel", "center": [0.0, 16.98438, -3.03793], "size": [7.0, 7.0, 35.0], "solid": true},
+		{"name": "wheels_left", "bone": "wheels", "center": [9.0, 8.48438, 3.16182], "size": [2.05, 16.89951, 16.8995], "solid": true},
+		{"name": "wheels_right", "bone": "wheels", "center": [-9.0, 8.48438, 3.16182], "size": [2.05, 16.89951, 16.8995], "solid": true}
+	]
+}

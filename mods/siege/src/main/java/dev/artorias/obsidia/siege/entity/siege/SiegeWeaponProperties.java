@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Immutable tuning of a {@link SiegeWeaponEntity}: timings, aim limits and turning speed, throwing angle, rolling speed, recoil, gunner seat and ammo seat,
- * aim pivots, ammo slot position, accepted ammo, health and break hardness. Created with {@link #builder(String)}.
+ * aim pivots, ammo slot position, accepted ammo, health, break hardness and the bones turned by the aim. Created with {@link #builder(String)}.
  *
  * @param name               asset name; animations are looked up as {@code animation.<name>.reload} and {@code animation.<name>.fire}
  * @param ammoTag            item tag of the accepted ammo, see {@link SiegeWeaponEntity#isAmmo}; null for a weapon that
@@ -55,6 +55,9 @@ import org.jetbrains.annotations.Nullable;
  *                           launched by the next shot, see {@link SiegeWeaponEntity#SEAT_AMMO}
  * @param breakHardness      block-like hardness for breaking by holding the attack key (oak planks are 2); the default
  *                           of {@link SiegeWeaponConfig#breakHardness}
+ * @param yawBone            bone of the model turned around Y by the turret yaw
+ * @param pitchBone          bone of the model tilted around X by the body pitch, or null for a model that does not
+ *                           tilt (a throwing weapon)
  */
 public record SiegeWeaponProperties(
         String name,
@@ -83,7 +86,9 @@ public record SiegeWeaponProperties(
         double ammoSlotUp,
         float maxHealth,
         boolean ammoSeat,
-        float breakHardness
+        float breakHardness,
+        String yawBone,
+        @Nullable String pitchBone
 ) {
     /**
      * Creates the tuning of a {@link SiegeWeaponEntity}; the components are described on the record.
@@ -144,6 +149,9 @@ public record SiegeWeaponProperties(
         private float maxHealth = 40.0F;
         private boolean ammoSeat = false;
         private float breakHardness = 3.0F;
+        private String yawBone = "turret";
+        @Nullable
+        private String pitchBone = "trough";
 
         /**
          * Starts a builder for the weapon with the given asset name.
@@ -390,6 +398,20 @@ public record SiegeWeaponProperties(
         }
 
         /**
+         * Sets the bones turned by the aim. Without this call the {@code turret} bone turns with the turret yaw and the
+         * {@code trough} bone tilts with the body pitch.
+         *
+         * @param yawBone   bone turned around Y by the turret yaw
+         * @param pitchBone bone tilted around X by the body pitch, or null for a model that does not tilt
+         * @return this builder
+         */
+        public Builder aimBones(String yawBone, @Nullable String pitchBone) {
+            this.yawBone = yawBone;
+            this.pitchBone = pitchBone;
+            return this;
+        }
+
+        /**
          * Creates the properties from the values set so far.
          *
          * @return the immutable properties
@@ -397,7 +419,8 @@ public record SiegeWeaponProperties(
         public SiegeWeaponProperties build() {
             return new SiegeWeaponProperties(this.name, this.ammoTag, this.reloadTicks, this.fireTicks, this.launchTicks, this.minPitch, this.maxPitch,
                     this.yawSpeed, this.pitchSpeed, this.lobAngle, this.rollSpeed, this.wheelRadius, this.recoilDistance, this.recoilTicks, this.seatDistance, this.seatHeight, this.seatRight, this.cameraOffset, this.cameraFollowsPitch, this.yawPivotBack, this.pitchPivotHeight,
-                    this.pitchPivotBack, this.ammoSlotForward, this.ammoSlotUp, this.maxHealth, this.ammoSeat, this.breakHardness);
+                    this.pitchPivotBack, this.ammoSlotForward, this.ammoSlotUp, this.maxHealth, this.ammoSeat, this.breakHardness,
+                    this.yawBone, this.pitchBone);
         }
     }
 }

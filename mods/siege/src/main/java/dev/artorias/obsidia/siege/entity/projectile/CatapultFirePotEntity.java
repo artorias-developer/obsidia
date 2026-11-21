@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.projectile;
 
+import dev.artorias.obsidia.core.model.ShapedEntities;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import net.minecraft.core.BlockPos;
@@ -22,10 +23,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayDeque;
 import java.util.HashSet;
@@ -37,7 +34,7 @@ import java.util.Set;
  * the mix splashes over the ground around the impact ({@link #splash}), sets random spots of it on fire and sets every
  * entity it reaches on fire at once. It is never picked up and leaves no arrow stuck in the entity it hits.
  */
-public class CatapultFirePotEntity extends SiegeProjectileEntity implements GeoEntity {
+public class CatapultFirePotEntity extends SiegeProjectileEntity {
     /**
      * Gravity of the pot: the same as an arrow's.
      */
@@ -74,8 +71,6 @@ public class CatapultFirePotEntity extends SiegeProjectileEntity implements GeoE
     private static final float SHATTER_SOUND_PITCH = 0.8F;
     private static final float FIRE_SOUND_VOLUME = 2.0F;
     private static final float FIRE_SOUND_PITCH = 0.8F;
-
-    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     /**
      * Constructor used by the entity type (client spawn packets, loading from disk).
@@ -131,7 +126,7 @@ public class CatapultFirePotEntity extends SiegeProjectileEntity implements GeoE
         Entity target = result.getEntity();
         int arrows = target instanceof LivingEntity living ? living.getArrowCount() : 0;
         Vec3 from = position();
-        Vec3 impact = target.getBoundingBox().clip(from, from.add(getDeltaMovement())).orElse(from);
+        Vec3 impact = ShapedEntities.hitBox(target).clip(from, from.add(getDeltaMovement())).orElse(from);
 
         super.onHitEntity(result);
 
@@ -359,24 +354,5 @@ public class CatapultFirePotEntity extends SiegeProjectileEntity implements GeoE
     @Override
     protected ItemStack getDefaultPickupItem() {
         return new ItemStack(ModItems.CATAPULT_FIRE_POT);
-    }
-
-    /**
-     * The pot has no animations.
-     *
-     * @param controllers registrar of animation controllers, left empty
-     */
-    @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-    }
-
-    /**
-     * Returns the GeckoLib animation cache.
-     *
-     * @return the GeckoLib animation cache of this pot
-     */
-    @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return this.geoCache;
     }
 }
