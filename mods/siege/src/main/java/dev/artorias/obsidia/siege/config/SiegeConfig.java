@@ -5,8 +5,8 @@ import dev.artorias.obsidia.core.config.ModConfig;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 
 /**
- * Settings of Obsidia Siege stored in {@code config/obsidia_siege.json}, one section per weapon and one for the repair
- * hammer. Loading, saving and the immutable current snapshot come from {@link ConfigFile}.
+ * Settings of Obsidia Siege stored in {@code config/obsidia_siege.json}, one section per weapon (the mantlet
+ * included) and one for the repair hammer. Loading, saving and the immutable current snapshot come from {@link ConfigFile}.
  */
 public final class SiegeConfig implements ModConfig {
     /**
@@ -30,6 +30,10 @@ public final class SiegeConfig implements ModConfig {
      * Battering ram settings.
      */
     public RamConfig ram = new RamConfig();
+    /**
+     * Mantlet settings.
+     */
+    public MantletConfig mantlet = new MantletConfig();
     /**
      * Repair hammer settings.
      */
@@ -74,6 +78,11 @@ public final class SiegeConfig implements ModConfig {
             this.ram = new RamConfig();
 
         this.ram.validate();
+
+        if (this.mantlet == null)
+            this.mantlet = new MantletConfig();
+
+        this.mantlet.validate();
 
         if (this.repairHammer == null)
             this.repairHammer = new RepairHammerConfig();

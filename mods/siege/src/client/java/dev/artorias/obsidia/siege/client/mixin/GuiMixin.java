@@ -49,8 +49,8 @@ public abstract class GuiMixin {
     }
 
     /**
-     * Replaces the vanilla crosshair with the reload crosshair while operating any siege weapon.
-     * Like vanilla, it is drawn only in first person.
+     * Replaces the vanilla crosshair with the reload crosshair while operating an armed siege weapon; an unarmed one
+     * (the mantlet) keeps the vanilla crosshair. Like vanilla, it is drawn only in first person.
      *
      * @param graphics     GUI graphics to draw with
      * @param deltaTracker frame timing, provides the partial tick
@@ -60,7 +60,7 @@ public abstract class GuiMixin {
     private void obsidia$renderReloadCrosshair(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo info) {
         SiegeWeaponEntity weapon = SiegeWeaponControls.getOperatedWeapon();
 
-        if (weapon == null)
+        if (weapon == null || !weapon.getProperties().armed())
             return;
 
         if (this.minecraft.options.getCameraType().isFirstPerson())

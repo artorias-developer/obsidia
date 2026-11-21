@@ -4,11 +4,11 @@ import dev.artorias.obsidia.core.config.ModConfig;
 import dev.artorias.obsidia.siege.entity.siege.BallistaEntity;
 
 /**
- * Ballista section of {@link SiegeConfig}: the common weapon settings of {@link SiegeWeaponConfig}, projectile spread,
+ * Ballista section of {@link SiegeConfig}: the common settings of an armed weapon ({@link ArmedWeaponConfig}), projectile spread,
  * damage and the entangling of the bola. Field initializers are the defaults, so values missing from the file keep them. Instances are never
  * changed after they are applied, see {@link dev.artorias.obsidia.core.config.ConfigFile#apply}.
  */
-public final class BallistaConfig extends SiegeWeaponConfig {
+public final class BallistaConfig extends ArmedWeaponConfig {
     /**
      * Lowest allowed {@link #entangleSlowdown}, in percent.
      */
