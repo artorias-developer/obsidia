@@ -28,16 +28,16 @@ public abstract class AbstractClientPlayerMixin {
      * Zooms the view while mounted on a siege weapon, the same amount as a fully drawn bow (FOV x0.85),
      * respecting the "FOV Effects" accessibility slider.
      *
-     * @param cir callback holding the vanilla FOV modifier, replaced with the zoomed value
+     * @param info callback holding the vanilla FOV modifier, replaced with the zoomed value
      */
     @Inject(method = "getFieldOfViewModifier", at = @At("RETURN"), cancellable = true)
-    private void obsidia$siegeWeaponZoom(CallbackInfoReturnable<Float> cir) {
+    private void obsidia$siegeWeaponZoom(CallbackInfoReturnable<Float> info) {
         AbstractClientPlayer self = (AbstractClientPlayer) (Object) this;
 
         if (self.getVehicle() instanceof SiegeWeaponEntity) {
             float effectScale = Minecraft.getInstance().options.fovEffectScale().get().floatValue();
 
-            cir.setReturnValue(cir.getReturnValueF() * Mth.lerp(effectScale, 1.0F, OBSIDIA$ZOOM_FOV_MODIFIER));
+            info.setReturnValue(info.getReturnValueF() * Mth.lerp(effectScale, 1.0F, OBSIDIA$ZOOM_FOV_MODIFIER));
         }
     }
 }

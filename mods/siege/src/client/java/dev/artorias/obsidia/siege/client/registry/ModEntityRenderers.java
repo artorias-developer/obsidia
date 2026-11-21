@@ -46,7 +46,7 @@ public final class ModEntityRenderers {
      * drawn; the smoke cloud has no model, its smoke is particles.
      */
     public static void init() {
-        EntityRendererRegistry.register(ModEntities.BALLISTA, context -> new SiegeWeaponRenderer<>(context, BallistaEntity.PROPERTIES, NO_SHADOW, false,
+        EntityRendererRegistry.register(ModEntities.BALLISTA, context -> new SiegeWeaponRenderer<>(context, BallistaEntity.PROPERTIES, NO_SHADOW, true,
                 SiegeWeaponAnimator.WHEELS_BONE));
         EntityRendererRegistry.register(ModEntities.BALLISTA_BOLT, BallistaBoltRenderer::new);
         EntityRendererRegistry.register(ModEntities.BALLISTA_ARROW, BallistaArrowRenderer::new);

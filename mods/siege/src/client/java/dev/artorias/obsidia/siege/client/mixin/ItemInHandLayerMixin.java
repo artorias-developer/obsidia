@@ -34,7 +34,7 @@ public abstract class ItemInHandLayerMixin {
      * @param ageInTicks      entity age in ticks, unused
      * @param netHeadYaw      head yaw relative to the body, unused
      * @param headPitch       head pitch, unused
-     * @param ci              callback used to cancel drawing the held items
+     * @param info            callback used to cancel drawing the held items
      */
     @Inject(
             method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V",
@@ -43,8 +43,8 @@ public abstract class ItemInHandLayerMixin {
     )
     private void obsidia$hideItemsAtSiegeWeapon(PoseStack poseStack, MultiBufferSource buffers, int light, LivingEntity entity,
                                                 float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks,
-                                                float netHeadYaw, float headPitch, CallbackInfo ci) {
+                                                float netHeadYaw, float headPitch, CallbackInfo info) {
         if (entity.getVehicle() instanceof SiegeWeaponEntity)
-            ci.cancel();
+            info.cancel();
     }
 }

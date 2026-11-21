@@ -102,6 +102,10 @@ public class EntangledLayer<T extends LivingEntity, M extends EntityModel<T>> ex
     private static final int X = 0;
     private static final int Y = 1;
     private static final int Z = 2;
+    private static final float[] BOX_FROM = new float[3];
+    private static final float[] BOX_TO = new float[3];
+    private static final float[] CORNER = new float[3];
+    private static final float[] RECTANGLE = new float[4];
 
     /**
      * Creates the layer.
@@ -195,15 +199,20 @@ public class EntangledLayer<T extends LivingEntity, M extends EntityModel<T>> ex
         float maxZ = -Float.MAX_VALUE;
         float ground = -Float.MAX_VALUE;
 
-        for (EntityLegs.Leg leg : legs) {
+        for (int legIndex = 0; legIndex < legs.size(); legIndex++) {
+            EntityLegs.Leg leg = legs.get(legIndex);
+
             if (!leg.part().visible)
                 continue;
 
             float x = leg.x();
             float y = leg.y();
             float z = leg.z();
+            List<ModelPart.Cube> cubes = ((ModelPartAccessor) (Object) leg.part()).obsidia$getCubes();
 
-            for (ModelPart.Cube cube : ((ModelPartAccessor) (Object) leg.part()).obsidia$getCubes()) {
+            for (int cubeIndex = 0; cubeIndex < cubes.size(); cubeIndex++) {
+                ModelPart.Cube cube = cubes.get(cubeIndex);
+
                 minX = Math.min(minX, x + cube.minX);
                 maxX = Math.max(maxX, x + cube.maxX);
                 minZ = Math.min(minZ, z + cube.minZ);
@@ -283,43 +292,58 @@ public class EntangledLayer<T extends LivingEntity, M extends EntityModel<T>> ex
         float z0 = centerZ - insideZ;
         float z1 = centerZ + insideZ;
 
-        drawRope(pose, buffer, light, overlay, new float[]{x0 - ROPE_THICKNESS, y0, z0 - ROPE_THICKNESS}, new float[]{x1 + ROPE_THICKNESS, y1, z0}, X);
-        drawRope(pose, buffer, light, overlay, new float[]{x0 - ROPE_THICKNESS, y0, z1}, new float[]{x1 + ROPE_THICKNESS, y1, z1 + ROPE_THICKNESS}, X);
-        drawRope(pose, buffer, light, overlay, new float[]{x0 - ROPE_THICKNESS, y0, z0}, new float[]{x0, y1, z1}, Z);
-        drawRope(pose, buffer, light, overlay, new float[]{x1, y0, z0}, new float[]{x1 + ROPE_THICKNESS, y1, z1}, Z);
+        setBox(x0 - ROPE_THICKNESS, y0, z0 - ROPE_THICKNESS, x1 + ROPE_THICKNESS, y1, z0);
+        drawRope(pose, buffer, light, overlay, X);
+        setBox(x0 - ROPE_THICKNESS, y0, z1, x1 + ROPE_THICKNESS, y1, z1 + ROPE_THICKNESS);
+        drawRope(pose, buffer, light, overlay, X);
+        setBox(x0 - ROPE_THICKNESS, y0, z0, x0, y1, z1);
+        drawRope(pose, buffer, light, overlay, Z);
+        setBox(x1, y0, z0, x1 + ROPE_THICKNESS, y1, z1);
+        drawRope(pose, buffer, light, overlay, Z);
     }
 
     /**
-     * Draws a straight rope as boxes of at most {@link #MAX_ROPE_PIECE} pixels, so the texture strip (two texels per
-     * pixel) never runs out; the sides show the rope along the rope, the bottom face (the high end of y in model space)
-     * its darker strip, the ends the rope end.
+     * Sets the box the next {@link #drawBox} or {@link #drawRope} draws. The layer draws on the render thread only, so
+     * one box is reused for every face instead of new arrays every frame.
+     *
+     * @param fromX lowest x
+     * @param fromY lowest y
+     * @param fromZ lowest z
+     * @param toX   highest x
+     * @param toY   highest y
+     * @param toZ   highest z
+     */
+    private static void setBox(float fromX, float fromY, float fromZ, float toX, float toY, float toZ) {
+        BOX_FROM[X] = fromX;
+        BOX_FROM[Y] = fromY;
+        BOX_FROM[Z] = fromZ;
+        BOX_TO[X] = toX;
+        BOX_TO[Y] = toY;
+        BOX_TO[Z] = toZ;
+    }
+
+    /**
+     * Draws the straight rope of the box set by {@link #setBox} as boxes of at most {@link #MAX_ROPE_PIECE} pixels, so
+     * the texture strip (two texels per pixel) never runs out; the sides show the rope along the rope, the bottom face
+     * (the high end of y in model space) its darker strip, the ends the rope end. The box is cut into the pieces in
+     * place.
      *
      * @param pose    pose in model pixels
      * @param buffer  vertex buffer
      * @param light   packed light
      * @param overlay packed overlay
-     * @param from    lowest corner of the rope
-     * @param to      highest corner of the rope
      * @param axis    axis the rope runs along
      */
-    private static void drawRope(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay, float[] from, float[] to, int axis) {
-        float start = from[axis];
+    private static void drawRope(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay, int axis) {
+        float start = BOX_FROM[axis];
+        float stop = BOX_TO[axis];
 
-        while (start < to[axis]) {
-            float end = Math.min(to[axis], start + MAX_ROPE_PIECE);
-            float[] pieceFrom = from.clone();
-            float[] pieceTo = to.clone();
+        while (start < stop) {
+            float end = Math.min(stop, start + MAX_ROPE_PIECE);
 
-            pieceFrom[axis] = start;
-            pieceTo[axis] = end;
-            drawBox(pose, buffer, light, overlay, pieceFrom, pieceTo, (normalAxis, side, width, height) -> {
-                if (normalAxis == axis)
-                    return new float[]{0, ROPE_END_V, width, ROPE_END_V + height};
-
-                int v = normalAxis == Y && side == 1 ? ROPE_DOWN_V : ROPE_V;
-
-                return new float[]{0, v, width, v + height};
-            }, axis);
+            BOX_FROM[axis] = start;
+            BOX_TO[axis] = end;
+            drawBox(pose, buffer, light, overlay, Face.ROPE, axis);
             start = end;
         }
     }
@@ -340,15 +364,11 @@ public class EntangledLayer<T extends LivingEntity, M extends EntityModel<T>> ex
     private static void drawWeight(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay, float x, float y, float z) {
         float half = WEIGHT_SIZE / 2.0F;
 
-        drawBox(pose, buffer, light, overlay, new float[]{x - half, y - half, z - half}, new float[]{x + half, y + half, z + half},
-                (normalAxis, side, width, height) -> {
-                    float u = weightFace(normalAxis, side) * WEIGHT_FACE_TEXELS;
-
-                    return new float[]{u, WEIGHT_V, u + WEIGHT_FACE_TEXELS, WEIGHT_V + WEIGHT_FACE_TEXELS};
-                }, X);
+        setBox(x - half, y - half, z - half, x + half, y + half, z + half);
+        drawBox(pose, buffer, light, overlay, Face.WEIGHT, X);
 
         for (int axis = X; axis <= Z; axis++) {
-            drawNub(pose, buffer, light, overlay, new float[]{x, y, z}, axis);
+            drawNub(pose, buffer, light, overlay, x, y, z, axis);
         }
     }
 
@@ -360,23 +380,18 @@ public class EntangledLayer<T extends LivingEntity, M extends EntityModel<T>> ex
      * @param buffer  vertex buffer
      * @param light   packed light
      * @param overlay packed overlay
-     * @param center  centre of the weight
+     * @param x       x of the centre of the weight
+     * @param y       y of the centre of the weight
+     * @param z       z of the centre of the weight
      * @param axis    axis the nub runs along
      */
-    private static void drawNub(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay, float[] center, int axis) {
-        float[] from = new float[3];
-        float[] to = new float[3];
+    private static void drawNub(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay, float x, float y, float z, int axis) {
+        float halfX = (axis == X ? NUB_LENGTH : NUB_THICKNESS) / 2.0F;
+        float halfY = (axis == Y ? NUB_LENGTH : NUB_THICKNESS) / 2.0F;
+        float halfZ = (axis == Z ? NUB_LENGTH : NUB_THICKNESS) / 2.0F;
 
-        for (int i = X; i <= Z; i++) {
-            float half = (i == axis ? NUB_LENGTH : NUB_THICKNESS) / 2.0F;
-
-            from[i] = center[i] - half;
-            to[i] = center[i] + half;
-        }
-
-        drawBox(pose, buffer, light, overlay, from, to, (normalAxis, side, width, height) -> normalAxis == axis
-                ? new float[]{NUB_END_U, NUB_V, NUB_END_U + 1, NUB_V + 1}
-                : new float[]{0, NUB_V, NUB_SIDE_TEXELS, NUB_V + 1}, axis);
+        setBox(x - halfX, y - halfY, z - halfZ, x + halfX, y + halfY, z + halfZ);
+        drawBox(pose, buffer, light, overlay, Face.NUB, axis);
     }
 
     /**
@@ -396,19 +411,17 @@ public class EntangledLayer<T extends LivingEntity, M extends EntityModel<T>> ex
     }
 
     /**
-     * Draws the six faces of a box. On every face the texture u runs along the given axis if the face contains it.
+     * Draws the six faces of the box set by {@link #setBox}. On every face the texture u runs along the given axis if
+     * the face contains it.
      *
      * @param pose    pose in model pixels
      * @param buffer  vertex buffer
      * @param light   packed light
      * @param overlay packed overlay
-     * @param from    lowest corner
-     * @param to      highest corner
-     * @param uv      texture rectangle of a face, in texels
-     * @param uAxis   axis the texture u runs along
+     * @param face    what the box is, picking the texture rectangle of each face
+     * @param axis    axis the texture u runs along, also the length of a rope or nub
      */
-    private static void drawBox(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay, float[] from, float[] to, FaceUv uv,
-                                int uAxis) {
+    private static void drawBox(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay, Face face, int axis) {
         for (int normalAxis = X; normalAxis <= Z; normalAxis++) {
             for (int side = 0; side < 2; side++) {
                 int b = (normalAxis + 1) % 3;
@@ -421,73 +434,121 @@ public class EntangledLayer<T extends LivingEntity, M extends EntityModel<T>> ex
                     c = swap;
                 }
 
-                int along = b == uAxis ? b : c == uAxis ? c : b;
+                int along = b == axis ? b : c == axis ? c : b;
                 int across = along == b ? c : b;
-                float[] rect = uv.rectangle(normalAxis, side, (to[along] - from[along]) * TEXELS_PER_PIXEL,
-                        (to[across] - from[across]) * TEXELS_PER_PIXEL);
 
-                drawFace(pose, buffer, light, overlay, from, to, normalAxis, side, b, c, along, rect);
+                setRectangle(face, axis, normalAxis, side, (BOX_TO[along] - BOX_FROM[along]) * TEXELS_PER_PIXEL,
+                        (BOX_TO[across] - BOX_FROM[across]) * TEXELS_PER_PIXEL);
+                drawFace(pose, buffer, light, overlay, normalAxis, side, b, c, along);
             }
         }
     }
 
     /**
-     * Draws one face of a box, its corners counter-clockwise seen from outside.
+     * Picks the texture rectangle of a box face into {@link #RECTANGLE}: a rope shows its end on the faces across it,
+     * its darker strip on its bottom face and the rope on the others; a weight face the same face of the bola's weight;
+     * a nub its end pixel on the faces across it and its side pixels on the others.
+     *
+     * @param face       what the box is
+     * @param axis       axis a rope or nub runs along
+     * @param normalAxis axis the face looks along
+     * @param side       0 for the face at the low end of that axis, 1 for the high end
+     * @param width      size of the face along the texture u, in texels
+     * @param height     size of the face along the texture v, in texels
+     */
+    private static void setRectangle(Face face, int axis, int normalAxis, int side, float width, float height) {
+        switch (face) {
+            case ROPE -> {
+                int v = normalAxis == axis ? ROPE_END_V : normalAxis == Y && side == 1 ? ROPE_DOWN_V : ROPE_V;
+
+                setRectangle(0, v, width, v + height);
+            }
+            case WEIGHT -> {
+                float u = weightFace(normalAxis, side) * WEIGHT_FACE_TEXELS;
+
+                setRectangle(u, WEIGHT_V, u + WEIGHT_FACE_TEXELS, WEIGHT_V + WEIGHT_FACE_TEXELS);
+            }
+            case NUB -> {
+                if (normalAxis == axis)
+                    setRectangle(NUB_END_U, NUB_V, NUB_END_U + 1, NUB_V + 1);
+                else
+                    setRectangle(0, NUB_V, NUB_SIDE_TEXELS, NUB_V + 1);
+            }
+        }
+    }
+
+    /**
+     * Sets the texture rectangle the next face is drawn with.
+     *
+     * @param u0 lowest u, in texels
+     * @param v0 lowest v, in texels
+     * @param u1 highest u, in texels
+     * @param v1 highest v, in texels
+     */
+    private static void setRectangle(float u0, float v0, float u1, float v1) {
+        RECTANGLE[0] = u0;
+        RECTANGLE[1] = v0;
+        RECTANGLE[2] = u1;
+        RECTANGLE[3] = v1;
+    }
+
+    /**
+     * Draws one face of the box set by {@link #setBox} with the rectangle set by {@link #setRectangle}, its corners
+     * counter-clockwise seen from outside.
      *
      * @param pose       pose in model pixels
      * @param buffer     vertex buffer
      * @param light      packed light
      * @param overlay    packed overlay
-     * @param from       lowest corner of the box
-     * @param to         highest corner of the box
      * @param normalAxis axis the face looks along
      * @param side       0 for the face at the low end of that axis, 1 for the high end
      * @param b          first in-plane axis of the corner order
      * @param c          second in-plane axis of the corner order
      * @param along      in-plane axis the texture u runs along
-     * @param rect       texture rectangle (u0, v0, u1, v1), in texels
      */
-    private static void drawFace(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay, float[] from, float[] to, int normalAxis,
-                                 int side, int b, int c, int along, float[] rect) {
-        float[] normal = new float[3];
-        float[] corner = new float[3];
+    private static void drawFace(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay, int normalAxis, int side, int b, int c,
+                                 int along) {
+        float direction = side == 0 ? -1.0F : 1.0F;
+        float normalX = normalAxis == X ? direction : 0.0F;
+        float normalY = normalAxis == Y ? direction : 0.0F;
+        float normalZ = normalAxis == Z ? direction : 0.0F;
 
-        normal[normalAxis] = side == 0 ? -1.0F : 1.0F;
-        corner[normalAxis] = side == 0 ? from[normalAxis] : to[normalAxis];
+        CORNER[normalAxis] = side == 0 ? BOX_FROM[normalAxis] : BOX_TO[normalAxis];
 
         for (int i = 0; i < 4; i++) {
             boolean highB = i == 1 || i == 2;
             boolean highC = i >= 2;
 
-            corner[b] = highB ? to[b] : from[b];
-            corner[c] = highC ? to[c] : from[c];
+            CORNER[b] = highB ? BOX_TO[b] : BOX_FROM[b];
+            CORNER[c] = highC ? BOX_TO[c] : BOX_FROM[c];
 
             boolean highU = along == b ? highB : highC;
             boolean highV = along == b ? highC : highB;
 
-            buffer.addVertex(pose, corner[X], corner[Y], corner[Z])
+            buffer.addVertex(pose, CORNER[X], CORNER[Y], CORNER[Z])
                     .setColor(-1)
-                    .setUv((highU ? rect[2] : rect[0]) / TEXTURE_SIZE, (highV ? rect[3] : rect[1]) / TEXTURE_SIZE)
+                    .setUv((highU ? RECTANGLE[2] : RECTANGLE[0]) / TEXTURE_SIZE, (highV ? RECTANGLE[3] : RECTANGLE[1]) / TEXTURE_SIZE)
                     .setOverlay(overlay)
                     .setLight(light)
-                    .setNormal(pose, normal[X], normal[Y], normal[Z]);
+                    .setNormal(pose, normalX, normalY, normalZ);
         }
     }
 
     /**
-     * Picks the texture rectangle of a box face.
+     * What a box drawn by the layer is, which picks the texture rectangles of its faces.
      */
-    @FunctionalInterface
-    private interface FaceUv {
+    private enum Face {
         /**
-         * Returns the texture rectangle of a face.
-         *
-         * @param normalAxis axis the face looks along
-         * @param side       0 for the face at the low end of that axis, 1 for the high end
-         * @param width      size of the face along the texture u, in texels
-         * @param height     size of the face along the texture v, in texels
-         * @return the rectangle (u0, v0, u1, v1), in texels
+         * A piece of rope.
          */
-        float[] rectangle(int normalAxis, int side, float width, float height);
+        ROPE,
+        /**
+         * The core of a weight.
+         */
+        WEIGHT,
+        /**
+         * A nub through a weight.
+         */
+        NUB
     }
 }

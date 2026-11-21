@@ -19,6 +19,8 @@ import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Arrays;
+
 /**
  * AzureLib animator of one siege weapon: plays its reload and fire animations from synced state and aims the yaw and
  * pitch bones and turns the wheels every frame. Everything is driven by the client from what the server already syncs,
@@ -63,6 +65,13 @@ public class SiegeWeaponAnimator<T extends SiegeWeaponEntity> extends AzEntityAn
     private Boolean animated;
     private int playing = NONE;
     private int shotsSeen;
+    @Nullable
+    private AzBakedModel bonesModel;
+    @Nullable
+    private AzBone cachedYawBone;
+    @Nullable
+    private AzBone cachedPitchBone;
+    private AzBone[] cachedWheelBones = new AzBone[0];
 
     /**
      * Creates the animator of one weapon. The animations are {@code animation.<name>.reload} and
@@ -178,7 +187,8 @@ public class SiegeWeaponAnimator<T extends SiegeWeaponEntity> extends AzEntityAn
      */
     @Override
     public void setCustomAnimations(T weapon, float partialTick) {
-        AzBakedModel model = context().boneCache().getBakedModel();
+        findBones(context().boneCache().getBakedModel());
+
         SiegeWeaponProperties properties = weapon.getProperties();
         Entity gunner = weapon.getGunner();
         float turretYaw = gunner != null && properties.yawSpeed() <= 0.0F
@@ -187,25 +197,47 @@ public class SiegeWeaponAnimator<T extends SiegeWeaponEntity> extends AzEntityAn
         float bodyPitch = gunner != null && properties.pitchSpeed() <= 0.0F
                 ? weapon.clampPitch(gunner.getViewXRot(partialTick))
                 : weapon.getBodyPitch(partialTick);
-        AzBone yaw = model.getBoneOrNull(this.yawBone);
-        AzBone pitch = this.pitchBone != null ? model.getBoneOrNull(this.pitchBone) : null;
 
-        if (yaw != null)
-            yaw.setRotY(yaw.getInitialAzSnapshot().getRotY() - turretYaw * Mth.DEG_TO_RAD);
+        if (this.cachedYawBone != null)
+            this.cachedYawBone.setRotY(this.cachedYawBone.getInitialAzSnapshot().getRotY() - turretYaw * Mth.DEG_TO_RAD);
 
-        if (pitch != null)
-            pitch.setRotX(pitch.getInitialAzSnapshot().getRotX() - bodyPitch * Mth.DEG_TO_RAD);
+        if (this.cachedPitchBone != null)
+            this.cachedPitchBone.setRotX(this.cachedPitchBone.getInitialAzSnapshot().getRotX() - bodyPitch * Mth.DEG_TO_RAD);
 
-        if (this.wheelBones.length == 0)
+        if (this.cachedWheelBones.length == 0)
             return;
 
         float wheelAngle = weapon.getWheelAngle(partialTick);
 
-        for (String name : this.wheelBones) {
-            AzBone wheels = model.getBoneOrNull(name);
-
-            if (wheels != null)
-                wheels.setRotX(wheels.getInitialAzSnapshot().getRotX() - wheelAngle);
+        for (AzBone wheel : this.cachedWheelBones) {
+            wheel.setRotX(wheel.getInitialAzSnapshot().getRotX() - wheelAngle);
         }
+    }
+
+    /**
+     * Looks the aimed and the wheel bones up by name only when the weapon's model changed (its first frame, a resource
+     * reload), instead of every frame.
+     *
+     * @param model model of this weapon the bones belong to
+     */
+    private void findBones(AzBakedModel model) {
+        if (model == this.bonesModel)
+            return;
+
+        this.bonesModel = model;
+        this.cachedYawBone = model.getBoneOrNull(this.yawBone);
+        this.cachedPitchBone = this.pitchBone != null ? model.getBoneOrNull(this.pitchBone) : null;
+
+        int count = 0;
+        AzBone[] found = new AzBone[this.wheelBones.length];
+
+        for (String name : this.wheelBones) {
+            AzBone wheel = model.getBoneOrNull(name);
+
+            if (wheel != null)
+                found[count++] = wheel;
+        }
+
+        this.cachedWheelBones = Arrays.copyOf(found, count);
     }
 }

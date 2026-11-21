@@ -25,10 +25,10 @@ public abstract class ExplosionMixin {
      * before the server sends the list to clients, so they get the reduced list. Explosions on the client, built from
      * that packet, have no source entity and are left alone.
      *
-     * @param ci callback of the injection, unused
+     * @param info callback of the injection, unused
      */
     @Inject(method = "explode()V", at = @At("TAIL"))
-    private void obsidia$limitProjectileBlocks(CallbackInfo ci) {
+    private void obsidia$limitProjectileBlocks(CallbackInfo info) {
         Explosion explosion = (Explosion) (Object) this;
 
         if (explosion.getDirectSourceEntity() instanceof ExplosiveProjectileEntity projectile)

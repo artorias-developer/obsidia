@@ -27,15 +27,15 @@ public abstract class PlayerMixin {
      * down, instead of the pose vanilla picks every tick. It runs on the server and on every client, and the pose is
      * synced data, so everyone sees the player lying; once the player gets off, vanilla picks the pose again.
      *
-     * @param ci callback used to skip the vanilla pose update
+     * @param info callback used to skip the vanilla pose update
      */
     @Inject(method = "updatePlayerPose", at = @At("HEAD"), cancellable = true)
-    private void obsidia$lieWhenThrown(CallbackInfo ci) {
+    private void obsidia$lieWhenThrown(CallbackInfo info) {
         Player self = (Player) (Object) this;
 
         if (self.getVehicle() instanceof ThrownPassengerEntity) {
             self.setPose(Pose.SWIMMING);
-            ci.cancel();
+            info.cancel();
         }
     }
 
@@ -43,12 +43,12 @@ public abstract class PlayerMixin {
      * Keeps a player thrown by a catapult on the {@link ThrownPassengerEntity} until it lands: the sneak key does not
      * get them off. Vanilla checks it only on the server, so a client cannot get off on its own either.
      *
-     * @param cir callback whose return value is set to {@code false} while the player rides the carrier
+     * @param info callback whose return value is set to {@code false} while the player rides the carrier
      */
     @Inject(method = "wantsToStopRiding", at = @At("HEAD"), cancellable = true)
-    private void obsidia$stayWhenThrown(CallbackInfoReturnable<Boolean> cir) {
+    private void obsidia$stayWhenThrown(CallbackInfoReturnable<Boolean> info) {
         if (((Player) (Object) this).getVehicle() instanceof ThrownPassengerEntity)
-            cir.setReturnValue(false);
+            info.setReturnValue(false);
     }
 
     /**

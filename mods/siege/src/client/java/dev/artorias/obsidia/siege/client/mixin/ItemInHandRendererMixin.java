@@ -29,7 +29,7 @@ public abstract class ItemInHandRendererMixin {
      * @param buffers     render buffers, unused
      * @param player      local player whose hands are drawn
      * @param light       packed light, unused
-     * @param ci          callback used to cancel drawing the hands
+     * @param info        callback used to cancel drawing the hands
      */
     @Inject(
             method = "renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/player/LocalPlayer;I)V",
@@ -37,8 +37,8 @@ public abstract class ItemInHandRendererMixin {
             cancellable = true
     )
     private void obsidia$hideHandsAtSiegeWeapon(float partialTick, PoseStack poseStack, MultiBufferSource.BufferSource buffers,
-                                                LocalPlayer player, int light, CallbackInfo ci) {
+                                                LocalPlayer player, int light, CallbackInfo info) {
         if (player.getVehicle() instanceof SiegeWeaponEntity)
-            ci.cancel();
+            info.cancel();
     }
 }

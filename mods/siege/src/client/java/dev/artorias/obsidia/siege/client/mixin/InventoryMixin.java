@@ -34,13 +34,13 @@ public abstract class InventoryMixin {
      * While operating a siege weapon the mouse wheel scrolls the ammo bar instead of the hotbar.
      *
      * @param direction scroll amount from the mouse wheel; its sign gives the direction
-     * @param ci        callback used to cancel the vanilla hotbar scroll
+     * @param info      callback used to cancel the vanilla hotbar scroll
      */
     @Inject(method = "swapPaint", at = @At("HEAD"), cancellable = true)
-    private void obsidia$scrollAmmoBar(double direction, CallbackInfo ci) {
+    private void obsidia$scrollAmmoBar(double direction, CallbackInfo info) {
         if (this.player.getVehicle() instanceof SiegeWeaponEntity) {
             SiegeWeaponControls.scroll(direction);
-            ci.cancel();
+            info.cancel();
         }
     }
 }

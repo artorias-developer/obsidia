@@ -28,20 +28,20 @@ public abstract class LocalPlayerMixin {
      * Carries the player by what the hitbox under its feet did since the last tick, before its own movement, after
      * the previous position was stored, so the step is drawn interpolated.
      *
-     * @param ci callback of the injected method, unused
+     * @param info callback of the injected method, unused
      */
     @Inject(method = "tick", at = @At("HEAD"))
-    private void obsidia$carry(CallbackInfo ci) {
+    private void obsidia$carry(CallbackInfo info) {
         this.obsidia$support.carry((LocalPlayer) (Object) this);
     }
 
     /**
      * Remembers the hitbox under the player's feet after its own movement.
      *
-     * @param ci callback of the injected method, unused
+     * @param info callback of the injected method, unused
      */
     @Inject(method = "tick", at = @At("TAIL"))
-    private void obsidia$anchor(CallbackInfo ci) {
+    private void obsidia$anchor(CallbackInfo info) {
         this.obsidia$support.anchor((LocalPlayer) (Object) this);
     }
 }
