@@ -171,6 +171,8 @@ loom {
 	runs {
 		client {
 			programArgs "--username", "ArtoriasDev"
+			// Lets Java Flight Recorder attribute samples to inlined methods precisely
+			vmArgs "-XX:+UnlockDiagnosticVMOptions", "-XX:+DebugNonSafepoints"
 		}
 	}
 }

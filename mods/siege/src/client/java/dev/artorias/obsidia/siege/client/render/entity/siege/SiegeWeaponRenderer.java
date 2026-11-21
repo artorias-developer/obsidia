@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
 import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponProperties;
+import mod.azure.azurelib.common.cache.object.GeoCube;
 import mod.azure.azurelib.common.cache.object.GeoQuad;
 import mod.azure.azurelib.common.cache.object.GeoVertex;
 import mod.azure.azurelib.common.render.AzLayerRenderer;
@@ -25,6 +26,7 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
+import java.util.Arrays;
 import java.util.UUID;
 
 /**
@@ -93,11 +95,23 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
      * perspective projection (the world pass: vanilla keeps the camera rotation in the model-view matrix and gives
      * entities a pose stack holding only their offset from the camera); any other pass (a shader shadow pass, a GUI)
      * draws every face as before.
+     * <p>
+     * The test is made in the space of each cube: the camera is placed into it once per cube, so a face is judged from
+     * its own corners without transforming them. This needs a cube pose that only turns, moves and scales equally on
+     * every axis; a cube squashed by a scaling animation or a scaled parent is tested with its corners placed instead.
+     * The planes of a cube's faces (winding normal and offset) never change, so they are computed once and kept in one
+     * flat array in the order the cubes are drawn, each slot remembering its cube: a slot whose cube differs (another
+     * model after a resource reload, a hidden bone shifting the order) is simply computed again.
      *
      * @param <T> siege weapon entity class
      */
     private static final class ModelRenderer<T extends SiegeWeaponEntity> extends AzEntityModelRenderer<T> {
         private static final float CAMERA_SHIFT_MARGIN = 0.25F;
+        private static final float UNIFORM_SCALE_TOLERANCE = 1.0E-4F;
+        private static final int CUBE_QUADS = 6;
+        private static final int PLANE_FLOATS = 5;
+        private static final int CUBE_PLANE_FLOATS = CUBE_QUADS * PLANE_FLOATS;
+        private static final int INITIAL_CACHED_CUBES = 64;
 
         @Nullable
         private final RenderType culledType;
@@ -105,6 +119,20 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
         private final Vector3f second = new Vector3f();
         private final Vector3f third = new Vector3f();
         private boolean cullBackFaces;
+        private boolean cubeCameraReady;
+        private boolean cubeUniform;
+        private boolean cubeMirrored;
+        private float cubeScaleSquared;
+        private float cameraX;
+        private float cameraY;
+        private float cameraZ;
+        private GeoCube[] planeCubes = new GeoCube[INITIAL_CACHED_CUBES];
+        private float[] planes = new float[INITIAL_CACHED_CUBES * CUBE_PLANE_FLOATS];
+        private final float[] quadPlane = new float[PLANE_FLOATS];
+        private int cubeCount;
+        @Nullable
+        private GeoQuad[] cubeQuads;
+        private int planeOffset;
 
         /**
          * Creates the model renderer.
@@ -130,6 +158,7 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
         public void render(AzRendererPipelineContext<UUID, T> context, boolean isReRender) {
             this.cullBackFaces = this.culledType != null && context.renderType() == this.culledType
                     && isSeenFromOrigin(context.poseStack().last().pose());
+            this.cubeCount = 0;
             super.render(context, isReRender);
         }
 
@@ -150,6 +179,85 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
         }
 
         /**
+         * Renders a cube; in a pass that culls back faces the planes of its faces are taken from the cache, and the
+         * camera is placed into the space of the cube when its first quad is tested.
+         *
+         * @param context render context of the weapon
+         * @param cube    cube of a bone
+         */
+        @Override
+        protected void renderCube(AzRendererPipelineContext<UUID, T> context, GeoCube cube) {
+            this.cubeCameraReady = false;
+
+            if (this.cullBackFaces)
+                findCubePlanes(cube);
+
+            super.renderCube(context, cube);
+        }
+
+        /**
+         * Points the quad tests at the cached planes of a cube, the next one drawn in this pass, computing them first
+         * when its slot held another cube. A cube with more quads than a slot holds gets no slot; its planes are
+         * computed for every quad.
+         *
+         * @param cube cube about to be drawn
+         */
+        private void findCubePlanes(GeoCube cube) {
+            GeoQuad[] quads = cube.quads();
+
+            if (quads.length > CUBE_QUADS) {
+                this.cubeQuads = null;
+                return;
+            }
+
+            int index = this.cubeCount++;
+
+            if (index == this.planeCubes.length) {
+                this.planeCubes = Arrays.copyOf(this.planeCubes, index * 2);
+                this.planes = Arrays.copyOf(this.planes, index * 2 * CUBE_PLANE_FLOATS);
+            }
+
+            int offset = index * CUBE_PLANE_FLOATS;
+
+            if (this.planeCubes[index] != cube) {
+                this.planeCubes[index] = cube;
+
+                for (int i = 0; i < quads.length; i++) {
+                    if (quads[i] != null)
+                        writePlane(quads[i], this.planes, offset + i * PLANE_FLOATS);
+                }
+            }
+
+            this.cubeQuads = quads;
+            this.planeOffset = offset;
+        }
+
+        /**
+         * Writes the plane of a quad in the space of its cube: the winding normal of its first three corners, the
+         * normal's dot product with the first corner, and the squared length of the normal times the squared camera
+         * shift margin.
+         *
+         * @param quad   quad of a cube
+         * @param out    array the five values are written to
+         * @param offset index of the first value
+         */
+        private static void writePlane(GeoQuad quad, float[] out, int offset) {
+            GeoVertex[] vertices = quad.vertices();
+            Vector3f a = vertices[0].position();
+            Vector3f b = vertices[1].position();
+            Vector3f c = vertices[2].position();
+            float bx = b.x - a.x, by = b.y - a.y, bz = b.z - a.z;
+            float cx = c.x - a.x, cy = c.y - a.y, cz = c.z - a.z;
+            float nx = by * cz - bz * cy, ny = bz * cx - bx * cz, nz = bx * cy - by * cx;
+
+            out[offset] = nx;
+            out[offset + 1] = ny;
+            out[offset + 2] = nz;
+            out[offset + 3] = nx * a.x + ny * a.y + nz * a.z;
+            out[offset + 4] = CAMERA_SHIFT_MARGIN * CAMERA_SHIFT_MARGIN * (nx * nx + ny * ny + nz * nz);
+        }
+
+        /**
          * Writes a quad unless it is turned away from the camera in a pass that culls back faces.
          *
          * @param context   render context of the weapon
@@ -159,10 +267,88 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
          */
         @Override
         protected void createVerticesOfQuad(AzRendererPipelineContext<UUID, T> context, GeoQuad quad, Matrix4f poseState, Vector3f normal) {
-            if (this.cullBackFaces && facesAway(quad, poseState))
-                return;
+            if (this.cullBackFaces) {
+                if (!this.cubeCameraReady)
+                    placeCameraInCube(poseState);
+
+                if (this.cubeUniform ? facesAwayInCube(quad) : facesAway(quad, poseState))
+                    return;
+            }
 
             super.createVerticesOfQuad(context, quad, poseState, normal);
+        }
+
+        /**
+         * Places the camera at the pose stack origin into the space of a cube, when the cube pose turns and scales
+         * equally on every axis: the columns of its linear part are then equally long and at right angles, so its
+         * inverse is the transpose divided by the squared scale.
+         *
+         * @param pose pose of the cube
+         */
+        private void placeCameraInCube(Matrix4f pose) {
+            this.cubeCameraReady = true;
+
+            float ax = pose.m00(), ay = pose.m01(), az = pose.m02();
+            float bx = pose.m10(), by = pose.m11(), bz = pose.m12();
+            float cx = pose.m20(), cy = pose.m21(), cz = pose.m22();
+            float scaleSquared = ax * ax + ay * ay + az * az;
+            float tolerance = scaleSquared * UNIFORM_SCALE_TOLERANCE;
+
+            this.cubeUniform = scaleSquared > 0.0F
+                    && Math.abs(bx * bx + by * by + bz * bz - scaleSquared) <= tolerance
+                    && Math.abs(cx * cx + cy * cy + cz * cz - scaleSquared) <= tolerance
+                    && Math.abs(ax * bx + ay * by + az * bz) <= tolerance
+                    && Math.abs(ax * cx + ay * cy + az * cz) <= tolerance
+                    && Math.abs(bx * cx + by * cy + bz * cz) <= tolerance;
+
+            if (!this.cubeUniform)
+                return;
+
+            float tx = pose.m30(), ty = pose.m31(), tz = pose.m32();
+
+            this.cubeScaleSquared = scaleSquared;
+            this.cubeMirrored = ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx) < 0.0F;
+            this.cameraX = -(ax * tx + ay * ty + az * tz) / scaleSquared;
+            this.cameraY = -(bx * tx + by * ty + bz * tz) / scaleSquared;
+            this.cameraZ = -(cx * tx + cy * ty + cz * tz) / scaleSquared;
+        }
+
+        /**
+         * Tells the same as {@link #facesAway} from the plane of the quad in the space of its cube (cached, see
+         * {@link #findCubePlanes}) and the camera placed into the cube by {@link #placeCameraInCube}: the pose scales
+         * every distance along the winding normal by the scale and the normal's length by the squared scale, and a
+         * mirroring pose reverses the winding.
+         *
+         * @param quad quad of the cube
+         * @return whether the GPU would discard the quad as a back face from anywhere near the origin
+         */
+        private boolean facesAwayInCube(GeoQuad quad) {
+            float[] plane = this.planes;
+            int offset = -1;
+            GeoQuad[] quads = this.cubeQuads;
+
+            if (quads != null) {
+                for (int i = 0; i < quads.length; i++) {
+                    if (quads[i] == quad) {
+                        offset = this.planeOffset + i * PLANE_FLOATS;
+                        break;
+                    }
+                }
+            }
+
+            if (offset < 0) {
+                plane = this.quadPlane;
+                offset = 0;
+                writePlane(quad, plane, 0);
+            }
+
+            float distance = plane[offset + 3]
+                    - (plane[offset] * this.cameraX + plane[offset + 1] * this.cameraY + plane[offset + 2] * this.cameraZ);
+
+            if (this.cubeMirrored)
+                distance = -distance;
+
+            return distance > 0.0F && distance * distance * this.cubeScaleSquared > plane[offset + 4];
         }
 
         /**
