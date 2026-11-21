@@ -17,18 +17,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * Bola fired by the ballista: three small iron weights on ropes tied together. It lies folded on the ballista; at
  * launch it unfolds while it starts spinning ({@link #FIRE_ANIMATION}), then spins on ({@link #SPIN_ANIMATION}), both
- * GeckoLib animations from Blockbench. It flies like a ballista bolt, so the ballista aims it alike.
+ * AzureLib animations from Blockbench. It flies like a ballista bolt, so the ballista aims it alike.
  * <p>
  * A hit on anything carrying a living rider (a mount, a boat, a siege weapon) goes to the first living rider instead,
  * so the vehicle takes nothing and never deflects the bola; a rider hit directly is treated the same. The bola only
@@ -39,7 +32,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * the bola falls to the ground as an item, also when it was fired from creative mode. It leaves no arrow stuck
  * in the entity it hits.
  */
-public class BallistaBolaEntity extends SiegeProjectileEntity implements GeoEntity {
+public class BallistaBolaEntity extends SiegeProjectileEntity {
     /**
      * Gravity of the bola: the same as a ballista bolt's, so the ballista aims both alike.
      */
@@ -57,12 +50,9 @@ public class BallistaBolaEntity extends SiegeProjectileEntity implements GeoEnti
      */
     public static final String SPIN_ANIMATION = "animation.ballista_bola.spin";
 
-    private static final RawAnimation FLIGHT = RawAnimation.begin().thenPlay(FIRE_ANIMATION).thenLoop(SPIN_ANIMATION);
-
     private static final float HIT_SOUND_VOLUME = 1.0F;
     private static final float HIT_SOUND_PITCH = 0.8F;
 
-    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     @Nullable
     private LivingEntity riderToBind;
 
@@ -252,27 +242,5 @@ public class BallistaBolaEntity extends SiegeProjectileEntity implements GeoEnti
     @Override
     protected ItemStack getDefaultPickupItem() {
         return new ItemStack(ModItems.BALLISTA_BOLA);
-    }
-
-    /**
-     * Plays {@link #FIRE_ANIMATION} once and then loops {@link #SPIN_ANIMATION} on a bola that has ticked, so from its
-     * launch on; the bola drawn on a loaded ballista never ticks and stays folded in the rest pose of the model.
-     *
-     * @param controllers registrar of animation controllers
-     */
-    @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "flight", 0,
-                state -> this.tickCount > 0 ? state.setAndContinue(FLIGHT) : PlayState.STOP));
-    }
-
-    /**
-     * Returns the GeckoLib animation cache.
-     *
-     * @return the GeckoLib animation cache of this bola
-     */
-    @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return this.geoCache;
     }
 }

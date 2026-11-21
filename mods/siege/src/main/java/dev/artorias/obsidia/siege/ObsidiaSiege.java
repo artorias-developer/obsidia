@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.siege;
 
 import dev.artorias.obsidia.core.api.ModRegistrar;
+import dev.artorias.obsidia.siege.command.SiegeTestCommand;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.entity.HiveBees;
 import dev.artorias.obsidia.siege.registry.ModEntities;
@@ -34,7 +35,8 @@ public class ObsidiaSiege implements ModInitializer {
      * Loads the settings from {@code config/obsidia_siege.json}, then registers all content. Every registry class
      * lives in {@code registry} and exposes an {@code init()}. Particle types go first, then mob effects, then entities, because items
      * reference their types; the items add themselves to the Obsidia creative tab. Then the extra goals of bees released
-     * by a beehive ({@link HiveBees}).
+     * by a beehive ({@link HiveBees}), then the load test command, in the development environment only
+     * ({@link SiegeTestCommand}).
      */
     @Override
     public void onInitialize() {
@@ -45,5 +47,6 @@ public class ObsidiaSiege implements ModInitializer {
         ModItems.init();
         ModPayloads.init();
         HiveBees.init();
+        SiegeTestCommand.init();
     }
 }

@@ -5,7 +5,7 @@ import dev.artorias.obsidia.siege.entity.projectile.ExplosiveProjectileEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 
 /**
- * GeckoLib renderer of an explosive projectile (cannon ball, catapult boulder), turned along its flight direction so it
+ * AzureLib renderer of an explosive projectile (cannon ball, catapult boulder), turned along its flight direction so it
  * keeps the same face forward, with its centre on the entity position, where it hits. Its back ends up
  * {@link ExplosiveProjectileEntity#getTailOffset()} behind the origin.
  *
@@ -13,7 +13,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
  */
 public class ExplosiveProjectileRenderer<T extends ExplosiveProjectileEntity> extends GeoProjectileRenderer<T> {
     /**
-     * GeckoLib renderer of an explosive projectile with the model {@code geo/entity/<name>.geo.json}.
+     * AzureLib renderer of an explosive projectile with the model {@code geo/entity/<name>.geo.json}.
      *
      * @param context            renderer provider context supplied by vanilla
      * @param name               asset name of the projectile

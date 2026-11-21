@@ -11,20 +11,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * Grapeshot pellet: one of the {@link dev.artorias.obsidia.siege.entity.siege.CannonEntity#GRAPESHOT_PELLETS} small
  * iron balls a grapeshot charge scatters into at the muzzle, with arrow physics, falling like a cannon ball and drawn
- * with its own GeckoLib model. On its first hit it vanishes: an entity takes the arrow damage the pellet was fired
+ * with its own AzureLib model. On its first hit it vanishes: an entity takes the arrow damage the pellet was fired
  * with, even when other pellets of the same shot hit it in the same moment; a block only stops it, with a knock each
  * client plays itself. It never lies around: it vanishes after {@link #MAX_AGE} ticks of flight, is never picked up
  * and leaves no arrow stuck in the entity it hits.
  */
-public class CannonGrapeshotEntity extends SiegeProjectileEntity implements GeoEntity {
+public class CannonGrapeshotEntity extends SiegeProjectileEntity {
     /**
      * Gravity of the pellet: the cannon ball's, so the shot is aimed the same way.
      */
@@ -41,8 +37,6 @@ public class CannonGrapeshotEntity extends SiegeProjectileEntity implements GeoE
 
     private static final float HIT_SOUND_VOLUME = 0.5F;
     private static final float HIT_SOUND_PITCH = 1.6F;
-
-    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     /**
      * Constructor used by the entity type (client spawn packets, loading from disk).
@@ -158,24 +152,5 @@ public class CannonGrapeshotEntity extends SiegeProjectileEntity implements GeoE
     @Override
     protected ItemStack getDefaultPickupItem() {
         return new ItemStack(ModItems.CANNON_GRAPESHOT);
-    }
-
-    /**
-     * The pellet has no animations.
-     *
-     * @param controllers registrar of animation controllers, left empty
-     */
-    @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-    }
-
-    /**
-     * Returns the GeckoLib animation cache.
-     *
-     * @return the GeckoLib animation cache of this pellet
-     */
-    @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return this.geoCache;
     }
 }

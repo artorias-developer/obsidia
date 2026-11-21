@@ -64,6 +64,7 @@ public class CatapultEntity extends SiegeWeaponEntity {
      * of {@link CatapultConfig}. A second player can sit in the cup in place of the boulder.
      */
     public static final SiegeWeaponProperties PROPERTIES = SiegeWeaponProperties.builder("catapult")
+            .aimBones("catapult", null)
             .ammo(ModTags.CATAPULT_AMMO)
             .reloadSeconds(5)
             .fireSeconds(0.55F)

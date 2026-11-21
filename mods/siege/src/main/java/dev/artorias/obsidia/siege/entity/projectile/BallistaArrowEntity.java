@@ -4,22 +4,16 @@ import dev.artorias.obsidia.siege.registry.ModItems;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * The dedicated ballista arrow in flight: same physics as {@link BallistaBoltEntity} (falls 4 times slower than an
- * arrow), drawn with its own GeckoLib model and returned as a ballista arrow item on pickup.
+ * arrow), drawn with its own AzureLib model and returned as a ballista arrow item on pickup.
  */
-public class BallistaArrowEntity extends BallistaBoltEntity implements GeoEntity {
+public class BallistaArrowEntity extends BallistaBoltEntity {
     /**
      * Distance from the origin back to the tail of the model, in blocks.
      */
     public static final double TAIL_OFFSET = 2.0;
-
-    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     /**
      * Constructor used by the entity type (client spawn packets, loading from disk).
@@ -70,24 +64,5 @@ public class BallistaArrowEntity extends BallistaBoltEntity implements GeoEntity
     @Override
     protected ItemStack getDefaultPickupItem() {
         return new ItemStack(ModItems.BALLISTA_ARROW);
-    }
-
-    /**
-     * The arrow has no animations.
-     *
-     * @param controllers registrar of animation controllers, left empty
-     */
-    @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-    }
-
-    /**
-     * Returns the GeckoLib animation cache.
-     *
-     * @return the GeckoLib animation cache of this arrow
-     */
-    @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return this.geoCache;
     }
 }

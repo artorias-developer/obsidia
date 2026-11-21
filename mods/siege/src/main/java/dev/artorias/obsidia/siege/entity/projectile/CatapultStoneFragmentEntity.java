@@ -14,22 +14,18 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Stone fragment of a {@link CatapultStoneBundleEntity} that broke apart in flight: a small stone with arrow physics, falling as
- * fast as an arrow, drawn with its own GeckoLib model. On its first hit it vanishes: an entity takes the arrow damage
+ * fast as an arrow, drawn with its own AzureLib model. On its first hit it vanishes: an entity takes the arrow damage
  * the bundle was thrown with; a block breaks together with up to two more behind it along the flight
  * ({@link #breakBlocks}), but only blocks TNT can break ({@link #canBreak}). It is never picked up and leaves no arrow
  * stuck in the entity it hits.
  */
-public class CatapultStoneFragmentEntity extends SiegeProjectileEntity implements GeoEntity {
+public class CatapultStoneFragmentEntity extends SiegeProjectileEntity {
     /**
      * Gravity of the fragment: the same as an arrow's.
      */
@@ -54,8 +50,6 @@ public class CatapultStoneFragmentEntity extends SiegeProjectileEntity implement
     public static final float MAX_BLAST_RESISTANCE = ExplosiveProjectileEntity.EXPLOSION_POWER * 1.3F / 0.3F - 0.3F;
 
     private static final double PAST_HIT_POINT = 1.0E-4;
-
-    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     /**
      * Constructor used by the entity type (client spawn packets, loading from disk) and by the bundle that breaks
@@ -219,24 +213,5 @@ public class CatapultStoneFragmentEntity extends SiegeProjectileEntity implement
     @Override
     protected ItemStack getDefaultPickupItem() {
         return new ItemStack(ModItems.CATAPULT_STONE_BUNDLE);
-    }
-
-    /**
-     * The fragment has no animations.
-     *
-     * @param controllers registrar of animation controllers, left empty
-     */
-    @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-    }
-
-    /**
-     * Returns the GeckoLib animation cache.
-     *
-     * @return the GeckoLib animation cache of this fragment
-     */
-    @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return this.geoCache;
     }
 }

@@ -1,33 +1,31 @@
 package dev.artorias.obsidia.siege.client.render.entity.siege;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
 import it.unimi.dsi.fastutil.Hash;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap;
+import mod.azure.azurelib.common.model.AzBone;
+import mod.azure.azurelib.common.render.AzRendererPipelineContext;
+import mod.azure.azurelib.common.render.layer.AzRenderLayer;
+import mod.azure.azurelib.common.util.client.RenderUtils;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.cache.object.GeoBone;
-import software.bernie.geckolib.renderer.GeoRenderer;
-import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
-import software.bernie.geckolib.util.RenderUtil;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 /**
- * GeckoLib render layer that draws the ammo loaded on a siege weapon with the renderer of the projectile it becomes.
+ * AzureLib render layer that draws the ammo loaded on a siege weapon with the renderer of the projectile it becomes.
  *
  * @param <T> siege weapon entity class
  */
-public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer<T> {
+public class LoadedAmmoLayer<T extends SiegeWeaponEntity> implements AzRenderLayer<UUID, T> {
     /**
      * Bone whose pivot holds the tail of the loaded ammo.
      */
@@ -69,12 +67,10 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer
     private static Level dummyLevel;
 
     /**
-     * Renders the loaded ammo on the {@value #AMMO_BONE} bone, from loading until the projectile is launched.
-     *
-     * @param renderer the weapon renderer this layer belongs to
+     * Renders the loaded ammo on the {@value #AMMO_BONE} bone, from loading until the projectile is launched. One
+     * instance serves every weapon of the renderer it is added to.
      */
-    public LoadedAmmoLayer(GeoRenderer<T> renderer) {
-        super(renderer);
+    public LoadedAmmoLayer() {
     }
 
     /**
@@ -86,24 +82,36 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer
     }
 
     /**
+     * Prepares nothing.
+     *
+     * @param context render context of the weapon, unused
+     */
+    @Override
+    public void preRender(AzRendererPipelineContext<UUID, T> context) {
+    }
+
+    /**
+     * Draws nothing over the whole model; the ammo is drawn on its bone.
+     *
+     * @param context render context of the weapon, unused
+     */
+    @Override
+    public void render(AzRendererPipelineContext<UUID, T> context) {
+    }
+
+    /**
      * Draws the ammo with the renderer of the projectile it will become, so loaded and flying ammo look the same.
      * Weapons that keep their ammo out of sight ({@link SiegeWeaponEntity#showsLoadedAmmo()}) draw nothing.
      * A never-spawned projectile is created by the weapon and pointed along the barrel (-Z in bone space,
      * which is yaw 180 for arrow-like renderers), shifted forward so its tail sits on the bone pivot.
      *
-     * @param poseStack     pose stack positioned at the current bone
-     * @param weapon        weapon being rendered
-     * @param bone          bone currently rendered; only {@value #AMMO_BONE} gets the ammo
-     * @param renderType    render type of the weapon, unused
-     * @param bufferSource  render buffers the projectile renderer draws into
-     * @param buffer        vertex buffer of the weapon, unused
-     * @param partialTick   fraction of the current tick
-     * @param packedLight   packed light
-     * @param packedOverlay packed overlay, unused
+     * @param context render context of the weapon, its pose stack positioned at the current bone
+     * @param bone    bone currently rendered; only {@value #AMMO_BONE} gets the ammo
      */
     @Override
-    public void renderForBone(PoseStack poseStack, T weapon, GeoBone bone, RenderType renderType, MultiBufferSource bufferSource,
-                              VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
+    public void renderForBone(AzRendererPipelineContext<UUID, T> context, AzBone bone) {
+        T weapon = context.animatable();
+
         if (!AMMO_BONE.equals(bone.getName()) || !weapon.showsLoadedAmmo())
             return;
 
@@ -114,6 +122,7 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer
 
         SiegeProjectileEntity projectile = getDummy(weapon, ammo);
         double tailOffset = projectile.getTailOffset();
+        PoseStack poseStack = context.poseStack();
 
         projectile.setYRot(180.0F);
         projectile.yRotO = 180.0F;
@@ -121,10 +130,10 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> extends GeoRenderLayer
         projectile.xRotO = 0.0F;
 
         poseStack.pushPose();
-        RenderUtil.translateToPivotPoint(poseStack, bone);
+        RenderUtils.translateToPivotPoint(poseStack, bone);
         poseStack.translate(0.0, 0.0, -tailOffset);
         Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(projectile)
-                .render(projectile, 180.0F, partialTick, poseStack, bufferSource, packedLight);
+                .render(projectile, 180.0F, context.partialTick(), poseStack, context.multiBufferSource(), context.packedLight());
         poseStack.popPose();
     }
 

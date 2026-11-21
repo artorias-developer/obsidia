@@ -44,7 +44,7 @@
     "minecraft": "~1.21.1",
     "java": ">=21",
     "fabric-api": "*",
-    "geckolib": ">=4.9.3",
+    "azurelib": ">=3.2.8",
     "obsidia_core": "${version}"
   },
   "suggests": {
