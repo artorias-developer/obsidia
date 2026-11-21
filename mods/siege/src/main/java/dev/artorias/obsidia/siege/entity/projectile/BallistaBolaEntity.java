@@ -42,6 +42,11 @@ public class BallistaBolaEntity extends SiegeProjectileEntity {
      */
     public static final double TAIL_OFFSET = 4.75 / 16.0;
     /**
+     * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers a small area around
+     * the knot in the middle of the bola, 0.25 pixels above the entity position.
+     */
+    public static final double HITBOX_DROP = 1.75 / 16.0;
+    /**
      * Name of the animation played once at launch: the ropes unfold while the bola starts spinning.
      */
     public static final String FIRE_ANIMATION = "animation.ballista_bola.fire";
@@ -117,6 +122,17 @@ public class BallistaBolaEntity extends SiegeProjectileEntity {
     @Override
     public double getTailOffset() {
         return TAIL_OFFSET;
+    }
+
+    /**
+     * The hitbox is lowered so it covers a small area around the knot in the middle of the bola, 0.25 pixels above the
+     * entity position.
+     *
+     * @return {@link #HITBOX_DROP}, in blocks
+     */
+    @Override
+    protected double getHitboxDrop() {
+        return HITBOX_DROP;
     }
 
     /**

@@ -153,6 +153,8 @@
   "config.obsidia_siege.catapult.beehive_damage.tooltip": "Шкода при прямому влучанні вулика, без урахування бджіл.",
   "config.obsidia_siege.catapult.bee_count": "Кількість бджіл",
   "config.obsidia_siege.catapult.bee_count.tooltip": "Скільки злих бджіл випускає вулик.",
+  "config.obsidia_siege.catapult.bee_lifetime_seconds": "Час життя бджіл",
+  "config.obsidia_siege.catapult.bee_lifetime_seconds.tooltip": "Скільки живе бджола з вулика, у секундах.",
   "config.obsidia_siege.ram": "Таран",
   "config.obsidia_siege.ram.strike": "Удар",
   "config.obsidia_siege.ram.max_health": "Здоров'я",

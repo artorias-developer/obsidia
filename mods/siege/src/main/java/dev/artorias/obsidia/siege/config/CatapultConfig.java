@@ -6,7 +6,8 @@ import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
 /**
  * Catapult section of {@link SiegeConfig}: the common settings of a weapon on wheels ({@link RollingWeaponConfig}), the seat in the
  * cup and the health a thrown player keeps after landing, spread, boulder, fragment and fire pot damage, the radius
- * the fragments land in, the fire radius of a fire pot, crater size and the number of bees a beehive releases. Field
+ * the fragments land in, the fire radius of a fire pot, crater size and the number and lifetime of the bees a beehive
+ * releases. Field
  * initializers are the
  * defaults, so values missing from the file keep them. Instances are never changed after they are applied, see
  * {@link dev.artorias.obsidia.core.config.ConfigFile#apply}.
@@ -32,6 +33,14 @@ public final class CatapultConfig extends RollingWeaponConfig {
      * Largest allowed {@link #beeCount}.
      */
     public static final int MAX_BEE_COUNT = 6;
+    /**
+     * Shortest allowed {@link #beeLifetimeSeconds}.
+     */
+    public static final int MIN_BEE_LIFETIME_SECONDS = 1;
+    /**
+     * Longest allowed {@link #beeLifetimeSeconds}.
+     */
+    public static final int MAX_BEE_LIFETIME_SECONDS = 180;
     /**
      * Smallest allowed {@link #fragmentRadius}, in blocks.
      */
@@ -89,6 +98,11 @@ public final class CatapultConfig extends RollingWeaponConfig {
      */
     public int beeCount = 3;
     /**
+     * How long a bee released by a beehive lives, in seconds, counted from when it is loaded; a bee that has stung
+     * may die earlier, as in vanilla.
+     */
+    public int beeLifetimeSeconds = 60;
+    /**
      * Size of the boulder's crater, in percent of the crater TNT leaves at the same spot (width and depth); the
      * explosion's damage to entities is TNT's regardless.
      */
@@ -117,6 +131,7 @@ public final class CatapultConfig extends RollingWeaponConfig {
         this.fireRadius = ModConfig.clamp(this.fireRadius, MIN_FIRE_RADIUS, MAX_FIRE_RADIUS);
         this.beehiveDamage = ModConfig.clamp(this.beehiveDamage, defaults.beehiveDamage, MIN_DAMAGE, MAX_DAMAGE);
         this.beeCount = ModConfig.clamp(this.beeCount, MIN_BEE_COUNT, MAX_BEE_COUNT);
+        this.beeLifetimeSeconds = ModConfig.clamp(this.beeLifetimeSeconds, MIN_BEE_LIFETIME_SECONDS, MAX_BEE_LIFETIME_SECONDS);
         this.craterSize = ModConfig.clamp(this.craterSize, defaults.craterSize, MIN_CRATER_SIZE, MAX_CRATER_SIZE);
         this.landingHealthKept = ModConfig.clamp(this.landingHealthKept, defaults.landingHealthKept, MIN_LANDING_HEALTH_KEPT, MAX_LANDING_HEALTH_KEPT);
     }

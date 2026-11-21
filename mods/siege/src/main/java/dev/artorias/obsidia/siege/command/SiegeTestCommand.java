@@ -81,8 +81,9 @@ public final class SiegeTestCommand {
     private static LiteralArgumentBuilder<CommandSourceStack> placing(String name, byte mode) {
         LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal(name);
 
-        for (Kind kind : KINDS)
+        for (Kind kind : KINDS) {
             command.then(withCount(Commands.literal(kind.name()), List.of(kind), mode));
+        }
 
         return command.then(withCount(Commands.literal("all"), KINDS, mode));
     }
@@ -129,21 +130,23 @@ public final class SiegeTestCommand {
         double[] groupDepths = new double[Mth.ceil((double) kinds.size() / groupColumns)];
         int placed = 0;
 
-        for (int g = 0; g < kinds.size(); g++) {
-            groupWidths[g % groupColumns] = Math.max(groupWidths[g % groupColumns], columns * kinds.get(g).side() + GROUP_GAP);
-            groupDepths[g / groupColumns] = Math.max(groupDepths[g / groupColumns], rows * kinds.get(g).forward() + GROUP_GAP);
+        for (int group = 0; group < kinds.size(); group++) {
+            groupWidths[group % groupColumns] = Math.max(groupWidths[group % groupColumns], columns * kinds.get(group).side() + GROUP_GAP);
+            groupDepths[group / groupColumns] = Math.max(groupDepths[group / groupColumns], rows * kinds.get(group).forward() + GROUP_GAP);
         }
 
-        for (int g = 0; g < kinds.size(); g++) {
-            Kind kind = kinds.get(g);
+        for (int group = 0; group < kinds.size(); group++) {
+            Kind kind = kinds.get(group);
             double side = 0.0;
             double ahead = GRID_START;
 
-            for (int c = 0; c < g % groupColumns; c++)
-                side += groupWidths[c];
+            for (int column = 0; column < group % groupColumns; column++) {
+                side += groupWidths[column];
+            }
 
-            for (int r = 0; r < g / groupColumns; r++)
-                ahead += groupDepths[r];
+            for (int row = 0; row < group / groupColumns; row++) {
+                ahead += groupDepths[row];
+            }
 
             for (int i = 0; i < count; i++) {
                 Vec3 spot = player.position()

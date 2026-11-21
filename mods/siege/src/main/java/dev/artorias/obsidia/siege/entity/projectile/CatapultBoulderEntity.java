@@ -20,6 +20,11 @@ public class CatapultBoulderEntity extends ExplosiveProjectileEntity {
      * behind its centre).
      */
     public static final double TAIL_OFFSET = 5.0 / 16.0;
+    /**
+     * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers the whole boulder,
+     * whose centre lies on the entity position.
+     */
+    public static final double HITBOX_DROP = 4.5 / 16.0;
 
     /**
      * Constructor used by the entity type (client spawn packets, loading from disk).
@@ -60,6 +65,16 @@ public class CatapultBoulderEntity extends ExplosiveProjectileEntity {
     @Override
     public double getTailOffset() {
         return TAIL_OFFSET;
+    }
+
+    /**
+     * The hitbox is lowered so it covers the whole boulder, whose centre lies on the entity position.
+     *
+     * @return {@link #HITBOX_DROP}, in blocks
+     */
+    @Override
+    protected double getHitboxDrop() {
+        return HITBOX_DROP;
     }
 
     /**

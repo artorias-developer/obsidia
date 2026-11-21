@@ -40,6 +40,11 @@ public class CatapultBeehiveEntity extends SiegeProjectileEntity {
      */
     public static final double TAIL_OFFSET = 5.0 / 16.0;
     /**
+     * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers the whole beehive,
+     * whose centre lies on the entity position.
+     */
+    public static final double HITBOX_DROP = 5.0 / 16.0;
+    /**
      * How far from the impact the bees look for the player they are angry at, in blocks.
      */
     public static final double ANGER_RANGE = 16.0;
@@ -97,6 +102,16 @@ public class CatapultBeehiveEntity extends SiegeProjectileEntity {
     @Override
     public double getTailOffset() {
         return TAIL_OFFSET;
+    }
+
+    /**
+     * The hitbox is lowered so it covers the whole beehive, whose centre lies on the entity position.
+     *
+     * @return {@link #HITBOX_DROP}, in blocks
+     */
+    @Override
+    protected double getHitboxDrop() {
+        return HITBOX_DROP;
     }
 
     /**
@@ -210,10 +225,11 @@ public class CatapultBeehiveEntity extends SiegeProjectileEntity {
 
         BlockParticleOption straw = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.HAY_BLOCK.defaultBlockState());
 
-        for (int i = 0; i < STRAW_PARTICLES; i++)
+        for (int i = 0; i < STRAW_PARTICLES; i++) {
             level().addParticle(straw, getX() + this.random.nextGaussian() * PARTICLE_SPREAD,
                     getY() + this.random.nextGaussian() * PARTICLE_SPREAD,
                     getZ() + this.random.nextGaussian() * PARTICLE_SPREAD, 0.0, 0.0, 0.0);
+        }
     }
 
     /**

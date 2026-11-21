@@ -34,6 +34,11 @@ public class CannonSmokeShellEntity extends SiegeProjectileEntity {
      * the fuse stands on its top).
      */
     public static final double TAIL_OFFSET = 2.0 / 16.0;
+    /**
+     * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers the whole shell,
+     * whose ball is centred on the entity position, with its fuse above.
+     */
+    public static final double HITBOX_DROP = 2.0 / 16.0;
 
     private static final double SURFACE_GAP = 0.01;
 
@@ -76,6 +81,17 @@ public class CannonSmokeShellEntity extends SiegeProjectileEntity {
     @Override
     public double getTailOffset() {
         return TAIL_OFFSET;
+    }
+
+    /**
+     * The hitbox is lowered so it covers the whole shell, whose ball is centred on the entity position, with its fuse
+     * above.
+     *
+     * @return {@link #HITBOX_DROP}, in blocks
+     */
+    @Override
+    protected double getHitboxDrop() {
+        return HITBOX_DROP;
     }
 
     /**

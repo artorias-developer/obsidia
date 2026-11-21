@@ -5,6 +5,7 @@ import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
 import it.unimi.dsi.fastutil.Hash;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap;
+import mod.azure.azurelib.common.model.AzBakedModel;
 import mod.azure.azurelib.common.model.AzBone;
 import mod.azure.azurelib.common.render.AzRendererPipelineContext;
 import mod.azure.azurelib.common.render.layer.AzRenderLayer;
@@ -66,6 +67,11 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> implements AzRenderLay
     @Nullable
     private static Level dummyLevel;
 
+    @Nullable
+    private AzBakedModel ammoBoneModel;
+    @Nullable
+    private AzBone ammoBone;
+
     /**
      * Renders the loaded ammo on the {@value #AMMO_BONE} bone, from loading until the projectile is launched. One
      * instance serves every weapon of the renderer it is added to.
@@ -103,7 +109,9 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> implements AzRenderLay
      * Draws the ammo with the renderer of the projectile it will become, so loaded and flying ammo look the same.
      * Weapons that keep their ammo out of sight ({@link SiegeWeaponEntity#showsLoadedAmmo()}) draw nothing.
      * A never-spawned projectile is created by the weapon and pointed along the barrel (-Z in bone space,
-     * which is yaw 180 for arrow-like renderers), shifted forward so its tail sits on the bone pivot.
+     * which is yaw 180 for arrow-like renderers), shifted forward so its tail sits on the bone pivot. The bone is
+     * compared by identity with the one found by name once per baked model ({@link #findAmmoBone}), never by name for
+     * every bone and frame.
      *
      * @param context render context of the weapon, its pose stack positioned at the current bone
      * @param bone    bone currently rendered; only {@value #AMMO_BONE} gets the ammo
@@ -112,7 +120,7 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> implements AzRenderLay
     public void renderForBone(AzRendererPipelineContext<UUID, T> context, AzBone bone) {
         T weapon = context.animatable();
 
-        if (!AMMO_BONE.equals(bone.getName()) || !weapon.showsLoadedAmmo())
+        if (bone != findAmmoBone(context.bakedModel()) || !weapon.showsLoadedAmmo())
             return;
 
         ItemStack ammo = weapon.getLoadedAmmo();
@@ -135,6 +143,23 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> implements AzRenderLay
         Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(projectile)
                 .render(projectile, 180.0F, context.partialTick(), poseStack, context.multiBufferSource(), context.packedLight());
         poseStack.popPose();
+    }
+
+    /**
+     * Returns the {@value #AMMO_BONE} bone of the weapon's baked model, looked up by name only when the model changes
+     * (first render, resource reload).
+     *
+     * @param model baked model being rendered
+     * @return the ammo bone, or null for a model without one
+     */
+    @Nullable
+    private AzBone findAmmoBone(AzBakedModel model) {
+        if (model != this.ammoBoneModel) {
+            this.ammoBoneModel = model;
+            this.ammoBone = model.getBoneOrNull(AMMO_BONE);
+        }
+
+        return this.ammoBone;
     }
 
     /**

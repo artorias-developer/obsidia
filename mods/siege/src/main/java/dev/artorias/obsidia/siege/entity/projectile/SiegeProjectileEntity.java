@@ -11,6 +11,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
@@ -48,6 +49,11 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
      * Save data key of the exact velocity, see {@link #readAdditionalSaveData}.
      */
     public static final String VELOCITY_TAG = "BoltVelocity";
+    /**
+     * Hitbox size the render distance is computed from, in blocks: a vanilla arrow's, so every siege projectile is
+     * drawn as far as a vanilla arrow whatever its hitbox, see {@link #shouldRenderAtSqrDistance}.
+     */
+    public static final double RENDER_SIZE = 0.5;
 
     private static final double VELOCITY_EPSILON = 1.0E-3;
     private static final EntityDataAccessor<Vector3f> DATA_VELOCITY =
@@ -84,6 +90,41 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
      * @return the tail offset in blocks
      */
     public abstract double getTailOffset();
+
+    /**
+     * Returns how far the bottom of the hitbox lies below the entity position, in blocks. A vanilla entity's hitbox
+     * stands on its position; projectiles whose model is centred on the position lower it so it covers the model.
+     *
+     * @return the drop of the hitbox in blocks, 0 like a vanilla arrow
+     */
+    protected double getHitboxDrop() {
+        return 0.0;
+    }
+
+    /**
+     * Builds the hitbox of the entity type's size around the position, lowered by {@link #getHitboxDrop()}.
+     *
+     * @return the hitbox at the current position
+     */
+    @Override
+    protected AABB makeBoundingBox() {
+        double halfWidth = getBbWidth() / 2.0;
+        double bottom = getY() - getHitboxDrop();
+        return new AABB(getX() - halfWidth, bottom, getZ() - halfWidth, getX() + halfWidth, bottom + getBbHeight(), getZ() + halfWidth);
+    }
+
+    /**
+     * Uses vanilla's arrow rule with the fixed {@link #RENDER_SIZE} instead of the hitbox size, so a small hitbox
+     * does not shorten the distance the projectile is drawn from.
+     *
+     * @param distance squared distance from the camera to the projectile
+     * @return whether the projectile is close enough to be drawn
+     */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        double range = RENDER_SIZE * 10.0 * 64.0 * getViewScale();
+        return distance < range * range;
+    }
 
     /**
      * Tells whether the projectile is made from the mod's own ammo. A direct hit of every siege projectile deals exactly

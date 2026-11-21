@@ -36,6 +36,11 @@ public class CatapultStoneFragmentEntity extends SiegeProjectileEntity {
      */
     public static final double TAIL_OFFSET = 2.25 / 16.0;
     /**
+     * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers the whole fragment,
+     * whose centre lies on the entity position.
+     */
+    public static final double HITBOX_DROP = 2.0 / 16.0;
+    /**
      * Largest number of blocks one hit breaks; each hit breaks between one and this many, at random.
      */
     public static final int MAX_BROKEN_BLOCKS = 3;
@@ -91,6 +96,16 @@ public class CatapultStoneFragmentEntity extends SiegeProjectileEntity {
     @Override
     public double getTailOffset() {
         return TAIL_OFFSET;
+    }
+
+    /**
+     * The hitbox is lowered so it covers the whole fragment, whose centre lies on the entity position.
+     *
+     * @return {@link #HITBOX_DROP}, in blocks
+     */
+    @Override
+    protected double getHitboxDrop() {
+        return HITBOX_DROP;
     }
 
     /**
@@ -166,8 +181,9 @@ public class CatapultStoneFragmentEntity extends SiegeProjectileEntity {
 
         Entity owner = getOwner();
 
-        for (BlockPos pos : broken)
+        for (BlockPos pos : broken) {
             level().destroyBlock(pos, false, owner);
+        }
     }
 
     /**

@@ -117,8 +117,9 @@ public final class EntityShape {
     private double extent(int hitbox, int world) {
         double extent = 0.0;
 
-        for (int axis = 0; axis < 3; axis++)
+        for (int axis = 0; axis < 3; axis++) {
             extent += this.halfSizes[hitbox * 3 + axis] * Math.abs(this.axes[hitbox * 9 + axis * 3 + world]);
+        }
 
         return extent;
     }
@@ -225,8 +226,9 @@ public final class EntityShape {
         double dy = y - this.centers[hitbox * 3 + 1];
         double dz = z - this.centers[hitbox * 3 + 2];
 
-        for (int axis = 0; axis < 3; axis++)
+        for (int axis = 0; axis < 3; axis++) {
             local[axis] = dx * this.axes[hitbox * 9 + axis * 3] + dy * this.axes[hitbox * 9 + axis * 3 + 1] + dz * this.axes[hitbox * 9 + axis * 3 + 2];
+        }
     }
 
     /**
@@ -240,8 +242,9 @@ public final class EntityShape {
     public double toWorld(int hitbox, double[] local, int world) {
         double value = this.centers[hitbox * 3 + world];
 
-        for (int axis = 0; axis < 3; axis++)
+        for (int axis = 0; axis < 3; axis++) {
             value += local[axis] * this.axes[hitbox * 9 + axis * 3 + world];
+        }
 
         return value;
     }
