@@ -98,26 +98,6 @@ public class MantletEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * The mantlet launches nothing.
-     *
-     * @return 0
-     */
-    @Override
-    protected float getLaunchSpeed() {
-        return 0.0F;
-    }
-
-    /**
-     * The mantlet launches nothing.
-     *
-     * @return 0
-     */
-    @Override
-    protected double getProjectileGravity() {
-        return 0.0;
-    }
-
-    /**
      * The mantlet aims at nothing.
      *
      * @return 0

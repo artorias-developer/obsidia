@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.projectile;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -29,12 +30,12 @@ public class CannonGrapeshotEntity extends SiegeProjectileEntity {
      * Distance from the origin, the centre of the pellet, back to its surface, in blocks (the model is 2 pixels
      * across).
      */
-    public static final double TAIL_OFFSET = 1.0 / 16.0;
+    public static final double TAIL_OFFSET = 1.0 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers the whole pellet,
      * whose centre lies on the entity position.
      */
-    public static final double HITBOX_DROP = 1.0 / 16.0;
+    public static final double HITBOX_DROP = 1.0 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * Ticks of flight after which a pellet that hit nothing vanishes on the server.
      */

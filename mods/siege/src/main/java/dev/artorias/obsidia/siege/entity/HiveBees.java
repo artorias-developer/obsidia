@@ -38,6 +38,7 @@ public final class HiveBees {
      * Remaining anger time, in ticks, below which the anger time is started again.
      */
     public static final int ANGER_REFRESH_TICKS = 40;
+    private static final int TARGET_SEARCH_CHANCE = 10;
 
     /**
      * Prevents instantiation; the class only holds static helpers.
@@ -57,7 +58,8 @@ public final class HiveBees {
     }
 
     /**
-     * Adds the goal that keeps the bee angry and the goal that targets the nearest player it can see while angry.
+     * Adds the goal that keeps the bee angry and the goal that targets the nearest player it can see while angry; the
+     * target goal looks for a player on one tick in {@code TARGET_SEARCH_CHANCE} on average, like vanilla mobs.
      *
      * @param bee a marked bee
      */
@@ -66,7 +68,7 @@ public final class HiveBees {
 
         mob.obsidia$getGoalSelector().addGoal(ANGER_PRIORITY, new StayAngryGoal(bee));
         mob.obsidia$getTargetSelector().addGoal(TARGET_PRIORITY,
-                new NearestAttackableTargetGoal<>(bee, Player.class, 10, true, false, player -> bee.isAngry()));
+                new NearestAttackableTargetGoal<>(bee, Player.class, TARGET_SEARCH_CHANCE, true, false, player -> bee.isAngry()));
     }
 
     /**

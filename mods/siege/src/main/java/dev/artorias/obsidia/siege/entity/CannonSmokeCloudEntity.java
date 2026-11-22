@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.siege.entity;
 
 import dev.artorias.obsidia.siege.particle.SmokeCloudParticleOptions;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -40,7 +41,7 @@ public class CannonSmokeCloudEntity extends Entity {
     /**
      * Duration of a cloud saved without one, in ticks (30 seconds, the duration before it became a setting).
      */
-    public static final int DEFAULT_DURATION_TICKS = 30 * 20;
+    public static final int DEFAULT_DURATION_TICKS = 30 * SharedConstants.TICKS_PER_SECOND;
     /**
      * How often the server looks for entities in the cloud, in ticks.
      */

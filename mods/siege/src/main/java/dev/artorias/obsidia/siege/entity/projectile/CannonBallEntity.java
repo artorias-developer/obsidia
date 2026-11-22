@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.projectile;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import net.minecraft.world.entity.EntityType;
@@ -12,18 +13,20 @@ import net.minecraft.world.level.Level;
  */
 public class CannonBallEntity extends ExplosiveProjectileEntity {
     /**
-     * Gravity of the ball: half of an arrow's.
+     * Gravity of the ball, in blocks per tick squared, 5 times weaker than an arrow's: with
+     * {@link dev.artorias.obsidia.siege.entity.siege.CannonEntity#BALL_SPEED} a ball sinks about 2 blocks below the
+     * crosshair at 64 blocks and 9 at 128, and the cannon reaches about 283 blocks at its highest elevation.
      */
-    public static final double GRAVITY = ARROW_GRAVITY / 2.0;
+    public static final double GRAVITY = 0.01;
     /**
      * Distance from the origin, the centre of the ball, back to its surface, in blocks (the model is 4 pixels across).
      */
-    public static final double TAIL_OFFSET = 2.0 / 16.0;
+    public static final double TAIL_OFFSET = 2.0 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers the whole ball,
      * whose centre lies on the entity position.
      */
-    public static final double HITBOX_DROP = 2.0 / 16.0;
+    public static final double HITBOX_DROP = 2.0 / ModelUnits.PIXELS_PER_BLOCK;
 
     /**
      * Constructor used by the entity type (client spawn packets, loading from disk).
@@ -47,7 +50,7 @@ public class CannonBallEntity extends ExplosiveProjectileEntity {
     }
 
     /**
-     * Falls half as fast as an arrow.
+     * Falls with {@link #GRAVITY}.
      *
      * @return the downward acceleration per tick, {@link #GRAVITY}
      */

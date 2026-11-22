@@ -88,23 +88,27 @@ public final class ShapeSupport {
     /**
      * Remembers the solid hitbox of a shaped entity an entity stands on after its own movement, and where its feet
      * stand in that hitbox's frame. An entity that is not on the ground, rides something or stands on no hitbox is
-     * not carried on its next {@link #carry}.
+     * not carried on its next {@link #carry}. Far from every shaped entity only the chunks under the feet are looked
+     * up, without building the probe box.
      *
      * @param entity the entity that has just moved
      */
     public void anchor(Entity entity) {
         this.support = null;
 
-        if (!entity.onGround() || entity.isPassenger() || entity.isSpectator() || !ShapedEntities.isPresent(entity.level()))
+        if (!entity.onGround() || entity.isPassenger() || entity.isSpectator())
             return;
 
         AABB box = entity.getBoundingBox();
-        AABB feet = new AABB(box.minX + EDGE, box.minY - PROBE, box.minZ + EDGE, box.maxX - EDGE, box.minY, box.maxZ - EDGE);
 
-        if (!ShapedEntities.mayBeNear(entity.level(), feet))
+        if (!ShapedEntities.mayBeNear(entity.level(), box.minX + EDGE, box.minZ + EDGE, box.maxX - EDGE, box.maxZ - EDGE))
             return;
 
-        for (ShapedEntity shaped : ShapedEntities.findSolid(entity.level(), entity, feet)) {
+        AABB feet = new AABB(box.minX + EDGE, box.minY - PROBE, box.minZ + EDGE, box.maxX - EDGE, box.minY, box.maxZ - EDGE);
+        List<ShapedEntity> candidates = ShapedEntities.findSolid(entity.level(), entity, feet);
+
+        for (int i = 0; i < candidates.size(); i++) {
+            ShapedEntity shaped = candidates.get(i);
             EntityShape shape = shaped.getShape();
             int found = shape.findSolid(feet);
 

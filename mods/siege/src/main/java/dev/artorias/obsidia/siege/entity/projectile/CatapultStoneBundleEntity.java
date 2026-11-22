@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.projectile;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.registry.ModEntities;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -29,12 +30,12 @@ public class CatapultStoneBundleEntity extends CatapultStoneFragmentEntity {
      * Distance from the origin, the centre of the bundle, back to its surface, in blocks (the model reaches 5 pixels
      * behind its centre).
      */
-    public static final double TAIL_OFFSET = 5.0 / 16.0;
+    public static final double TAIL_OFFSET = 5.0 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers the whole bundle,
      * whose centre lies on the entity position.
      */
-    public static final double HITBOX_DROP = 4.75 / 16.0;
+    public static final double HITBOX_DROP = 4.75 / ModelUnits.PIXELS_PER_BLOCK;
 
     private static final byte SPLIT_EVENT = 62;
     private static final int SPLIT_PARTICLES = 24;

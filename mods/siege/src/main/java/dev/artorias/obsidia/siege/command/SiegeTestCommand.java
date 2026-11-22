@@ -29,9 +29,12 @@ import java.util.List;
  * player, each on autopilot ({@link SiegeWeaponEntity#setAutopilot}): they sweep their aim, draw and fire dry shots by
  * themselves, so rendering, animations, hitboxes and syncing can be watched and profiled with many weapons at once.
  * {@code /siegetest live <weapon|all> [count]} does the same with real shots: random ammo of each weapon's ammo tag,
- * exploding, burning and breaking blocks around, and a ram that really strikes. {@code all} places one square of each
- * kind, the four squares themselves two by two. {@code /siegetest clear} removes every weapon on autopilot in the player's level, also
- * ones loaded again after a restart. Needs permission level 2.
+ * exploding, burning and breaking blocks around, and a ram that really strikes; the unarmed mantlet only sweeps its
+ * aim in both modes. {@code all} places one square of each kind, the five squares in rows of three, the small
+ * weapons in the first row. The placed weapons are invulnerable (the vanilla flag, saved with them), so their own
+ * shots never destroy them; a creative player's hit and breaking by hand still remove them.
+ * {@code /siegetest clear} removes every weapon on autopilot in the player's level, also ones loaded again after a
+ * restart. Needs permission level 2.
  */
 public final class SiegeTestCommand {
     private static final int DEFAULT_COUNT = 50;
@@ -41,6 +44,7 @@ public final class SiegeTestCommand {
     private static final List<Kind> KINDS = List.of(
             new Kind("ballista", ModEntities.BALLISTA, 2.75, 2.75),
             new Kind("cannon", ModEntities.CANNON, 3.0, 3.0),
+            new Kind("mantlet", ModEntities.MANTLET, 3.75, 3.25),
             new Kind("catapult", ModEntities.CATAPULT, 6.0, 6.0),
             new Kind("ram", ModEntities.RAM, 7.0, 7.0));
 
@@ -107,8 +111,9 @@ public final class SiegeTestCommand {
      * Places a square of weapons on autopilot of each kind in front of the player: as many columns as rows (the square
      * root of the count, rounded up), the weapons close to each other at the spacing of their kind (the least at
      * which neighbours never cross while the autopilot turns them 60 degrees each way); several kinds make a square
-     * of squares too, two by two for all four, starting in front of the player and going to the right; every weapon
-     * stands on the ground and faces where the player looks.
+     * of squares too, in rows of three for all five, starting in front of the player and going to the right, each
+     * square right after the one before it in its row and each row right behind the deepest square of the row before;
+     * every weapon stands on the ground and faces where the player looks.
      *
      * @param context command context
      * @param kinds   weapon kinds to place
@@ -126,12 +131,10 @@ public final class SiegeTestCommand {
         int columns = Mth.ceil(Math.sqrt(count));
         int rows = Mth.ceil((double) count / columns);
         int groupColumns = Mth.ceil(Math.sqrt(kinds.size()));
-        double[] groupWidths = new double[groupColumns];
         double[] groupDepths = new double[Mth.ceil((double) kinds.size() / groupColumns)];
         int placed = 0;
 
         for (int group = 0; group < kinds.size(); group++) {
-            groupWidths[group % groupColumns] = Math.max(groupWidths[group % groupColumns], columns * kinds.get(group).side() + GROUP_GAP);
             groupDepths[group / groupColumns] = Math.max(groupDepths[group / groupColumns], rows * kinds.get(group).forward() + GROUP_GAP);
         }
 
@@ -140,8 +143,8 @@ public final class SiegeTestCommand {
             double side = 0.0;
             double ahead = GRID_START;
 
-            for (int column = 0; column < group % groupColumns; column++) {
-                side += groupWidths[column];
+            for (int before = group - group % groupColumns; before < group; before++) {
+                side += columns * kinds.get(before).side() + GROUP_GAP;
             }
 
             for (int row = 0; row < group / groupColumns; row++) {
@@ -162,6 +165,7 @@ public final class SiegeTestCommand {
 
                 weapon.moveTo(spot.x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), spot.z, yaw, 0.0F);
                 weapon.setAutopilot(mode);
+                weapon.setInvulnerable(true);
 
                 if (level.addFreshEntity(weapon))
                     placed++;
