@@ -46,19 +46,20 @@ public final class ShapeSupport {
      * longer than a block (a teleported shaped entity) is dropped.
      *
      * @param entity the entity standing on the hitbox
+     * @return the yaw in degrees the entity was turned by, 0 if it was not turned
      */
-    public void carry(Entity entity) {
+    public float carry(Entity entity) {
         ShapedEntity shaped = this.support;
 
         this.support = null;
 
         if (shaped == null || shaped.isRemoved() || shaped.level() != entity.level() || entity.isPassenger())
-            return;
+            return 0.0F;
 
         EntityShape shape = shaped.getShape();
 
         if (this.hitbox >= shape.size())
-            return;
+            return 0.0F;
 
         Vec3 step = new Vec3(shape.toWorld(this.hitbox, this.local, 0) - this.feetX,
                 shape.toWorld(this.hitbox, this.local, 1) - this.feetY,
@@ -67,7 +68,7 @@ public final class ShapeSupport {
         double length = step.lengthSqr();
 
         if (length > MAX_CARRY * MAX_CARRY || (length < STILL && Math.abs(turn) < STILL_TURN))
-            return;
+            return 0.0F;
 
         if (length >= STILL) {
             Vec3 moved = Entity.collideBoundingBox(entity, step, entity.getBoundingBox(), entity.level(), List.of());
@@ -75,14 +76,17 @@ public final class ShapeSupport {
             entity.setPos(entity.getX() + moved.x, entity.getY() + moved.y, entity.getZ() + moved.z);
         }
 
-        if (Math.abs(turn) >= STILL_TURN) {
-            entity.setYRot(entity.getYRot() + turn);
+        if (Math.abs(turn) < STILL_TURN)
+            return 0.0F;
 
-            if (entity instanceof LivingEntity living) {
-                living.setYHeadRot(living.getYHeadRot() + turn);
-                living.yBodyRot += turn;
-            }
+        entity.setYRot(entity.getYRot() + turn);
+
+        if (entity instanceof LivingEntity living) {
+            living.setYHeadRot(living.getYHeadRot() + turn);
+            living.yBodyRot += turn;
         }
+
+        return turn;
     }
 
     /**

@@ -176,10 +176,10 @@ public final class ShapedEntities {
         if (found.isEmpty())
             return shapes;
 
-        List<VoxelShape> result = new ArrayList<>(shapes);
+        List<VoxelShape> result = shapes;
 
         for (int i = 0; i < found.size(); i++) {
-            found.get(i).getShape().collectCollisions(area, result);
+            result = found.get(i).getShape().collectCollisions(area, result, shapes);
         }
 
         return result;
