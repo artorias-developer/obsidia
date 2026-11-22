@@ -39,8 +39,9 @@ public final class ModelSkeleton {
         this.rotations = rotations;
         this.indices = new HashMap<>();
 
-        for (int i = 0; i < names.length; i++)
+        for (int i = 0; i < names.length; i++) {
             this.indices.put(names[i], i);
+        }
     }
 
     /**
@@ -66,8 +67,9 @@ public final class ModelSkeleton {
             byName.put(bone.get("name").getAsString(), bone);
         }
 
-        for (JsonElement element : bones)
+        for (JsonElement element : bones) {
             addParentsFirst(element.getAsJsonObject().get("name").getAsString(), byName, order, location);
+        }
 
         int count = order.size();
         String[] names = order.toArray(new String[0]);

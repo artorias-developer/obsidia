@@ -7,11 +7,13 @@ import dev.artorias.obsidia.siege.client.render.entity.EntangledLayer;
 import dev.artorias.obsidia.siege.client.render.entity.siege.LoadedAmmoLayer;
 import dev.artorias.obsidia.siege.client.siege.SiegeWeaponBreaking;
 import dev.artorias.obsidia.siege.client.siege.SiegeWeaponControls;
+import dev.artorias.obsidia.siege.client.tooltip.SiegeWeaponTooltips;
 import net.fabricmc.api.ClientModInitializer;
 
 /**
  * Client mod initializer: registers entity renderers, key mappings, the client-side siege weapon controls and breaking,
- * clearing of the loaded ammo render cache on disconnect and the layer drawing the ropes on entangled entities.
+ * the ammo list in siege weapon tooltips, clearing of the loaded ammo render cache on disconnect and the layer drawing
+ * the ropes on entangled entities.
  */
 public class ObsidiaSiegeClient implements ClientModInitializer {
     /**
@@ -33,5 +35,6 @@ public class ObsidiaSiegeClient implements ClientModInitializer {
         SiegeWeaponBreaking.init();
         LoadedAmmoLayer.init();
         EntangledLayer.init();
+        SiegeWeaponTooltips.init();
     }
 }

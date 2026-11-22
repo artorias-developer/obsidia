@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.projectile;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import net.minecraft.world.entity.EntityType;
@@ -12,14 +13,21 @@ import net.minecraft.world.level.Level;
  */
 public class CatapultBoulderEntity extends ExplosiveProjectileEntity {
     /**
-     * Gravity of the boulder: the same as an arrow's.
+     * Gravity of the boulder, in blocks per tick squared, shared by everything the catapult throws: with
+     * {@link dev.artorias.obsidia.siege.entity.siege.CatapultEntity#MAX_THROW_SPEED} it gives the catapult a range of
+     * 176 blocks.
      */
-    public static final double GRAVITY = ARROW_GRAVITY;
+    public static final double GRAVITY = 0.0335;
     /**
      * Distance from the origin, the centre of the boulder, back to its surface, in blocks (the model reaches 5 pixels
      * behind its centre).
      */
-    public static final double TAIL_OFFSET = 5.0 / 16.0;
+    public static final double TAIL_OFFSET = 5.0 / ModelUnits.PIXELS_PER_BLOCK;
+    /**
+     * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers the whole boulder,
+     * whose centre lies on the entity position.
+     */
+    public static final double HITBOX_DROP = 4.5 / ModelUnits.PIXELS_PER_BLOCK;
 
     /**
      * Constructor used by the entity type (client spawn packets, loading from disk).
@@ -43,7 +51,7 @@ public class CatapultBoulderEntity extends ExplosiveProjectileEntity {
     }
 
     /**
-     * Falls as fast as an arrow.
+     * Falls with {@link #GRAVITY}.
      *
      * @return the downward acceleration per tick, {@link #GRAVITY}
      */
@@ -60,6 +68,16 @@ public class CatapultBoulderEntity extends ExplosiveProjectileEntity {
     @Override
     public double getTailOffset() {
         return TAIL_OFFSET;
+    }
+
+    /**
+     * The hitbox is lowered so it covers the whole boulder, whose centre lies on the entity position.
+     *
+     * @return {@link #HITBOX_DROP}, in blocks
+     */
+    @Override
+    protected double getHitboxDrop() {
+        return HITBOX_DROP;
     }
 
     /**

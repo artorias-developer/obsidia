@@ -2,6 +2,11 @@ package dev.artorias.obsidia.siege.registry;
 
 import dev.artorias.obsidia.core.api.ObsidiaCreativeTab;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
+import dev.artorias.obsidia.siege.entity.siege.BallistaEntity;
+import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
+import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
+import dev.artorias.obsidia.siege.entity.siege.MantletEntity;
+import dev.artorias.obsidia.siege.entity.siege.RamEntity;
 import dev.artorias.obsidia.siege.item.RepairHammerItem;
 import dev.artorias.obsidia.siege.item.SiegeWeaponItem;
 import net.minecraft.world.item.Item;
@@ -14,7 +19,7 @@ public final class ModItems {
      * Item that places a ballista.
      */
     public static final SiegeWeaponItem BALLISTA = ObsidiaSiege.REGISTRAR.item("ballista",
-            new SiegeWeaponItem(ModEntities.BALLISTA, new Item.Properties().stacksTo(1)));
+            new SiegeWeaponItem(ModEntities.BALLISTA, BallistaEntity.PROPERTIES, new Item.Properties().stacksTo(1)));
 
     /**
      * Dedicated ballista ammo.
@@ -30,7 +35,7 @@ public final class ModItems {
      * Item that places a cannon.
      */
     public static final SiegeWeaponItem CANNON = ObsidiaSiege.REGISTRAR.item("cannon",
-            new SiegeWeaponItem(ModEntities.CANNON, new Item.Properties().stacksTo(1)));
+            new SiegeWeaponItem(ModEntities.CANNON, CannonEntity.PROPERTIES, new Item.Properties().stacksTo(1)));
 
     /**
      * Cannon ammo.
@@ -51,7 +56,7 @@ public final class ModItems {
      * Item that places a catapult.
      */
     public static final SiegeWeaponItem CATAPULT = ObsidiaSiege.REGISTRAR.item("catapult",
-            new SiegeWeaponItem(ModEntities.CATAPULT, new Item.Properties().stacksTo(1)));
+            new SiegeWeaponItem(ModEntities.CATAPULT, CatapultEntity.PROPERTIES, new Item.Properties().stacksTo(1)));
 
     /**
      * Catapult ammo.
@@ -77,7 +82,13 @@ public final class ModItems {
      * Item that places a battering ram.
      */
     public static final SiegeWeaponItem RAM = ObsidiaSiege.REGISTRAR.item("ram",
-            new SiegeWeaponItem(ModEntities.RAM, new Item.Properties().stacksTo(1)));
+            new SiegeWeaponItem(ModEntities.RAM, RamEntity.PROPERTIES, new Item.Properties().stacksTo(1)));
+
+    /**
+     * Item that places a mantlet.
+     */
+    public static final SiegeWeaponItem MANTLET = ObsidiaSiege.REGISTRAR.item("mantlet",
+            new SiegeWeaponItem(ModEntities.MANTLET, MantletEntity.PROPERTIES, new Item.Properties().stacksTo(1)));
 
     /**
      * Hammer that repairs every siege weapon.
@@ -93,11 +104,11 @@ public final class ModItems {
 
     /**
      * Registers the items and adds them to their sections of the Obsidia creative tab: the repair hammer to the tools,
-     * the weapons to the spawn items and their ammo to the ammo.
+     * the weapons and the mantlet to the spawn items and the ammo to the ammo.
      */
     public static void init() {
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, REPAIR_HAMMER);
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.SPAWN_ITEMS, BALLISTA, CANNON, CATAPULT, RAM);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.SPAWN_ITEMS, BALLISTA, CANNON, CATAPULT, RAM, MANTLET);
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.AMMO, BALLISTA_ARROW, BALLISTA_BOLA, CANNON_BALL, CANNON_SMOKE_SHELL, CANNON_GRAPESHOT, CATAPULT_BOULDER, CATAPULT_STONE_BUNDLE, CATAPULT_FIRE_POT,
                 CATAPULT_BEEHIVE);
     }

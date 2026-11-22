@@ -117,8 +117,9 @@ public final class EntityShape {
     private double extent(int hitbox, int world) {
         double extent = 0.0;
 
-        for (int axis = 0; axis < 3; axis++)
+        for (int axis = 0; axis < 3; axis++) {
             extent += this.halfSizes[hitbox * 3 + axis] * Math.abs(this.axes[hitbox * 9 + axis * 3 + world]);
+        }
 
         return extent;
     }
@@ -225,8 +226,9 @@ public final class EntityShape {
         double dy = y - this.centers[hitbox * 3 + 1];
         double dz = z - this.centers[hitbox * 3 + 2];
 
-        for (int axis = 0; axis < 3; axis++)
+        for (int axis = 0; axis < 3; axis++) {
             local[axis] = dx * this.axes[hitbox * 9 + axis * 3] + dy * this.axes[hitbox * 9 + axis * 3 + 1] + dz * this.axes[hitbox * 9 + axis * 3 + 2];
+        }
     }
 
     /**
@@ -240,8 +242,9 @@ public final class EntityShape {
     public double toWorld(int hitbox, double[] local, int world) {
         double value = this.centers[hitbox * 3 + world];
 
-        for (int axis = 0; axis < 3; axis++)
+        for (int axis = 0; axis < 3; axis++) {
             value += local[axis] * this.axes[hitbox * 9 + axis * 3 + world];
+        }
 
         return value;
     }
@@ -309,6 +312,53 @@ public final class EntityShape {
             return Optional.empty();
 
         return Optional.of(new Vec3(from.x + dx * nearest, from.y + dy * nearest, from.z + dz * nearest));
+    }
+
+    /**
+     * Tells whether a segment passes through a solid hitbox anywhere along its length, also when it starts or ends
+     * inside one, e.g. to find whether a part of the model stands between two points.
+     *
+     * @param from start of the segment
+     * @param to   end of the segment
+     * @return whether some solid hitbox meets the segment
+     */
+    public boolean crossesSolid(Vec3 from, Vec3 to) {
+        double dx = to.x - from.x;
+        double dy = to.y - from.y;
+        double dz = to.z - from.z;
+
+        for (int i = 0; i < this.model.size(); i++) {
+            if (!this.model.solid(i))
+                continue;
+
+            double enter = 0.0;
+            double exit = 1.0;
+
+            for (int axis = 0; axis < 3 && enter <= exit; axis++) {
+                double ax = this.axes[i * 9 + axis * 3];
+                double ay = this.axes[i * 9 + axis * 3 + 1];
+                double az = this.axes[i * 9 + axis * 3 + 2];
+                double start = (from.x - this.centers[i * 3]) * ax + (from.y - this.centers[i * 3 + 1]) * ay + (from.z - this.centers[i * 3 + 2]) * az;
+                double speed = dx * ax + dy * ay + dz * az;
+                double half = this.halfSizes[i * 3 + axis];
+
+                if (Math.abs(speed) < 1.0E-12) {
+                    if (Math.abs(start) > half)
+                        exit = -1.0;
+                } else {
+                    double near = (-half - start) / speed;
+                    double far = (half - start) / speed;
+
+                    enter = Math.max(enter, Math.min(near, far));
+                    exit = Math.min(exit, Math.max(near, far));
+                }
+            }
+
+            if (enter <= exit)
+                return true;
+        }
+
+        return false;
     }
 
     /**

@@ -2,6 +2,7 @@ package dev.artorias.obsidia.siege.entity.siege;
 
 import dev.artorias.obsidia.core.api.ModelUnits;
 import net.minecraft.SharedConstants;
+import dev.artorias.obsidia.siege.config.ArmedWeaponConfig;
 import dev.artorias.obsidia.siege.config.SiegeWeaponConfig;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -16,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
  * @param ammoTag            item tag of the accepted ammo, see {@link SiegeWeaponEntity#isAmmo}; null for a weapon that
  *                           takes no ammo and strikes instead of shooting, see {@link SiegeWeaponEntity#strike}
  * @param reloadTicks        length of the reload, should match the reload animation; the default of
- *                           {@link SiegeWeaponConfig#reloadSeconds}, the animation is played faster or slower to last
+ *                           {@link ArmedWeaponConfig#reloadSeconds}, the animation is played faster or slower to last
  *                           the configured time
  * @param fireTicks          how long the weapon stays in the firing state, should match the fire animation
  * @param launchTicks        tick of the firing state at which the projectile leaves, i.e. when the fire animation releases it,
@@ -58,6 +59,8 @@ import org.jetbrains.annotations.Nullable;
  * @param yawBone            bone of the model turned around Y by the turret yaw
  * @param pitchBone          bone of the model tilted around X by the body pitch, or null for a model that does not
  *                           tilt (a throwing weapon)
+ * @param armed              whether the weapon reloads and fires; an unarmed one (the mantlet) is only rolled and
+ *                           turned by its gunner: the reload and fire keys do nothing and the crosshair stays vanilla
  */
 public record SiegeWeaponProperties(
         String name,
@@ -88,7 +91,8 @@ public record SiegeWeaponProperties(
         boolean ammoSeat,
         float breakHardness,
         String yawBone,
-        @Nullable String pitchBone
+        @Nullable String pitchBone,
+        boolean armed
 ) {
     /**
      * Creates the tuning of a {@link SiegeWeaponEntity}; the components are described on the record.
@@ -149,6 +153,7 @@ public record SiegeWeaponProperties(
         private float maxHealth = 40.0F;
         private boolean ammoSeat = false;
         private float breakHardness = 3.0F;
+        private boolean armed = true;
         private String yawBone = "turret";
         @Nullable
         private String pitchBone = "trough";
@@ -412,6 +417,17 @@ public record SiegeWeaponProperties(
         }
 
         /**
+         * Makes the weapon unarmed: it never reloads or fires, its gunner only rolls and turns it (the mantlet).
+         * Without this call the weapon reloads and fires.
+         *
+         * @return this builder
+         */
+        public Builder unarmed() {
+            this.armed = false;
+            return this;
+        }
+
+        /**
          * Creates the properties from the values set so far.
          *
          * @return the immutable properties
@@ -420,7 +436,7 @@ public record SiegeWeaponProperties(
             return new SiegeWeaponProperties(this.name, this.ammoTag, this.reloadTicks, this.fireTicks, this.launchTicks, this.minPitch, this.maxPitch,
                     this.yawSpeed, this.pitchSpeed, this.lobAngle, this.rollSpeed, this.wheelRadius, this.recoilDistance, this.recoilTicks, this.seatDistance, this.seatHeight, this.seatRight, this.cameraOffset, this.cameraFollowsPitch, this.yawPivotBack, this.pitchPivotHeight,
                     this.pitchPivotBack, this.ammoSlotForward, this.ammoSlotUp, this.maxHealth, this.ammoSeat, this.breakHardness,
-                    this.yawBone, this.pitchBone);
+                    this.yawBone, this.pitchBone, this.armed);
         }
     }
 }

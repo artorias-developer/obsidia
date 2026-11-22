@@ -16,8 +16,8 @@ public class ObsidiaCoreClient implements ClientModInitializer {
     }
 
     /**
-     * Registers the item descriptions shown in tooltips and counts the shaped entities loaded into and unloaded from
-     * the client level, see {@link ShapedEntities}.
+     * Registers the item descriptions shown in tooltips and marks the chunks of the shaped entities loaded into the
+     * client level, removing the marks of unloaded ones, see {@link ShapedEntities}.
      */
     @Override
     public void onInitializeClient() {

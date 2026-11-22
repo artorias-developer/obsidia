@@ -1,13 +1,13 @@
 package dev.artorias.obsidia.siege.client.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Client mixin into the player renderer that lifts gunners of siege weapons so their standing model is on the ground.
@@ -24,13 +24,15 @@ public abstract class PlayerRendererMixin {
      * Lifts the model of a player standing at a siege weapon so they stand on the ground. Only the drawn model moves,
      * the player's position and first person camera stay unchanged. The passenger of the ammo seat sits where they are.
      *
-     * @param player      player being rendered
-     * @param partialTick fraction of the current tick, unused
-     * @param info        callback holding the vanilla render offset, replaced with the lifted one
+     * @param offset render offset vanilla and other mods computed
+     * @param player player being rendered
+     * @return the offset lifted for a player standing at a siege weapon, otherwise unchanged
      */
-    @Inject(method = "getRenderOffset(Lnet/minecraft/client/player/AbstractClientPlayer;F)Lnet/minecraft/world/phys/Vec3;", at = @At("RETURN"), cancellable = true)
-    private void obsidia$standOnGround(AbstractClientPlayer player, float partialTick, CallbackInfoReturnable<Vec3> info) {
+    @ModifyReturnValue(method = "getRenderOffset(Lnet/minecraft/client/player/AbstractClientPlayer;F)Lnet/minecraft/world/phys/Vec3;", at = @At("RETURN"))
+    private Vec3 obsidia$standOnGround(Vec3 offset, @Local(argsOnly = true) AbstractClientPlayer player) {
         if (player.getVehicle() instanceof SiegeWeaponEntity weapon && weapon.getSeat(player) != SiegeWeaponEntity.SEAT_AMMO)
-            info.setReturnValue(info.getReturnValue().add(0.0, weapon.getStandingGunnerRenderOffset(player), 0.0));
+            return offset.add(0.0, weapon.getStandingGunnerRenderOffset(player), 0.0);
+
+        return offset;
     }
 }

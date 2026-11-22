@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.siege.entity;
 
 import dev.artorias.obsidia.siege.particle.SmokeCloudParticleOptions;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -31,16 +32,16 @@ import org.jetbrains.annotations.Nullable;
  * <p>
  * The server keeps only the radius, the duration and the game time the cloud ends at, all synced once when the cloud comes into a
  * player's range, and looks for entities in the cloud every {@link #BLIND_INTERVAL} ticks. Each client draws the smoke
- * itself from these values: a burst billowing out from the centre when the cloud is new, or the whole cloud at once
- * for a player who comes into range later, then a steady stream of puffs that keeps it dense. No puff lives past the
- * end, so the whole cloud shrinks away at the end. The cloud never moves, so it
+ * itself from these values: a burst billowing out from the centre when the cloud is new, or the whole cloud filling
+ * in place within a few ticks for a player who comes into range later, then a steady stream of puffs that keeps it
+ * dense. No puff lives past the end, so the whole cloud shrinks away at the end. The cloud never moves, so it
  * sends no movement packets.
  */
 public class CannonSmokeCloudEntity extends Entity {
     /**
      * Duration of a cloud saved without one, in ticks (30 seconds, the duration before it became a setting).
      */
-    public static final int DEFAULT_DURATION_TICKS = 30 * 20;
+    public static final int DEFAULT_DURATION_TICKS = 30 * SharedConstants.TICKS_PER_SECOND;
     /**
      * How often the server looks for entities in the cloud, in ticks.
      */
@@ -95,6 +96,7 @@ public class CannonSmokeCloudEntity extends Entity {
     private static final String DURATION_TAG = "Duration";
     private static final String TICKS_LEFT_TAG = "TicksLeft";
     private static final int FRESH_TICKS = 10;
+    private static final int START_TICKS = 5;
     private static final int PLACE_ATTEMPTS = 4;
     private static final double BURST_START_SPREAD = 0.3;
     private static final double AVERAGE_PUFF_LIFE = (PUFF_MIN_LIFE + PUFF_MAX_LIFE) / 2.0;
@@ -104,6 +106,9 @@ public class CannonSmokeCloudEntity extends Entity {
     private static final float HISS_SOUND_PITCH = 0.5F;
 
     private boolean smokeStarted;
+    private int startPuffsLeft;
+    private int startPuffsPerTick;
+    private boolean startBurst;
     private double puffsPerTick;
     private double puffBudget;
 
@@ -215,10 +220,11 @@ public class CannonSmokeCloudEntity extends Entity {
 
     /**
      * Draws the smoke on a client. On the first tick the number of puffs follows from the volume and
-     * {@link #PUFF_DENSITY}: about 180 at radius 5 and 750 at radius 8. A new cloud (at most {@link #FRESH_TICKS} old) then bursts out of its centre with a pop and a hiss; a cloud seen
-     * for the first time later appears whole at once, without the sounds. Then puffs keep appearing at random places of
-     * the cloud, as many as die on average, until {@link #PUFF_LAST_LIFE} ticks before the end; no puff lives past the
-     * end.
+     * {@link #PUFF_DENSITY}: about 180 at radius 5 and 750 at radius 8. They are added over the first
+     * {@link #START_TICKS} ticks instead of all in one frame, so a large cloud causes no frame spike. A new cloud (at
+     * most {@link #FRESH_TICKS} old) bursts out of its centre with a pop and a hiss; a cloud seen for the first time
+     * later fills in place, without the sounds. Then puffs keep appearing at random places of the cloud, as many as die
+     * on average, until {@link #PUFF_LAST_LIFE} ticks before the end; no puff lives past the end.
      *
      * @param now current game time
      */
@@ -230,23 +236,17 @@ public class CannonSmokeCloudEntity extends Entity {
 
         float radius = getRadius();
 
-        if (!this.smokeStarted) {
-            int puffs = Math.max(MIN_PUFFS, Mth.ceil(4.0 / 3.0 * Math.PI * radius * radius * radius * PUFF_DENSITY));
+        if (!this.smokeStarted)
+            startSmoke(radius, left);
 
-            this.smokeStarted = true;
-            this.puffsPerTick = puffs / AVERAGE_PUFF_LIFE;
+        if (this.startPuffsLeft > 0) {
+            int count = Math.min(this.startPuffsLeft, this.startPuffsPerTick);
 
-            boolean fresh = left >= getDuration() - FRESH_TICKS;
+            this.startPuffsLeft -= count;
 
-            if (fresh) {
-                level().playLocalSound(getX(), getY(), getZ(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.NEUTRAL, POP_SOUND_VOLUME,
-                        POP_SOUND_PITCH, false);
-                level().playLocalSound(getX(), getY(), getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.NEUTRAL, HISS_SOUND_VOLUME,
-                        HISS_SOUND_PITCH, false);
+            for (int i = 0; i < count; i++) {
+                addPuff(radius, left, this.startBurst);
             }
-
-            for (int i = 0; i < puffs; i++)
-                addPuff(radius, left, fresh);
 
             return;
         }
@@ -257,6 +257,32 @@ public class CannonSmokeCloudEntity extends Entity {
             this.puffBudget--;
             addPuff(radius, left, false);
         }
+    }
+
+    /**
+     * Starts the smoke on the first client tick: counts the puffs of the whole cloud, spreads them over
+     * {@link #START_TICKS} ticks, sets the steady rate that replaces dying puffs and, for a new cloud, plays the pop and
+     * the hiss.
+     *
+     * @param radius radius of the cloud
+     * @param left   ticks the cloud has left
+     */
+    private void startSmoke(float radius, long left) {
+        int puffs = Math.max(MIN_PUFFS, Mth.ceil(4.0 / 3.0 * Math.PI * radius * radius * radius * PUFF_DENSITY));
+
+        this.smokeStarted = true;
+        this.puffsPerTick = puffs / AVERAGE_PUFF_LIFE;
+        this.startPuffsLeft = puffs;
+        this.startPuffsPerTick = Mth.ceil((float) puffs / START_TICKS);
+        this.startBurst = left >= getDuration() - FRESH_TICKS;
+
+        if (!this.startBurst)
+            return;
+
+        level().playLocalSound(getX(), getY(), getZ(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.NEUTRAL, POP_SOUND_VOLUME,
+                POP_SOUND_PITCH, false);
+        level().playLocalSound(getX(), getY(), getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.NEUTRAL, HISS_SOUND_VOLUME,
+                HISS_SOUND_PITCH, false);
     }
 
     /**

@@ -126,8 +126,8 @@ public final class SiegeWeaponControls {
      * <ul>
      *     <li>right after taking the gunner seat the current selection is sent to the server;</li>
      *     <li>hotbar keys 1-4 select an ammo bar cell, the other hotbar keys and swap-hands are swallowed;</li>
-     *     <li>in the gunner seat, the reload key starts drawing the weapon (the server puts the selected ammo on it when
-     *     drawing ends) and the fire key fires;</li>
+     *     <li>in the gunner seat of an armed weapon, the reload key starts drawing the weapon (the server puts the
+     *     selected ammo on it when drawing ends) and the fire key fires; an unarmed one (the mantlet) sends neither;</li>
      *     <li>with the ammo seat enabled, the seat keys move the player to the free seat on the left or the right of
      *     their seat in the HUD, see {@link #switchSeat}.</li>
      * </ul>
@@ -181,10 +181,12 @@ public final class SiegeWeaponControls {
         boolean seatLeftDown = inGame && ObsidiaKeyMappings.isPhysicallyDown(minecraft, ModKeyMappings.SEAT_LEFT);
         boolean seatRightDown = inGame && ObsidiaKeyMappings.isPhysicallyDown(minecraft, ModKeyMappings.SEAT_RIGHT);
 
-        if (gunner && reloadDown && !reloadWasDown)
+        boolean armedGunner = gunner && weapon.getProperties().armed();
+
+        if (armedGunner && reloadDown && !reloadWasDown)
             ClientPlayNetworking.send(ReloadSiegeWeaponPayload.INSTANCE);
 
-        if (gunner && fireDown && !fireWasDown)
+        if (armedGunner && fireDown && !fireWasDown)
             ClientPlayNetworking.send(FireSiegeWeaponPayload.INSTANCE);
 
         if (seatLeftDown && !seatLeftWasDown)

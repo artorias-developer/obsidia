@@ -9,12 +9,15 @@ import dev.artorias.obsidia.core.model.ModelSkeleton;
 import dev.artorias.obsidia.core.model.ShapedEntities;
 import dev.artorias.obsidia.core.model.ShapedEntity;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
-import dev.artorias.obsidia.siege.config.RollingWeaponConfig;
+import dev.artorias.obsidia.siege.config.ArmedWeaponConfig;
+import dev.artorias.obsidia.siege.config.RollingConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.config.SiegeWeaponConfig;
 import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.item.RepairHammerItem;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -66,10 +69,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
 /**
@@ -139,20 +142,6 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      */
     public static final double MIN_CONVERGENCE_AHEAD = 1.0;
     /**
-     * Highest elevation above the horizon a shot is raised to so that it falls onto the crosshair point, as a slope
-     * (the tangent of 45 degrees), see {@link #aimAt}.
-     */
-    public static final double MAX_AIM_SLOPE = 1.0;
-    /**
-     * Most corrections of the elevation of a shot while allowing for its fall, see {@link #aimAt}.
-     */
-    public static final int AIM_ITERATIONS = 16;
-    /**
-     * How far below the crosshair point a shot may still pass and count as aimed at it, in blocks, see
-     * {@link #aimAt}.
-     */
-    public static final double AIM_TOLERANCE = 0.01;
-    /**
      * Length of the pieces a crosshair line is searched for entities in, nearest first, in blocks, see
      * {@link #clipEntities}.
      */
@@ -187,14 +176,18 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      */
     public static final int HURT_FLASH_TICKS = 10;
     /**
-     * How often a resting weapon checks whether it should start falling and refreshes the fluids it touches, in ticks;
-     * a weapon in motion moves and checks fluids every tick.
+     * How often a resting weapon checks whether it should start falling, in ticks; a weapon in motion moves every
+     * tick.
      */
     public static final int REST_PHYSICS_INTERVAL = 4;
     /**
+     * How often a moving weapon refreshes the fluids it touches, in ticks.
+     */
+    public static final int MOVING_FLUID_INTERVAL = 10;
+    /**
      * How often a resting weapon runs the full movement, in ticks, a multiple of {@link #REST_PHYSICS_INTERVAL}: in
      * between only a thin layer under it is checked for support, and the effects of the blocks it stands in (fire,
-     * berry bushes) are applied only on these ticks.
+     * berry bushes) are applied and the fluids it touches are refreshed only on these ticks.
      */
     public static final int REST_FULL_PHYSICS_INTERVAL = 20;
     /**
@@ -252,7 +245,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     private static final byte REPAIR_EVENT = 61;
     private static final byte FIRE_EVENT = 62;
     private static final int POSE_KEY_SIZE = 3;
-    private static final Map<String, WeaponShape> SHAPES = new ConcurrentHashMap<>();
+    private static final Map<String, WeaponShape> SHAPES = new HashMap<>();
     private static final float DRAW_SOUND_VOLUME = 1.0F;
     private static final float DRAW_START_SOUND_PITCH = 0.6F;
     private static final float DRAW_MIDDLE_SOUND_PITCH = 0.8F;
@@ -322,14 +315,14 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     public static final byte AUTOPILOT_LIVE = 2;
     private static final int AUTOPILOT_AIM_PERIOD = 200;
     private static final float AUTOPILOT_YAW_SWING = 60.0F;
-    private static final int AUTOPILOT_HOLD_TICKS = 20;
+    private static final int AUTOPILOT_HOLD_TICKS = SharedConstants.TICKS_PER_SECOND;
+    private static final int AUTOPILOT_PHASE_STEP = 37;
 
     /**
      * Tuning of this weapon.
      */
     protected final SiegeWeaponProperties properties;
-    @Nullable
-    private WeaponShape weaponShape;
+    private final WeaponShape weaponShape;
 
     private int stateTicks;
     private boolean propellantLoaded;
@@ -396,6 +389,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     protected SiegeWeaponEntity(EntityType<? extends SiegeWeaponEntity> type, Level level, SiegeWeaponProperties properties) {
         super(type, level);
         this.properties = properties;
+        this.weaponShape = shapeOf(properties);
         this.blocksBuilding = true;
 
         if (level.isClientSide)
@@ -405,7 +399,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         this.entityData.set(DATA_HEALTH, getMaxHealth());
         this.entityData.set(DATA_RELOAD_TICKS, getConfiguredReloadTicks());
         this.entityData.set(DATA_AMMO_SEAT, isAmmoSeatConfigured());
-        this.autoReload = getConfig().autoReload;
+        this.autoReload = getConfiguredAutoReload();
         this.breakHardness = getConfig().breakHardness;
         this.rollSpeed = getConfiguredRollSpeed();
         this.settingsVersion = SiegeConfig.FILE.getVersion();
@@ -420,7 +414,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
     /**
      * Returns the settings section of this weapon. Called on the server from the constructor, when the settings change
-     * and on shots, so it must be cheap and must not read subclass fields.
+     * and on shots, so it must be cheap and must not read subclass fields. An armed weapon returns an
+     * {@link ArmedWeaponConfig}, a weapon on wheels a {@link RollingConfig}.
      *
      * @return the weapon's section of the current {@link SiegeConfig}
      */
@@ -477,21 +472,6 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         projectile.shoot(direction.x, direction.y, direction.z, speed, inaccuracy);
         level().addFreshEntity(projectile);
     }
-
-    /**
-     * Returns the speed the weapon launches its projectile at, used to allow for the fall of a shot, see
-     * {@link #aimAt}.
-     *
-     * @return launch speed in blocks per tick, from the weapon's settings
-     */
-    protected abstract float getLaunchSpeed();
-
-    /**
-     * Returns how fast the weapon's projectile falls, used to allow for the fall of a shot, see {@link #aimAt}.
-     *
-     * @return downward acceleration of the projectile per tick
-     */
-    protected abstract double getProjectileGravity();
 
     /**
      * Returns the farthest distance from the gunner's camera at which a shot aims at the point under the crosshair, see
@@ -615,11 +595,12 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     }
 
     /**
-     * Tells whether the weapon is on the autopilot that fires real projectiles, see {@link #setAutopilot}.
+     * Tells whether the weapon is on the autopilot that fires real projectiles, see {@link #setAutopilot}. A weapon
+     * striking without ammo uses it to strike for real without a gunner.
      *
      * @return whether the autopilot is in {@link #AUTOPILOT_LIVE} mode
      */
-    private boolean isLiveAutopilot() {
+    protected boolean isLiveAutopilot() {
         return this.entityData.get(DATA_AUTOPILOT) == AUTOPILOT_LIVE;
     }
 
@@ -732,7 +713,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
     /**
      * Checks whether the settings enable the ammo seat of a weapon whose properties have one. Called on the server
-     * every tick and from the constructor on the server, so it must be cheap and must not read subclass fields.
+     * from the constructor and when the settings change ({@link #applyChangedSettings()}), so it must not read
+     * subclass fields.
      *
      * @return {@link SiegeWeaponProperties#ammoSeat()} unless a subclass also reads it from its config
      */
@@ -937,8 +919,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     }
 
     /**
-     * Returns the maximum health the weapon should have according to the settings. Called on the server every tick
-     * and from the constructor on the server.
+     * Returns the maximum health the weapon should have according to the settings. Called on the server from the
+     * constructor and when the settings change, see {@link #applyChangedSettings()}.
      *
      * @return maximum health points, {@link SiegeWeaponConfig#maxHealth}
      */
@@ -959,7 +941,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
             return;
 
         this.settingsVersion = version;
-        this.autoReload = getConfig().autoReload;
+        this.autoReload = getConfiguredAutoReload();
         this.breakHardness = getConfig().breakHardness;
         this.rollSpeed = getConfiguredRollSpeed();
         updateMaxHealth();
@@ -972,11 +954,22 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * constructor and when the settings change, see {@link #applyChangedSettings()}; the value is cached for
      * {@link #getRollMotion}.
      *
-     * @return {@link RollingWeaponConfig#getRollSpeedPerTick()} for a weapon on wheels, otherwise
+     * @return {@link RollingConfig#getRollSpeedPerTick()} for a weapon on wheels, otherwise
      *         {@link SiegeWeaponProperties#rollSpeed()}, in blocks per tick
      */
     private float getConfiguredRollSpeed() {
-        return getConfig() instanceof RollingWeaponConfig rolling ? rolling.getRollSpeedPerTick() : this.properties.rollSpeed();
+        return getConfig() instanceof RollingConfig rolling ? rolling.getRollSpeedPerTick() : this.properties.rollSpeed();
+    }
+
+    /**
+     * Returns whether the weapon reloads by itself according to the settings. Called on the server from the
+     * constructor and when the settings change, see {@link #applyChangedSettings()}; the value is cached.
+     *
+     * @return {@link ArmedWeaponConfig#autoReload} for an armed weapon, {@code false} for an unarmed one, which never
+     *         reloads
+     */
+    private boolean getConfiguredAutoReload() {
+        return getConfig() instanceof ArmedWeaponConfig armed && armed.autoReload;
     }
 
     /**
@@ -1008,10 +1001,11 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * Returns the length of the reload according to the settings. Called on the server from the constructor and when
      * the settings change, see {@link #applyChangedSettings()}.
      *
-     * @return reload length in ticks, {@link SiegeWeaponConfig#getReloadTicks()}
+     * @return reload length in ticks, {@link ArmedWeaponConfig#getReloadTicks()} for an armed weapon; an unarmed one
+     *         never reloads and keeps {@link SiegeWeaponProperties#reloadTicks()}
      */
     private int getConfiguredReloadTicks() {
-        return getConfig().getReloadTicks();
+        return getConfig() instanceof ArmedWeaponConfig armed ? armed.getReloadTicks() : this.properties.reloadTicks();
     }
 
     /**
@@ -1156,10 +1150,11 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     /**
      * Sweeps the aim of a weapon on autopilot (see {@link #setAutopilot}): the turret swings
      * {@value #AUTOPILOT_YAW_SWING} degrees each way and the body tilts between its limits, once every
-     * {@value #AUTOPILOT_AIM_PERIOD} ticks, each weapon at its own phase, and the aim is synced every tick.
+     * {@value #AUTOPILOT_AIM_PERIOD} ticks, each weapon at its own phase ({@value #AUTOPILOT_PHASE_STEP} ticks apart per
+     * entity id, so neighbouring test weapons do not swing in step), and the aim is synced every tick.
      */
     private void tickAutopilotAim() {
-        float phase = (this.tickCount + getId() * 37) * Mth.TWO_PI / AUTOPILOT_AIM_PERIOD;
+        float phase = (this.tickCount + getId() * AUTOPILOT_PHASE_STEP) * Mth.TWO_PI / AUTOPILOT_AIM_PERIOD;
 
         this.turretYaw = AUTOPILOT_YAW_SWING * Mth.sin(phase);
         this.bodyPitch = Mth.lerp(0.5F + 0.5F * Mth.cos(phase), this.properties.minPitch(), this.properties.maxPitch());
@@ -1176,8 +1171,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         TagKey<Item> ammoTag = this.properties.ammoTag();
 
         if (isLiveAutopilot() && ammoTag != null && getLoadedAmmo().isEmpty()) {
-            BuiltInRegistries.ITEM.getTag(ammoTag).flatMap(items -> items.getRandomElement(this.random))
-                    .ifPresent(item -> setLoadedAmmo(new ItemStack(item)));
+            loadRandomAmmo(ammoTag);
             this.propellantLoaded = true;
         }
 
@@ -1188,6 +1182,23 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
         if (playsFireAnimation())
             level().broadcastEntityEvent(this, FIRE_EVENT);
+    }
+
+    /**
+     * Puts a random item of the given tag on the weapon as its loaded ammo, without lambdas or optional chains, since
+     * it runs on the autopilot's ticks. Leaves the weapon empty when the tag is unknown or empty.
+     *
+     * @param ammoTag item tag of the ammo the weapon accepts
+     */
+    private void loadRandomAmmo(TagKey<Item> ammoTag) {
+        Optional<HolderSet.Named<Item>> items = BuiltInRegistries.ITEM.getTag(ammoTag);
+
+        if (items.isEmpty() || items.get().size() == 0)
+            return;
+
+        HolderSet.Named<Item> tag = items.get();
+
+        setLoadedAmmo(new ItemStack(tag.get(this.random.nextInt(tag.size()))));
     }
 
     /**
@@ -1399,7 +1410,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      *     <li>Turns the server-side aim towards the gunner's rotation (see {@link #getTurretYaw()}), at once or at the
      *     limited turning speed of the properties.</li>
      *     <li>Applies at most one ammo swap per tick, however many selection packets arrived.</li>
-     *     <li>With auto reload on ({@link SiegeWeaponConfig#autoReload}) an unloaded weapon with a player gunner starts reloading
+     *     <li>With auto reload on ({@link ArmedWeaponConfig#autoReload}) an unloaded weapon with a player gunner starts reloading
      *     by itself, as if the gunner pressed the reload key: after every shot and when a player mounts it unloaded.</li>
      *     <li>Reloading draws the weapon empty, pausing while nobody rides it; after
      *     {@link #getReloadTicks()} ticks of drawing it is drawn
@@ -1491,7 +1502,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
             case STATE_UNLOADED -> {
                 if (this.autoReload && gunner instanceof Player player)
                     tryReload(player);
-                else if (gunner == null && isAutopilot())
+                else if (gunner == null && isAutopilot() && this.properties.armed())
                     setState(STATE_RELOADING);
             }
             case STATE_RELOADING -> {
@@ -1535,7 +1546,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * Computes the horizontal motion the gunner gives a rolling weapon this tick from their forward and back keys,
      * which the server already knows: vanilla clients send them every tick while riding
      * ({@code ServerboundPlayerInputPacket}), clamped to -1..1 by the server. The weapon rolls only along the direction
-     * it faces, at the speed of the settings ({@link RollingWeaponConfig#rollSpeed}, cached on the weapon), like a
+     * it faces, at the speed of the settings ({@link RollingConfig#getRollSpeed()}, cached on the weapon), like a
      * real gun carriage; to go elsewhere the gunner
      * turns it first. The left and right keys do nothing. The server moves the weapon and clients receive its
      * position, so a client cannot move it on its own.
@@ -1602,18 +1613,21 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     }
 
     /**
-     * Refreshes the fluids the weapon touches, and is pushed by them, only when its box changed since the last check
-     * or every {@link #REST_PHYSICS_INTERVAL} ticks: a weapon standing still touches the same blocks, so only a fluid
-     * flowing in or away can change the result, and that is seen a few ticks later. Between checks the fluid heights
-     * of the last check are kept, so being in water or lava stays as it was.
+     * Refreshes the fluids the weapon touches, and is pushed by them, every {@link #MOVING_FLUID_INTERVAL} ticks while
+     * its box changed since the last check (the weapon moves) and every {@link #REST_FULL_PHYSICS_INTERVAL} ticks
+     * while it stands still: a moving weapon enters or leaves a fluid at most half a second late, and a weapon
+     * standing still touches the same blocks, so only a fluid flowing in or away can change the result, and that is
+     * seen within a second. Between checks the fluid heights of the last check are kept, so being in water or lava
+     * stays as it was.
      *
      * @return whether the weapon is in water or lava
      */
     @Override
     protected boolean updateInWaterStateAndDoFluidPushing() {
         AABB box = getBoundingBox();
+        int interval = box == this.fluidCheckedBox ? REST_FULL_PHYSICS_INTERVAL : MOVING_FLUID_INTERVAL;
 
-        if (box == this.fluidCheckedBox && (this.tickCount + getId()) % REST_PHYSICS_INTERVAL != 0)
+        if ((this.tickCount + getId()) % interval != 0)
             return isInWater() || isInLava();
 
         this.fluidCheckedBox = box;
@@ -2097,12 +2111,13 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * last frame of the previous shot themselves when they see drawing start, see {@link #tickClientState()}.
      * Called on the server when the gunner presses the reload key. Pressed while the weapon is still firing (its fire
      * animation playing), the reload is remembered and starts when firing ends, if the same player is still the gunner.
+     * An unarmed weapon ({@link SiegeWeaponProperties#armed()} false) never draws.
      *
      * @param gunner player who pressed the reload key; must be in the gunner seat
      * @return whether drawing started
      */
     public boolean tryReload(Player gunner) {
-        if (level().isClientSide || getGunner() != gunner)
+        if (level().isClientSide || getGunner() != gunner || !this.properties.armed())
             return false;
 
         if (getState() == STATE_FIRING) {
@@ -2339,13 +2354,15 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * on the weapon until the animation releases it ({@link SiegeWeaponProperties#launchTicks()}) and is then launched
      * by {@link #tick()}. The fire animation is triggered only for a weapon that {@link #playsFireAnimation()}. Called
      * on the server when the gunner presses the fire key; only the first attempt in a tick is handled, so spammed fire
-     * packets do not repeat the inventory search of {@link #prepareShot}.
+     * packets do not repeat the inventory search of {@link #prepareShot}. An unarmed weapon
+     * ({@link SiegeWeaponProperties#armed()} false) never fires.
      *
      * @param gunner player who pressed the fire key; must be in the gunner seat
      * @return whether firing started
      */
     public boolean tryFire(Player gunner) {
-        if (level().isClientSide || !isLoaded() || getGunner() != gunner || this.lastFireAttemptTick == this.tickCount)
+        if (level().isClientSide || !isLoaded() || getGunner() != gunner || this.lastFireAttemptTick == this.tickCount
+                || !this.properties.armed())
             return false;
 
         this.lastFireAttemptTick = this.tickCount;
@@ -2596,8 +2613,9 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * Computes the direction the projectile leaves the ammo slot in, so it converges on the crosshair instead of
      * flying parallel to the view below it. The line from the gunner's camera along the weapon's aim (for a weapon
      * turning with a delay, where the crosshair will be once the weapon has caught up) is traced once, see
-     * {@link #traceCrosshair}; the projectile is aimed from the slot at the nearest
-     * hit, or at the end of the line ({@link #getAimDistance}), allowing for its fall, see {@link #aimAt}. Without a gunner in the
+     * {@link #traceCrosshair}; the projectile is aimed from the slot straight at the nearest hit, or at the end of the
+     * line ({@link #getAimDistance}), without allowing for its fall, like a vanilla arrow: it leaves on the crosshair,
+     * never rises above it and sinks below it with distance, a weak gravity keeping that drop small. Without a gunner in the
      * gunner seat, or when the point lies less than {@link #MIN_CONVERGENCE_AHEAD} in front of the slot, it leaves
      * along the aim. A throwing weapon
      * ({@link #isThrowing()}) gets the aim too and aims at {@link #getThrowTarget} by itself in
@@ -2618,54 +2636,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         if (target.subtract(slot).dot(aim) < MIN_CONVERGENCE_AHEAD)
             return aim;
 
-        return aimAt(slot, target);
-    }
-
-    /**
-     * Computes the direction a projectile leaving the ammo slot is launched in so that, falling, it passes through the
-     * crosshair point, see {@link #getLaunchDirection}. The flight is followed tick by tick ({@link #heightOver} with
-     * {@link #getLaunchSpeed} and {@link #getProjectileGravity}), starting from the straight line to the point; every
-     * time the projectile passes below the point, the slope of the shot is raised by the height it missed by over the
-     * distance, which brings it up to the lowest arc through the point within a few flights. The search ends within
-     * {@link #AIM_TOLERANCE}, at {@link #MAX_AIM_SLOPE}, after {@link #AIM_ITERATIONS} or once a higher shot passes
-     * lower, past the farthest reach: a point out of reach gets the shot that passes highest over it.
-     *
-     * @param slot   world position of the ammo slot the projectile leaves from
-     * @param target world point under the crosshair, at least {@link #MIN_CONVERGENCE_AHEAD} in front of the slot
-     * @return normalized launch direction
-     */
-    private Vec3 aimAt(Vec3 slot, Vec3 target) {
-        Vec3 toTarget = target.subtract(slot);
-        double distance = toTarget.horizontalDistance();
-        double gravity = getProjectileGravity();
-
-        if (gravity <= 0.0 || distance < MIN_CONVERGENCE_AHEAD)
-            return toTarget.normalize();
-
-        float speed = getLaunchSpeed();
-        double slope = toTarget.y / distance;
-        double bestSlope = slope;
-        double bestHeight = Double.NEGATIVE_INFINITY;
-
-        for (int iteration = 0; iteration < AIM_ITERATIONS; iteration++) {
-            double horizontal = 1.0 / Math.sqrt(1.0 + slope * slope);
-            double height = heightOver(speed, horizontal, slope * horizontal, distance, gravity);
-
-            if (height <= bestHeight)
-                break;
-
-            bestSlope = slope;
-            bestHeight = height;
-
-            double miss = toTarget.y - height;
-
-            if (miss < AIM_TOLERANCE || slope >= MAX_AIM_SLOPE)
-                break;
-
-            slope = Math.min(slope + miss / distance, MAX_AIM_SLOPE);
-        }
-
-        return new Vec3(toTarget.x / distance, bestSlope, toTarget.z / distance).normalize();
+        return target.subtract(slot).normalize();
     }
 
     /**
@@ -2785,8 +2756,10 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
             double end = Math.min(start + ENTITY_SEARCH_SEGMENT, length);
             AABB segment = new AABB(from.add(direction.scale(start)), from.add(direction.scale(end))).inflate(ENTITY_SEARCH_MARGIN);
             Predicate<Entity> pickable = entity -> entity != this && !hasPassenger(entity) && !entity.isSpectator() && entity.isPickable();
-            List<Entity> entities = ShapedEntities.withShapedCandidates(level(), gunner, segment, pickable,
-                    level().getEntities(gunner, segment, pickable));
+            List<Entity> entities = ShapedEntities.findRayCandidates(level(), gunner, segment, pickable);
+
+            if (entities == null)
+                entities = level().getEntities(gunner, segment, pickable);
 
             for (Entity entity : entities) {
                 Optional<Vec3> hit = ShapedEntities.hitBox(entity).inflate(entity.getPickRadius()).clip(from, to);
@@ -3287,19 +3260,35 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      */
     @Override
     public ModelShape getModelShape() {
-        return getWeaponShape().shape();
+        return this.weaponShape.shape();
     }
 
     /**
-     * Returns the model shape of this weapon type with the bones and the animation its pose uses, found once per type.
+     * Loads the model shapes of the given weapon types from the mod jar. Called once at mod initialization for every
+     * weapon type, so no file is read or parsed when the first weapon of a type appears during play.
      *
-     * @return the shape of this weapon type
+     * @param types tuning of every weapon type: its asset name and the bones turned by the aim
      */
-    private WeaponShape getWeaponShape() {
-        if (this.weaponShape == null)
-            this.weaponShape = SHAPES.computeIfAbsent(this.properties.name(), name -> WeaponShape.load(this.properties));
+    public static void loadShapes(SiegeWeaponProperties... types) {
+        for (SiegeWeaponProperties properties : types) {
+            SHAPES.put(properties.name(), WeaponShape.load(properties));
+        }
+    }
 
-        return this.weaponShape;
+    /**
+     * Returns the model shape of a weapon type loaded by {@link #loadShapes}.
+     *
+     * @param properties tuning of the weapon type
+     * @return the shape of this weapon type with the bones and the animation its pose uses
+     * @throws IllegalStateException when the shape of the type was not loaded at mod initialization
+     */
+    private static WeaponShape shapeOf(SiegeWeaponProperties properties) {
+        WeaponShape shape = SHAPES.get(properties.name());
+
+        if (shape == null)
+            throw new IllegalStateException("Shape of siege weapon " + properties.name() + " was not loaded at initialization");
+
+        return shape;
     }
 
     /**
@@ -3336,7 +3325,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      */
     @Override
     protected void poseModel(ModelPose pose) {
-        WeaponShape shape = getWeaponShape();
+        WeaponShape shape = this.weaponShape;
         float drawn = getDrawProgress();
 
         pose.rotate(shape.yawBone(), 0.0F, -getTurretYaw() * Mth.DEG_TO_RAD, 0.0F);

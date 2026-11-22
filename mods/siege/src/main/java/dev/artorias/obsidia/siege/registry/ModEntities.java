@@ -17,7 +17,9 @@ import dev.artorias.obsidia.siege.entity.projectile.ThrownPassengerEntity;
 import dev.artorias.obsidia.siege.entity.siege.BallistaEntity;
 import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
 import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
+import dev.artorias.obsidia.siege.entity.siege.MantletEntity;
 import dev.artorias.obsidia.siege.entity.siege.RamEntity;
+import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 
@@ -48,7 +50,7 @@ public final class ModEntities {
      */
     public static final EntityType<BallistaArrowEntity> BALLISTA_ARROW = ObsidiaSiege.REGISTRAR.entityType("ballista_arrow",
             EntityType.Builder.<BallistaArrowEntity>of(BallistaArrowEntity::new, MobCategory.MISC)
-                    .sized(0.5F, 0.5F)
+                    .sized(0.25F, 0.25F)
                     .clientTrackingRange(8)
                     .updateInterval(20));
 
@@ -57,7 +59,7 @@ public final class ModEntities {
      */
     public static final EntityType<BallistaBolaEntity> BALLISTA_BOLA = ObsidiaSiege.REGISTRAR.entityType("ballista_bola",
             EntityType.Builder.<BallistaBolaEntity>of(BallistaBolaEntity::new, MobCategory.MISC)
-                    .sized(0.5F, 0.5F)
+                    .sized(0.25F, 0.25F)
                     .clientTrackingRange(8)
                     .updateInterval(20));
 
@@ -84,7 +86,7 @@ public final class ModEntities {
      */
     public static final EntityType<CannonSmokeShellEntity> CANNON_SMOKE_SHELL = ObsidiaSiege.REGISTRAR.entityType("cannon_smoke_shell",
             EntityType.Builder.<CannonSmokeShellEntity>of(CannonSmokeShellEntity::new, MobCategory.MISC)
-                    .sized(0.25F, 0.25F)
+                    .sized(0.25F, 0.328125F)
                     .clientTrackingRange(8)
                     .updateInterval(20));
 
@@ -93,7 +95,7 @@ public final class ModEntities {
      */
     public static final EntityType<CannonGrapeshotEntity> CANNON_GRAPESHOT = ObsidiaSiege.REGISTRAR.entityType("cannon_grapeshot",
             EntityType.Builder.<CannonGrapeshotEntity>of(CannonGrapeshotEntity::new, MobCategory.MISC)
-                    .sized(0.25F, 0.25F)
+                    .sized(0.125F, 0.125F)
                     .clientTrackingRange(8)
                     .updateInterval(20));
 
@@ -121,7 +123,7 @@ public final class ModEntities {
      */
     public static final EntityType<CatapultBoulderEntity> CATAPULT_BOULDER = ObsidiaSiege.REGISTRAR.entityType("catapult_boulder",
             EntityType.Builder.<CatapultBoulderEntity>of(CatapultBoulderEntity::new, MobCategory.MISC)
-                    .sized(0.6F, 0.6F)
+                    .sized(0.65625F, 0.5625F)
                     .clientTrackingRange(10)
                     .updateInterval(20));
 
@@ -130,7 +132,7 @@ public final class ModEntities {
      */
     public static final EntityType<CatapultStoneBundleEntity> CATAPULT_STONE_BUNDLE = ObsidiaSiege.REGISTRAR.entityType("catapult_stone_bundle",
             EntityType.Builder.<CatapultStoneBundleEntity>of(CatapultStoneBundleEntity::new, MobCategory.MISC)
-                    .sized(0.6F, 0.6F)
+                    .sized(0.640625F, 0.59375F)
                     .clientTrackingRange(10)
                     .updateInterval(20));
 
@@ -140,7 +142,7 @@ public final class ModEntities {
      */
     public static final EntityType<CatapultStoneFragmentEntity> CATAPULT_STONE_FRAGMENT = ObsidiaSiege.REGISTRAR.entityType("catapult_stone_fragment",
             EntityType.Builder.<CatapultStoneFragmentEntity>of(CatapultStoneFragmentEntity::new, MobCategory.MISC)
-                    .sized(0.25F, 0.25F)
+                    .sized(0.328125F, 0.265625F)
                     .clientTrackingRange(10)
                     .updateInterval(20));
 
@@ -149,7 +151,7 @@ public final class ModEntities {
      */
     public static final EntityType<CatapultFirePotEntity> CATAPULT_FIRE_POT = ObsidiaSiege.REGISTRAR.entityType("catapult_fire_pot",
             EntityType.Builder.<CatapultFirePotEntity>of(CatapultFirePotEntity::new, MobCategory.MISC)
-                    .sized(0.5F, 0.5F)
+                    .sized(0.4375F, 0.625F)
                     .clientTrackingRange(10)
                     .updateInterval(20));
 
@@ -158,7 +160,7 @@ public final class ModEntities {
      */
     public static final EntityType<CatapultBeehiveEntity> CATAPULT_BEEHIVE = ObsidiaSiege.REGISTRAR.entityType("catapult_beehive",
             EntityType.Builder.<CatapultBeehiveEntity>of(CatapultBeehiveEntity::new, MobCategory.MISC)
-                    .sized(0.6F, 0.6F)
+                    .sized(0.625F, 0.625F)
                     .clientTrackingRange(10)
                     .updateInterval(20));
 
@@ -169,6 +171,16 @@ public final class ModEntities {
     public static final EntityType<RamEntity> RAM = ObsidiaSiege.REGISTRAR.entityType("ram",
             EntityType.Builder.<RamEntity>of(RamEntity::new, MobCategory.MISC)
                     .sized(3.15F, 3.35F)
+                    .clientTrackingRange(10)
+                    .updateInterval(1));
+
+    /**
+     * Mantlet, the wheeled shield. Its hitbox is as wide as the wall and as high as it; the pole dragged behind
+     * reaches farther back.
+     */
+    public static final EntityType<MantletEntity> MANTLET = ObsidiaSiege.REGISTRAR.entityType("mantlet",
+            EntityType.Builder.<MantletEntity>of(MantletEntity::new, MobCategory.MISC)
+                    .sized(2.5F, 2.25F)
                     .clientTrackingRange(10)
                     .updateInterval(1));
 
@@ -189,8 +201,11 @@ public final class ModEntities {
     }
 
     /**
-     * Forces class loading so the static registrations run during mod initialization.
+     * Forces class loading so the static registrations run during mod initialization, and loads the model shapes of
+     * all siege weapons so none is read from the jar during play.
      */
     public static void init() {
+        SiegeWeaponEntity.loadShapes(BallistaEntity.PROPERTIES, CannonEntity.PROPERTIES, CatapultEntity.PROPERTIES, RamEntity.PROPERTIES,
+                MantletEntity.PROPERTIES);
     }
 }

@@ -5,6 +5,7 @@
   "mixins": [
     "CrafterBlockMixin",
     "EntityMixin",
+    "LevelEntityGetterAdapterAccessor",
     "LevelMixin",
     "MobAccessor",
     "ProjectileUtilMixin",

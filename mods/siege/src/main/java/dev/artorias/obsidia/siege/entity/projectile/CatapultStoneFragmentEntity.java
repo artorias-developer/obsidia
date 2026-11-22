@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.projectile;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
@@ -27,14 +28,19 @@ import java.util.List;
  */
 public class CatapultStoneFragmentEntity extends SiegeProjectileEntity {
     /**
-     * Gravity of the fragment: the same as an arrow's.
+     * Gravity of the fragment: the same as the boulder's, so the catapult aims both alike.
      */
-    public static final double GRAVITY = ARROW_GRAVITY;
+    public static final double GRAVITY = CatapultBoulderEntity.GRAVITY;
     /**
      * Distance from the origin, the centre of the fragment, back to its surface, in blocks (the model reaches 2.25
      * pixels behind its centre).
      */
-    public static final double TAIL_OFFSET = 2.25 / 16.0;
+    public static final double TAIL_OFFSET = 2.25 / ModelUnits.PIXELS_PER_BLOCK;
+    /**
+     * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers the whole fragment,
+     * whose centre lies on the entity position.
+     */
+    public static final double HITBOX_DROP = 2.0 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * Largest number of blocks one hit breaks; each hit breaks between one and this many, at random.
      */
@@ -74,7 +80,7 @@ public class CatapultStoneFragmentEntity extends SiegeProjectileEntity {
     }
 
     /**
-     * Falls as fast as an arrow.
+     * Falls as fast as the boulder.
      *
      * @return the downward acceleration per tick, {@link #GRAVITY}
      */
@@ -91,6 +97,16 @@ public class CatapultStoneFragmentEntity extends SiegeProjectileEntity {
     @Override
     public double getTailOffset() {
         return TAIL_OFFSET;
+    }
+
+    /**
+     * The hitbox is lowered so it covers the whole fragment, whose centre lies on the entity position.
+     *
+     * @return {@link #HITBOX_DROP}, in blocks
+     */
+    @Override
+    protected double getHitboxDrop() {
+        return HITBOX_DROP;
     }
 
     /**
@@ -166,8 +182,9 @@ public class CatapultStoneFragmentEntity extends SiegeProjectileEntity {
 
         Entity owner = getOwner();
 
-        for (BlockPos pos : broken)
+        for (BlockPos pos : broken) {
             level().destroyBlock(pos, false, owner);
+        }
     }
 
     /**

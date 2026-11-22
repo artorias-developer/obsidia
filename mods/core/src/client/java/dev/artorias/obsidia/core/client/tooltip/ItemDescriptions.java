@@ -2,6 +2,7 @@ package dev.artorias.obsidia.core.client.tooltip;
 
 import dev.artorias.obsidia.core.ObsidiaCore;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.ResourceReloadListenerKeys;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
@@ -25,13 +26,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 
 /**
  * Shows a short description under the name of every Obsidia item. The text is data: an item of any Obsidia mod gets
  * a description as soon as its mod's lang files have the key {@code <item translation key>.desc}
  * (e.g. {@code item.obsidia_siege.ballista.desc}); items without that key keep the vanilla tooltip. The wrapped lines
  * of each item are built once and cached, so a tooltip shown every frame only inserts them; the cache is cleared when
- * resources reload, which also happens when the language changes.
+ * resources reload, which also happens when the language changes, and when tags are synced, because extra lines added
+ * by mods through {@link #addExtraLines} may list the items of a tag.
  */
 public final class ItemDescriptions {
     private static final String NAMESPACE_PREFIX = "obsidia_";
@@ -39,6 +43,7 @@ public final class ItemDescriptions {
     private static final int MAX_LINE_WIDTH = 200;
     private static final ResourceLocation RELOAD_LISTENER_ID = ObsidiaCore.REGISTRAR.id("item_descriptions");
     private static final Map<Item, List<Component>> DESCRIPTIONS = new ConcurrentHashMap<>();
+    private static final List<Function<Item, List<Component>>> EXTRA_LINES = new CopyOnWriteArrayList<>();
 
     /**
      * Prevents instantiation; the class only holds static logic.
@@ -47,12 +52,24 @@ public final class ItemDescriptions {
     }
 
     /**
-     * Registers the tooltip callback and the resource reload listener that clears the cache; called once from the core
-     * client initializer.
+     * Registers the tooltip callback, the resource reload listener and the tag sync listener that clear the cache;
+     * called once from the core client initializer.
      */
     public static void init() {
         ItemTooltipCallback.EVENT.register(ItemDescriptions::appendDescription);
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new CacheReloadListener());
+        CommonLifecycleEvents.TAGS_LOADED.register((registries, client) -> DESCRIPTIONS.clear());
+    }
+
+    /**
+     * Adds a source of extra lines shown below the description of Obsidia items, such as the ammo a siege weapon
+     * accepts. The lines are cached with the description, so the source runs once per item until resources reload or
+     * tags are synced. Called from a client initializer.
+     *
+     * @param source returns the styled lines to show for an item, or an empty list for none
+     */
+    public static void addExtraLines(Function<Item, List<Component>> source) {
+        EXTRA_LINES.add(source);
     }
 
     /**
@@ -78,8 +95,9 @@ public final class ItemDescriptions {
 
     /**
      * Builds the description lines of an item: its {@code .desc} text in gray, wrapped to {@code MAX_LINE_WIDTH}
-     * pixels because vanilla tooltips never wrap long lines. Items of other mods are skipped by their registry
-     * namespace, so a {@code .desc} key of another mod is never picked up.
+     * pixels because vanilla tooltips never wrap long lines, followed by the lines of every source added with
+     * {@link #addExtraLines}. Items of other mods are skipped by their registry namespace, so a {@code .desc} key of
+     * another mod is never picked up.
      *
      * @param item item to describe
      * @return the description lines, empty when the item has none
@@ -88,17 +106,20 @@ public final class ItemDescriptions {
         if (!BuiltInRegistries.ITEM.getKey(item).getNamespace().startsWith(NAMESPACE_PREFIX))
             return List.of();
 
+        List<Component> description = new ArrayList<>();
         String key = item.getDescriptionId() + KEY_SUFFIX;
 
-        if (!I18n.exists(key))
-            return List.of();
+        if (I18n.exists(key)) {
+            List<FormattedText> wrapped = Minecraft.getInstance().font.getSplitter()
+                    .splitLines(Component.translatable(key), MAX_LINE_WIDTH, Style.EMPTY);
 
-        List<FormattedText> wrapped = Minecraft.getInstance().font.getSplitter()
-                .splitLines(Component.translatable(key), MAX_LINE_WIDTH, Style.EMPTY);
-        List<Component> description = new ArrayList<>(wrapped.size());
+            for (FormattedText line : wrapped) {
+                description.add(Component.literal(line.getString()).withStyle(ChatFormatting.GRAY));
+            }
+        }
 
-        for (FormattedText line : wrapped) {
-            description.add(Component.literal(line.getString()).withStyle(ChatFormatting.GRAY));
+        for (Function<Item, List<Component>> source : EXTRA_LINES) {
+            description.addAll(source.apply(item));
         }
 
         return List.copyOf(description);

@@ -25,8 +25,9 @@ public final class ModelPose {
         this.offsets = new float[skeleton.size() * 3];
         this.transforms = new Matrix4f[skeleton.size()];
 
-        for (int i = 0; i < this.transforms.length; i++)
+        for (int i = 0; i < this.transforms.length; i++) {
             this.transforms[i] = new Matrix4f();
+        }
 
         reset();
     }

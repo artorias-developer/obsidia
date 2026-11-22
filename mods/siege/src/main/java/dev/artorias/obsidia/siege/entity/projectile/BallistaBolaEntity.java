@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.projectile;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import dev.artorias.obsidia.siege.registry.ModMobEffects;
@@ -40,7 +41,12 @@ public class BallistaBolaEntity extends SiegeProjectileEntity {
     /**
      * Distance from the origin, the knot of the ropes, back to the back of the rear weight, in blocks.
      */
-    public static final double TAIL_OFFSET = 4.75 / 16.0;
+    public static final double TAIL_OFFSET = 4.75 / ModelUnits.PIXELS_PER_BLOCK;
+    /**
+     * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers a small area around
+     * the knot in the middle of the bola, 0.25 pixels above the entity position.
+     */
+    public static final double HITBOX_DROP = 1.75 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * Name of the animation played once at launch: the ropes unfold while the bola starts spinning.
      */
@@ -117,6 +123,17 @@ public class BallistaBolaEntity extends SiegeProjectileEntity {
     @Override
     public double getTailOffset() {
         return TAIL_OFFSET;
+    }
+
+    /**
+     * The hitbox is lowered so it covers a small area around the knot in the middle of the bola, 0.25 pixels above the
+     * entity position.
+     *
+     * @return {@link #HITBOX_DROP}, in blocks
+     */
+    @Override
+    protected double getHitboxDrop() {
+        return HITBOX_DROP;
     }
 
     /**

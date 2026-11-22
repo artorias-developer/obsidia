@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.projectile;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.core.model.ShapedEntities;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.entity.HiveBees;
@@ -31,14 +32,19 @@ import java.util.function.Predicate;
  */
 public class CatapultBeehiveEntity extends SiegeProjectileEntity {
     /**
-     * Gravity of the beehive: the same as an arrow's.
+     * Gravity of the beehive: the same as the boulder's, so the catapult aims both alike.
      */
-    public static final double GRAVITY = ARROW_GRAVITY;
+    public static final double GRAVITY = CatapultBoulderEntity.GRAVITY;
     /**
      * Distance from the origin, the centre of the beehive, back to its surface, in blocks (the model reaches 5 pixels
      * behind its centre).
      */
-    public static final double TAIL_OFFSET = 5.0 / 16.0;
+    public static final double TAIL_OFFSET = 5.0 / ModelUnits.PIXELS_PER_BLOCK;
+    /**
+     * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers the whole beehive,
+     * whose centre lies on the entity position.
+     */
+    public static final double HITBOX_DROP = 5.0 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * How far from the impact the bees look for the player they are angry at, in blocks.
      */
@@ -80,7 +86,7 @@ public class CatapultBeehiveEntity extends SiegeProjectileEntity {
     }
 
     /**
-     * Falls as fast as an arrow.
+     * Falls as fast as the boulder.
      *
      * @return the downward acceleration per tick, {@link #GRAVITY}
      */
@@ -97,6 +103,16 @@ public class CatapultBeehiveEntity extends SiegeProjectileEntity {
     @Override
     public double getTailOffset() {
         return TAIL_OFFSET;
+    }
+
+    /**
+     * The hitbox is lowered so it covers the whole beehive, whose centre lies on the entity position.
+     *
+     * @return {@link #HITBOX_DROP}, in blocks
+     */
+    @Override
+    protected double getHitboxDrop() {
+        return HITBOX_DROP;
     }
 
     /**
@@ -210,10 +226,11 @@ public class CatapultBeehiveEntity extends SiegeProjectileEntity {
 
         BlockParticleOption straw = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.HAY_BLOCK.defaultBlockState());
 
-        for (int i = 0; i < STRAW_PARTICLES; i++)
+        for (int i = 0; i < STRAW_PARTICLES; i++) {
             level().addParticle(straw, getX() + this.random.nextGaussian() * PARTICLE_SPREAD,
                     getY() + this.random.nextGaussian() * PARTICLE_SPREAD,
                     getZ() + this.random.nextGaussian() * PARTICLE_SPREAD, 0.0, 0.0, 0.0);
+        }
     }
 
     /**

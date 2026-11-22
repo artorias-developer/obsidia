@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.client.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -7,8 +8,6 @@ import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Client mixin into {@code AbstractClientPlayer} that zooms the view while the player operates a siege weapon.
@@ -28,16 +27,16 @@ public abstract class AbstractClientPlayerMixin {
      * Zooms the view while mounted on a siege weapon, the same amount as a fully drawn bow (FOV x0.85),
      * respecting the "FOV Effects" accessibility slider.
      *
-     * @param info callback holding the vanilla FOV modifier, replaced with the zoomed value
+     * @param modifier the FOV modifier vanilla and other mods computed
+     * @return the modifier zoomed while mounted on a siege weapon, otherwise unchanged
      */
-    @Inject(method = "getFieldOfViewModifier", at = @At("RETURN"), cancellable = true)
-    private void obsidia$siegeWeaponZoom(CallbackInfoReturnable<Float> info) {
-        AbstractClientPlayer self = (AbstractClientPlayer) (Object) this;
+    @ModifyReturnValue(method = "getFieldOfViewModifier", at = @At("RETURN"))
+    private float obsidia$siegeWeaponZoom(float modifier) {
+        if (!(((AbstractClientPlayer) (Object) this).getVehicle() instanceof SiegeWeaponEntity))
+            return modifier;
 
-        if (self.getVehicle() instanceof SiegeWeaponEntity) {
-            float effectScale = Minecraft.getInstance().options.fovEffectScale().get().floatValue();
+        float effectScale = Minecraft.getInstance().options.fovEffectScale().get().floatValue();
 
-            info.setReturnValue(info.getReturnValueF() * Mth.lerp(effectScale, 1.0F, OBSIDIA$ZOOM_FOV_MODIFIER));
-        }
+        return modifier * Mth.lerp(effectScale, 1.0F, OBSIDIA$ZOOM_FOV_MODIFIER);
     }
 }

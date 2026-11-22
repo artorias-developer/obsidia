@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.siege;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.siege.config.CatapultConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultBeehiveEntity;
@@ -49,12 +50,12 @@ public class CatapultEntity extends SiegeWeaponEntity {
     /**
      * Height of {@code projectile_slot} above the pivot of the {@code arm} bone with the arm up, in blocks (53.85 px).
      */
-    public static final double ARM_SLOT_UP = 53.85354 / 16.0;
+    public static final double ARM_SLOT_UP = 53.85354 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * Distance of {@code projectile_slot} behind the pivot of the {@code arm} bone with the arm up, in blocks
      * (7.90 px).
      */
-    public static final double ARM_SLOT_BACK = 7.89596 / 16.0;
+    public static final double ARM_SLOT_BACK = 7.89596 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * Tuning of the catapult. Positions match {@code geo/entity/catapult.geo.json} in its rest pose, with the arm up as
      * it is when the boulder leaves: the {@code catapult} bone turns around a pivot 4.52 pixels in front of the origin
@@ -85,12 +86,12 @@ public class CatapultEntity extends SiegeWeaponEntity {
      * Launch speed of the boulder in the weakest throw, in blocks per tick; a target closer than this throw reaches is
      * overshot.
      */
-    public static final float MIN_THROW_SPEED = 1.0F;
+    public static final float MIN_THROW_SPEED = 0.85F;
     /**
      * Launch speed of the boulder in the strongest throw, in blocks per tick; a target farther than this throw reaches
      * is not reached.
      */
-    public static final float MAX_THROW_SPEED = 4.0F;
+    public static final float MAX_THROW_SPEED = 3.5F;
     /**
      * Farthest distance from the gunner's camera at which the catapult finds the point under the crosshair it throws
      * at, in blocks, see {@link #getAimDistance}.
@@ -151,27 +152,6 @@ public class CatapultEntity extends SiegeWeaponEntity {
             return new CatapultBeehiveEntity(ModEntities.CATAPULT_BEEHIVE, level(), ammo);
 
         return new CatapultBoulderEntity(ModEntities.CATAPULT_BOULDER, level(), ammo);
-    }
-
-    /**
-     * The boulder leaves at the strongest speed when nothing is aimed at; a throw at a target picks its own speed, see
-     * {@link #throwSpeedFor}.
-     *
-     * @return {@link #MAX_THROW_SPEED}, in blocks per tick
-     */
-    @Override
-    protected float getLaunchSpeed() {
-        return MAX_THROW_SPEED;
-    }
-
-    /**
-     * The boulder falls as fast as an arrow.
-     *
-     * @return {@link CatapultBoulderEntity#GRAVITY}
-     */
-    @Override
-    protected double getProjectileGravity() {
-        return CatapultBoulderEntity.GRAVITY;
     }
 
     /**

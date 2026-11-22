@@ -1,7 +1,9 @@
 package dev.artorias.obsidia.siege.entity;
 
 import dev.artorias.obsidia.core.mixin.MobAccessor;
+import dev.artorias.obsidia.siege.config.SiegeConfig;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.minecraft.SharedConstants;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.Bee;
@@ -13,7 +15,10 @@ import net.minecraft.world.entity.player.Player;
  * whenever it has no target it takes the nearest player it can see within its follow range (not creative, not
  * spectator), like a vanilla bee under universal anger; vanilla then makes that player the target of its anger.
  * Otherwise it stays a vanilla bee: it stings once, calms down like a vanilla bee, attacks no more and dies some time
- * later.
+ * later. A bee that never stings dies the configured lifetime
+ * ({@link dev.artorias.obsidia.siege.config.CatapultConfig#beeLifetimeSeconds}) after it was loaded, so the bees of many
+ * beehives never pile up in the world. The age is not saved, so a bee read from disk gets its full lifetime again; it
+ * still never lives longer than that while loaded.
  */
 public final class HiveBees {
     /**
@@ -33,6 +38,7 @@ public final class HiveBees {
      * Remaining anger time, in ticks, below which the anger time is started again.
      */
     public static final int ANGER_REFRESH_TICKS = 40;
+    private static final int TARGET_SEARCH_CHANCE = 10;
 
     /**
      * Prevents instantiation; the class only holds static helpers.
@@ -52,7 +58,8 @@ public final class HiveBees {
     }
 
     /**
-     * Adds the goal that keeps the bee angry and the goal that targets the nearest player it can see while angry.
+     * Adds the goal that keeps the bee angry and the goal that targets the nearest player it can see while angry; the
+     * target goal looks for a player on one tick in {@code TARGET_SEARCH_CHANCE} on average, like vanilla mobs.
      *
      * @param bee a marked bee
      */
@@ -61,16 +68,20 @@ public final class HiveBees {
 
         mob.obsidia$getGoalSelector().addGoal(ANGER_PRIORITY, new StayAngryGoal(bee));
         mob.obsidia$getTargetSelector().addGoal(TARGET_PRIORITY,
-                new NearestAttackableTargetGoal<>(bee, Player.class, 10, true, false, player -> bee.isAngry()));
+                new NearestAttackableTargetGoal<>(bee, Player.class, TARGET_SEARCH_CHANCE, true, false, player -> bee.isAngry()));
     }
 
     /**
      * Keeps a bee angry until it stings: starts its vanilla anger time again whenever less than
-     * {@link #ANGER_REFRESH_TICKS} is left; after its sting the bee calms down as in vanilla and is left alone. Two
-     * checks on the ticks the bee's goals are updated; no flags, so it never blocks another goal.
+     * {@link #ANGER_REFRESH_TICKS} is left; after its sting the bee calms down as in vanilla and is left alone. Kills
+     * the bee once it has been loaded for its configured lifetime, which is cached and read again only when the
+     * settings change. A few checks on the ticks the bee's goals are updated; no flags, so it never blocks another
+     * goal.
      */
     static final class StayAngryGoal extends Goal {
         private final Bee bee;
+        private int settingsVersion = -1;
+        private int lifetimeTicks;
 
         /**
          * Creates the goal.
@@ -92,10 +103,23 @@ public final class HiveBees {
         }
 
         /**
-         * Restarts the anger time when it is nearly over, unless the bee has stung.
+         * Kills the bee at the end of its lifetime, otherwise restarts the anger time when it is nearly over, unless
+         * the bee has stung. Killing shows the vanilla death to every client, like a bee that has stung.
          */
         @Override
         public void tick() {
+            int version = SiegeConfig.FILE.getVersion();
+
+            if (version != this.settingsVersion) {
+                this.settingsVersion = version;
+                this.lifetimeTicks = SiegeConfig.get().catapult.beeLifetimeSeconds * SharedConstants.TICKS_PER_SECOND;
+            }
+
+            if (this.bee.tickCount >= this.lifetimeTicks) {
+                this.bee.kill();
+                return;
+            }
+
             if (!this.bee.hasStung() && this.bee.getRemainingPersistentAngerTime() < ANGER_REFRESH_TICKS)
                 this.bee.startPersistentAngerTimer();
         }
