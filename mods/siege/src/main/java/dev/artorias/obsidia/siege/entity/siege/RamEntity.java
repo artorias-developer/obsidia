@@ -240,11 +240,15 @@ public class RamEntity extends SiegeWeaponEntity {
      * hits anything plays the thud of a zombie hitting a wooden door, and one that touches a block also sends one burst
      * of that block's particles; a strike that hits nothing swings in the air silently.
      *
-     * @param gunner the player who fired if they are still in the ram's level, otherwise null: nothing is struck
+     * A ram on the live autopilot of a load test ({@link #isLiveAutopilot()}) strikes without a gunner: nobody is
+     * credited with the damage and the blocks are damaged without a player's build checks.
+     *
+     * @param gunner the player who fired if they are still in the ram's level, otherwise null: nothing is struck,
+     *               unless the ram is on the live autopilot
      */
     @Override
     protected void strike(@Nullable Player gunner) {
-        if (gunner == null || !(level() instanceof ServerLevel level))
+        if (gunner == null && !isLiveAutopilot() || !(level() instanceof ServerLevel level))
             return;
 
         float yaw = getYRot() + getTurretYaw();
@@ -277,14 +281,14 @@ public class RamEntity extends SiegeWeaponEntity {
      * box of about one block, once per strike.
      *
      * @param level   level of the ram
-     * @param gunner  the player who fired, credited with the damage
+     * @param gunner  the player who fired, credited with the damage, or null on the autopilot
      * @param from    back of the head at rest
      * @param to      front of the head swung out
      * @param forward horizontal facing of the ram
      * @param damage  damage in health points
      * @return whether any entity was hurt
      */
-    private boolean strikeEntities(ServerLevel level, Player gunner, Vec3 from, Vec3 to, Vec3 forward, float damage) {
+    private boolean strikeEntities(ServerLevel level, @Nullable Player gunner, Vec3 from, Vec3 to, Vec3 forward, float damage) {
         AABB box = new AABB(from, to).inflate(HEAD_HALF_SIZE);
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, box,
                 entity -> entity.isAlive() && !entity.isSpectator() && !hasPassenger(entity));
@@ -365,14 +369,14 @@ public class RamEntity extends SiegeWeaponEntity {
      * loaded.
      *
      * @param level       level of the ram
-     * @param gunner      the player who fired
+     * @param gunner      the player who fired, or null on the autopilot, which skips the player's build checks
      * @param forward     horizontal facing of the ram, normalized
      * @param point       front of the head swung out
      * @param hitsToBreak number of strikes that break a block
      * @return the state of the first block the head reaches, or null when there is none
      */
     @Nullable
-    private BlockState findStruckBlocks(ServerLevel level, Player gunner, Vec3 forward, Vec3 point, int hitsToBreak) {
+    private BlockState findStruckBlocks(ServerLevel level, @Nullable Player gunner, Vec3 forward, Vec3 point, int hitsToBreak) {
         double front = getBbWidth() / 2.0;
         double reach = (point.x - getX()) * forward.x + (point.z - getZ()) * forward.z - front;
         double startX = getX() + forward.x * front;
@@ -412,7 +416,7 @@ public class RamEntity extends SiegeWeaponEntity {
             targets[count++] = pos.immutable();
         }
 
-        if (struck == null || !gunner.mayBuild())
+        if (struck == null || gunner != null && !gunner.mayBuild())
             return struck;
 
         spreadFromImpact(targets, struckBlocks, count);
@@ -421,7 +425,7 @@ public class RamEntity extends SiegeWeaponEntity {
         for (int i = 0; i < count; i++) {
             BlockPos target = targets[i];
 
-            if (!struckBlocks[i] || states[i].getDestroySpeed(level, target) < 0.0F || !level.mayInteract(gunner, target))
+            if (!struckBlocks[i] || states[i].getDestroySpeed(level, target) < 0.0F || gunner != null && !level.mayInteract(gunner, target))
                 continue;
 
             if (damage.hit(target, states[i], hitsToBreak))

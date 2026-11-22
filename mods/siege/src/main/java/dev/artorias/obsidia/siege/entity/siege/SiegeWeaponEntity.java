@@ -15,6 +15,7 @@ import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.config.SiegeWeaponConfig;
 import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.item.RepairHammerItem;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.SectionPos;
@@ -314,7 +315,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     public static final byte AUTOPILOT_LIVE = 2;
     private static final int AUTOPILOT_AIM_PERIOD = 200;
     private static final float AUTOPILOT_YAW_SWING = 60.0F;
-    private static final int AUTOPILOT_HOLD_TICKS = 20;
+    private static final int AUTOPILOT_HOLD_TICKS = SharedConstants.TICKS_PER_SECOND;
+    private static final int AUTOPILOT_PHASE_STEP = 37;
 
     /**
      * Tuning of this weapon.
@@ -593,11 +595,12 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     }
 
     /**
-     * Tells whether the weapon is on the autopilot that fires real projectiles, see {@link #setAutopilot}.
+     * Tells whether the weapon is on the autopilot that fires real projectiles, see {@link #setAutopilot}. A weapon
+     * striking without ammo uses it to strike for real without a gunner.
      *
      * @return whether the autopilot is in {@link #AUTOPILOT_LIVE} mode
      */
-    private boolean isLiveAutopilot() {
+    protected boolean isLiveAutopilot() {
         return this.entityData.get(DATA_AUTOPILOT) == AUTOPILOT_LIVE;
     }
 
@@ -710,7 +713,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
     /**
      * Checks whether the settings enable the ammo seat of a weapon whose properties have one. Called on the server
-     * every tick and from the constructor on the server, so it must be cheap and must not read subclass fields.
+     * from the constructor and when the settings change ({@link #applyChangedSettings()}), so it must not read
+     * subclass fields.
      *
      * @return {@link SiegeWeaponProperties#ammoSeat()} unless a subclass also reads it from its config
      */
@@ -915,8 +919,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     }
 
     /**
-     * Returns the maximum health the weapon should have according to the settings. Called on the server every tick
-     * and from the constructor on the server.
+     * Returns the maximum health the weapon should have according to the settings. Called on the server from the
+     * constructor and when the settings change, see {@link #applyChangedSettings()}.
      *
      * @return maximum health points, {@link SiegeWeaponConfig#maxHealth}
      */
@@ -1146,10 +1150,11 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     /**
      * Sweeps the aim of a weapon on autopilot (see {@link #setAutopilot}): the turret swings
      * {@value #AUTOPILOT_YAW_SWING} degrees each way and the body tilts between its limits, once every
-     * {@value #AUTOPILOT_AIM_PERIOD} ticks, each weapon at its own phase, and the aim is synced every tick.
+     * {@value #AUTOPILOT_AIM_PERIOD} ticks, each weapon at its own phase ({@value #AUTOPILOT_PHASE_STEP} ticks apart per
+     * entity id, so neighbouring test weapons do not swing in step), and the aim is synced every tick.
      */
     private void tickAutopilotAim() {
-        float phase = (this.tickCount + getId() * 37) * Mth.TWO_PI / AUTOPILOT_AIM_PERIOD;
+        float phase = (this.tickCount + getId() * AUTOPILOT_PHASE_STEP) * Mth.TWO_PI / AUTOPILOT_AIM_PERIOD;
 
         this.turretYaw = AUTOPILOT_YAW_SWING * Mth.sin(phase);
         this.bodyPitch = Mth.lerp(0.5F + 0.5F * Mth.cos(phase), this.properties.minPitch(), this.properties.maxPitch());

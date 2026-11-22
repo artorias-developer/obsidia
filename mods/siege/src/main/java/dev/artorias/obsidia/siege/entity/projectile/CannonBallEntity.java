@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.projectile;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import net.minecraft.world.entity.EntityType;
@@ -20,12 +21,12 @@ public class CannonBallEntity extends ExplosiveProjectileEntity {
     /**
      * Distance from the origin, the centre of the ball, back to its surface, in blocks (the model is 4 pixels across).
      */
-    public static final double TAIL_OFFSET = 2.0 / 16.0;
+    public static final double TAIL_OFFSET = 2.0 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers the whole ball,
      * whose centre lies on the entity position.
      */
-    public static final double HITBOX_DROP = 2.0 / 16.0;
+    public static final double HITBOX_DROP = 2.0 / ModelUnits.PIXELS_PER_BLOCK;
 
     /**
      * Constructor used by the entity type (client spawn packets, loading from disk).

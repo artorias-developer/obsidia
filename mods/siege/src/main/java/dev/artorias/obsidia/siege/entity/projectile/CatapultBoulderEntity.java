@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.projectile;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import net.minecraft.world.entity.EntityType;
@@ -21,12 +22,12 @@ public class CatapultBoulderEntity extends ExplosiveProjectileEntity {
      * Distance from the origin, the centre of the boulder, back to its surface, in blocks (the model reaches 5 pixels
      * behind its centre).
      */
-    public static final double TAIL_OFFSET = 5.0 / 16.0;
+    public static final double TAIL_OFFSET = 5.0 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers the whole boulder,
      * whose centre lies on the entity position.
      */
-    public static final double HITBOX_DROP = 4.5 / 16.0;
+    public static final double HITBOX_DROP = 4.5 / ModelUnits.PIXELS_PER_BLOCK;
 
     /**
      * Constructor used by the entity type (client spawn packets, loading from disk).

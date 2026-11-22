@@ -5,6 +5,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
@@ -41,7 +42,7 @@ public final class BlockDamage {
     /**
      * How long a block keeps its damage after its last hit, in ticks (5 minutes).
      */
-    public static final int FORGET_TICKS = 5 * 60 * 20;
+    public static final int FORGET_TICKS = 5 * 60 * SharedConstants.TICKS_PER_SECOND;
 
     private static final int NO_CRACKS = -1;
     private static final int RESEND_STEP = RESEND_INTERVAL / RESEND_GROUPS;

@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.client.render.entity.projectile;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaArrowEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 
@@ -15,15 +16,15 @@ public class BallistaArrowRenderer extends GeoProjectileRenderer<BallistaArrowEn
     /**
      * Height of the shaft in the model, in blocks.
      */
-    public static final float SHAFT_HEIGHT = 2.0F / 16.0F;
+    public static final float SHAFT_HEIGHT = (float) (2.0 / ModelUnits.PIXELS_PER_BLOCK);
     /**
      * Z coordinate of the tip in the model, in blocks.
      */
-    public static final float TIP_Z = -16.5F / 16.0F;
+    public static final float TIP_Z = (float) (-16.5 / ModelUnits.PIXELS_PER_BLOCK);
     /**
      * How far the tip is in front of the entity position, in blocks.
      */
-    public static final float TIP_LEAD = 2.0F / 16.0F;
+    public static final float TIP_LEAD = (float) (2.0 / ModelUnits.PIXELS_PER_BLOCK);
 
     /**
      * AzureLib renderer of the ballista arrow, model {@code geo/entity/ballista_arrow.geo.json}.

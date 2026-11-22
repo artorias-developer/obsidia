@@ -82,16 +82,6 @@ public final class ShapedEntities {
     }
 
     /**
-     * Tells whether any shaped entity is loaded in a level.
-     *
-     * @param level level to check
-     * @return whether some chunk of the level is marked
-     */
-    public static boolean isPresent(Level level) {
-        return !((ShapedEntityLevel) level).obsidia$getShapedChunks().isEmpty();
-    }
-
-    /**
      * Tells whether the hitboxes of a shaped entity may touch an area: whether a chunk the area lies in is marked. An
      * area across more than {@value #MAX_CHECKED_CHUNKS} chunks (a long ray) is not checked chunk by chunk and counts
      * as near while the level has any shaped entity. Usually one map lookup.
@@ -101,15 +91,30 @@ public final class ShapedEntities {
      * @return false when no shaped entity can reach the area, so the search can be skipped
      */
     public static boolean mayBeNear(Level level, AABB area) {
+        return mayBeNear(level, area.minX, area.minZ, area.maxX, area.maxZ);
+    }
+
+    /**
+     * Tells whether the hitboxes of a shaped entity may touch the horizontal extent of an area, like
+     * {@link #mayBeNear(Level, AABB)}, for callers that would otherwise build a box only for this check.
+     *
+     * @param level    level of the search
+     * @param areaMinX smallest x of the area
+     * @param areaMinZ smallest z of the area
+     * @param areaMaxX largest x of the area
+     * @param areaMaxZ largest z of the area
+     * @return false when no shaped entity can reach the area, so the search can be skipped
+     */
+    public static boolean mayBeNear(Level level, double areaMinX, double areaMinZ, double areaMaxX, double areaMaxZ) {
         Long2IntOpenHashMap chunks = ((ShapedEntityLevel) level).obsidia$getShapedChunks();
 
         if (chunks.isEmpty())
             return false;
 
-        int minX = SectionPos.blockToSectionCoord(Mth.floor(area.minX));
-        int minZ = SectionPos.blockToSectionCoord(Mth.floor(area.minZ));
-        int maxX = SectionPos.blockToSectionCoord(Mth.floor(area.maxX));
-        int maxZ = SectionPos.blockToSectionCoord(Mth.floor(area.maxZ));
+        int minX = SectionPos.blockToSectionCoord(Mth.floor(areaMinX));
+        int minZ = SectionPos.blockToSectionCoord(Mth.floor(areaMinZ));
+        int maxX = SectionPos.blockToSectionCoord(Mth.floor(areaMaxX));
+        int maxZ = SectionPos.blockToSectionCoord(Mth.floor(areaMaxZ));
 
         if ((maxX - minX + 1L) * (maxZ - minZ + 1L) > MAX_CHECKED_CHUNKS)
             return true;
@@ -183,7 +188,9 @@ public final class ShapedEntities {
     /**
      * Adds the step heights of the slanted hitboxes among the collision shapes to the step heights vanilla found from
      * the corners of the shapes: for each hitbox the lowest lift that lets the entity box end the horizontal movement
-     * on it, so an entity walks up a gently slanted beam like up a staircase.
+     * on it, so an entity walks up a gently slanted beam like up a staircase. Skipped by a chunk check of the box
+     * grown by the movement ({@link #mayBeNear}) for entities far from every shaped entity, so walking into walls
+     * elsewhere in the level costs no walk over the shapes.
      *
      * @param level   level of the movement
      * @param heights step heights vanilla found, sorted
@@ -197,13 +204,14 @@ public final class ShapedEntities {
      */
     public static float[] withStepHeights(Level level, float[] heights, AABB box, List<VoxelShape> shapes, double moveX, double moveZ,
                                           float maxStep, float skip) {
-        if (!isPresent(level))
+        if (!mayBeNear(level, box.minX + Math.min(0.0, moveX), box.minZ + Math.min(0.0, moveZ), box.maxX + Math.max(0.0, moveX),
+                box.maxZ + Math.max(0.0, moveZ)))
             return heights;
 
         float[] result = heights;
 
-        for (VoxelShape shape : shapes) {
-            if (!(shape instanceof OrientedBoxShape oriented))
+        for (int i = 0; i < shapes.size(); i++) {
+            if (!(shapes.get(i) instanceof OrientedBoxShape oriented))
                 continue;
 
             float height = (float) (oriented.stepHeight(box, moveX, moveZ, maxStep) + STEP_MARGIN);

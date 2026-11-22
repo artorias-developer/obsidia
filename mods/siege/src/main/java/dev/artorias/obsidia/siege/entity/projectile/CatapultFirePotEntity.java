@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.projectile;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.core.model.ShapedEntities;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.registry.ModItems;
@@ -43,12 +44,12 @@ public class CatapultFirePotEntity extends SiegeProjectileEntity {
      * Distance from the origin, the centre of the pot, back to its surface, in blocks (the model reaches 3.5 pixels
      * behind its centre).
      */
-    public static final double TAIL_OFFSET = 3.5 / 16.0;
+    public static final double TAIL_OFFSET = 3.5 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers the whole pot,
      * whose centre lies on the entity position.
      */
-    public static final double HITBOX_DROP = 5.0 / 16.0;
+    public static final double HITBOX_DROP = 5.0 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * Chance of every splashed spot except the impact spot, which always burns, to catch fire.
      */
@@ -70,6 +71,7 @@ public class CatapultFirePotEntity extends SiegeProjectileEntity {
     private static final int SHARD_PARTICLES = 16;
     private static final int FLAME_PARTICLES = 12;
     private static final double PARTICLE_SPREAD = 0.3;
+    private static final double FEET_SEARCH_HEIGHT = 1.0;
     private static final double FLAME_SIDE_SPEED = 0.05;
     private static final double FLAME_RISE_SPEED = 0.1;
     private static final float SHATTER_SOUND_VOLUME = 2.0F;
@@ -311,7 +313,7 @@ public class CatapultFirePotEntity extends SiegeProjectileEntity {
      * in the block under one (a slab, a path). On purpose every kind of entity, not only living ones: dropped items,
      * experience orbs, armor stands, vehicles and siege weapons lying or standing there burn as well; vanilla fire
      * immunity still protects the ones that cannot burn. One query of the entities in the box around the splashed
-     * spots.
+     * spots, grown by {@code FEET_SEARCH_HEIGHT} up and down to reach feet one block above or below a spot.
      *
      * @param splashed every splashed spot
      */
@@ -325,7 +327,7 @@ public class CatapultFirePotEntity extends SiegeProjectileEntity {
         if (box == null)
             return;
 
-        for (Entity entity : level().getEntities(this, box.inflate(0.0, 1.0, 0.0), Entity::isAlive)) {
+        for (Entity entity : level().getEntities(this, box.inflate(0.0, FEET_SEARCH_HEIGHT, 0.0), Entity::isAlive)) {
             BlockPos feet = entity.blockPosition();
 
             if (splashed.contains(feet) || splashed.contains(feet.above()))

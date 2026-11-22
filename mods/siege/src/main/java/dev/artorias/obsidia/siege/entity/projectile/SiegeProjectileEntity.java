@@ -56,6 +56,8 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
     public static final double RENDER_SIZE = 0.5;
 
     private static final double VELOCITY_EPSILON = 1.0E-3;
+    private static final double ARROW_RENDER_SCALE = 10.0;
+    private static final double RENDER_DISTANCE_PER_SIZE = 64.0;
     private static final EntityDataAccessor<Vector3f> DATA_VELOCITY =
             SynchedEntityData.defineId(SiegeProjectileEntity.class, EntityDataSerializers.VECTOR3);
 
@@ -115,14 +117,15 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
 
     /**
      * Uses vanilla's arrow rule with the fixed {@link #RENDER_SIZE} instead of the hitbox size, so a small hitbox
-     * does not shorten the distance the projectile is drawn from.
+     * does not shorten the distance the projectile is drawn from: the size times {@code ARROW_RENDER_SCALE} times
+     * {@code RENDER_DISTANCE_PER_SIZE} blocks, scaled by the entity distance setting.
      *
      * @param distance squared distance from the camera to the projectile
      * @return whether the projectile is close enough to be drawn
      */
     @Override
     public boolean shouldRenderAtSqrDistance(double distance) {
-        double range = RENDER_SIZE * 10.0 * 64.0 * getViewScale();
+        double range = RENDER_SIZE * ARROW_RENDER_SCALE * RENDER_DISTANCE_PER_SIZE * getViewScale();
         return distance < range * range;
     }
 

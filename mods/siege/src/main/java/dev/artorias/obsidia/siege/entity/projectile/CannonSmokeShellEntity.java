@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.projectile;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.core.model.ShapedEntities;
 import dev.artorias.obsidia.siege.config.CannonConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
@@ -33,12 +34,12 @@ public class CannonSmokeShellEntity extends SiegeProjectileEntity {
      * Distance from the origin, the centre of the shell, back to its surface, in blocks (the ball is 4 pixels across;
      * the fuse stands on its top).
      */
-    public static final double TAIL_OFFSET = 2.0 / 16.0;
+    public static final double TAIL_OFFSET = 2.0 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers the whole shell,
      * whose ball is centred on the entity position, with its fuse above.
      */
-    public static final double HITBOX_DROP = 2.0 / 16.0;
+    public static final double HITBOX_DROP = 2.0 / ModelUnits.PIXELS_PER_BLOCK;
 
     private static final double SURFACE_GAP = 0.01;
 

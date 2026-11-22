@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.projectile;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.core.model.ShapedEntities;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.entity.HiveBees;
@@ -38,12 +39,12 @@ public class CatapultBeehiveEntity extends SiegeProjectileEntity {
      * Distance from the origin, the centre of the beehive, back to its surface, in blocks (the model reaches 5 pixels
      * behind its centre).
      */
-    public static final double TAIL_OFFSET = 5.0 / 16.0;
+    public static final double TAIL_OFFSET = 5.0 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers the whole beehive,
      * whose centre lies on the entity position.
      */
-    public static final double HITBOX_DROP = 5.0 / 16.0;
+    public static final double HITBOX_DROP = 5.0 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * How far from the impact the bees look for the player they are angry at, in blocks.
      */

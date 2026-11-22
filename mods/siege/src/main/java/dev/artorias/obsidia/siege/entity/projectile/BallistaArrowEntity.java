@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.projectile;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
@@ -18,7 +19,7 @@ public class BallistaArrowEntity extends BallistaBoltEntity {
      * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers the arrowhead,
      * whose middle lies on the entity position.
      */
-    public static final double HITBOX_DROP = 2.0 / 16.0;
+    public static final double HITBOX_DROP = 2.0 / ModelUnits.PIXELS_PER_BLOCK;
 
     /**
      * Constructor used by the entity type (client spawn packets, loading from disk).

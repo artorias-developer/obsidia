@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.projectile;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
@@ -34,12 +35,12 @@ public class CatapultStoneFragmentEntity extends SiegeProjectileEntity {
      * Distance from the origin, the centre of the fragment, back to its surface, in blocks (the model reaches 2.25
      * pixels behind its centre).
      */
-    public static final double TAIL_OFFSET = 2.25 / 16.0;
+    public static final double TAIL_OFFSET = 2.25 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * How far the bottom of the hitbox lies below the entity position, in blocks; the hitbox covers the whole fragment,
      * whose centre lies on the entity position.
      */
-    public static final double HITBOX_DROP = 2.0 / 16.0;
+    public static final double HITBOX_DROP = 2.0 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * Largest number of blocks one hit breaks; each hit breaks between one and this many, at random.
      */
