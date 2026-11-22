@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -147,14 +148,20 @@ public final class EntityShape {
     }
 
     /**
-     * Adds the collision shapes of the solid hitboxes that touch an area, one {@link OrientedBoxShape} per hitbox.
+     * Adds the collision shapes of the solid hitboxes that touch an area, one {@link OrientedBoxShape} per hitbox. The
+     * original list is never changed: while the shapes are still that list, a copy of it is made on the first added
+     * shape only, so a check that touches no hitbox allocates nothing.
      *
-     * @param area   area of the movement being checked
-     * @param shapes list the collision shapes are added to
+     * @param area     area of the movement being checked
+     * @param shapes   collision shapes found so far: the original list or a copy already made from it
+     * @param original list that must not be changed, possibly immutable
+     * @return the shapes with the touching hitboxes added, or {@code shapes} itself when none touches the area
      */
-    public void collectCollisions(AABB area, List<VoxelShape> shapes) {
+    public List<VoxelShape> collectCollisions(AABB area, List<VoxelShape> shapes, List<VoxelShape> original) {
         if (!this.bounds.intersects(area))
-            return;
+            return shapes;
+
+        List<VoxelShape> result = shapes;
 
         for (int i = 0; i < this.model.size(); i++) {
             double x = this.centers[i * 3];
@@ -165,9 +172,15 @@ public final class EntityShape {
             double extentZ = this.extents[i * 3 + 2];
 
             if (this.model.solid(i) && area.intersects(x - extentX, y - extentY, z - extentZ, x + extentX, y + extentY, z + extentZ)
-                    && OrientedBoxes.overlaps(this.centers, this.axes, this.halfSizes, i, area))
-                shapes.add(new OrientedBoxShape(this, i, new AABB(x - extentX, y - extentY, z - extentZ, x + extentX, y + extentY, z + extentZ)));
+                    && OrientedBoxes.overlaps(this.centers, this.axes, this.halfSizes, i, area)) {
+                if (result == original)
+                    result = new ArrayList<>(original);
+
+                result.add(new OrientedBoxShape(this, i, new AABB(x - extentX, y - extentY, z - extentZ, x + extentX, y + extentY, z + extentZ)));
+            }
         }
+
+        return result;
     }
 
     /**
