@@ -3,11 +3,16 @@ package dev.artorias.obsidia.core.model;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.minecraft.core.SectionPos;
+import net.minecraft.util.AbortableIterationConsumer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.boss.EnderDragonPart;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.entity.EntitySection;
+import net.minecraft.world.level.entity.EntitySectionStorage;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -20,7 +25,7 @@ import java.util.function.Predicate;
 
 /**
  * Brings the hitboxes of {@link ShapedEntity shaped entities} into vanilla's entity searches: movement collisions
- * ({@link #withCollisions}) and the ray search of projectiles and the player's aim ({@link #withShapedCandidates}).
+ * ({@link #withCollisions}) and the ray search of projectiles and the player's aim ({@link #findRayCandidates}).
  * Hitboxes may reach out of the entity's own box, so shaped entities are looked up in the searched area grown by the
  * largest {@link ModelShape#reach() reach} of any loaded one, through the entity section index by class, which only
  * visits sections holding shaped entities. Every shaped entity marks the chunks its reach touches
@@ -31,6 +36,8 @@ public final class ShapedEntities {
     private static final EntityTypeTest<Entity, ShapedEntity> SHAPED = EntityTypeTest.forClass(ShapedEntity.class);
     private static final double STEP_MARGIN = 1.0E-5;
     private static final long MAX_CHECKED_CHUNKS = 16;
+    private static final double SECTION_PAD_SIDE = 2.0;
+    private static final double SECTION_PAD_BELOW = 4.0;
     private static volatile double reach;
 
     /**
@@ -252,22 +259,74 @@ public final class ShapedEntities {
     }
 
     /**
-     * Replaces the shaped entities vanilla found for a ray search with the ones whose hitboxes may touch the area:
-     * hitboxes reaching out of the entity's own box are found too, an own box touching the area while no hitbox
-     * does is left out.
+     * Finds the candidates of a ray search (projectiles, the player's aim) in one walk over the entity sections,
+     * instead of vanilla's lookup followed by a second lookup of shaped entities: entities that are not shaped are found
+     * like vanilla's {@code Level.getEntities(Entity, AABB, Predicate)} does (own box touching the area, the parts of an
+     * ender dragon added with it), shaped entities by their hitboxes in the area grown by the largest reach, so
+     * hitboxes reaching out of the entity's own box are found too and an own box touching the area while no hitbox
+     * does is left out. Sections vanilla would visit are walked through all their entities, the others only through
+     * their shaped ones (the section's class index). Each section is looked up directly by its position.
+     *
+     * @param level  level of the search
+     * @param except entity the search ignores, or null
+     * @param area   area of the search
+     * @param filter condition every found entity has to meet
+     * @return the candidates, or null when no shaped entity can reach the area, so the caller runs vanilla's search
+     */
+    @Nullable
+    public static List<Entity> findRayCandidates(Level level, @Nullable Entity except, AABB area, Predicate<? super Entity> filter) {
+        if (!mayBeNear(level, area))
+            return null;
+
+        EntitySectionStorage<Entity> sections = ((ShapedEntityLevel) level).obsidia$getEntitySections();
+
+        if (sections == null)
+            return replaceShaped(level, except, area, filter, level.getEntities(except, area, filter));
+
+        AABB wide = area.inflate(reach);
+        RayCandidates candidates = new RayCandidates(except, area, filter);
+        int nearMinX = SectionPos.posToSectionCoord(area.minX - SECTION_PAD_SIDE);
+        int nearMinY = SectionPos.posToSectionCoord(area.minY - SECTION_PAD_BELOW);
+        int nearMinZ = SectionPos.posToSectionCoord(area.minZ - SECTION_PAD_SIDE);
+        int nearMaxX = SectionPos.posToSectionCoord(area.maxX + SECTION_PAD_SIDE);
+        int nearMaxY = SectionPos.posToSectionCoord(area.maxY);
+        int nearMaxZ = SectionPos.posToSectionCoord(area.maxZ + SECTION_PAD_SIDE);
+        int maxX = SectionPos.posToSectionCoord(wide.maxX + SECTION_PAD_SIDE);
+        int maxY = SectionPos.posToSectionCoord(wide.maxY);
+        int maxZ = SectionPos.posToSectionCoord(wide.maxZ + SECTION_PAD_SIDE);
+
+        for (int x = SectionPos.posToSectionCoord(wide.minX - SECTION_PAD_SIDE); x <= maxX; x++) {
+            for (int z = SectionPos.posToSectionCoord(wide.minZ - SECTION_PAD_SIDE); z <= maxZ; z++) {
+                for (int y = SectionPos.posToSectionCoord(wide.minY - SECTION_PAD_BELOW); y <= maxY; y++) {
+                    EntitySection<Entity> section = sections.getSection(SectionPos.asLong(x, y, z));
+
+                    if (section == null || section.isEmpty() || !section.getStatus().isAccessible())
+                        continue;
+
+                    if (x >= nearMinX && x <= nearMaxX && y >= nearMinY && y <= nearMaxY && z >= nearMinZ && z <= nearMaxZ)
+                        section.getEntities(wide, candidates);
+                    else
+                        section.getEntities(SHAPED, wide, candidates);
+                }
+            }
+        }
+
+        return candidates.found;
+    }
+
+    /**
+     * Replaces the shaped entities vanilla found for a ray search with the ones whose hitboxes may touch the area,
+     * with a second lookup of the shaped entities; used only when the level's entity sections cannot be walked.
      *
      * @param level      level of the search
      * @param except     entity the search ignores, or null
      * @param area       area of the search
      * @param filter     condition every found entity has to meet
      * @param candidates entities vanilla found by their own boxes
-     * @return the candidates with the shaped entities replaced, or the given list when no shaped entity is near
+     * @return the candidates with the shaped entities replaced
      */
-    public static List<Entity> withShapedCandidates(Level level, @Nullable Entity except, AABB area, Predicate<? super Entity> filter,
-                                                    List<Entity> candidates) {
-        if (!mayBeNear(level, area))
-            return candidates;
-
+    private static List<Entity> replaceShaped(Level level, @Nullable Entity except, AABB area, Predicate<? super Entity> filter,
+                                              List<Entity> candidates) {
         List<ShapedEntity> found = level.getEntities(SHAPED, area.inflate(reach), filter);
         List<Entity> result = new ArrayList<>(candidates.size() + found.size());
 
@@ -286,5 +345,63 @@ public final class ShapedEntities {
         }
 
         return result;
+    }
+
+    /**
+     * Collects the candidates of one ray search while {@link #findRayCandidates} walks the entity sections; one
+     * instance per search serves every section.
+     */
+    private static final class RayCandidates implements AbortableIterationConsumer<Entity> {
+        private final List<Entity> found = new ArrayList<>();
+        @Nullable
+        private final Entity except;
+        private final AABB area;
+        private final Predicate<? super Entity> filter;
+
+        /**
+         * Creates the collector of one search.
+         *
+         * @param except entity the search ignores, or null
+         * @param area   area of the search
+         * @param filter condition every found entity has to meet
+         */
+        private RayCandidates(@Nullable Entity except, AABB area, Predicate<? super Entity> filter) {
+            this.except = except;
+            this.area = area;
+            this.filter = filter;
+        }
+
+        /**
+         * Takes a shaped entity whose hitboxes may touch the area, or another entity whose own box touches it, like
+         * vanilla together with the parts of an ender dragon.
+         *
+         * @param entity entity whose own box touches the grown area
+         * @return always {@link AbortableIterationConsumer.Continuation#CONTINUE}
+         */
+        @Override
+        public Continuation accept(Entity entity) {
+            if (entity instanceof ShapedEntity shaped) {
+                if (shaped != this.except && mayReach(shaped, this.area) && this.filter.test(entity)
+                        && shaped.getShape().bounds().intersects(this.area))
+                    this.found.add(entity);
+
+                return Continuation.CONTINUE;
+            }
+
+            if (!entity.getBoundingBox().intersects(this.area))
+                return Continuation.CONTINUE;
+
+            if (entity != this.except && this.filter.test(entity))
+                this.found.add(entity);
+
+            if (entity instanceof EnderDragon dragon) {
+                for (EnderDragonPart part : dragon.getSubEntities()) {
+                    if (entity != this.except && this.filter.test(part))
+                        this.found.add(part);
+                }
+            }
+
+            return Continuation.CONTINUE;
+        }
     }
 }

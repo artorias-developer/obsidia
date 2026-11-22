@@ -85,12 +85,12 @@ public class CatapultEntity extends SiegeWeaponEntity {
      * Launch speed of the boulder in the weakest throw, in blocks per tick; a target closer than this throw reaches is
      * overshot.
      */
-    public static final float MIN_THROW_SPEED = 1.0F;
+    public static final float MIN_THROW_SPEED = 0.85F;
     /**
      * Launch speed of the boulder in the strongest throw, in blocks per tick; a target farther than this throw reaches
      * is not reached.
      */
-    public static final float MAX_THROW_SPEED = 4.0F;
+    public static final float MAX_THROW_SPEED = 3.5F;
     /**
      * Farthest distance from the gunner's camera at which the catapult finds the point under the crosshair it throws
      * at, in blocks, see {@link #getAimDistance}.
@@ -151,27 +151,6 @@ public class CatapultEntity extends SiegeWeaponEntity {
             return new CatapultBeehiveEntity(ModEntities.CATAPULT_BEEHIVE, level(), ammo);
 
         return new CatapultBoulderEntity(ModEntities.CATAPULT_BOULDER, level(), ammo);
-    }
-
-    /**
-     * The boulder leaves at the strongest speed when nothing is aimed at; a throw at a target picks its own speed, see
-     * {@link #throwSpeedFor}.
-     *
-     * @return {@link #MAX_THROW_SPEED}, in blocks per tick
-     */
-    @Override
-    protected float getLaunchSpeed() {
-        return MAX_THROW_SPEED;
-    }
-
-    /**
-     * The boulder falls as fast as an arrow.
-     *
-     * @return {@link CatapultBoulderEntity#GRAVITY}
-     */
-    @Override
-    protected double getProjectileGravity() {
-        return CatapultBoulderEntity.GRAVITY;
     }
 
     /**

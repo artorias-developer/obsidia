@@ -61,12 +61,12 @@ public class CannonEntity extends SiegeWeaponEntity {
     /**
      * Launch speed of the ball, in blocks per tick.
      */
-    public static final float BALL_SPEED = 4.0F;
+    public static final float BALL_SPEED = 3.5F;
     /**
-     * Farthest distance from the gunner's camera at which a shot lands on the crosshair point, in blocks, see
-     * {@link #getAimDistance}.
+     * Farthest distance from the gunner's camera at which a shot is aimed at the crosshair point, in blocks, see
+     * {@link #getAimDistance}; the shot passes through it only as far as its fall allows.
      */
-    public static final double AIM_DISTANCE = 64.0;
+    public static final double AIM_DISTANCE = 128.0;
     /**
      * Number of pellets a grapeshot charge scatters into at the muzzle.
      */
@@ -133,27 +133,7 @@ public class CannonEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * The ball leaves at {@link #BALL_SPEED}.
-     *
-     * @return {@link #BALL_SPEED}, in blocks per tick
-     */
-    @Override
-    protected float getLaunchSpeed() {
-        return BALL_SPEED;
-    }
-
-    /**
-     * The ball, the smoke shell and the grapeshot pellets fall half as fast as an arrow.
-     *
-     * @return {@link CannonBallEntity#GRAVITY}
-     */
-    @Override
-    protected double getProjectileGravity() {
-        return CannonBallEntity.GRAVITY;
-    }
-
-    /**
-     * The cannon lands its shots on the crosshair up to {@link #AIM_DISTANCE}.
+     * The cannon aims its shots at the crosshair point up to {@link #AIM_DISTANCE}.
      *
      * @return {@link #AIM_DISTANCE}, in blocks
      */

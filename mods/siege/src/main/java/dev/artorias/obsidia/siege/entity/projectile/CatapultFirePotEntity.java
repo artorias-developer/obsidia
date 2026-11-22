@@ -36,9 +36,9 @@ import java.util.Set;
  */
 public class CatapultFirePotEntity extends SiegeProjectileEntity {
     /**
-     * Gravity of the pot: the same as an arrow's.
+     * Gravity of the pot: the same as the boulder's, so the catapult aims both alike.
      */
-    public static final double GRAVITY = ARROW_GRAVITY;
+    public static final double GRAVITY = CatapultBoulderEntity.GRAVITY;
     /**
      * Distance from the origin, the centre of the pot, back to its surface, in blocks (the model reaches 3.5 pixels
      * behind its centre).
@@ -99,7 +99,7 @@ public class CatapultFirePotEntity extends SiegeProjectileEntity {
     }
 
     /**
-     * Falls as fast as an arrow.
+     * Falls as fast as the boulder.
      *
      * @return the downward acceleration per tick, {@link #GRAVITY}
      */

@@ -27,8 +27,9 @@ public abstract class ProjectileUtilMixin {
     }
 
     /**
-     * Replaces the shaped entities among the candidates with the ones whose hitboxes may touch the searched area,
-     * see {@link ShapedEntities#withShapedCandidates}.
+     * Near shaped entities, finds the candidates in one walk over the entity sections, the shaped ones by the
+     * hitboxes that may touch the searched area instead of their own box, see {@link ShapedEntities#findRayCandidates};
+     * elsewhere runs vanilla's lookup.
      *
      * @param level    level of the search
      * @param except   entity the search ignores
@@ -44,7 +45,9 @@ public abstract class ProjectileUtilMixin {
             target = "Lnet/minecraft/world/level/Level;getEntities(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;"))
     private static List<Entity> obsidia$findShapedEntities(Level level, Entity except, AABB area, Predicate<? super Entity> filter,
                                                           Operation<List<Entity>> original) {
-        return ShapedEntities.withShapedCandidates(level, except, area, filter, original.call(level, except, area, filter));
+        List<Entity> found = ShapedEntities.findRayCandidates(level, except, area, filter);
+
+        return found != null ? found : original.call(level, except, area, filter);
     }
 
     /**

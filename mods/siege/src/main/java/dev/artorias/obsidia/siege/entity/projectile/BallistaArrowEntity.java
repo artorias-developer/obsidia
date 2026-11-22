@@ -6,8 +6,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * The dedicated ballista arrow in flight: same physics as {@link BallistaBoltEntity} (falls 4 times slower than an
- * arrow), drawn with its own AzureLib model and returned as a ballista arrow item on pickup.
+ * The dedicated ballista arrow in flight: same physics as {@link BallistaBoltEntity} (falls with its
+ * gravity), drawn with its own AzureLib model and returned as a ballista arrow item on pickup.
  */
 public class BallistaArrowEntity extends BallistaBoltEntity {
     /**

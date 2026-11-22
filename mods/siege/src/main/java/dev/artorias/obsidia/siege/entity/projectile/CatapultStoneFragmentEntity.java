@@ -27,9 +27,9 @@ import java.util.List;
  */
 public class CatapultStoneFragmentEntity extends SiegeProjectileEntity {
     /**
-     * Gravity of the fragment: the same as an arrow's.
+     * Gravity of the fragment: the same as the boulder's, so the catapult aims both alike.
      */
-    public static final double GRAVITY = ARROW_GRAVITY;
+    public static final double GRAVITY = CatapultBoulderEntity.GRAVITY;
     /**
      * Distance from the origin, the centre of the fragment, back to its surface, in blocks (the model reaches 2.25
      * pixels behind its centre).
@@ -79,7 +79,7 @@ public class CatapultStoneFragmentEntity extends SiegeProjectileEntity {
     }
 
     /**
-     * Falls as fast as an arrow.
+     * Falls as fast as the boulder.
      *
      * @return the downward acceleration per tick, {@link #GRAVITY}
      */

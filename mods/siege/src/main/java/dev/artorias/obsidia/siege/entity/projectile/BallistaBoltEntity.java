@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.projectile;
 
+import dev.artorias.obsidia.siege.mixin.AbstractArrowAccessor;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -25,9 +26,11 @@ import org.jetbrains.annotations.Nullable;
  */
 public class BallistaBoltEntity extends SiegeProjectileEntity {
     /**
-     * Gravity of the bolt: 4 times weaker than an arrow's.
+     * Gravity of the bolt, in blocks per tick squared, 4 times weaker than an arrow's: with
+     * {@link dev.artorias.obsidia.siege.entity.siege.BallistaEntity#BOLT_SPEED} a bolt sinks about 1 block below the
+     * crosshair at 64 blocks and 5 at 128, and the ballista reaches about 415 blocks at its highest elevation.
      */
-    public static final double GRAVITY = ARROW_GRAVITY / 4.0;
+    public static final double GRAVITY = 0.0125;
     /**
      * Distance from the origin back to the tail of the vanilla arrow model, in blocks.
      */
@@ -44,6 +47,11 @@ public class BallistaBoltEntity extends SiegeProjectileEntity {
      * Number of potion particles a tipped bolt spawns at a time, like a vanilla tipped arrow.
      */
     public static final int POTION_PARTICLES = 2;
+    /**
+     * How long a bolt lies in a block before it disappears, in ticks: 30 seconds, half of a vanilla arrow's minute, so
+     * the bolts of a bombardment do not pile up in the entity sections every search walks through.
+     */
+    public static final int GROUND_LIFETIME_TICKS = 600;
 
     private static final double POTION_PARTICLE_SPREAD = 0.5;
     private static final int POTION_DURATION_DIVISOR = 8;
@@ -157,6 +165,18 @@ public class BallistaBoltEntity extends SiegeProjectileEntity {
     }
 
     /**
+     * Counts the time the bolt lies in a block like a vanilla arrow (the same counter, saved and reset by vanilla) and
+     * removes it after {@link #GROUND_LIFETIME_TICKS} instead of a vanilla arrow's minute. Runs on the server only.
+     */
+    @Override
+    protected void tickDespawn() {
+        super.tickDespawn();
+
+        if (((AbstractArrowAccessor) this).obsidia$getLife() >= GROUND_LIFETIME_TICKS)
+            discard();
+    }
+
+    /**
      * Applies the effects of the ammo after a hit: potion effects of a tipped arrow (base potion at 1/8 duration,
      * like vanilla arrows, custom effects as is) and glowing from a spectral arrow.
      *
@@ -185,7 +205,7 @@ public class BallistaBoltEntity extends SiegeProjectileEntity {
     }
 
     /**
-     * Falls 4 times slower than an arrow.
+     * Falls with {@link #GRAVITY}.
      *
      * @return the downward acceleration per tick, {@link #GRAVITY}
      */

@@ -12,9 +12,11 @@ import net.minecraft.world.level.Level;
  */
 public class CatapultBoulderEntity extends ExplosiveProjectileEntity {
     /**
-     * Gravity of the boulder: the same as an arrow's.
+     * Gravity of the boulder, in blocks per tick squared, shared by everything the catapult throws: with
+     * {@link dev.artorias.obsidia.siege.entity.siege.CatapultEntity#MAX_THROW_SPEED} it gives the catapult a range of
+     * 176 blocks.
      */
-    public static final double GRAVITY = ARROW_GRAVITY;
+    public static final double GRAVITY = 0.0335;
     /**
      * Distance from the origin, the centre of the boulder, back to its surface, in blocks (the model reaches 5 pixels
      * behind its centre).
@@ -48,7 +50,7 @@ public class CatapultBoulderEntity extends ExplosiveProjectileEntity {
     }
 
     /**
-     * Falls as fast as an arrow.
+     * Falls with {@link #GRAVITY}.
      *
      * @return the downward acceleration per tick, {@link #GRAVITY}
      */

@@ -141,20 +141,6 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      */
     public static final double MIN_CONVERGENCE_AHEAD = 1.0;
     /**
-     * Highest elevation above the horizon a shot is raised to so that it falls onto the crosshair point, as a slope
-     * (the tangent of 45 degrees), see {@link #aimAt}.
-     */
-    public static final double MAX_AIM_SLOPE = 1.0;
-    /**
-     * Most corrections of the elevation of a shot while allowing for its fall, see {@link #aimAt}.
-     */
-    public static final int AIM_ITERATIONS = 16;
-    /**
-     * How far below the crosshair point a shot may still pass and count as aimed at it, in blocks, see
-     * {@link #aimAt}.
-     */
-    public static final double AIM_TOLERANCE = 0.01;
-    /**
      * Length of the pieces a crosshair line is searched for entities in, nearest first, in blocks, see
      * {@link #clipEntities}.
      */
@@ -189,14 +175,18 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      */
     public static final int HURT_FLASH_TICKS = 10;
     /**
-     * How often a resting weapon checks whether it should start falling and refreshes the fluids it touches, in ticks;
-     * a weapon in motion moves and checks fluids every tick.
+     * How often a resting weapon checks whether it should start falling, in ticks; a weapon in motion moves every
+     * tick.
      */
     public static final int REST_PHYSICS_INTERVAL = 4;
     /**
+     * How often a moving weapon refreshes the fluids it touches, in ticks.
+     */
+    public static final int MOVING_FLUID_INTERVAL = 10;
+    /**
      * How often a resting weapon runs the full movement, in ticks, a multiple of {@link #REST_PHYSICS_INTERVAL}: in
      * between only a thin layer under it is checked for support, and the effects of the blocks it stands in (fire,
-     * berry bushes) are applied only on these ticks.
+     * berry bushes) are applied and the fluids it touches are refreshed only on these ticks.
      */
     public static final int REST_FULL_PHYSICS_INTERVAL = 20;
     /**
@@ -480,21 +470,6 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         projectile.shoot(direction.x, direction.y, direction.z, speed, inaccuracy);
         level().addFreshEntity(projectile);
     }
-
-    /**
-     * Returns the speed the weapon launches its projectile at, used to allow for the fall of a shot, see
-     * {@link #aimAt}.
-     *
-     * @return launch speed in blocks per tick, from the weapon's settings
-     */
-    protected abstract float getLaunchSpeed();
-
-    /**
-     * Returns how fast the weapon's projectile falls, used to allow for the fall of a shot, see {@link #aimAt}.
-     *
-     * @return downward acceleration of the projectile per tick
-     */
-    protected abstract double getProjectileGravity();
 
     /**
      * Returns the farthest distance from the gunner's camera at which a shot aims at the point under the crosshair, see
@@ -1633,18 +1608,21 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     }
 
     /**
-     * Refreshes the fluids the weapon touches, and is pushed by them, only when its box changed since the last check
-     * or every {@link #REST_PHYSICS_INTERVAL} ticks: a weapon standing still touches the same blocks, so only a fluid
-     * flowing in or away can change the result, and that is seen a few ticks later. Between checks the fluid heights
-     * of the last check are kept, so being in water or lava stays as it was.
+     * Refreshes the fluids the weapon touches, and is pushed by them, every {@link #MOVING_FLUID_INTERVAL} ticks while
+     * its box changed since the last check (the weapon moves) and every {@link #REST_FULL_PHYSICS_INTERVAL} ticks
+     * while it stands still: a moving weapon enters or leaves a fluid at most half a second late, and a weapon
+     * standing still touches the same blocks, so only a fluid flowing in or away can change the result, and that is
+     * seen within a second. Between checks the fluid heights of the last check are kept, so being in water or lava
+     * stays as it was.
      *
      * @return whether the weapon is in water or lava
      */
     @Override
     protected boolean updateInWaterStateAndDoFluidPushing() {
         AABB box = getBoundingBox();
+        int interval = box == this.fluidCheckedBox ? REST_FULL_PHYSICS_INTERVAL : MOVING_FLUID_INTERVAL;
 
-        if (box == this.fluidCheckedBox && (this.tickCount + getId()) % REST_PHYSICS_INTERVAL != 0)
+        if ((this.tickCount + getId()) % interval != 0)
             return isInWater() || isInLava();
 
         this.fluidCheckedBox = box;
@@ -2630,8 +2608,9 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * Computes the direction the projectile leaves the ammo slot in, so it converges on the crosshair instead of
      * flying parallel to the view below it. The line from the gunner's camera along the weapon's aim (for a weapon
      * turning with a delay, where the crosshair will be once the weapon has caught up) is traced once, see
-     * {@link #traceCrosshair}; the projectile is aimed from the slot at the nearest
-     * hit, or at the end of the line ({@link #getAimDistance}), allowing for its fall, see {@link #aimAt}. Without a gunner in the
+     * {@link #traceCrosshair}; the projectile is aimed from the slot straight at the nearest hit, or at the end of the
+     * line ({@link #getAimDistance}), without allowing for its fall, like a vanilla arrow: it leaves on the crosshair,
+     * never rises above it and sinks below it with distance, a weak gravity keeping that drop small. Without a gunner in the
      * gunner seat, or when the point lies less than {@link #MIN_CONVERGENCE_AHEAD} in front of the slot, it leaves
      * along the aim. A throwing weapon
      * ({@link #isThrowing()}) gets the aim too and aims at {@link #getThrowTarget} by itself in
@@ -2652,54 +2631,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         if (target.subtract(slot).dot(aim) < MIN_CONVERGENCE_AHEAD)
             return aim;
 
-        return aimAt(slot, target);
-    }
-
-    /**
-     * Computes the direction a projectile leaving the ammo slot is launched in so that, falling, it passes through the
-     * crosshair point, see {@link #getLaunchDirection}. The flight is followed tick by tick ({@link #heightOver} with
-     * {@link #getLaunchSpeed} and {@link #getProjectileGravity}), starting from the straight line to the point; every
-     * time the projectile passes below the point, the slope of the shot is raised by the height it missed by over the
-     * distance, which brings it up to the lowest arc through the point within a few flights. The search ends within
-     * {@link #AIM_TOLERANCE}, at {@link #MAX_AIM_SLOPE}, after {@link #AIM_ITERATIONS} or once a higher shot passes
-     * lower, past the farthest reach: a point out of reach gets the shot that passes highest over it.
-     *
-     * @param slot   world position of the ammo slot the projectile leaves from
-     * @param target world point under the crosshair, at least {@link #MIN_CONVERGENCE_AHEAD} in front of the slot
-     * @return normalized launch direction
-     */
-    private Vec3 aimAt(Vec3 slot, Vec3 target) {
-        Vec3 toTarget = target.subtract(slot);
-        double distance = toTarget.horizontalDistance();
-        double gravity = getProjectileGravity();
-
-        if (gravity <= 0.0 || distance < MIN_CONVERGENCE_AHEAD)
-            return toTarget.normalize();
-
-        float speed = getLaunchSpeed();
-        double slope = toTarget.y / distance;
-        double bestSlope = slope;
-        double bestHeight = Double.NEGATIVE_INFINITY;
-
-        for (int iteration = 0; iteration < AIM_ITERATIONS; iteration++) {
-            double horizontal = 1.0 / Math.sqrt(1.0 + slope * slope);
-            double height = heightOver(speed, horizontal, slope * horizontal, distance, gravity);
-
-            if (height <= bestHeight)
-                break;
-
-            bestSlope = slope;
-            bestHeight = height;
-
-            double miss = toTarget.y - height;
-
-            if (miss < AIM_TOLERANCE || slope >= MAX_AIM_SLOPE)
-                break;
-
-            slope = Math.min(slope + miss / distance, MAX_AIM_SLOPE);
-        }
-
-        return new Vec3(toTarget.x / distance, bestSlope, toTarget.z / distance).normalize();
+        return target.subtract(slot).normalize();
     }
 
     /**
@@ -2819,8 +2751,10 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
             double end = Math.min(start + ENTITY_SEARCH_SEGMENT, length);
             AABB segment = new AABB(from.add(direction.scale(start)), from.add(direction.scale(end))).inflate(ENTITY_SEARCH_MARGIN);
             Predicate<Entity> pickable = entity -> entity != this && !hasPassenger(entity) && !entity.isSpectator() && entity.isPickable();
-            List<Entity> entities = ShapedEntities.withShapedCandidates(level(), gunner, segment, pickable,
-                    level().getEntities(gunner, segment, pickable));
+            List<Entity> entities = ShapedEntities.findRayCandidates(level(), gunner, segment, pickable);
+
+            if (entities == null)
+                entities = level().getEntities(gunner, segment, pickable);
 
             for (Entity entity : entities) {
                 Optional<Vec3> hit = ShapedEntities.hitBox(entity).inflate(entity.getPickRadius()).clip(from, to);

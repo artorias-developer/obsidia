@@ -44,12 +44,12 @@ public class BallistaEntity extends SiegeWeaponEntity {
     /**
      * Launch speed of the bolt, in blocks per tick.
      */
-    public static final float BOLT_SPEED = 6.0F;
+    public static final float BOLT_SPEED = 5.0F;
     /**
-     * Farthest distance from the gunner's camera at which a shot lands on the crosshair point, in blocks, see
-     * {@link #getAimDistance}.
+     * Farthest distance from the gunner's camera at which a shot is aimed at the crosshair point, in blocks, see
+     * {@link #getAimDistance}; the shot passes through it only as far as its fall allows.
      */
-    public static final double AIM_DISTANCE = 64.0;
+    public static final double AIM_DISTANCE = 128.0;
 
     private static final float SHOT_SOUND_VOLUME = 1.5F;
     private static final float SHOT_SOUND_PITCH = 0.6F;
@@ -105,27 +105,7 @@ public class BallistaEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * The bolt leaves at {@link #BOLT_SPEED}.
-     *
-     * @return {@link #BOLT_SPEED}, in blocks per tick
-     */
-    @Override
-    protected float getLaunchSpeed() {
-        return BOLT_SPEED;
-    }
-
-    /**
-     * Vanilla arrows, the ballista arrow and the bola all fall 4 times slower than an arrow.
-     *
-     * @return {@link BallistaBoltEntity#GRAVITY}
-     */
-    @Override
-    protected double getProjectileGravity() {
-        return BallistaBoltEntity.GRAVITY;
-    }
-
-    /**
-     * The ballista lands its shots on the crosshair up to {@link #AIM_DISTANCE}.
+     * The ballista aims its shots at the crosshair point up to {@link #AIM_DISTANCE}.
      *
      * @return {@link #AIM_DISTANCE}, in blocks
      */

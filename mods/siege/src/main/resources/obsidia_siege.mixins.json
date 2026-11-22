@@ -3,9 +3,11 @@
   "package": "dev.artorias.obsidia.siege.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "AbstractArrowAccessor",
     "AbstractArrowMixin",
     "EntityMixin",
     "ExplosionMixin",
+    "LevelMixin",
     "LivingEntityMixin",
     "PlayerListMixin",
     "PlayerMixin"

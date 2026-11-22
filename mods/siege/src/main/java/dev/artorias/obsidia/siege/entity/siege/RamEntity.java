@@ -163,26 +163,6 @@ public class RamEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * The ram launches nothing.
-     *
-     * @return 0
-     */
-    @Override
-    protected float getLaunchSpeed() {
-        return 0.0F;
-    }
-
-    /**
-     * The ram launches nothing.
-     *
-     * @return 0
-     */
-    @Override
-    protected double getProjectileGravity() {
-        return 0.0;
-    }
-
-    /**
      * The ram aims at nothing beyond its head.
      *
      * @return 0
