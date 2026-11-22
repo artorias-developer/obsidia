@@ -1,15 +1,19 @@
 package dev.artorias.obsidia.siege.entity.siege;
 
 import dev.artorias.obsidia.core.api.ModelUnits;
+import dev.artorias.obsidia.core.model.ShapedEntities;
 import dev.artorias.obsidia.siege.config.MantletConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.registry.ModItems;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -17,8 +21,11 @@ import org.jetbrains.annotations.Nullable;
  * Mantlet: a wheeled wooden shield two players hide behind, 80 health by default. It is unarmed
  * ({@link SiegeWeaponProperties#armed()} false): it takes no ammo, never reloads or fires, and its gunner only turns it
  * after the view at a limited speed and rolls it with the movement keys. The wall and the wheels stop arrows, cannon
- * balls and walking entities like the parts of every siege weapon, the pole dragged behind it does not. Health, break
- * hardness and rolling speed come from {@link MantletConfig}.
+ * balls and walking entities like the parts of every siege weapon, the pole dragged behind it does not. Like a held
+ * shield it also stops explosions: an entity is not hurt by an explosion, though still pushed, when the wall or a
+ * wheel stands between the explosion and the middle of the entity ({@link #shieldsFrom}), so it covers only the
+ * players behind the wall, not those beside it or in front of it. Health, break hardness and rolling speed come from
+ * {@link MantletConfig}.
  */
 public class MantletEntity extends SiegeWeaponEntity {
     /**
@@ -44,6 +51,12 @@ public class MantletEntity extends SiegeWeaponEntity {
             .build();
 
     /**
+     * How far, in blocks, the wall and the wheels may reach out of the mantlet's own box when it is turned; the search
+     * for mantlets between an explosion and an entity grows the segment's box by it.
+     */
+    private static final double SOLID_REACH = 0.25;
+
+    /**
      * Creates a mantlet with {@link #PROPERTIES}.
      *
      * @param type  entity type of the mantlet
@@ -51,6 +64,33 @@ public class MantletEntity extends SiegeWeaponEntity {
      */
     public MantletEntity(EntityType<? extends MantletEntity> type, Level level) {
         super(type, level, PROPERTIES);
+    }
+
+    /**
+     * Tells whether a mantlet shields an entity from an explosion: whether the segment from the centre of the
+     * explosion to the middle of the entity's box passes through the wall or a wheel of a mantlet other than the
+     * entity itself. Explosions are rare and the mantlets are searched only when a shaped entity is near the segment,
+     * so entities away from mantlets pay one map lookup.
+     *
+     * @param explosion the explosion
+     * @param entity    entity the explosion hits
+     * @return whether the entity is covered and takes no damage
+     */
+    public static boolean shieldsFrom(Explosion explosion, Entity entity) {
+        Level level = entity.level();
+        Vec3 from = explosion.center();
+        Vec3 to = entity.getBoundingBox().getCenter();
+        AABB area = new AABB(from, to).inflate(SOLID_REACH);
+
+        if (!ShapedEntities.mayBeNear(level, area))
+            return false;
+
+        for (MantletEntity mantlet : level.getEntitiesOfClass(MantletEntity.class, area)) {
+            if (mantlet != entity && mantlet.getShape().crossesSolid(from, to))
+                return true;
+        }
+
+        return false;
     }
 
     /**
