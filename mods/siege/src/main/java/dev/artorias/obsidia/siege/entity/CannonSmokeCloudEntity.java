@@ -54,7 +54,7 @@ public class CannonSmokeCloudEntity extends Entity {
     /**
      * Number of smoke puffs alive at a time per cubic block of the cloud.
      */
-    public static final double PUFF_DENSITY = 0.35;
+    public static final double PUFF_DENSITY = 0.175;
     /**
      * Fewest smoke puffs alive at a time, for the smallest clouds.
      */
@@ -62,11 +62,11 @@ public class CannonSmokeCloudEntity extends Entity {
     /**
      * Narrowest smoke puff at full size, in blocks.
      */
-    public static final float PUFF_MIN_SIZE = 2.1F;
+    public static final float PUFF_MIN_SIZE = 3.0F;
     /**
      * Widest smoke puff at full size, in blocks.
      */
-    public static final float PUFF_MAX_SIZE = 3.4F;
+    public static final float PUFF_MAX_SIZE = 4.8F;
     /**
      * Shortest life of a smoke puff, in ticks.
      */
@@ -220,7 +220,7 @@ public class CannonSmokeCloudEntity extends Entity {
 
     /**
      * Draws the smoke on a client. On the first tick the number of puffs follows from the volume and
-     * {@link #PUFF_DENSITY}: about 180 at radius 5 and 750 at radius 8. They are added over the first
+     * {@link #PUFF_DENSITY}: about 90 at radius 5 and 375 at radius 8. They are added over the first
      * {@link #START_TICKS} ticks instead of all in one frame, so a large cloud causes no frame spike. A new cloud (at
      * most {@link #FRESH_TICKS} old) bursts out of its centre with a pop and a hiss; a cloud seen for the first time
      * later fills in place, without the sounds. Then puffs keep appearing at random places of the cloud, as many as die

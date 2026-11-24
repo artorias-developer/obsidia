@@ -65,10 +65,6 @@ configure([rootProject] + modProjects) {
 		modCompileOnly "maven.modrinth:jade:${rootProject.jade_version}"
 		modLocalRuntime "maven.modrinth:jade:${rootProject.jade_version}"
 
-		// BetterF3: dev only, a clearer debug screen; Cloth Config is its required dependency
-		modLocalRuntime "maven.modrinth:betterf3:${rootProject.betterf3_version}"
-		modLocalRuntime "maven.modrinth:cloth-config:${rootProject.cloth_config_version}"
-
 		// EMI and JEI: optional recipe viewers; the game runs with the one named by recipe_viewer (emi, jei or none)
 		modCompileOnly "dev.emi:emi-fabric:${rootProject.emi_version}:api"
 		modCompileOnly "mezz.jei:jei-${rootProject.minecraft_version}-common-api:${rootProject.jei_version}"
