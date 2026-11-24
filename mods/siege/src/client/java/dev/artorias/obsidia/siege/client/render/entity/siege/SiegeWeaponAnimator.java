@@ -110,6 +110,17 @@ public class SiegeWeaponAnimator<T extends SiegeWeaponEntity> extends AzEntityAn
     }
 
     /**
+     * Returns the controller every animation of the weapon plays on, for subclasses that play animations of their own
+     * state on it.
+     *
+     * @return the controller, or null before the controllers are registered
+     */
+    @Nullable
+    protected AzAnimationController<T> getController() {
+        return this.controller;
+    }
+
+    /**
      * Returns the animation file of the weapon.
      *
      * @param weapon weapon being animated, unused

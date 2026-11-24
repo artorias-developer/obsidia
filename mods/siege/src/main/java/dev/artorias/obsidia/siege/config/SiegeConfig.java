@@ -6,7 +6,7 @@ import dev.artorias.obsidia.siege.ObsidiaSiege;
 
 /**
  * Settings of Obsidia Siege stored in {@code config/obsidia_siege.json}, one section per weapon (the mantlet
- * included) and one for the repair hammer. Loading, saving and the immutable current snapshot come from {@link ConfigFile}.
+ * and the cloud ladder included) and one for the repair hammer. Loading, saving and the immutable current snapshot come from {@link ConfigFile}.
  */
 public final class SiegeConfig implements ModConfig {
     /**
@@ -34,6 +34,10 @@ public final class SiegeConfig implements ModConfig {
      * Mantlet settings.
      */
     public MantletConfig mantlet = new MantletConfig();
+    /**
+     * Cloud ladder settings.
+     */
+    public CloudLadderConfig cloudLadder = new CloudLadderConfig();
     /**
      * Repair hammer settings.
      */
@@ -83,6 +87,11 @@ public final class SiegeConfig implements ModConfig {
             this.mantlet = new MantletConfig();
 
         this.mantlet.validate();
+
+        if (this.cloudLadder == null)
+            this.cloudLadder = new CloudLadderConfig();
+
+        this.cloudLadder.validate();
 
         if (this.repairHammer == null)
             this.repairHammer = new RepairHammerConfig();

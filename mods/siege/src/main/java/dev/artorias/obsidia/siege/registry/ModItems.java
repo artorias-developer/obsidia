@@ -5,6 +5,7 @@ import dev.artorias.obsidia.siege.ObsidiaSiege;
 import dev.artorias.obsidia.siege.entity.siege.BallistaEntity;
 import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
 import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
+import dev.artorias.obsidia.siege.entity.siege.CloudLadderEntity;
 import dev.artorias.obsidia.siege.entity.siege.MantletEntity;
 import dev.artorias.obsidia.siege.entity.siege.RamEntity;
 import dev.artorias.obsidia.siege.item.RepairHammerItem;
@@ -91,6 +92,12 @@ public final class ModItems {
             new SiegeWeaponItem(ModEntities.MANTLET, MantletEntity.PROPERTIES, new Item.Properties().stacksTo(1)));
 
     /**
+     * Item that places a cloud ladder.
+     */
+    public static final SiegeWeaponItem CLOUD_LADDER = ObsidiaSiege.REGISTRAR.item("cloud_ladder",
+            new SiegeWeaponItem(ModEntities.CLOUD_LADDER, CloudLadderEntity.PROPERTIES, new Item.Properties().stacksTo(1)));
+
+    /**
      * Hammer that repairs every siege weapon.
      */
     public static final RepairHammerItem REPAIR_HAMMER = ObsidiaSiege.REGISTRAR.item("repair_hammer",
@@ -104,11 +111,11 @@ public final class ModItems {
 
     /**
      * Registers the items and adds them to their sections of the Obsidia creative tab: the repair hammer to the tools,
-     * the weapons and the mantlet to the spawn items and the ammo to the ammo.
+     * the weapons, the mantlet and the cloud ladder to the spawn items and the ammo to the ammo.
      */
     public static void init() {
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, REPAIR_HAMMER);
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.SPAWN_ITEMS, BALLISTA, CANNON, CATAPULT, RAM, MANTLET);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.SPAWN_ITEMS, BALLISTA, CANNON, CATAPULT, RAM, MANTLET, CLOUD_LADDER);
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.AMMO, BALLISTA_ARROW, BALLISTA_BOLA, CANNON_BALL, CANNON_SMOKE_SHELL, CANNON_GRAPESHOT, CATAPULT_BOULDER, CATAPULT_STONE_BUNDLE, CATAPULT_FIRE_POT,
                 CATAPULT_BEEHIVE);
     }
