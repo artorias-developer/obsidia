@@ -91,12 +91,12 @@ public class CatapultEntity extends SiegeWeaponEntity {
      * Launch speed of the boulder in the strongest throw, in blocks per tick; a target farther than this throw reaches
      * is not reached.
      */
-    public static final float MAX_THROW_SPEED = 3.5F;
+    public static final float MAX_THROW_SPEED = 3.72F;
     /**
      * Farthest distance from the gunner's camera at which the catapult finds the point under the crosshair it throws
      * at, in blocks, see {@link #getAimDistance}.
      */
-    public static final double AIM_DISTANCE = 128.0;
+    public static final double AIM_DISTANCE = 192.0;
 
     private static final float THROW_SOUND_VOLUME = 2.0F;
     private static final float THROW_SOUND_PITCH = 0.5F;

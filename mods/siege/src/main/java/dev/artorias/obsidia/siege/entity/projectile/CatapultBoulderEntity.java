@@ -15,7 +15,7 @@ public class CatapultBoulderEntity extends ExplosiveProjectileEntity {
     /**
      * Gravity of the boulder, in blocks per tick squared, shared by everything the catapult throws: with
      * {@link dev.artorias.obsidia.siege.entity.siege.CatapultEntity#MAX_THROW_SPEED} it gives the catapult a range of
-     * 176 blocks.
+     * 192 blocks.
      */
     public static final double GRAVITY = 0.0335;
     /**
