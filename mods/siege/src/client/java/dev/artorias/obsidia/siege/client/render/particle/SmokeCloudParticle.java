@@ -11,10 +11,10 @@ import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.util.Mth;
 
 /**
- * Puff of the dense smoke of a smoke cloud ({@link CannonSmokeCloudEntity}): a large, dark grey, translucent puff with a
- * campfire smoke sprite, of the size and life given in its {@link SmokeCloudParticleOptions}. Its transparency never
- * changes: translucent particles write depth, so a nearly transparent puff in front would hide the puffs drawn after it
- * behind it and leave a hole in the cloud. It appears by growing from {@link #START_SCALE} of its size over
+ * Puff of the dense smoke of a smoke cloud ({@link CannonSmokeCloudEntity}): a large, dark grey, opaque puff with a
+ * campfire smoke sprite, of the size and life given in its {@link SmokeCloudParticleOptions}. The sprite has only fully
+ * transparent and fully opaque pixels, so the puff is drawn opaque with its transparent pixels cut out: shader packs draw
+ * translucent particles in their own pass with their own blending, where the smoke would be see-through. It appears by growing from {@link #START_SCALE} of its size over
  * {@link #GROW_TICKS}, hangs still and vanishes by shrinking over its last {@link #SHRINK_TICKS}. A puff given a speed
  * flies, slowed by
  * {@link CannonSmokeCloudEntity#PUFF_FRICTION} every tick, and stops at blocks; once it stands still it no longer moves
@@ -23,7 +23,6 @@ import net.minecraft.util.Mth;
 public class SmokeCloudParticle extends TextureSheetParticle {
     private static final float MIN_GREY = 0.35F;
     private static final float GREY_SPREAD = 0.1F;
-    private static final float ALPHA = 0.9F;
     private static final float GROW_TICKS = 10.0F;
     private static final float SHRINK_TICKS = 20.0F;
     private static final float START_SCALE = 0.3F;
@@ -56,7 +55,6 @@ public class SmokeCloudParticle extends TextureSheetParticle {
         this.lifetime = Math.max(1, options.lifetime());
         this.fullSize = options.size() / 2.0F;
         this.quadSize = this.fullSize;
-        this.alpha = ALPHA;
         this.roll = this.random.nextFloat() * Mth.TWO_PI;
         this.oRoll = this.roll;
         float grey = MIN_GREY + this.random.nextFloat() * GREY_SPREAD;
@@ -105,13 +103,14 @@ public class SmokeCloudParticle extends TextureSheetParticle {
     }
 
     /**
-     * Drawn translucent, like vanilla campfire smoke.
+     * Drawn opaque with the transparent pixels of the sprite cut out, so the smoke hides everything behind it with and
+     * without shader packs.
      *
-     * @return {@link ParticleRenderType#PARTICLE_SHEET_TRANSLUCENT}
+     * @return {@link ParticleRenderType#PARTICLE_SHEET_OPAQUE}
      */
     @Override
     public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+        return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
     }
 
     /**
