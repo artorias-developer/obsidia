@@ -17,6 +17,7 @@ import dev.artorias.obsidia.siege.entity.projectile.ThrownPassengerEntity;
 import dev.artorias.obsidia.siege.entity.siege.BallistaEntity;
 import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
 import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
+import dev.artorias.obsidia.siege.entity.siege.CloudLadderEntity;
 import dev.artorias.obsidia.siege.entity.siege.MantletEntity;
 import dev.artorias.obsidia.siege.entity.siege.RamEntity;
 import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
@@ -185,6 +186,16 @@ public final class ModEntities {
                     .updateInterval(1));
 
     /**
+     * Cloud ladder, the wheeled cart with a sliding ladder. Its hitbox is as wide as the wheels and as high as the
+     * folded ladder; the cart and the slid out ladder reach farther along its length.
+     */
+    public static final EntityType<CloudLadderEntity> CLOUD_LADDER = ObsidiaSiege.REGISTRAR.entityType("cloud_ladder",
+            EntityType.Builder.<CloudLadderEntity>of(CloudLadderEntity::new, MobCategory.MISC)
+                    .sized(3.15F, 5.0F)
+                    .clientTrackingRange(10)
+                    .updateInterval(1));
+
+    /**
      * Invisible carrier a player thrown by a catapult rides; tracked like the boulder and never saved.
      */
     public static final EntityType<ThrownPassengerEntity> THROWN_PASSENGER = ObsidiaSiege.REGISTRAR.entityType("thrown_passenger",
@@ -206,6 +217,6 @@ public final class ModEntities {
      */
     public static void init() {
         SiegeWeaponEntity.loadShapes(BallistaEntity.PROPERTIES, CannonEntity.PROPERTIES, CatapultEntity.PROPERTIES, RamEntity.PROPERTIES,
-                MantletEntity.PROPERTIES);
+                MantletEntity.PROPERTIES, CloudLadderEntity.PROPERTIES);
     }
 }

@@ -6,6 +6,7 @@ import dev.artorias.obsidia.siege.config.ArmedWeaponConfig;
 import dev.artorias.obsidia.siege.config.BallistaConfig;
 import dev.artorias.obsidia.siege.config.CannonConfig;
 import dev.artorias.obsidia.siege.config.CatapultConfig;
+import dev.artorias.obsidia.siege.config.CloudLadderConfig;
 import dev.artorias.obsidia.siege.config.RamConfig;
 import dev.artorias.obsidia.siege.config.RepairHammerConfig;
 import dev.artorias.obsidia.siege.config.RollingConfig;
@@ -32,7 +33,8 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
 
     /**
      * Adds the ballista section, then the cannon section, then the catapult section, then the ram section, then the
-     * mantlet section (only the general subsection), then the repair hammer section, whose rows are under the general subsection. Every weapon section starts with the general subsection (the common rows, the rolling
+     * mantlet section (only the general subsection), then the cloud ladder section (only the general subsection, with
+     * the speed of the length change after the rolling speed), then the repair hammer section, whose rows are under the general subsection. Every weapon section starts with the general subsection (the common rows, the rolling
      * speed of a weapon on wheels, then the weapon's own general settings such as spread), followed by a subsection per
      * projectile or per kind of action with its settings.
      */
@@ -121,6 +123,11 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
         addWeaponSection("mantlet", config -> config.mantlet);
         addRollSpeed("mantlet", config -> config.mantlet);
+        addWeaponSection("cloud_ladder", config -> config.cloudLadder);
+        addRollSpeed("cloud_ladder", config -> config.cloudLadder);
+        addNumber("cloud_ladder.length_change_speed", config -> config.cloudLadder.lengthChangeSpeed,
+                (config, value) -> config.cloudLadder.lengthChangeSpeed = value, CloudLadderConfig.MIN_LENGTH_CHANGE_SPEED,
+                CloudLadderConfig.MAX_LENGTH_CHANGE_SPEED);
         addSection("repair_hammer");
         addSubsection("general");
         addNumber("repair_hammer.health_per_use", config -> config.repairHammer.healthPerUse, (config, value) -> config.repairHammer.healthPerUse = value,
