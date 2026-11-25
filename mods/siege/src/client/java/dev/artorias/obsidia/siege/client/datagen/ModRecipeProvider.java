@@ -37,7 +37,9 @@ public class ModRecipeProvider extends FabricRecipeProvider {
      * frame between pairs of wheels; the ram has an iron block head between two pairs of beams on top, two ropes
      * between two iron rings in the middle and a stack of beams for the frame between pairs of wheels; all four are
      * counted recipes. The mantlet is a counted wall of planks, two per cell, with an iron ring as the slit frame in the
-     * middle of the top row, and a wheel on each side of a beam as the pole below. Cannon balls are cast from iron, smoke shells are three iron ingots around coal or charcoal with
+     * middle of the top row, and a wheel on each side of a beam as the pole below. The cloud ladder is counted too: ladders between two pairs of beams on top,
+     * two ropes for the winch between two iron rings in the middle and a stack of beams for the cart between two
+     * wheels. Cannon balls are cast from iron, smoke shells are three iron ingots around coal or charcoal with
      * a string on top as the fuse, grapeshot is iron nuggets around an iron ingot, catapult boulders hewn from four cobblestone-like blocks, stone bundles are four of them
      * around a rope, fire pots a brick pot around a fire charge plugged with a wooden button, beehives a skep of wheat
      * around a honeycomb with a rope at the bottom. The repair hammer is a row of iron ingots as the head over an iron
@@ -186,6 +188,19 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .define('K', CoreItems.WHEEL)
                 .define('B', CoreItems.WOODEN_BEAM)
                 .unlockedBy(getHasName(CoreItems.WHEEL), has(CoreItems.WHEEL))
+                .save(output);
+
+        CountedShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CLOUD_LADDER)
+                .pattern("BLB")
+                .pattern("OSO")
+                .pattern("KFK")
+                .define('B', CoreItems.WOODEN_BEAM, 2)
+                .define('L', Items.LADDER, 4)
+                .define('O', CoreItems.IRON_RING)
+                .define('S', CoreItems.ROPE, 2)
+                .define('K', CoreItems.WHEEL)
+                .define('F', CoreItems.WOODEN_BEAM, 4)
+                .unlockedBy(getHasName(CoreItems.WOODEN_BEAM), has(CoreItems.WOODEN_BEAM))
                 .save(output);
 
         ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.REPAIR_HAMMER)

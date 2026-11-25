@@ -3303,14 +3303,15 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
     /**
      * Writes the synced turret yaw and body pitch and the drawing progress ({@link #getDrawProgress()}, counted by the
-     * server or this client).
+     * server or this client). The pitch is written as 0 for a throwing weapon and a model without a pitch bone, whose
+     * pose it does not change, so the gunner looking up and down never poses the hitboxes again.
      *
      * @param key array the three numbers are written to
      */
     @Override
     protected void writePoseKey(float[] key) {
         key[0] = getTurretYaw();
-        key[1] = isThrowing() ? 0.0F : getBodyPitch();
+        key[1] = isThrowing() || this.weaponShape.pitchBone() < 0 ? 0.0F : getBodyPitch();
         key[2] = getDrawProgress();
     }
 

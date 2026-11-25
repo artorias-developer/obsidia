@@ -1,13 +1,17 @@
 package dev.artorias.obsidia.siege.client.siege;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.artorias.obsidia.core.client.api.ObsidiaKeyMappings;
 import dev.artorias.obsidia.siege.client.registry.ModKeyMappings;
+import dev.artorias.obsidia.siege.entity.siege.AdjustableWeapon;
 import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
+import dev.artorias.obsidia.siege.network.c2s.AdjustSiegeWeaponPayload;
 import dev.artorias.obsidia.siege.network.c2s.FireSiegeWeaponPayload;
 import dev.artorias.obsidia.siege.network.c2s.ReloadSiegeWeaponPayload;
 import dev.artorias.obsidia.siege.network.c2s.SelectAmmoCellPayload;
 import dev.artorias.obsidia.siege.network.c2s.SwitchSeatPayload;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -26,6 +30,7 @@ public final class SiegeWeaponControls {
     private static boolean fireWasDown;
     private static boolean seatLeftWasDown;
     private static boolean seatRightWasDown;
+    private static int adjustSent;
     private static boolean wasGunner;
     @Nullable
     private static SiegeWeaponEntity lastWeapon;
@@ -128,12 +133,16 @@ public final class SiegeWeaponControls {
      *     <li>hotbar keys 1-4 select an ammo bar cell, the other hotbar keys and swap-hands are swallowed;</li>
      *     <li>in the gunner seat of an armed weapon, the reload key starts drawing the weapon (the server puts the
      *     selected ammo on it when drawing ends) and the fire key fires; an unarmed one (the mantlet) sends neither;</li>
+     *     <li>in the gunner seat of an {@link AdjustableWeapon} (the cloud ladder), holding the increase or the
+     *     decrease key adjusts it, see {@link #tickAdjusting}; the vanilla actions sharing these keys (the inventory and
+     *     dropping the held item by default) do nothing there;</li>
      *     <li>with the ammo seat enabled, the seat keys move the player to the free seat on the left or the right of
      *     their seat in the HUD, see {@link #switchSeat}.</li>
      * </ul>
      * These keys are read from the physical key state instead of {@link KeyMapping#consumeClick()}: vanilla allows
-     * only one mapping per key to receive clicks, and fire defaults to F, shared with swap-hands, and the seat keys to
-     * A and D, shared with strafing.
+     * only one mapping per key to receive clicks, and fire defaults to F, shared with swap-hands, the seat keys to
+     * A and D, shared with strafing, and the increase and decrease keys to E and Q, shared with the inventory and
+     * dropping.
      *
      * @param minecraft the client instance
      */
@@ -146,6 +155,7 @@ public final class SiegeWeaponControls {
             fireWasDown = false;
             seatLeftWasDown = false;
             seatRightWasDown = false;
+            adjustSent = 0;
             wasGunner = false;
             lastWeapon = null;
             ammoSlotCount = 0;
@@ -162,6 +172,9 @@ public final class SiegeWeaponControls {
 
         if (gunner && (weapon != lastWeapon || !wasGunner))
             ClientPlayNetworking.send(new SelectAmmoCellPayload(selectedAmmo));
+
+        if (weapon != lastWeapon)
+            adjustSent = 0;
 
         lastWeapon = weapon;
         wasGunner = gunner;
@@ -189,6 +202,8 @@ public final class SiegeWeaponControls {
         if (armedGunner && fireDown && !fireWasDown)
             ClientPlayNetworking.send(FireSiegeWeaponPayload.INSTANCE);
 
+        tickAdjusting(minecraft, weapon, gunner, inGame);
+
         if (seatLeftDown && !seatLeftWasDown)
             switchSeat(weapon, player, -1);
 
@@ -199,6 +214,50 @@ public final class SiegeWeaponControls {
         fireWasDown = fireDown;
         seatLeftWasDown = seatLeftDown;
         seatRightWasDown = seatRightDown;
+    }
+
+    /**
+     * Sends the direction the gunner of an adjustable weapon holds whenever it changes: 1 while only the increase key
+     * is held, -1 while only the decrease key is, otherwise 0 (also while a screen is open). The server keeps
+     * adjusting until it gets 0, so nothing is sent while a key stays held. Presses of the vanilla mappings bound to
+     * the same keys are dropped, so the inventory does not open and the held item is not dropped.
+     *
+     * @param minecraft the client instance
+     * @param weapon    the weapon the local player rides
+     * @param gunner    whether the local player is its gunner
+     * @param inGame    whether no screen is open
+     */
+    private static void tickAdjusting(Minecraft minecraft, SiegeWeaponEntity weapon, boolean gunner, boolean inGame) {
+        if (!gunner || !(weapon instanceof AdjustableWeapon)) {
+            adjustSent = 0;
+            return;
+        }
+
+        discardSharedClicks(minecraft.options.keyInventory);
+        discardSharedClicks(minecraft.options.keyDrop);
+
+        boolean increase = inGame && ObsidiaKeyMappings.isPhysicallyDown(minecraft, ModKeyMappings.INCREASE);
+        boolean decrease = inGame && ObsidiaKeyMappings.isPhysicallyDown(minecraft, ModKeyMappings.DECREASE);
+        int direction = (increase ? 1 : 0) - (decrease ? 1 : 0);
+
+        if (direction != adjustSent)
+            ClientPlayNetworking.send(new AdjustSiegeWeaponPayload((byte) direction));
+
+        adjustSent = direction;
+    }
+
+    /**
+     * Drops the queued presses of a vanilla key mapping when it is bound to the same key as the increase or the
+     * decrease key.
+     *
+     * @param key vanilla key mapping
+     */
+    private static void discardSharedClicks(KeyMapping key) {
+        InputConstants.Key bound = KeyBindingHelper.getBoundKeyOf(key);
+
+        if (bound.equals(KeyBindingHelper.getBoundKeyOf(ModKeyMappings.INCREASE))
+                || bound.equals(KeyBindingHelper.getBoundKeyOf(ModKeyMappings.DECREASE)))
+            discardClicks(key);
     }
 
     /**

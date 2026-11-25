@@ -1,0 +1,19 @@
+{
+	"format_version": 1,
+	"hitboxes": [
+		{"name": "sill_left", "bone": "cloud_ladder", "center": [18.0, 6.11364, 6.0], "size": [6, 6.0, 60], "solid": true},
+		{"name": "sill_right", "bone": "cloud_ladder", "center": [-18.0, 6.11364, 6.0], "size": [6, 6.0, 60], "solid": true},
+		{"name": "post_left", "bone": "cloud_ladder", "center": [18.0, 22.8264, 5.80493], "size": [4, 27.42552, 4.0], "solid": true},
+		{"name": "post_right", "bone": "cloud_ladder", "center": [-18.0, 22.8264, 5.80493], "size": [4, 27.42552, 4.0], "solid": true},
+		{"name": "crossbar", "bone": "cloud_ladder", "center": [0.0, 38.53916, 5.80493], "size": [40, 4.0, 4.0], "solid": true},
+		{"name": "floor", "bone": "cloud_ladder", "center": [0.0, 6.11364, 6.0], "size": [30, 4.0, 48], "solid": true},
+		{"name": "back_bar", "bone": "cloud_ladder", "center": [0.0, 6.11364, 37.5], "size": [38, 2.0, 3], "solid": true},
+		{"name": "wheels_front_left", "bone": "wheels_front", "center": [23.5, 6.0781, -16.0], "size": [3.05, 12.07107, 12.07107], "solid": true},
+		{"name": "wheels_front_right", "bone": "wheels_front", "center": [-23.5, 6.0781, -16.0], "size": [3.05, 12.07107, 12.07107], "solid": true},
+		{"name": "wheels_back_left", "bone": "wheels_back", "center": [23.5, 6.0781, 28.0], "size": [3.05, 12.07107, 12.07107], "solid": true},
+		{"name": "wheels_back_right", "bone": "wheels_back", "center": [-23.5, 6.0781, 28.0], "size": [3.05, 12.07107, 12.07107], "solid": true},
+		{"name": "ladder", "bone": "ladder", "center": [0.0, 47.11364, 28.0], "size": [22, 72.0, 4], "solid": true},
+		{"name": "ladder_top", "bone": "ladder_top", "center": [0.0, 53.12614, 31.75], "size": [22, 72.025, 3.5], "solid": true},
+		{"name": "winch", "bone": "ladder", "center": [0.0, 13.11364, 28.0], "size": [39.0, 7.2801, 7.2801], "solid": true}
+	]
+}

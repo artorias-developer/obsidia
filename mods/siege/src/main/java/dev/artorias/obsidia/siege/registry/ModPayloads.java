@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.siege.registry;
 
 import dev.artorias.obsidia.core.api.ObsidiaNetworking;
+import dev.artorias.obsidia.siege.network.c2s.AdjustSiegeWeaponPayload;
 import dev.artorias.obsidia.siege.network.c2s.BreakSiegeWeaponPayload;
 import dev.artorias.obsidia.siege.network.c2s.FireSiegeWeaponPayload;
 import dev.artorias.obsidia.siege.network.c2s.ReloadSiegeWeaponPayload;
@@ -22,6 +23,7 @@ public final class ModPayloads {
      * Client handlers of server-to-client payloads belong to the client registry.
      */
     public static void init() {
+        ObsidiaNetworking.registerServerbound(AdjustSiegeWeaponPayload.TYPE, AdjustSiegeWeaponPayload.CODEC, AdjustSiegeWeaponPayload::handle);
         ObsidiaNetworking.registerServerbound(BreakSiegeWeaponPayload.TYPE, BreakSiegeWeaponPayload.CODEC, BreakSiegeWeaponPayload::handle);
         ObsidiaNetworking.registerServerbound(FireSiegeWeaponPayload.TYPE, FireSiegeWeaponPayload.CODEC, FireSiegeWeaponPayload::handle);
         ObsidiaNetworking.registerServerbound(ReloadSiegeWeaponPayload.TYPE, ReloadSiegeWeaponPayload.CODEC, ReloadSiegeWeaponPayload::handle);

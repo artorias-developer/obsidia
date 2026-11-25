@@ -30,8 +30,8 @@ import java.util.List;
  * themselves, so rendering, animations, hitboxes and syncing can be watched and profiled with many weapons at once.
  * {@code /siegetest live <weapon|all> [count]} does the same with real shots: random ammo of each weapon's ammo tag,
  * exploding, burning and breaking blocks around, and a ram that really strikes; the unarmed mantlet only sweeps its
- * aim in both modes. {@code all} places one square of each kind, the five squares in rows of three, the small
- * weapons in the first row. The placed weapons are invulnerable (the vanilla flag, saved with them), so their own
+ * aim in both modes, the unarmed cloud ladder also slides its ladder out and in. {@code all} places one square of each kind, packed tightly: in front the
+ * ballistas, the cannons with the mantlets behind them and the catapults, behind them the rams and the cloud ladders. The placed weapons are invulnerable (the vanilla flag, saved with them), so their own
  * shots never destroy them; a creative player's hit and breaking by hand still remove them.
  * {@code /siegetest clear} removes every weapon on autopilot in the player's level, also ones loaded again after a
  * restart. Needs permission level 2.
@@ -41,12 +41,16 @@ public final class SiegeTestCommand {
     private static final int MAX_COUNT = 500;
     private static final double GRID_START = 6.0;
     private static final double GROUP_GAP = 4.0;
-    private static final List<Kind> KINDS = List.of(
-            new Kind("ballista", ModEntities.BALLISTA, 2.75, 2.75),
-            new Kind("cannon", ModEntities.CANNON, 3.0, 3.0),
-            new Kind("mantlet", ModEntities.MANTLET, 3.75, 3.25),
-            new Kind("catapult", ModEntities.CATAPULT, 6.0, 6.0),
-            new Kind("ram", ModEntities.RAM, 7.0, 7.0));
+    private static final Kind BALLISTA = new Kind("ballista", ModEntities.BALLISTA, 2.75, 2.75);
+    private static final Kind CANNON = new Kind("cannon", ModEntities.CANNON, 3.0, 3.0);
+    private static final Kind MANTLET = new Kind("mantlet", ModEntities.MANTLET, 3.75, 3.25);
+    private static final Kind CATAPULT = new Kind("catapult", ModEntities.CATAPULT, 6.0, 6.0);
+    private static final Kind RAM = new Kind("ram", ModEntities.RAM, 7.0, 7.0);
+    private static final Kind CLOUD_LADDER = new Kind("cloud_ladder", ModEntities.CLOUD_LADDER, 6.0, 6.0);
+    private static final List<Kind> KINDS = List.of(BALLISTA, CANNON, MANTLET, CATAPULT, RAM, CLOUD_LADDER);
+    private static final List<List<List<Kind>>> ALL_LAYOUT = List.of(
+            List.of(List.of(BALLISTA), List.of(CANNON, MANTLET), List.of(CATAPULT)),
+            List.of(List.of(RAM), List.of(CLOUD_LADDER)));
 
     /**
      * Prevents instantiation; the class only holds the static registration.
@@ -86,43 +90,45 @@ public final class SiegeTestCommand {
         LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal(name);
 
         for (Kind kind : KINDS) {
-            command.then(withCount(Commands.literal(kind.name()), List.of(kind), mode));
+            command.then(withCount(Commands.literal(kind.name()), List.of(List.of(List.of(kind))), mode));
         }
 
-        return command.then(withCount(Commands.literal("all"), KINDS, mode));
+        return command.then(withCount(Commands.literal("all"), ALL_LAYOUT, mode));
     }
 
     /**
      * Makes a placing subcommand run with the default count or with an explicit count argument.
      *
      * @param literal subcommand of the weapon kind
-     * @param kinds   weapon kinds the subcommand places
+     * @param layout  squares the subcommand places, see {@link #spawn}
      * @param mode    autopilot mode of the placed weapons
      * @return the subcommand
      */
-    private static LiteralArgumentBuilder<CommandSourceStack> withCount(LiteralArgumentBuilder<CommandSourceStack> literal, List<Kind> kinds,
-                                                                        byte mode) {
-        return literal.executes(context -> spawn(context, kinds, DEFAULT_COUNT, mode))
+    private static LiteralArgumentBuilder<CommandSourceStack> withCount(LiteralArgumentBuilder<CommandSourceStack> literal,
+                                                                        List<List<List<Kind>>> layout, byte mode) {
+        return literal.executes(context -> spawn(context, layout, DEFAULT_COUNT, mode))
                 .then(Commands.argument("count", IntegerArgumentType.integer(1, MAX_COUNT))
-                        .executes(context -> spawn(context, kinds, IntegerArgumentType.getInteger(context, "count"), mode)));
+                        .executes(context -> spawn(context, layout, IntegerArgumentType.getInteger(context, "count"), mode)));
     }
 
     /**
      * Places a square of weapons on autopilot of each kind in front of the player: as many columns as rows (the square
      * root of the count, rounded up), the weapons close to each other at the spacing of their kind (the least at
-     * which neighbours never cross while the autopilot turns them 60 degrees each way); several kinds make a square
-     * of squares too, in rows of three for all five, starting in front of the player and going to the right, each
-     * square right after the one before it in its row and each row right behind the deepest square of the row before;
-     * every weapon stands on the ground and faces where the player looks.
+     * which neighbours never cross while the autopilot turns them 60 degrees each way). The squares follow a layout of
+     * rows, each row of cells side by side and each cell of squares one behind the other: rows start in front of the
+     * player, each right behind the deepest cell of the row before, cells go to the right, each right after the widest
+     * square of the cell before, all {@value #GROUP_GAP} blocks apart. Every weapon stands on the ground and faces
+     * where the player looks.
      *
      * @param context command context
-     * @param kinds   weapon kinds to place
+     * @param layout  rows of cells of weapon kinds
      * @param count   number of weapons of each kind
      * @param mode    autopilot mode of the placed weapons
      * @return number of weapons placed
      * @throws CommandSyntaxException when the command is not run by a player
      */
-    private static int spawn(CommandContext<CommandSourceStack> context, List<Kind> kinds, int count, byte mode) throws CommandSyntaxException {
+    private static int spawn(CommandContext<CommandSourceStack> context, List<List<List<Kind>>> layout, int count, byte mode)
+            throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
         ServerLevel level = player.serverLevel();
         float yaw = player.getYRot();
@@ -130,46 +136,28 @@ public final class SiegeTestCommand {
         Vec3 right = Vec3.directionFromRotation(0.0F, yaw + 90.0F);
         int columns = Mth.ceil(Math.sqrt(count));
         int rows = Mth.ceil((double) count / columns);
-        int groupColumns = Mth.ceil(Math.sqrt(kinds.size()));
-        double[] groupDepths = new double[Mth.ceil((double) kinds.size() / groupColumns)];
+        double rowAhead = GRID_START;
         int placed = 0;
 
-        for (int group = 0; group < kinds.size(); group++) {
-            groupDepths[group / groupColumns] = Math.max(groupDepths[group / groupColumns], rows * kinds.get(group).forward() + GROUP_GAP);
-        }
-
-        for (int group = 0; group < kinds.size(); group++) {
-            Kind kind = kinds.get(group);
+        for (List<List<Kind>> row : layout) {
             double side = 0.0;
-            double ahead = GRID_START;
+            double rowDepth = 0.0;
 
-            for (int before = group - group % groupColumns; before < group; before++) {
-                side += columns * kinds.get(before).side() + GROUP_GAP;
+            for (List<Kind> cell : row) {
+                double ahead = rowAhead;
+                double cellWidth = 0.0;
+
+                for (Kind kind : cell) {
+                    placed += placeSquare(player, level, kind, ahead, side, columns, count, yaw, forward, right, mode);
+                    ahead += rows * kind.forward() + GROUP_GAP;
+                    cellWidth = Math.max(cellWidth, columns * kind.side());
+                }
+
+                rowDepth = Math.max(rowDepth, ahead - rowAhead);
+                side += cellWidth + GROUP_GAP;
             }
 
-            for (int row = 0; row < group / groupColumns; row++) {
-                ahead += groupDepths[row];
-            }
-
-            for (int i = 0; i < count; i++) {
-                Vec3 spot = player.position()
-                        .add(forward.scale(ahead + i / columns * kind.forward()))
-                        .add(right.scale(side + i % columns * kind.side()));
-                SiegeWeaponEntity weapon = kind.type().create(level);
-
-                if (weapon == null)
-                    continue;
-
-                int x = Mth.floor(spot.x);
-                int z = Mth.floor(spot.z);
-
-                weapon.moveTo(spot.x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), spot.z, yaw, 0.0F);
-                weapon.setAutopilot(mode);
-                weapon.setInvulnerable(true);
-
-                if (level.addFreshEntity(weapon))
-                    placed++;
-            }
+            rowAhead += rowDepth;
         }
 
         int total = placed;
@@ -177,6 +165,49 @@ public final class SiegeTestCommand {
         context.getSource().sendSuccess(() -> Component.literal("Placed " + total + " siege weapons on autopilot"), true);
 
         return total;
+    }
+
+    /**
+     * Places one square of weapons of a kind, its first weapon at a point in front of and to the right of the player.
+     *
+     * @param player  player the square is placed in front of
+     * @param level   level of the player
+     * @param kind    weapon kind
+     * @param ahead   distance of the square's first row in front of the player, in blocks
+     * @param side    distance of the square's first column to the right of the player, in blocks
+     * @param columns weapons in a row of the square
+     * @param count   number of weapons
+     * @param yaw     yaw the weapons face, the player's
+     * @param forward horizontal direction the player looks
+     * @param right   horizontal direction to the player's right
+     * @param mode    autopilot mode of the placed weapons
+     * @return number of weapons placed
+     */
+    private static int placeSquare(ServerPlayer player, ServerLevel level, Kind kind, double ahead, double side, int columns, int count,
+                                   float yaw, Vec3 forward, Vec3 right, byte mode) {
+        int placed = 0;
+
+        for (int i = 0; i < count; i++) {
+            Vec3 spot = player.position()
+                    .add(forward.scale(ahead + i / columns * kind.forward()))
+                    .add(right.scale(side + i % columns * kind.side()));
+            SiegeWeaponEntity weapon = kind.type().create(level);
+
+            if (weapon == null)
+                continue;
+
+            int x = Mth.floor(spot.x);
+            int z = Mth.floor(spot.z);
+
+            weapon.moveTo(spot.x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), spot.z, yaw, 0.0F);
+            weapon.setAutopilot(mode);
+            weapon.setInvulnerable(true);
+
+            if (level.addFreshEntity(weapon))
+                placed++;
+        }
+
+        return placed;
     }
 
     /**

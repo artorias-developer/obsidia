@@ -28,6 +28,7 @@ import org.joml.Vector3f;
 
 import java.util.Arrays;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * AzureLib renderer shared by all siege weapons: the model is animated by {@link SiegeWeaponAnimator}, turned to the
@@ -52,7 +53,23 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
      */
     public SiegeWeaponRenderer(EntityRendererProvider.Context context, SiegeWeaponProperties properties, float shadowRadius,
                                boolean backFaceCulling, String... wheelBones) {
-        super(config(properties, shadowRadius, backFaceCulling, wheelBones), context);
+        this(context, properties, shadowRadius, backFaceCulling, () -> new SiegeWeaponAnimator<>(properties, wheelBones));
+    }
+
+    /**
+     * AzureLib renderer for a siege weapon like {@link #SiegeWeaponRenderer(EntityRendererProvider.Context,
+     * SiegeWeaponProperties, float, boolean, String...)}, animated by a subclass of {@link SiegeWeaponAnimator} that
+     * also plays animations of the weapon's own state.
+     *
+     * @param context         renderer provider context supplied by vanilla
+     * @param properties      tuning of the weapon: its asset name
+     * @param shadowRadius    radius of the entity shadow, in blocks
+     * @param backFaceCulling whether to draw the model with back-face culling, see the other constructor
+     * @param animator        creates the animator of one weapon
+     */
+    public SiegeWeaponRenderer(EntityRendererProvider.Context context, SiegeWeaponProperties properties, float shadowRadius,
+                               boolean backFaceCulling, Supplier<? extends SiegeWeaponAnimator<T>> animator) {
+        super(config(properties, shadowRadius, backFaceCulling, animator), context);
     }
 
     /**
@@ -62,15 +79,16 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
      * @param properties      tuning of the weapon
      * @param shadowRadius    radius of the entity shadow, in blocks
      * @param backFaceCulling whether to draw the model with the cutout render type with back-face culling
-     * @param wheelBones      bones turned by the wheel angle
+     * @param animator        creates the animator of one weapon
      * @return the configuration
      */
     private static <T extends SiegeWeaponEntity> AzEntityRendererConfig<T> config(SiegeWeaponProperties properties, float shadowRadius,
-                                                                               boolean backFaceCulling, String... wheelBones) {
+                                                                               boolean backFaceCulling,
+                                                                               Supplier<? extends SiegeWeaponAnimator<T>> animator) {
         ResourceLocation model = ObsidiaSiege.REGISTRAR.id("geo/entity/" + properties.name() + ".geo.json");
         ResourceLocation texture = ObsidiaSiege.REGISTRAR.id("textures/entity/" + properties.name() + ".png");
         AzEntityRendererConfig.Builder<T> builder = AzEntityRendererConfig.<T>builder(model, texture)
-                .setAnimatorProvider(() -> new SiegeWeaponAnimator<>(properties, wheelBones))
+                .setAnimatorProvider(animator::get)
                 .setShadowRadius(shadowRadius)
                 .setModelRenderer((pipeline, layers) -> new ModelRenderer<>((AzEntityRendererPipeline<T>) pipeline, layers,
                         backFaceCulling ? RenderType.entityCutout(texture) : null))
