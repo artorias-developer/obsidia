@@ -19,6 +19,8 @@ import dev.artorias.obsidia.siege.registry.ModEntities;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 
+import java.util.List;
+
 /**
  * Client registry of the renderers of the mod's entities.
  */
@@ -33,6 +35,8 @@ public final class ModEntityRenderers {
     private static final float CATAPULT_STONE_FRAGMENT_CENTER_PIXELS = 2.0F;
     private static final float CATAPULT_FIRE_POT_CENTER_PIXELS = 5.0F;
     private static final float CATAPULT_BEEHIVE_CENTER_PIXELS = 5.0F;
+    private static final float CLOUD_LADDER_DRUM_RADIUS_PIXELS = 1.75F;
+    private static final float CLOUD_LADDER_ROPE_PERIOD_PIXELS = 2.0F;
 
     /**
      * Prevents instantiation; the class only holds the static registration.
@@ -42,16 +46,20 @@ public final class ModEntityRenderers {
 
     /**
      * Registers a renderer for every mod entity type. The catapult turns its {@code catapult} bone, has no pitch bone,
-     * two wheel bones and ropes one pixel thick; the bola is lowered by half a pixel, so its weights lie on the
+     * two wheel bones and ropes one pixel thick, its texture held at the arm while the ropes are shortened; the
+     * ballista's string keeps its texture density too, held at the arm tips on the side ropes and at the slider on
+     * the centre rope; the bola is lowered by half a pixel, so its weights lie on the
      * ballista's trough; the boulder's centre lies 4.5 pixels
      * high in its model, the cannon ball's and the smoke shell's 2 pixels, the grapeshot pellet's 1 pixel, the stone bundle's 4.75 pixels, its fragment's 2 pixels, the fire pot's and the beehive's 5 pixels. The ram turns its {@code ram} bone like the catapult, without a
      * pitch bone, with two wheel bones; the mantlet turns its {@code mantlet} bone the same way, with one wheel bone; the cloud ladder its
-     * {@code cloud_ladder} bone, with two wheel bones, and slides its ladder out by {@link CloudLadderAnimator}. The carrier of a thrown player is invisible, only the player is
+     * {@code cloud_ladder} bone, with two wheel bones, slides its ladder out by {@link CloudLadderAnimator} and keeps the texture density of its shortened {@code rope}, held at the eye; the texture of its {@code drum_rope} runs towards the turning {@code winch}. The carrier of a thrown player is invisible, only the player is
      * drawn; the smoke cloud has no model, its smoke is particles.
      */
     public static void init() {
         EntityRendererRegistry.register(ModEntities.BALLISTA, context -> new SiegeWeaponRenderer<>(context, BallistaEntity.PROPERTIES, NO_SHADOW, true,
-                SiegeWeaponAnimator.WHEELS_BONE));
+                () -> new SiegeWeaponAnimator<>(BallistaEntity.PROPERTIES, SiegeWeaponAnimator.WHEELS_BONE),
+                List.of(new SiegeWeaponRenderer.ScaledRope("rope_left", true), new SiegeWeaponRenderer.ScaledRope("rope_right", true),
+                        new SiegeWeaponRenderer.ScaledRope("rope_center", false)), List.of()));
         EntityRendererRegistry.register(ModEntities.BALLISTA_BOLT, BallistaBoltRenderer::new);
         EntityRendererRegistry.register(ModEntities.BALLISTA_ARROW, BallistaArrowRenderer::new);
         EntityRendererRegistry.register(ModEntities.BALLISTA_BOLA, context -> new GeoProjectileRenderer<>(context, "ballista_bola",
@@ -65,7 +73,8 @@ public final class ModEntityRenderers {
                 (float) (-CANNON_GRAPESHOT_CENTER_PIXELS / ModelUnits.PIXELS_PER_BLOCK), 0.0F));
         EntityRendererRegistry.register(ModEntities.CANNON_SMOKE_CLOUD, NoopRenderer::new);
         EntityRendererRegistry.register(ModEntities.CATAPULT, context -> new SiegeWeaponRenderer<>(context, CatapultEntity.PROPERTIES, NO_SHADOW, true,
-                "wheels_front", "wheels_back"));
+                () -> new SiegeWeaponAnimator<>(CatapultEntity.PROPERTIES, "wheels_front", "wheels_back"),
+                List.of(new SiegeWeaponRenderer.ScaledRope("left_rope", true), new SiegeWeaponRenderer.ScaledRope("right_rope", true)), List.of()));
         EntityRendererRegistry.register(ModEntities.CATAPULT_BOULDER, context -> new ExplosiveProjectileRenderer<>(context, "catapult_boulder",
                 CATAPULT_BOULDER_CENTER_PIXELS));
         EntityRendererRegistry.register(ModEntities.CATAPULT_STONE_BUNDLE, context -> new GeoProjectileRenderer<>(context, "catapult_stone_bundle",
@@ -81,7 +90,8 @@ public final class ModEntityRenderers {
         EntityRendererRegistry.register(ModEntities.MANTLET, context -> new SiegeWeaponRenderer<>(context, MantletEntity.PROPERTIES, NO_SHADOW, true,
                 SiegeWeaponAnimator.WHEELS_BONE));
         EntityRendererRegistry.register(ModEntities.CLOUD_LADDER, context -> new SiegeWeaponRenderer<>(context, CloudLadderEntity.PROPERTIES, NO_SHADOW, true,
-                () -> new CloudLadderAnimator("wheels_front", "wheels_back")));
+                () -> new CloudLadderAnimator("wheels_front", "wheels_back"), List.of(new SiegeWeaponRenderer.ScaledRope("rope", false)),
+                List.of(new SiegeWeaponRenderer.RunningRope("drum_rope", "winch", CLOUD_LADDER_DRUM_RADIUS_PIXELS, CLOUD_LADDER_ROPE_PERIOD_PIXELS))));
         EntityRendererRegistry.register(ModEntities.THROWN_PASSENGER, NoopRenderer::new);
     }
 }
