@@ -326,6 +326,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
     private int stateTicks;
     private boolean propellantLoaded;
+    private boolean launchPending;
     private int selectedCell = -1;
     private boolean ammoSwapPending;
     private int lastSwapSoundTick = -SWAP_SOUND_COOLDOWN;
@@ -833,22 +834,26 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
     /**
      * Switches the state and restarts the tick counter of the new state, together with its synced copy (see
-     * {@link #syncDrawTicks()}), so a client that sees drawing start counts it from zero.
+     * {@link #syncDrawTicks()}), so a client that sees drawing start counts it from zero. Entering
+     * {@link #STATE_FIRING} allows exactly one launch, so a weapon with charges left after it (see
+     * {@link #getChargeCapacity()}) still fires one shot per press.
      *
      * @param state new state, one of the {@code STATE_*} constants
      */
     protected void setState(byte state) {
         this.entityData.set(DATA_STATE, state);
         this.stateTicks = 0;
+        this.launchPending = state == STATE_FIRING;
         syncDrawTicks();
     }
 
     /**
-     * Publishes how many ticks the weapon has already been drawn. Clients count the drawing themselves from the synced
-     * state (see {@link #tickClientState()}) and read this value only on the tick they first see the weapon drawing,
-     * so it is sent when drawing starts (zero) and refreshed for a player who starts tracking the weapon in the
-     * middle of it ({@link #getAddEntityPacket}); the reload ring, the drawing sounds and the reload animation of that
-     * player then match everyone else's.
+     * Publishes how many ticks the weapon has been in its current state. Clients count the drawing themselves from the
+     * synced state (see {@link #tickClientState()}) and read this value only on the tick they first see the weapon
+     * drawing, so it is sent when the state changes (zero) and refreshed for a player who starts tracking the weapon
+     * in the middle of drawing or firing ({@link #getAddEntityPacket}); the reload ring, the drawing sounds, the reload
+     * animation and anything a subclass shows while firing (see {@link #getSyncedStateTicks()}) of that player then
+     * match everyone else's.
      */
     private void syncDrawTicks() {
         this.entityData.set(DATA_DRAW_TICKS, this.stateTicks);
@@ -889,6 +894,43 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      */
     protected boolean isPropellantLoaded() {
         return getPropellant() == null || this.propellantLoaded;
+    }
+
+    /**
+     * Sets whether the weapon holds the propellant of its next shot, for subclasses that load it themselves.
+     *
+     * @param loaded whether propellant lies in the weapon
+     */
+    protected void setPropellantLoaded(boolean loaded) {
+        this.propellantLoaded = loaded;
+    }
+
+    /**
+     * Returns how many propellant items the weapon holds, dropped when it is destroyed.
+     *
+     * @return 1 when the propellant of the next shot is loaded, otherwise 0, unless a subclass holds several charges
+     */
+    protected int getLoadedPropellantCount() {
+        return this.propellantLoaded ? 1 : 0;
+    }
+
+    /**
+     * Returns how many ticks the weapon has been in its current state, as the server counts them.
+     *
+     * @return ticks since the last state change
+     */
+    protected int getStateTicks() {
+        return this.stateTicks;
+    }
+
+    /**
+     * Returns the ticks in the current state the server last published (see {@link #syncDrawTicks()}): zero when the
+     * state changed, the server's count for a client that starts tracking the weapon while it draws or fires.
+     *
+     * @return synced ticks in the current state
+     */
+    protected int getSyncedStateTicks() {
+        return this.entityData.get(DATA_DRAW_TICKS);
     }
 
     /**
@@ -1279,7 +1321,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         if (getGunner() != null)
             syncAim();
 
-        if (getState() == STATE_RELOADING)
+        if (getState() == STATE_RELOADING || getState() == STATE_FIRING)
             syncDrawTicks();
 
         syncWheelAngle();
@@ -1366,14 +1408,16 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * death already played, so a chunk
      * unloaded during the death keeps the loaded ammo, which drops when the death ends. A weapon fired but not yet launched ({@link #STATE_FIRING} before
      * {@link SiegeWeaponProperties#launchTicks()}) is saved as drawn, so the ammo and propellant on it are not lost and
-     * the shot can be fired again after loading.
+     * the shot can be fired again after loading; so is a firing weapon with charges left (see
+     * {@link #getChargeCapacity()}).
      *
      * @param tag entity data to write into
      */
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putFloat("Health", getHealth());
-        tag.putBoolean("Drawn", isLoaded() || getState() == STATE_FIRING && this.stateTicks < this.properties.launchTicks());
+        tag.putBoolean("Drawn", isLoaded() || getState() == STATE_FIRING
+                && (this.stateTicks < this.properties.launchTicks() || !getLoadedAmmo().isEmpty()));
 
         if (getState() == STATE_RELOADING)
             tag.putInt("DrawTicks", this.stateTicks);
@@ -1420,7 +1464,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      *     {@link #AMMO_REFILL_INTERVAL} ticks, e.g. after the gunner picks up arrows or comes back.</li>
      *     <li>Firing launches the projectile, or the passenger of the ammo seat, at
      *     {@link SiegeWeaponProperties#launchTicks()}, the moment the fire animation releases it (a weapon without ammo
-     *     strikes then, see {@link #strike}), and after {@link SiegeWeaponProperties#fireTicks()} leaves the weapon unloaded until the gunner
+     *     strikes then, see {@link #strike}), and after {@link SiegeWeaponProperties#fireTicks()} leaves the weapon drawn while charges are left (see
+     *     {@link #getChargeCapacity()}), otherwise unloaded until the gunner
      *     loads it again, or starts drawing at once when the gunner pressed reload while it was firing. The fire animation itself is triggered in {@link #tryFire}.</li>
      * </ul>
      */
@@ -1521,7 +1566,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
                     tickAutopilotLoaded();
             }
             case STATE_FIRING -> {
-                if (this.stateTicks >= this.properties.launchTicks() && (!getLoadedAmmo().isEmpty() || getAmmoSeatPassenger() != null))
+                if (this.launchPending && this.stateTicks >= this.properties.launchTicks()
+                        && (!getLoadedAmmo().isEmpty() || getAmmoSeatPassenger() != null))
                     launchLoadedAmmo();
                 else if (this.stateTicks == this.properties.launchTicks() && !this.properties.usesAmmo()
                         && (!isAutopilot() || isLiveAutopilot()))
@@ -1529,7 +1575,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
                 if (this.stateTicks >= this.properties.fireTicks()) {
                     this.firingGunner = null;
-                    setState(STATE_UNLOADED);
+                    setState(getLoadedAmmo().isEmpty() ? STATE_UNLOADED : STATE_LOADED);
 
                     if (this.queuedReloader != null && this.queuedReloader == gunner)
                         tryReload(this.queuedReloader);
@@ -2154,7 +2200,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
         this.selectedCell = cell;
 
-        if (!firstSync && isLoaded() && loadsAmmoWhenDrawn())
+        if (!firstSync && isLoaded() && loadsAmmoWhenDrawn() && getChargeCapacity() == 1)
             this.ammoSwapPending = true;
     }
 
@@ -2282,9 +2328,10 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
             spawnAtLocation(getLoadedAmmo().copy());
 
         Item propellant = getPropellant();
+        int propellantCount = getLoadedPropellantCount();
 
-        if (this.propellantLoaded && propellant != null)
-            spawnAtLocation(new ItemStack(propellant));
+        if (propellantCount > 0 && propellant != null)
+            spawnAtLocation(new ItemStack(propellant, propellantCount));
 
         setLoadedAmmo(ItemStack.EMPTY);
         this.propellantLoaded = false;
@@ -2501,8 +2548,28 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         }
 
         this.firingGunner = null;
+        this.launchPending = false;
+        spendLoadedShot();
+    }
+
+    /**
+     * Takes the launched shot out of the weapon. Called on the server right after every launch. A weapon loaded with
+     * one shot loses its ammo and propellant; a weapon holding several charges (see {@link #getChargeCapacity()})
+     * overrides it to spend one of them, and stays drawn after the shot while charges are left.
+     */
+    protected void spendLoadedShot() {
         setLoadedAmmo(ItemStack.EMPTY);
         this.propellantLoaded = false;
+    }
+
+    /**
+     * Returns how many shots the weapon holds when fully loaded; the loaded ammo stack counts the shots left, the HUD
+     * shows them next to the propellant when it is more than one.
+     *
+     * @return 1 unless a subclass loads several charges at once
+     */
+    public int getChargeCapacity() {
+        return 1;
     }
 
     /**

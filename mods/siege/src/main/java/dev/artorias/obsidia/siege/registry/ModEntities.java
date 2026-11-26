@@ -13,12 +13,14 @@ import dev.artorias.obsidia.siege.entity.projectile.CatapultBoulderEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultFirePotEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultStoneBundleEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CatapultStoneFragmentEntity;
+import dev.artorias.obsidia.siege.entity.projectile.MultiBarrelCannonBallEntity;
 import dev.artorias.obsidia.siege.entity.projectile.ThrownPassengerEntity;
 import dev.artorias.obsidia.siege.entity.siege.BallistaEntity;
 import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
 import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
 import dev.artorias.obsidia.siege.entity.siege.CloudLadderEntity;
 import dev.artorias.obsidia.siege.entity.siege.MantletEntity;
+import dev.artorias.obsidia.siege.entity.siege.MultiBarrelCannonEntity;
 import dev.artorias.obsidia.siege.entity.siege.RamEntity;
 import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
 import net.minecraft.world.entity.EntityType;
@@ -96,6 +98,25 @@ public final class ModEntities {
      */
     public static final EntityType<CannonGrapeshotEntity> CANNON_GRAPESHOT = ObsidiaSiege.REGISTRAR.entityType("cannon_grapeshot",
             EntityType.Builder.<CannonGrapeshotEntity>of(CannonGrapeshotEntity::new, MobCategory.MISC)
+                    .sized(0.125F, 0.125F)
+                    .clientTrackingRange(8)
+                    .updateInterval(20));
+
+    /**
+     * Multi-barrel cannon siege weapon. Its hitbox is as wide as the wheels and as high as the barrels; the disc and
+     * the trail reach farther.
+     */
+    public static final EntityType<MultiBarrelCannonEntity> MULTI_BARREL_CANNON = ObsidiaSiege.REGISTRAR.entityType("multi_barrel_cannon",
+            EntityType.Builder.<MultiBarrelCannonEntity>of(MultiBarrelCannonEntity::new, MobCategory.MISC)
+                    .sized(1.25F, 1.15F)
+                    .clientTrackingRange(10)
+                    .updateInterval(1));
+
+    /**
+     * Small cannon ball of the multi-barrel cannon in flight. Tracked like the cannon ball.
+     */
+    public static final EntityType<MultiBarrelCannonBallEntity> MULTI_BARREL_CANNON_BALL = ObsidiaSiege.REGISTRAR.entityType("multi_barrel_cannon_ball",
+            EntityType.Builder.<MultiBarrelCannonBallEntity>of(MultiBarrelCannonBallEntity::new, MobCategory.MISC)
                     .sized(0.125F, 0.125F)
                     .clientTrackingRange(8)
                     .updateInterval(20));
@@ -217,6 +238,6 @@ public final class ModEntities {
      */
     public static void init() {
         SiegeWeaponEntity.loadShapes(BallistaEntity.PROPERTIES, CannonEntity.PROPERTIES, CatapultEntity.PROPERTIES, RamEntity.PROPERTIES,
-                MantletEntity.PROPERTIES, CloudLadderEntity.PROPERTIES);
+                MantletEntity.PROPERTIES, CloudLadderEntity.PROPERTIES, MultiBarrelCannonEntity.PROPERTIES);
     }
 }
