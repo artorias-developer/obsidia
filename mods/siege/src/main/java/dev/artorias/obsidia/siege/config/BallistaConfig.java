@@ -33,11 +33,11 @@ public final class BallistaConfig extends ArmedWeaponConfig {
     /**
      * Damage of a vanilla arrow fired by the ballista, in health points.
      */
-    public float arrowDamage = 18.0F;
+    public float arrowDamage = 14.0F;
     /**
      * Damage of a ballista arrow, in health points.
      */
-    public float ballistaArrowDamage = 36.0F;
+    public float ballistaArrowDamage = 24.0F;
     /**
      * Damage of a bola, in health points.
      */

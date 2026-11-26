@@ -32,15 +32,17 @@ public class ModRecipeProvider extends FabricRecipeProvider {
      * Generates the recipes and their recipe book unlock advancements. Beams, rings, wheels and ropes are the core
      * crafting parts. The ballista is assembled from them, a rope per cell for the bow and a tripwire hook as the
      * trigger, its base taking stacks of rings and beams; the cannon is a barrel of two iron blocks over a flint and
-     * steel to light the charge, a wheel on each side of a stack of beams below; the catapult has an iron block between
+     * steel to light the charge, a wheel on each side of a stack of beams below; the multi-barrel cannon has stacks of
+     * iron ingots for the barrels on top, a flint and steel between two iron rings in the middle and a wheel on each
+     * side of a stack of beams below; the catapult has an iron block between
      * two iron rings on top, single ropes for the torsion skein beside a stack of beams, and a stack of beams for the
      * frame between pairs of wheels; the ram has an iron block head between two pairs of beams on top, two ropes
-     * between two iron rings in the middle and a stack of beams for the frame between pairs of wheels; all four are
+     * between two iron rings in the middle and a stack of beams for the frame between pairs of wheels; all five are
      * counted recipes. The mantlet is a counted wall of planks, two per cell, with an iron ring as the slit frame in the
      * middle of the top row, and a wheel on each side of a beam as the pole below. The cloud ladder is counted too: ladders between two pairs of beams on top,
      * two ropes for the winch between two iron rings in the middle and a stack of beams for the cart between two
      * wheels. Cannon balls are cast from iron, smoke shells are three iron ingots around coal or charcoal with
-     * a string on top as the fuse, grapeshot is iron nuggets around an iron ingot, catapult boulders hewn from four cobblestone-like blocks, stone bundles are four of them
+     * a string on top as the fuse, grapeshot is iron nuggets around an iron ingot, small cannon balls are cast from four iron nuggets, catapult boulders hewn from four cobblestone-like blocks, stone bundles are four of them
      * around a rope, fire pots a brick pot around a fire charge plugged with a wooden button, beehives a skep of wheat
      * around a honeycomb with a rope at the bottom. The repair hammer is a row of iron ingots as the head over an iron
      * ring and a stick as the handle.
@@ -114,6 +116,25 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .pattern("NNN")
                 .define('N', Items.IRON_NUGGET)
                 .define('I', Items.IRON_INGOT)
+                .unlockedBy(getHasName(Items.IRON_NUGGET), has(Items.IRON_NUGGET))
+                .save(output);
+
+        CountedShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.MULTI_BARREL_CANNON)
+                .pattern("III")
+                .pattern("RFR")
+                .pattern("WBW")
+                .define('I', Items.IRON_INGOT, 4)
+                .define('R', CoreItems.IRON_RING)
+                .define('F', Items.FLINT_AND_STEEL)
+                .define('B', CoreItems.WOODEN_BEAM, 4)
+                .define('W', CoreItems.WHEEL)
+                .unlockedBy(getHasName(CoreItems.WHEEL), has(CoreItems.WHEEL))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.MULTI_BARREL_CANNON_BALL, 2)
+                .pattern("NN")
+                .pattern("NN")
+                .define('N', Items.IRON_NUGGET)
                 .unlockedBy(getHasName(Items.IRON_NUGGET), has(Items.IRON_NUGGET))
                 .save(output);
 

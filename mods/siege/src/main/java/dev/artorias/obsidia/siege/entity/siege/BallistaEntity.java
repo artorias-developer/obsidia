@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Ballista: 60 health by default (three rows of hearts), loads anything in the {@code obsidia_siege:ballista_ammo} item tag
+ * Ballista: 120 health by default, loads anything in the {@code obsidia_siege:ballista_ammo} item tag
  * (all vanilla arrows, the ballista arrow and the bola), reloads for 3 seconds by default and fires a
  * {@link BallistaBoltEntity} or a {@link BallistaBolaEntity}.
  * Health, break hardness, reload length, spread and damage come from {@link BallistaConfig}.
@@ -39,7 +39,7 @@ public class BallistaEntity extends SiegeWeaponEntity {
             .seat(1.3, 0.4)
             .cameraFollowsPitch()
             .ammoSlotPixels(18.4, 8, 1.1)
-            .maxHealth(60)
+            .maxHealth(120)
             .build();
     /**
      * Launch speed of the bolt, in blocks per tick.

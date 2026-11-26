@@ -31,7 +31,7 @@ import java.util.List;
  * {@code /siegetest live <weapon|all> [count]} does the same with real shots: random ammo of each weapon's ammo tag,
  * exploding, burning and breaking blocks around, and a ram that really strikes; the unarmed mantlet only sweeps its
  * aim in both modes, the unarmed cloud ladder also slides its ladder out and in. {@code all} places one square of each kind, packed tightly: in front the
- * ballistas, the cannons with the mantlets behind them and the catapults, behind them the rams and the cloud ladders. The placed weapons are invulnerable (the vanilla flag, saved with them), so their own
+ * ballistas, the cannons with the mantlets behind them, the multi-barrel cannons and the catapults, behind them the rams and the cloud ladders. The placed weapons are invulnerable (the vanilla flag, saved with them), so their own
  * shots never destroy them; a creative player's hit and breaking by hand still remove them.
  * {@code /siegetest clear} removes every weapon on autopilot in the player's level, also ones loaded again after a
  * restart. Needs permission level 2.
@@ -43,13 +43,14 @@ public final class SiegeTestCommand {
     private static final double GROUP_GAP = 4.0;
     private static final Kind BALLISTA = new Kind("ballista", ModEntities.BALLISTA, 2.75, 2.75);
     private static final Kind CANNON = new Kind("cannon", ModEntities.CANNON, 3.0, 3.0);
+    private static final Kind MULTI_BARREL_CANNON = new Kind("multi_barrel_cannon", ModEntities.MULTI_BARREL_CANNON, 4.0, 4.0);
     private static final Kind MANTLET = new Kind("mantlet", ModEntities.MANTLET, 3.75, 3.25);
     private static final Kind CATAPULT = new Kind("catapult", ModEntities.CATAPULT, 6.0, 6.0);
     private static final Kind RAM = new Kind("ram", ModEntities.RAM, 7.0, 7.0);
     private static final Kind CLOUD_LADDER = new Kind("cloud_ladder", ModEntities.CLOUD_LADDER, 6.0, 6.0);
-    private static final List<Kind> KINDS = List.of(BALLISTA, CANNON, MANTLET, CATAPULT, RAM, CLOUD_LADDER);
+    private static final List<Kind> KINDS = List.of(BALLISTA, CANNON, MULTI_BARREL_CANNON, MANTLET, CATAPULT, RAM, CLOUD_LADDER);
     private static final List<List<List<Kind>>> ALL_LAYOUT = List.of(
-            List.of(List.of(BALLISTA), List.of(CANNON, MANTLET), List.of(CATAPULT)),
+            List.of(List.of(BALLISTA), List.of(CANNON, MANTLET), List.of(MULTI_BARREL_CANNON), List.of(CATAPULT)),
             List.of(List.of(RAM), List.of(CLOUD_LADDER)));
 
     /**

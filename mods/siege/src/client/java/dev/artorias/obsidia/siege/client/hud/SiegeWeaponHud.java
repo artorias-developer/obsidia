@@ -30,13 +30,14 @@ import java.util.List;
 
 /**
  * Client HUD of an operated siege weapon: the ammo bar in place of the hotbar (none for a weapon without ammo; with a propellant slot on its right for
- * weapons that need one and the seats on its left for weapons with the ammo seat enabled), the weapon health in place of the food bar, drawn with vanilla sprites, and the reload
+ * weapons that need one, the charges loaded in a weapon holding several at once on its left, and the seats on its left for weapons with the ammo seat enabled), the weapon health in place of the food bar, drawn with vanilla sprites, and the reload
  * crosshair.
  */
 public final class SiegeWeaponHud {
     private static final ResourceLocation HOTBAR = ResourceLocation.withDefaultNamespace("hud/hotbar");
     private static final ResourceLocation HOTBAR_SELECTION = ResourceLocation.withDefaultNamespace("hud/hotbar_selection");
     private static final ResourceLocation HOTBAR_OFFHAND_RIGHT = ResourceLocation.withDefaultNamespace("hud/hotbar_offhand_right");
+    private static final ResourceLocation HOTBAR_OFFHAND_LEFT = ResourceLocation.withDefaultNamespace("hud/hotbar_offhand_left");
     private static final ResourceLocation CROSSHAIR = ResourceLocation.withDefaultNamespace("hud/crosshair");
     private static final ResourceLocation HEART_CONTAINER = ResourceLocation.withDefaultNamespace("hud/heart/vehicle_container");
     private static final ResourceLocation HEART_FULL = ResourceLocation.withDefaultNamespace("hud/heart/vehicle_full");
@@ -58,6 +59,7 @@ public final class SiegeWeaponHud {
     private static final int PROPELLANT_SLOT_WIDTH = 29;
     private static final int PROPELLANT_SLOT_HEIGHT = 24;
     private static final int PROPELLANT_ITEM_X = 10;
+    private static final int CHARGES_ITEM_X = 3;
     private static final int CROSSHAIR_SIZE = 15;
     private static final int RING_RADIUS = 5;
     private static final int RING_DONE_COLOR = 0xFFFFFFFF;
@@ -82,6 +84,8 @@ public final class SiegeWeaponHud {
     private static ItemStack propellantIcon = ItemStack.EMPTY;
     private static int propellantTextCount = -1;
     private static String propellantText = "";
+    private static int chargesTextCount = -1;
+    private static String chargesText = "";
 
     /**
      * Prevents instantiation; the class only holds static drawing methods.
@@ -128,8 +132,15 @@ public final class SiegeWeaponHud {
         if (propellant != null)
             renderPropellant(graphics, player, propellant, left + width, top);
 
+        int leftEdge = left;
+
+        if (weapon.getChargeCapacity() > 1) {
+            renderCharges(graphics, player, weapon, left, top);
+            leftEdge -= PROPELLANT_SLOT_WIDTH;
+        }
+
         if (weapon.isAmmoSeatEnabled())
-            renderSeats(graphics, player, weapon, left - SEAT_BAR_GAP, top, partialTick);
+            renderSeats(graphics, player, weapon, leftEdge - SEAT_BAR_GAP, top, partialTick);
     }
 
     /**
@@ -260,6 +271,59 @@ public final class SiegeWeaponHud {
         graphics.drawString(font, text, x + COUNT_TEXT_RIGHT - font.width(text), y + COUNT_TEXT_TOP,
                 count > 0 ? COUNT_COLOR : EMPTY_COUNT_COLOR, true);
         graphics.pose().popPose();
+    }
+
+    /**
+     * Draws the charges loaded in a weapon that holds several at once ({@link SiegeWeaponEntity#getChargeCapacity()})
+     * in a slot left of the ammo bar, with the vanilla offhand slot frame: the loaded ammo and the number of charges
+     * left, drawn as text like the vanilla stack count, also for a single charge; an empty slot with a red 0 when none
+     * is left. The count is the loaded ammo stack's, synced by the server.
+     *
+     * @param graphics GUI graphics to draw with
+     * @param player   local player, used for the item model
+     * @param weapon   the weapon the player operates
+     * @param barLeft  left edge of the ammo bar, the right edge of the slot
+     * @param barTop   top of the ammo bar
+     */
+    private static void renderCharges(GuiGraphics graphics, Player player, SiegeWeaponEntity weapon, int barLeft, int barTop) {
+        Font font = Minecraft.getInstance().font;
+        ItemStack loaded = weapon.getLoadedAmmo();
+        int count = loaded.getCount();
+        int left = barLeft - PROPELLANT_SLOT_WIDTH;
+        int x = left + CHARGES_ITEM_X;
+        int y = barTop + ITEM_INSET;
+        String text = getChargesText(count);
+
+        RenderSystem.enableBlend();
+        graphics.pose().pushPose();
+        graphics.pose().translate(0.0F, 0.0F, BACKGROUND_Z);
+        graphics.blitSprite(HOTBAR_OFFHAND_LEFT, left, barTop - SELECTION_OVERHANG, PROPELLANT_SLOT_WIDTH, PROPELLANT_SLOT_HEIGHT);
+        graphics.pose().popPose();
+        RenderSystem.disableBlend();
+
+        if (!loaded.isEmpty())
+            graphics.renderItem(player, loaded, x, y, 0);
+
+        graphics.pose().pushPose();
+        graphics.pose().translate(0.0F, 0.0F, COUNT_TEXT_Z);
+        graphics.drawString(font, text, x + COUNT_TEXT_RIGHT - font.width(text), y + COUNT_TEXT_TOP,
+                count > 0 ? COUNT_COLOR : EMPTY_COUNT_COLOR, true);
+        graphics.pose().popPose();
+    }
+
+    /**
+     * Returns the number of charges as text, built again only when it changes rather than every frame.
+     *
+     * @param count charges left
+     * @return the count as text
+     */
+    private static String getChargesText(int count) {
+        if (count != chargesTextCount) {
+            chargesTextCount = count;
+            chargesText = Integer.toString(count);
+        }
+
+        return chargesText;
     }
 
     /**

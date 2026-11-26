@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.item;
 
+import dev.artorias.obsidia.siege.config.RepairHammerConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
 import net.minecraft.world.InteractionHand;
@@ -11,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Hammer that repairs any siege weapon: a right click on a damaged weapon gives back up to
- * {@link dev.artorias.obsidia.siege.config.RepairHammerConfig#healthPerUse} health points, each use costing one point
+ * {@link RepairHammerConfig#healthPerUse} health points, each use costing one point
  * of the hammer's durability. Called from {@link SiegeWeaponEntity#interact}. The durability is fixed at {@link #USES},
  * like that of vanilla tools, so no hammer stack ever needs to be updated.
  */
@@ -20,10 +21,6 @@ public class RepairHammerItem extends Item {
      * Durability of the hammer, the number of uses.
      */
     public static final int USES = 25;
-    /**
-     * Ticks after a use before the hammer can repair again.
-     */
-    public static final int COOLDOWN_TICKS = 10;
 
     /**
      * Creates the hammer item.
@@ -49,9 +46,11 @@ public class RepairHammerItem extends Item {
     /**
      * Repairs the weapon with the hammer in the player's hand. A weapon at full health, a dying one, and a weapon the
      * player rides are left alone, so the click mounts as usual. On the server the weapon gets back
-     * {@link dev.artorias.obsidia.siege.config.RepairHammerConfig#healthPerUse} health points at most, never more than
+     * {@link RepairHammerConfig#healthPerUse} health points at most, never more than
      * it lacks; the hammer loses one durability (breaking after its last use;
-     * creative players spend none), starts its cooldown and the weapon plays its repair effects for everyone
+     * creative players spend none), starts its cooldown of
+     * {@link RepairHammerConfig#cooldownSeconds} (sent to the player's client by vanilla, which shows it on the item
+     * and refuses clicks until it ends) and the weapon plays its repair effects for everyone
      * ({@link SiegeWeaponEntity#playRepairEffects}).
      *
      * @param weapon weapon the player clicked
@@ -72,9 +71,11 @@ public class RepairHammerItem extends Item {
 
         ItemStack stack = player.getItemInHand(hand);
 
-        weapon.setHealth(weapon.getHealth() + SiegeConfig.get().repairHammer.healthPerUse);
+        RepairHammerConfig config = SiegeConfig.get().repairHammer;
+
+        weapon.setHealth(weapon.getHealth() + config.healthPerUse);
         stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
-        player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
+        player.getCooldowns().addCooldown(this, config.getCooldownTicks());
         weapon.playRepairEffects(player);
 
         return InteractionResult.CONSUME;

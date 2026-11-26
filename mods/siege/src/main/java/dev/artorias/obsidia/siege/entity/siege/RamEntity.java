@@ -30,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * Battering ram: 120 health by default, takes no ammo. The gunner pulls the beam back with the reload key for
+ * Battering ram: 300 health by default, takes no ammo. The gunner pulls the beam back with the reload key for
  * 3 seconds by default; the fire key swings it forward and it strikes the blocks in front of its head
  * ({@link #strike}) and hurts the mobs and players its head hits. Every strike cracks the blocks it hits a little more,
  * like vanilla breaking, and the strike that reaches {@link RamConfig#hitsToBreak} (3 by default) breaks them without
@@ -61,7 +61,7 @@ public class RamEntity extends SiegeWeaponEntity {
             .rolling(1.0F, 6.0)
             .seat(3.0, 0.5, -9.5 / ModelUnits.PIXELS_PER_BLOCK)
             .ammoSlotPixels(18, 43, 0)
-            .maxHealth(120)
+            .maxHealth(300)
             .breakHardness(5)
             .build();
     /**

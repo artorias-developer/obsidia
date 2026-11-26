@@ -26,7 +26,7 @@ public final class RamConfig extends RollingWeaponConfig {
     /**
      * Damage a strike deals to every mob and player the beam's head hits, in health points.
      */
-    public float strikeDamage = 30.0F;
+    public float strikeDamage = 20.0F;
 
     /**
      * Creates the section with default values. Also used by Gson when reading the file.

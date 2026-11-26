@@ -1,0 +1,14 @@
+{
+	"format_version": 1,
+	"hitboxes": [
+		{"name": "axle_tree", "bone": "multi_barrel_cannon", "center": [0.0, 6.67409, 3.21207], "size": [16, 5.0, 5.0], "solid": true},
+		{"name": "post", "bone": "multi_barrel_cannon", "center": [0.0, 11.73113, 3.21207], "size": [6, 5.11409, 5.0], "solid": true},
+		{"name": "trail", "bone": "multi_barrel_cannon", "center": [0.0, 3.86281, 12.15212], "size": [4.05, 3.0, 19.29196], "rotation": [8.37915, 0.0, 0.0], "origin": [0.0, 2.36281, 21.7981], "solid": true},
+		{"name": "shoe", "bone": "multi_barrel_cannon", "center": [0.0, 4.10031, 25.8106], "size": [5.0, 3.525, 8.025], "solid": true},
+		{"name": "wheels_left", "bone": "wheels", "center": [9.0, 6.67409, 3.21207], "size": [2.05, 13.27818, 13.27818], "solid": true},
+		{"name": "wheels_right", "bone": "wheels", "center": [-9.0, 6.67409, 3.21207], "size": [2.05, 13.27818, 13.27818], "solid": true},
+		{"name": "disc", "bone": "multi_barrel_cannon", "center": [0.0, 16.16318, 3.21207], "size": [19.12724, 3.75, 19.12724], "solid": true},
+		{"name": "disc_x", "bone": "multi_barrel_cannon", "center": [0.0, 16.16318, 3.21207], "size": [24.05, 3.75, 11.97518], "solid": true},
+		{"name": "disc_z", "bone": "multi_barrel_cannon", "center": [0.0, 16.16318, 3.21207], "size": [11.97518, 3.75, 24.05], "solid": true}
+	]
+}

@@ -23,6 +23,10 @@ public final class SiegeConfig implements ModConfig {
      */
     public CannonConfig cannon = new CannonConfig();
     /**
+     * Multi-barrel cannon settings.
+     */
+    public MultiBarrelCannonConfig multiBarrelCannon = new MultiBarrelCannonConfig();
+    /**
      * Catapult settings.
      */
     public CatapultConfig catapult = new CatapultConfig();
@@ -72,6 +76,11 @@ public final class SiegeConfig implements ModConfig {
             this.cannon = new CannonConfig();
 
         this.cannon.validate();
+
+        if (this.multiBarrelCannon == null)
+            this.multiBarrelCannon = new MultiBarrelCannonConfig();
+
+        this.multiBarrelCannon.validate();
 
         if (this.catapult == null)
             this.catapult = new CatapultConfig();

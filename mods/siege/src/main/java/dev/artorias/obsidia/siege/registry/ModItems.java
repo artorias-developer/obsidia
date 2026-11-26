@@ -7,6 +7,7 @@ import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
 import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
 import dev.artorias.obsidia.siege.entity.siege.CloudLadderEntity;
 import dev.artorias.obsidia.siege.entity.siege.MantletEntity;
+import dev.artorias.obsidia.siege.entity.siege.MultiBarrelCannonEntity;
 import dev.artorias.obsidia.siege.entity.siege.RamEntity;
 import dev.artorias.obsidia.siege.item.RepairHammerItem;
 import dev.artorias.obsidia.siege.item.SiegeWeaponItem;
@@ -52,6 +53,17 @@ public final class ModItems {
      * Cannon ammo that scatters into small iron pellets at the muzzle.
      */
     public static final Item CANNON_GRAPESHOT = ObsidiaSiege.REGISTRAR.item("cannon_grapeshot", new Item(new Item.Properties()));
+
+    /**
+     * Item that places a multi-barrel cannon.
+     */
+    public static final SiegeWeaponItem MULTI_BARREL_CANNON = ObsidiaSiege.REGISTRAR.item("multi_barrel_cannon",
+            new SiegeWeaponItem(ModEntities.MULTI_BARREL_CANNON, MultiBarrelCannonEntity.PROPERTIES, new Item.Properties().stacksTo(1)));
+
+    /**
+     * Multi-barrel cannon ammo.
+     */
+    public static final Item MULTI_BARREL_CANNON_BALL = ObsidiaSiege.REGISTRAR.item("multi_barrel_cannon_ball", new Item(new Item.Properties()));
 
     /**
      * Item that places a catapult.
@@ -115,8 +127,8 @@ public final class ModItems {
      */
     public static void init() {
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, REPAIR_HAMMER);
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.SPAWN_ITEMS, BALLISTA, CANNON, CATAPULT, RAM, MANTLET, CLOUD_LADDER);
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.AMMO, BALLISTA_ARROW, BALLISTA_BOLA, CANNON_BALL, CANNON_SMOKE_SHELL, CANNON_GRAPESHOT, CATAPULT_BOULDER, CATAPULT_STONE_BUNDLE, CATAPULT_FIRE_POT,
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.SPAWN_ITEMS, BALLISTA, CANNON, MULTI_BARREL_CANNON, CATAPULT, RAM, MANTLET, CLOUD_LADDER);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.AMMO, BALLISTA_ARROW, BALLISTA_BOLA, CANNON_BALL, CANNON_SMOKE_SHELL, CANNON_GRAPESHOT, MULTI_BARREL_CANNON_BALL, CATAPULT_BOULDER, CATAPULT_STONE_BUNDLE, CATAPULT_FIRE_POT,
                 CATAPULT_BEEHIVE);
     }
 }
