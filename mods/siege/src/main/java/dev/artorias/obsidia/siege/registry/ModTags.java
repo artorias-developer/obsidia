@@ -23,6 +23,10 @@ public final class ModTags {
      */
     public static final TagKey<Item> CATAPULT_AMMO = ObsidiaSiege.REGISTRAR.itemTag("catapult_ammo");
     /**
+     * Items a multi-barrel cannon accepts as ammo.
+     */
+    public static final TagKey<Item> MULTI_BARREL_CANNON_AMMO = ObsidiaSiege.REGISTRAR.itemTag("multi_barrel_cannon_ammo");
+    /**
      * Entities a ballista bola can entangle: humanoids (players, zombies, skeletons, piglins, illagers, villagers,
      * witches, endermen) and whatever a data pack adds; the bola falls off anything else without hurting it.
      */

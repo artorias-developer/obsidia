@@ -32,7 +32,7 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
     }
 
     /**
-     * Adds the ballista section, then the cannon section, then the catapult section, then the ram section, then the
+     * Adds the ballista section, then the cannon section, then the multi-barrel cannon section, then the catapult section, then the ram section, then the
      * mantlet section (only the general subsection), then the cloud ladder section (only the general subsection, with
      * the speed of the length change after the rolling speed), then the repair hammer section, whose rows are under the general subsection. Every weapon section starts with the general subsection (the common rows, the rolling
      * speed of a weapon on wheels, then the weapon's own general settings such as spread), followed by a subsection per
@@ -81,6 +81,16 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
         addNumber("cannon.grapeshot_inaccuracy", config -> config.cannon.grapeshotInaccuracy, (config, value) -> config.cannon.grapeshotInaccuracy = value,
                 SiegeWeaponConfig.MIN_INACCURACY, SiegeWeaponConfig.MAX_INACCURACY);
+        addWeaponSection("multi_barrel_cannon", config -> config.multiBarrelCannon);
+        addReload("multi_barrel_cannon", config -> config.multiBarrelCannon);
+        addRollSpeed("multi_barrel_cannon", config -> config.multiBarrelCannon);
+        addNumber("multi_barrel_cannon.recoil_distance", config -> config.multiBarrelCannon.recoilDistance,
+                (config, value) -> config.multiBarrelCannon.recoilDistance = value, CannonConfig.MIN_RECOIL_DISTANCE, CannonConfig.MAX_RECOIL_DISTANCE);
+        addNumber("multi_barrel_cannon.ball_inaccuracy", config -> config.multiBarrelCannon.ballInaccuracy,
+                (config, value) -> config.multiBarrelCannon.ballInaccuracy = value, SiegeWeaponConfig.MIN_INACCURACY, SiegeWeaponConfig.MAX_INACCURACY);
+        addSubsection("multi_barrel_cannon.ball");
+        addNumber("multi_barrel_cannon.ball_damage", config -> config.multiBarrelCannon.ballDamage,
+                (config, value) -> config.multiBarrelCannon.ballDamage = value, SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
         addWeaponSection("catapult", config -> config.catapult);
         addReload("catapult", config -> config.catapult);
         addRollSpeed("catapult", config -> config.catapult);
@@ -132,6 +142,9 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
         addSubsection("general");
         addNumber("repair_hammer.health_per_use", config -> config.repairHammer.healthPerUse, (config, value) -> config.repairHammer.healthPerUse = value,
                 RepairHammerConfig.MIN_HEALTH_PER_USE, RepairHammerConfig.MAX_HEALTH_PER_USE);
+        addNumber("repair_hammer.cooldown_seconds", config -> config.repairHammer.cooldownSeconds,
+                (config, value) -> config.repairHammer.cooldownSeconds = value, RepairHammerConfig.MIN_COOLDOWN_SECONDS,
+                RepairHammerConfig.MAX_COOLDOWN_SECONDS);
     }
 
     /**

@@ -5,6 +5,7 @@ import dev.artorias.obsidia.core.config.ConfigFile;
 import dev.artorias.obsidia.core.config.ModConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
@@ -21,6 +22,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
@@ -71,6 +73,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
     private static final int LABEL_COLOR = 0xFFFFFF;
     private static final int TAB_COLOR = 0xA0A0A0;
     private static final int SUBSECTION_COLOR = 0xFFD37F;
+    private static final Component ELLIPSIS = Component.literal("...");
 
     private final Screen parent;
     private final ConfigFile<T> file;
@@ -361,8 +364,9 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
     }
 
     /**
-     * One section of the settings, shown as a tab: its title and its rows, built once per {@link #fillList()} and
-     * kept while other tabs are shown, so edits and invalid text survive switching tabs.
+     * One section of the settings, shown as a tab: its title and its rows, the first of them the title again, built
+     * once per {@link #fillList()} and kept while other tabs are shown, so edits and invalid text survive switching
+     * tabs.
      */
     private final class Tab {
         private final Component title;
@@ -375,6 +379,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
          */
         Tab(Component title) {
             this.title = title;
+            this.rows.add(new TitleEntry(title));
         }
 
         /**
@@ -470,7 +475,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
 
     /**
      * Sidebar entry of one tab: its title, white when selected or hovered, gray otherwise, red while the tab holds an
-     * invalid field; cut to the entry width.
+     * invalid field; a title too long for the entry is cut and ended with {@link ConfigScreen#ELLIPSIS}.
      */
     private class TabEntry extends ObjectSelectionList.Entry<TabEntry> {
         private final Tab tab;
@@ -490,7 +495,8 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
         }
 
         /**
-         * Draws the title at the left of the entry, cut to its width, which is measured again only when it changes.
+         * Draws the title at the left of the entry, fitted to its width ({@link #fitTitle}), which is measured again
+         * only when it changes.
          *
          * @param graphics    graphics to draw with
          * @param index       unused
@@ -510,7 +516,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
 
             if (available != this.textWidth) {
                 this.textWidth = available;
-                this.text = Language.getInstance().getVisualOrder(ConfigScreen.this.font.substrByWidth(this.tab.title, available));
+                this.text = Language.getInstance().getVisualOrder(fitTitle(available));
             }
 
             int color = this.tab.hasInvalidField() ? INVALID_COLOR
@@ -518,6 +524,24 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
 
             graphics.drawString(ConfigScreen.this.font, this.text, left + TAB_TEXT_PADDING,
                     top + (height - ConfigScreen.this.font.lineHeight) / 2, color);
+        }
+
+        /**
+         * Returns the title as it fits the given width: whole when it fits, otherwise cut and ended with
+         * {@link ConfigScreen#ELLIPSIS}.
+         *
+         * @param available width the title may take, in GUI pixels
+         * @return the title to draw
+         */
+        private FormattedText fitTitle(int available) {
+            Font font = ConfigScreen.this.font;
+
+            if (font.width(this.tab.title) <= available)
+                return this.tab.title;
+
+            FormattedText cut = font.substrByWidth(this.tab.title, Math.max(0, available - font.width(ELLIPSIS)));
+
+            return FormattedText.composite(cut, ELLIPSIS);
         }
 
         /**
@@ -596,6 +620,64 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
          */
         boolean isInvalid() {
             return false;
+        }
+    }
+
+    /**
+     * First row of every tab: the tab's title again, bold, white and centred, so the whole title shows even when the
+     * sidebar has to cut it.
+     */
+    private class TitleEntry extends Row {
+        private final Component title;
+
+        /**
+         * Creates the row.
+         *
+         * @param title tab title
+         */
+        TitleEntry(Component title) {
+            this.title = title.copy().withStyle(ChatFormatting.BOLD);
+        }
+
+        /**
+         * Draws the title in the middle of the row.
+         *
+         * @param graphics    graphics to draw with
+         * @param index       unused
+         * @param top         top of the row
+         * @param left        left edge of the row
+         * @param width       width of the row
+         * @param height      height of the row
+         * @param mouseX      unused
+         * @param mouseY      unused
+         * @param hovering    unused
+         * @param partialTick unused
+         */
+        @Override
+        public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY,
+                           boolean hovering, float partialTick) {
+            graphics.drawCenteredString(ConfigScreen.this.font, this.title, left + width / 2,
+                    top + (height - ConfigScreen.this.font.lineHeight) / 2, LABEL_COLOR);
+        }
+
+        /**
+         * Returns no children; the row is not interactive.
+         *
+         * @return an empty list
+         */
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return List.of();
+        }
+
+        /**
+         * Returns no narratable children; the title is narrated with the tab.
+         *
+         * @return an empty list
+         */
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return List.of();
         }
     }
 

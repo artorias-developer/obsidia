@@ -25,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Catapult: 100 health by default, throws a {@link CatapultBoulderEntity}, or a {@link CatapultStoneBundleEntity} for a stone
+ * Catapult: 240 health by default, throws a {@link CatapultBoulderEntity}, or a {@link CatapultStoneBundleEntity} for a stone
  * bundle, made from anything in the {@code obsidia_siege:catapult_ammo} item tag. The gunner winds the arm down with the reload key for 5 seconds by
  * default; when the reload ends one ammo item from the selected ammo bar cell lies in the cup, and the fire key
  * releases the arm. The boulder always leaves at 45 degrees above the horizon towards the point under the crosshair
@@ -78,7 +78,7 @@ public class CatapultEntity extends SiegeWeaponEntity {
             .cameraOffset(0, 0, -0.1)
             .pivotOffsetPixels(-4.52, 1.34)
             .ammoSlotPixels(59.97, 0, 0)
-            .maxHealth(100)
+            .maxHealth(240)
             .ammoSeat()
             .breakHardness(4)
             .build();

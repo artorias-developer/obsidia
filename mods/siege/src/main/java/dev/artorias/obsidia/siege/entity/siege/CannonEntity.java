@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Cannon: 80 health by default, fires {@link #GRAPESHOT_PELLETS} {@link CannonGrapeshotEntity} pellets made from
+ * Cannon: 200 health by default, fires {@link #GRAPESHOT_PELLETS} {@link CannonGrapeshotEntity} pellets made from
  * grapeshot, a {@link CannonSmokeShellEntity} made from a smoke shell or a {@link CannonBallEntity} made from anything else in the {@code obsidia_siege:cannon_ammo} item tag. The gunner reloads it with the reload key for 5 seconds by default after every shot; when the reload ends
  * it takes one ammo item from the selected ammo bar cell and one {@link #PROPELLANT} from anywhere in the inventory,
  * which stay inside until the shot and drop when the cannon is destroyed. It has no animations, the reload shows only
@@ -55,7 +55,7 @@ public class CannonEntity extends SiegeWeaponEntity {
             .cameraFollowsPitch()
             .pivotOffsetPixels(3.275, 2.2)
             .ammoSlotPixels(16.78, 22, 0)
-            .maxHealth(80)
+            .maxHealth(200)
             .breakHardness(5)
             .build();
     /**

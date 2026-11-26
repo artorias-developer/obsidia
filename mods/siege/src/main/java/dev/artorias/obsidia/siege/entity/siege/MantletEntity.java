@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Mantlet: a wheeled wooden shield two players hide behind, 80 health by default. It is unarmed
+ * Mantlet: a wheeled wooden shield two players hide behind, 200 health by default. It is unarmed
  * ({@link SiegeWeaponProperties#armed()} false): it takes no ammo, never reloads or fires, and its gunner only turns it
  * after the view at a limited speed and rolls it with the movement keys. The wall and the wheels stop arrows, cannon
  * balls and walking entities like the parts of every siege weapon, the pole dragged behind it does not. Like a held
@@ -46,7 +46,7 @@ public class MantletEntity extends SiegeWeaponEntity {
             .rolling(1.5F, 3.5)
             .seat(9.0 / ModelUnits.PIXELS_PER_BLOCK, 0.6, -6.0 / ModelUnits.PIXELS_PER_BLOCK)
             .cameraOffset(6.0 / ModelUnits.PIXELS_PER_BLOCK, 0, 5.0 / ModelUnits.PIXELS_PER_BLOCK)
-            .maxHealth(80)
+            .maxHealth(200)
             .breakHardness(3)
             .build();
 

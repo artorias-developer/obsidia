@@ -6,6 +6,7 @@ import dev.artorias.obsidia.siege.client.render.entity.projectile.BallistaBoltRe
 import dev.artorias.obsidia.siege.client.render.entity.projectile.ExplosiveProjectileRenderer;
 import dev.artorias.obsidia.siege.client.render.entity.projectile.GeoProjectileRenderer;
 import dev.artorias.obsidia.siege.client.render.entity.siege.CloudLadderAnimator;
+import dev.artorias.obsidia.siege.client.render.entity.siege.MultiBarrelCannonAnimator;
 import dev.artorias.obsidia.siege.client.render.entity.siege.SiegeWeaponAnimator;
 import dev.artorias.obsidia.siege.client.render.entity.siege.SiegeWeaponRenderer;
 import dev.artorias.obsidia.core.api.ModelUnits;
@@ -14,6 +15,7 @@ import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
 import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
 import dev.artorias.obsidia.siege.entity.siege.CloudLadderEntity;
 import dev.artorias.obsidia.siege.entity.siege.MantletEntity;
+import dev.artorias.obsidia.siege.entity.siege.MultiBarrelCannonEntity;
 import dev.artorias.obsidia.siege.entity.siege.RamEntity;
 import dev.artorias.obsidia.siege.registry.ModEntities;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
@@ -30,6 +32,7 @@ public final class ModEntityRenderers {
     private static final float CANNON_BALL_CENTER_PIXELS = 2.0F;
     private static final float CANNON_SMOKE_SHELL_CENTER_PIXELS = 2.0F;
     private static final float CANNON_GRAPESHOT_CENTER_PIXELS = 1.0F;
+    private static final float MULTI_BARREL_CANNON_BALL_CENTER_PIXELS = 1.0F;
     private static final float CATAPULT_BOULDER_CENTER_PIXELS = 4.5F;
     private static final float CATAPULT_STONE_BUNDLE_CENTER_PIXELS = 4.75F;
     private static final float CATAPULT_STONE_FRAGMENT_CENTER_PIXELS = 2.0F;
@@ -50,10 +53,11 @@ public final class ModEntityRenderers {
      * ballista's string keeps its texture density too, held at the arm tips on the side ropes and at the slider on
      * the centre rope; the bola is lowered by half a pixel, so its weights lie on the
      * ballista's trough; the boulder's centre lies 4.5 pixels
-     * high in its model, the cannon ball's and the smoke shell's 2 pixels, the grapeshot pellet's 1 pixel, the stone bundle's 4.75 pixels, its fragment's 2 pixels, the fire pot's and the beehive's 5 pixels. The ram turns its {@code ram} bone like the catapult, without a
+     * high in its model, the cannon ball's and the smoke shell's 2 pixels, the grapeshot pellet's and the small cannon ball's 1 pixel, the stone bundle's 4.75 pixels, its fragment's 2 pixels, the fire pot's and the beehive's 5 pixels. The ram turns its {@code ram} bone like the catapult, without a
      * pitch bone, with two wheel bones; the mantlet turns its {@code mantlet} bone the same way, with one wheel bone; the cloud ladder its
      * {@code cloud_ladder} bone, with two wheel bones, slides its ladder out by {@link CloudLadderAnimator} and keeps the texture density of its shortened {@code rope}, held at the eye; the texture of its {@code drum_rope} runs towards the turning {@code winch}. The carrier of a thrown player is invisible, only the player is
-     * drawn; the smoke cloud has no model, its smoke is particles.
+     * drawn; the smoke cloud has no model, its smoke is particles. The multi-barrel cannon turns its root bone
+     * {@code turret} and tilts {@code multi_barrel_cannon}, everything but the wheels, with one wheel bone, and turns its disc of barrels by {@link MultiBarrelCannonAnimator}.
      */
     public static void init() {
         EntityRendererRegistry.register(ModEntities.BALLISTA, context -> new SiegeWeaponRenderer<>(context, BallistaEntity.PROPERTIES, NO_SHADOW, true,
@@ -72,6 +76,10 @@ public final class ModEntityRenderers {
         EntityRendererRegistry.register(ModEntities.CANNON_GRAPESHOT, context -> new GeoProjectileRenderer<>(context, "cannon_grapeshot",
                 (float) (-CANNON_GRAPESHOT_CENTER_PIXELS / ModelUnits.PIXELS_PER_BLOCK), 0.0F));
         EntityRendererRegistry.register(ModEntities.CANNON_SMOKE_CLOUD, NoopRenderer::new);
+        EntityRendererRegistry.register(ModEntities.MULTI_BARREL_CANNON, context -> new SiegeWeaponRenderer<>(context, MultiBarrelCannonEntity.PROPERTIES,
+                NO_SHADOW, true, () -> new MultiBarrelCannonAnimator(SiegeWeaponAnimator.WHEELS_BONE)));
+        EntityRendererRegistry.register(ModEntities.MULTI_BARREL_CANNON_BALL, context -> new GeoProjectileRenderer<>(context, "multi_barrel_cannon_ball",
+                (float) (-MULTI_BARREL_CANNON_BALL_CENTER_PIXELS / ModelUnits.PIXELS_PER_BLOCK), 0.0F));
         EntityRendererRegistry.register(ModEntities.CATAPULT, context -> new SiegeWeaponRenderer<>(context, CatapultEntity.PROPERTIES, NO_SHADOW, true,
                 () -> new SiegeWeaponAnimator<>(CatapultEntity.PROPERTIES, "wheels_front", "wheels_back"),
                 List.of(new SiegeWeaponRenderer.ScaledRope("left_rope", true), new SiegeWeaponRenderer.ScaledRope("right_rope", true)), List.of()));

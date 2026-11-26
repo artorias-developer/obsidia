@@ -71,7 +71,7 @@ public final class CatapultConfig extends RollingWeaponConfig {
     /**
      * Damage of a direct hit by a boulder, in health points; the explosion that follows deals its own damage.
      */
-    public float boulderDamage = 40.0F;
+    public float boulderDamage = 35.0F;
     /**
      * Damage of a hit by one fragment of a stone bundle, in health points.
      */

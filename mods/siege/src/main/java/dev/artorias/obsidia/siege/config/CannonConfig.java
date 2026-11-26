@@ -42,7 +42,7 @@ public final class CannonConfig extends RollingWeaponConfig {
      * Damage of a direct hit by a cannon ball, in health points; the explosion that
      * follows deals its own damage.
      */
-    public float ballDamage = 48.0F;
+    public float ballDamage = 30.0F;
     /**
      * Size of the cannon ball's crater, in percent of the crater TNT leaves at the same spot (width and depth); the
      * explosion's damage to entities is TNT's regardless.
