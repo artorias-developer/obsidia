@@ -3,7 +3,7 @@
   "criteria": {
     "has_the_recipe": {
       "conditions": {
-        "recipe": "obsidia_siege:ram"
+        "recipe": "obsidia_siege:battering_ram"
       },
       "trigger": "minecraft:recipe_unlocked"
     },
@@ -26,7 +26,7 @@
   ],
   "rewards": {
     "recipes": [
-      "obsidia_siege:ram"
+      "obsidia_siege:battering_ram"
     ]
   }
 }

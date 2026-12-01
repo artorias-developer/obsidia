@@ -21,7 +21,7 @@ import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
 import dev.artorias.obsidia.siege.entity.siege.CloudLadderEntity;
 import dev.artorias.obsidia.siege.entity.siege.MantletEntity;
 import dev.artorias.obsidia.siege.entity.siege.MultiBarrelCannonEntity;
-import dev.artorias.obsidia.siege.entity.siege.RamEntity;
+import dev.artorias.obsidia.siege.entity.siege.BatteringRamEntity;
 import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -190,8 +190,8 @@ public final class ModEntities {
      * Battering ram siege weapon. Its hitbox is as wide as the wheels and as high as the roof; the model reaches
      * farther along its length.
      */
-    public static final EntityType<RamEntity> RAM = ObsidiaSiege.REGISTRAR.entityType("ram",
-            EntityType.Builder.<RamEntity>of(RamEntity::new, MobCategory.MISC)
+    public static final EntityType<BatteringRamEntity> BATTERING_RAM = ObsidiaSiege.REGISTRAR.entityType("battering_ram",
+            EntityType.Builder.<BatteringRamEntity>of(BatteringRamEntity::new, MobCategory.MISC)
                     .sized(3.15F, 3.35F)
                     .clientTrackingRange(10)
                     .updateInterval(1));
@@ -237,7 +237,7 @@ public final class ModEntities {
      * all siege weapons so none is read from the jar during play.
      */
     public static void init() {
-        SiegeWeaponEntity.loadShapes(BallistaEntity.PROPERTIES, CannonEntity.PROPERTIES, CatapultEntity.PROPERTIES, RamEntity.PROPERTIES,
+        SiegeWeaponEntity.loadShapes(BallistaEntity.PROPERTIES, CannonEntity.PROPERTIES, CatapultEntity.PROPERTIES, BatteringRamEntity.PROPERTIES,
                 MantletEntity.PROPERTIES, CloudLadderEntity.PROPERTIES, MultiBarrelCannonEntity.PROPERTIES);
     }
 }

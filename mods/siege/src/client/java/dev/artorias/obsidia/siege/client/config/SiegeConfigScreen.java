@@ -7,7 +7,7 @@ import dev.artorias.obsidia.siege.config.BallistaConfig;
 import dev.artorias.obsidia.siege.config.CannonConfig;
 import dev.artorias.obsidia.siege.config.CatapultConfig;
 import dev.artorias.obsidia.siege.config.CloudLadderConfig;
-import dev.artorias.obsidia.siege.config.RamConfig;
+import dev.artorias.obsidia.siege.config.BatteringRamConfig;
 import dev.artorias.obsidia.siege.config.RepairHammerConfig;
 import dev.artorias.obsidia.siege.config.RollingConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
@@ -123,13 +123,13 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
         addInteger("catapult.bee_lifetime_seconds", config -> config.catapult.beeLifetimeSeconds,
                 (config, value) -> config.catapult.beeLifetimeSeconds = value, CatapultConfig.MIN_BEE_LIFETIME_SECONDS,
                 CatapultConfig.MAX_BEE_LIFETIME_SECONDS);
-        addWeaponSection("ram", config -> config.ram);
-        addReload("ram", config -> config.ram);
-        addRollSpeed("ram", config -> config.ram);
-        addSubsection("ram.strike");
-        addInteger("ram.hits_to_break", config -> config.ram.hitsToBreak, (config, value) -> config.ram.hitsToBreak = value,
-                RamConfig.MIN_HITS_TO_BREAK, RamConfig.MAX_HITS_TO_BREAK);
-        addNumber("ram.strike_damage", config -> config.ram.strikeDamage, (config, value) -> config.ram.strikeDamage = value,
+        addWeaponSection("battering_ram", config -> config.batteringRam);
+        addReload("battering_ram", config -> config.batteringRam);
+        addRollSpeed("battering_ram", config -> config.batteringRam);
+        addSubsection("battering_ram.strike");
+        addInteger("battering_ram.hits_to_break", config -> config.batteringRam.hitsToBreak, (config, value) -> config.batteringRam.hitsToBreak = value,
+                BatteringRamConfig.MIN_HITS_TO_BREAK, BatteringRamConfig.MAX_HITS_TO_BREAK);
+        addNumber("battering_ram.strike_damage", config -> config.batteringRam.strikeDamage, (config, value) -> config.batteringRam.strikeDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
         addWeaponSection("mantlet", config -> config.mantlet);
         addRollSpeed("mantlet", config -> config.mantlet);

@@ -2,7 +2,7 @@ package dev.artorias.obsidia.siege.entity.siege;
 
 import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.core.block.BlockDamage;
-import dev.artorias.obsidia.siege.config.RamConfig;
+import dev.artorias.obsidia.siege.config.BatteringRamConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.registry.ModDamageTypes;
@@ -33,13 +33,13 @@ import java.util.List;
  * Battering ram: 300 health by default, takes no ammo. The gunner pulls the beam back with the reload key for
  * 3 seconds by default; the fire key swings it forward and it strikes the blocks in front of its head
  * ({@link #strike}) and hurts the mobs and players its head hits. Every strike cracks the blocks it hits a little more,
- * like vanilla breaking, and the strike that reaches {@link RamConfig#hitsToBreak} (3 by default) breaks them without
+ * like vanilla breaking, and the strike that reaches {@link BatteringRamConfig#hitsToBreak} (3 by default) breaks them without
  * drops, see {@link BlockDamage}. The whole
  * ram turns after the gunner's view at a limited speed and the gunner rolls it with the movement keys; its head never
  * rolls into a block ({@link #canRoll}). Health, break hardness, reload length, rolling speed, the hits that break a
- * block and the damage of a strike come from {@link RamConfig}.
+ * block and the damage of a strike come from {@link BatteringRamConfig}.
  */
-public class RamEntity extends SiegeWeaponEntity {
+public class BatteringRamEntity extends SiegeWeaponEntity {
     /**
      * Tuning of the ram. Positions match {@code geo/entity/ram.geo.json} in its rest pose: the {@code ram} bone turns
      * around the origin and {@code projectile_slot}, the front of the beam's head, lies 18 pixels high and 43 pixels
@@ -47,12 +47,12 @@ public class RamEntity extends SiegeWeaponEntity {
      * gunner stands behind the frame, between the left side beam and the beam of the ram (9.5 pixels left of the
      * middle, halfway between the beam at 4 pixels and the inside of the side frame at 15 pixels), and looks past the
      * beam through the open back; the first-person camera stays at the gunner's eyes.
-     * Its health, break hardness and reload length are the defaults of {@link RamConfig}. The reload is as long as the
+     * Its health, break hardness and reload length are the defaults of {@link BatteringRamConfig}. The reload is as long as the
      * {@code reload} animation and the firing state as the {@code fire} animation, whose beam reaches the front at
      * 0.25 seconds.
      */
-    public static final SiegeWeaponProperties PROPERTIES = SiegeWeaponProperties.builder("ram")
-            .aimBones("ram", null)
+    public static final SiegeWeaponProperties PROPERTIES = SiegeWeaponProperties.builder("battering_ram")
+            .aimBones("battering_ram", null)
             .reloadSeconds(3)
             .fireSeconds(0.875F)
             .launchSeconds(0.25F)
@@ -114,18 +114,18 @@ public class RamEntity extends SiegeWeaponEntity {
      * @param type  entity type of the ram
      * @param level level the ram exists in
      */
-    public RamEntity(EntityType<? extends RamEntity> type, Level level) {
+    public BatteringRamEntity(EntityType<? extends BatteringRamEntity> type, Level level) {
         super(type, level, PROPERTIES);
     }
 
     /**
      * Returns the ram section of the settings.
      *
-     * @return {@code SiegeConfig.get().ram}
+     * @return {@code SiegeConfig.get().batteringRam}
      */
     @Override
-    protected RamConfig getConfig() {
-        return SiegeConfig.get().ram;
+    protected BatteringRamConfig getConfig() {
+        return SiegeConfig.get().batteringRam;
     }
 
     /**
@@ -135,7 +135,7 @@ public class RamEntity extends SiegeWeaponEntity {
      */
     @Override
     protected Item getItem() {
-        return ModItems.RAM;
+        return ModItems.BATTERING_RAM;
     }
 
     /**
@@ -255,7 +255,7 @@ public class RamEntity extends SiegeWeaponEntity {
         Vec3 forward = Vec3.directionFromRotation(0.0F, yaw);
         Vec3 slot = getAmmoSlotPosition();
         Vec3 point = slot.add(forward.scale(STRIKE_REACH));
-        RamConfig config = getConfig();
+        BatteringRamConfig config = getConfig();
         boolean hitEntity = strikeEntities(level, gunner, slot.subtract(forward.scale(HEAD_LENGTH)), point, forward, config.strikeDamage);
         BlockState struck = findStruckBlocks(level, gunner, forward, point, config.hitsToBreak);
 
@@ -275,7 +275,7 @@ public class RamEntity extends SiegeWeaponEntity {
      * ram, from the back of the head at rest to its front swung out and as wide and high as the head
      * ({@link #HEAD_HALF_SIZE} to each side), see {@link #headPathHits}. The entities are first searched in the
      * world-aligned box around that path, then each is checked against the turned box exactly. Each
-     * takes the damage of {@link RamConfig#strikeDamage} as {@link ModDamageTypes#RAM} caused by the gunner, so armor,
+     * takes the damage of {@link BatteringRamConfig#strikeDamage} as {@link ModDamageTypes#BATTERING_RAM} caused by the gunner, so armor,
      * shields, PvP rules and the cooldown after a hit apply as for a melee hit, and is knocked back along the ram's
      * facing like by a knockback hit. The ram's own passengers and spectators are never hit. One entity search in a
      * box of about one block, once per strike.
@@ -292,7 +292,7 @@ public class RamEntity extends SiegeWeaponEntity {
         AABB box = new AABB(from, to).inflate(HEAD_HALF_SIZE);
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, box,
                 entity -> entity.isAlive() && !entity.isSpectator() && !hasPassenger(entity));
-        DamageSource source = damageSources().source(ModDamageTypes.RAM, this, gunner);
+        DamageSource source = damageSources().source(ModDamageTypes.BATTERING_RAM, this, gunner);
         boolean hit = false;
 
         Vec3 center = from.add(to).scale(0.5);
@@ -363,7 +363,7 @@ public class RamEntity extends SiegeWeaponEntity {
      * its whole stepped face, while a block standing apart behind the wall, found by a line passing beside it, is
      * left alone. Nothing is hit unless some line finds a block the head reaches, so a ram short of a wall swings in
      * the air. Every struck block takes a hit of {@link BlockDamage} and breaks without drops once it took
-     * {@link RamConfig#hitsToBreak}; blocks that cannot be broken (negative hardness, such as bedrock) stop their line
+     * {@link BatteringRamConfig#hitsToBreak}; blocks that cannot be broken (negative hardness, such as bedrock) stop their line
      * and pass the hole on but take no hits, and blocks the gunner may not change (spawn protection, world border) are
      * left alone. The area lies within a few blocks of the ram, in chunks next to the one it ticks in, which are always
      * loaded.

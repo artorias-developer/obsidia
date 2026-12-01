@@ -1,7 +1,7 @@
 package dev.artorias.obsidia.siege.config;
 
 import dev.artorias.obsidia.core.config.ModConfig;
-import dev.artorias.obsidia.siege.entity.siege.RamEntity;
+import dev.artorias.obsidia.siege.entity.siege.BatteringRamEntity;
 
 /**
  * Battering ram section of {@link SiegeConfig}: the common settings of a weapon on wheels ({@link RollingWeaponConfig}),
@@ -9,7 +9,7 @@ import dev.artorias.obsidia.siege.entity.siege.RamEntity;
  * so values missing from the file keep them. Instances are never changed after they are applied, see
  * {@link dev.artorias.obsidia.core.config.ConfigFile#apply}.
  */
-public final class RamConfig extends RollingWeaponConfig {
+public final class BatteringRamConfig extends RollingWeaponConfig {
     /**
      * Lowest allowed {@link #hitsToBreak}: every strike breaks the blocks it hits.
      */
@@ -31,8 +31,8 @@ public final class RamConfig extends RollingWeaponConfig {
     /**
      * Creates the section with default values. Also used by Gson when reading the file.
      */
-    public RamConfig() {
-        super(RamEntity.PROPERTIES);
+    public BatteringRamConfig() {
+        super(BatteringRamEntity.PROPERTIES);
     }
 
     /**
@@ -40,7 +40,7 @@ public final class RamConfig extends RollingWeaponConfig {
      */
     @Override
     public void validate() {
-        RamConfig defaults = new RamConfig();
+        BatteringRamConfig defaults = new BatteringRamConfig();
 
         validateCommon(defaults);
         this.hitsToBreak = ModConfig.clamp(this.hitsToBreak, MIN_HITS_TO_BREAK, MAX_HITS_TO_BREAK);

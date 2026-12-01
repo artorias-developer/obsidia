@@ -16,7 +16,7 @@ import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
 import dev.artorias.obsidia.siege.entity.siege.CloudLadderEntity;
 import dev.artorias.obsidia.siege.entity.siege.MantletEntity;
 import dev.artorias.obsidia.siege.entity.siege.MultiBarrelCannonEntity;
-import dev.artorias.obsidia.siege.entity.siege.RamEntity;
+import dev.artorias.obsidia.siege.entity.siege.BatteringRamEntity;
 import dev.artorias.obsidia.siege.registry.ModEntities;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.renderer.entity.NoopRenderer;
@@ -93,7 +93,7 @@ public final class ModEntityRenderers {
                 (float) (-CATAPULT_FIRE_POT_CENTER_PIXELS / ModelUnits.PIXELS_PER_BLOCK), 0.0F));
         EntityRendererRegistry.register(ModEntities.CATAPULT_BEEHIVE, context -> new GeoProjectileRenderer<>(context, "catapult_beehive",
                 (float) (-CATAPULT_BEEHIVE_CENTER_PIXELS / ModelUnits.PIXELS_PER_BLOCK), 0.0F));
-        EntityRendererRegistry.register(ModEntities.RAM, context -> new SiegeWeaponRenderer<>(context, RamEntity.PROPERTIES, NO_SHADOW, true,
+        EntityRendererRegistry.register(ModEntities.BATTERING_RAM, context -> new SiegeWeaponRenderer<>(context, BatteringRamEntity.PROPERTIES, NO_SHADOW, true,
                 "wheels_front", "wheels_back"));
         EntityRendererRegistry.register(ModEntities.MANTLET, context -> new SiegeWeaponRenderer<>(context, MantletEntity.PROPERTIES, NO_SHADOW, true,
                 SiegeWeaponAnimator.WHEELS_BONE));

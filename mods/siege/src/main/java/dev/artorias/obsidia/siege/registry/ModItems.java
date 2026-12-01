@@ -8,7 +8,7 @@ import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
 import dev.artorias.obsidia.siege.entity.siege.CloudLadderEntity;
 import dev.artorias.obsidia.siege.entity.siege.MantletEntity;
 import dev.artorias.obsidia.siege.entity.siege.MultiBarrelCannonEntity;
-import dev.artorias.obsidia.siege.entity.siege.RamEntity;
+import dev.artorias.obsidia.siege.entity.siege.BatteringRamEntity;
 import dev.artorias.obsidia.siege.item.RepairHammerItem;
 import dev.artorias.obsidia.siege.item.SiegeWeaponItem;
 import net.minecraft.world.item.Item;
@@ -94,8 +94,8 @@ public final class ModItems {
     /**
      * Item that places a battering ram.
      */
-    public static final SiegeWeaponItem RAM = ObsidiaSiege.REGISTRAR.item("ram",
-            new SiegeWeaponItem(ModEntities.RAM, RamEntity.PROPERTIES, new Item.Properties().stacksTo(1)));
+    public static final SiegeWeaponItem BATTERING_RAM = ObsidiaSiege.REGISTRAR.item("battering_ram",
+            new SiegeWeaponItem(ModEntities.BATTERING_RAM, BatteringRamEntity.PROPERTIES, new Item.Properties().stacksTo(1)));
 
     /**
      * Item that places a mantlet.
@@ -127,7 +127,7 @@ public final class ModItems {
      */
     public static void init() {
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, REPAIR_HAMMER);
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.SPAWN_ITEMS, BALLISTA, CANNON, MULTI_BARREL_CANNON, CATAPULT, RAM, MANTLET, CLOUD_LADDER);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.SPAWN_ITEMS, BALLISTA, CANNON, MULTI_BARREL_CANNON, CATAPULT, BATTERING_RAM, MANTLET, CLOUD_LADDER);
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.AMMO, BALLISTA_ARROW, BALLISTA_BOLA, CANNON_BALL, CANNON_SMOKE_SHELL, CANNON_GRAPESHOT, MULTI_BARREL_CANNON_BALL, CATAPULT_BOULDER, CATAPULT_STONE_BUNDLE, CATAPULT_FIRE_POT,
                 CATAPULT_BEEHIVE);
     }

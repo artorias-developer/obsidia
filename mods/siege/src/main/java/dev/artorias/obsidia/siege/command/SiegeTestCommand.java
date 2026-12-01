@@ -46,12 +46,12 @@ public final class SiegeTestCommand {
     private static final Kind MULTI_BARREL_CANNON = new Kind("multi_barrel_cannon", ModEntities.MULTI_BARREL_CANNON, 4.0, 4.0);
     private static final Kind MANTLET = new Kind("mantlet", ModEntities.MANTLET, 3.75, 3.25);
     private static final Kind CATAPULT = new Kind("catapult", ModEntities.CATAPULT, 6.0, 6.0);
-    private static final Kind RAM = new Kind("ram", ModEntities.RAM, 7.0, 7.0);
+    private static final Kind BATTERING_RAM = new Kind("battering_ram", ModEntities.BATTERING_RAM, 7.0, 7.0);
     private static final Kind CLOUD_LADDER = new Kind("cloud_ladder", ModEntities.CLOUD_LADDER, 6.0, 6.0);
-    private static final List<Kind> KINDS = List.of(BALLISTA, CANNON, MULTI_BARREL_CANNON, MANTLET, CATAPULT, RAM, CLOUD_LADDER);
+    private static final List<Kind> KINDS = List.of(BALLISTA, CANNON, MULTI_BARREL_CANNON, MANTLET, CATAPULT, BATTERING_RAM, CLOUD_LADDER);
     private static final List<List<List<Kind>>> ALL_LAYOUT = List.of(
             List.of(List.of(BALLISTA), List.of(CANNON, MANTLET), List.of(MULTI_BARREL_CANNON), List.of(CATAPULT)),
-            List.of(List.of(RAM), List.of(CLOUD_LADDER)));
+            List.of(List.of(BATTERING_RAM), List.of(CLOUD_LADDER)));
 
     /**
      * Prevents instantiation; the class only holds the static registration.

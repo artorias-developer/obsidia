@@ -33,7 +33,7 @@ public final class SiegeConfig implements ModConfig {
     /**
      * Battering ram settings.
      */
-    public RamConfig ram = new RamConfig();
+    public BatteringRamConfig batteringRam = new BatteringRamConfig();
     /**
      * Mantlet settings.
      */
@@ -87,10 +87,10 @@ public final class SiegeConfig implements ModConfig {
 
         this.catapult.validate();
 
-        if (this.ram == null)
-            this.ram = new RamConfig();
+        if (this.batteringRam == null)
+            this.batteringRam = new BatteringRamConfig();
 
-        this.ram.validate();
+        this.batteringRam.validate();
 
         if (this.mantlet == null)
             this.mantlet = new MantletConfig();
