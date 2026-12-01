@@ -2,14 +2,52 @@ plugins {
 	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
 }
 
-// Projects of the mods in mods/; the root project only runs the game with all of them
-def modProjects = subprojects.findAll { it.parent?.path == ':mods' }
+// Makes the common part of another mod (and its client classes) available to a common part
+ext.dependOnCommon = { Project target, String path ->
+	def dependency = project(path)
 
-configure([rootProject] + modProjects) {
+	target.evaluationDependsOn(path)
+	target.dependencies {
+		implementation dependency.sourceSets.main.output
+		clientImplementation dependency.sourceSets.client.output
+	}
+}
+
+// Makes another mod (and its client classes) available to a loader part and loads it in that part's runs; the classes
+// of its common part are also compile-only, so the IDE resolves them
+ext.dependOnMod = { Project target, String path ->
+	def dependency = project(path)
+
+	def dependencyCommon = project(dependency.parent.path + ':common')
+
+	target.evaluationDependsOn(path)
+	target.evaluationDependsOn(dependencyCommon.path)
+	target.dependencies {
+		implementation project(path: path, configuration: 'namedElements')
+		clientImplementation dependency.sourceSets.client.output
+		compileOnly dependencyCommon.sourceSets.main.output
+		clientCompileOnly dependencyCommon.sourceSets.client.output
+	}
+	target.loom.mods.register(dependency.mod_id) {
+		sourceSet("main", path)
+		sourceSet("client", path)
+	}
+}
+
+// Parts of the mods in mods/<name>/: common holds the code shared by all loaders and compiles against vanilla only, a
+// loader part (fabric) compiles the common sources together with its own and builds the mod jar; the root project only
+// runs the game with all mods
+def modParts = subprojects.findAll { it.parent?.parent?.path == ':mods' }
+def commonProjects = modParts.findAll { it.name == 'common' }
+def fabricProjects = modParts.findAll { it.name == 'fabric' }
+
+configure([rootProject] + modParts) {
 	apply plugin: 'net.fabricmc.fabric-loom-remap'
 
 	version = rootProject.version
-	group = rootProject.group
+	// Parts of different mods share their names (common, fabric), so each mod gets its own group to keep their
+	// project dependencies apart
+	group = project.parent?.parent?.path == ':mods' ? "${rootProject.group}.${project.parent.name}" : rootProject.group
 
 	repositories {
 		maven {
@@ -51,6 +89,35 @@ configure([rootProject] + modProjects) {
 	dependencies {
 		minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
 		mappings loom.officialMojangMappings()
+	}
+
+	tasks.withType(JavaCompile).configureEach {
+		it.options.release = 21
+	}
+
+	java {
+		sourceCompatibility = JavaVersion.VERSION_21
+		targetCompatibility = JavaVersion.VERSION_21
+	}
+}
+
+configure(commonProjects) {
+	sourceSets.main.resources.srcDir 'src/main/generated'
+
+	dependencies {
+		compileOnly "net.fabricmc:sponge-mixin:${rootProject.mixin_version}"
+		compileOnly "io.github.llamalad7:mixinextras-common:${rootProject.mixinextras_version}"
+		compileOnly "mod.azure.azurelib:azurelib-common-${rootProject.minecraft_version}:${rootProject.azurelib_version}"
+	}
+
+	// The common part is never run or shipped on its own: its sources are compiled into every loader jar
+	loom.runs.clear()
+	tasks.named("jar") { enabled = false }
+	tasks.named("remapJar") { enabled = false }
+}
+
+configure([rootProject] + fabricProjects) {
+	dependencies {
 		modImplementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
 		modImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
 
@@ -76,21 +143,26 @@ configure([rootProject] + modProjects) {
 			modLocalRuntime "net.mezzdev.config:mezz_config-${rootProject.minecraft_version}-fabric:${rootProject.mezz_config_version}"
 		}
 	}
-
-	tasks.withType(JavaCompile).configureEach {
-		it.options.release = 21
-	}
-
-	java {
-		sourceCompatibility = JavaVersion.VERSION_21
-		targetCompatibility = JavaVersion.VERSION_21
-	}
 }
 
-configure(modProjects) {
+configure(fabricProjects) {
 	apply plugin: 'maven-publish'
 
 	def modId = project.mod_id
+	def common = project(project.parent.path + ':common')
+
+	evaluationDependsOn(common.path)
+
+	// The IDE does not see sources added to the compile tasks, so the common classes are also on the compile classpath
+	dependencies {
+		compileOnly common.sourceSets.main.output
+		clientCompileOnly common.sourceSets.client.output
+	}
+
+	tasks.named("compileJava", JavaCompile) { source(common.sourceSets.main.java) }
+	tasks.named("compileClientJava", JavaCompile) { source(common.sourceSets.client.java) }
+	tasks.named("processResources", ProcessResources) { from(common.sourceSets.main.resources) }
+	tasks.named("processClientResources", ProcessResources) { from(common.sourceSets.client.resources) }
 
 	base {
 		archivesName = modId
@@ -109,6 +181,8 @@ configure(modProjects) {
 		configureDataGeneration {
 			client = true
 			it.modId = project.mod_id
+			outputDirectory = common.file('src/main/generated')
+			addToResources = false
 		}
 	}
 
@@ -128,6 +202,11 @@ configure(modProjects) {
 		withSourcesJar()
 	}
 
+	tasks.named("sourcesJar", Jar) {
+		from(common.sourceSets.main.allSource)
+		from(common.sourceSets.client.allSource)
+	}
+
 	jar {
 		inputs.property "modId", modId
 
@@ -139,6 +218,7 @@ configure(modProjects) {
 	publishing {
 		publications {
 			create("mavenJava", MavenPublication) {
+				groupId = rootProject.group
 				artifactId = modId
 				from components.java
 			}
@@ -146,22 +226,7 @@ configure(modProjects) {
 	}
 }
 
-// Makes another mod (and its client classes) available to a mod project and loads it in that project's runs
-ext.dependOnMod = { Project target, String path ->
-	def dependency = project(path)
-
-	target.evaluationDependsOn(path)
-	target.dependencies {
-		implementation project(path: path, configuration: 'namedElements')
-		clientImplementation dependency.sourceSets.client.output
-	}
-	target.loom.mods.register(dependency.mod_id) {
-		sourceSet("main", path)
-		sourceSet("client", path)
-	}
-}
-
-modProjects.each { dependOnMod(rootProject, it.path) }
+fabricProjects.each { dependOnMod(rootProject, it.path) }
 
 loom {
 	runs {
