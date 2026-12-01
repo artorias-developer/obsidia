@@ -7,19 +7,19 @@ import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponProperties;
-import mod.azure.azurelib.common.cache.object.GeoCube;
-import mod.azure.azurelib.common.cache.object.GeoQuad;
-import mod.azure.azurelib.common.cache.object.GeoVertex;
-import mod.azure.azurelib.common.model.AzBakedModel;
-import mod.azure.azurelib.common.model.AzBone;
-import mod.azure.azurelib.common.render.AzLayerRenderer;
-import mod.azure.azurelib.common.render.AzRendererPipeline;
-import mod.azure.azurelib.common.render.AzRendererPipelineContext;
-import mod.azure.azurelib.common.render.entity.AzEntityModelRenderer;
-import mod.azure.azurelib.common.render.entity.AzEntityRenderer;
-import mod.azure.azurelib.common.render.entity.AzEntityRendererConfig;
-import mod.azure.azurelib.common.render.entity.AzEntityRendererPipeline;
-import mod.azure.azurelib.common.render.entity.AzEntityRendererPipelineContext;
+import mod.azure.azurelib.cache.object.GeoCube;
+import mod.azure.azurelib.cache.object.GeoQuad;
+import mod.azure.azurelib.cache.object.GeoVertex;
+import mod.azure.azurelib.model.AzBakedModel;
+import mod.azure.azurelib.model.AzBone;
+import mod.azure.azurelib.render.AzLayerRenderer;
+import mod.azure.azurelib.render.AzRendererPipeline;
+import mod.azure.azurelib.render.AzRendererPipelineContext;
+import mod.azure.azurelib.render.entity.AzEntityModelRenderer;
+import mod.azure.azurelib.render.entity.AzEntityRenderer;
+import mod.azure.azurelib.render.entity.AzEntityRendererConfig;
+import mod.azure.azurelib.render.entity.AzEntityRendererPipeline;
+import mod.azure.azurelib.render.entity.AzEntityRendererPipelineContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -332,12 +332,16 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
          * @param partialTick   fraction of the current tick, unused
          * @param packedLight   packed light of the weapon, unused
          * @param packedOverlay packed overlay of the weapon, unused
-         * @param colour        tint of the weapon, unused
+         * @param red           red tint of the weapon, unused
+         * @param green         green tint of the weapon, unused
+         * @param blue          blue tint of the weapon, unused
+         * @param alpha         opacity of the weapon, unused
          * @return false, AzureLib draws the cubes of the bone
          */
         @Override
         public boolean boneRenderOverride(PoseStack poseStack, AzBone bone, MultiBufferSource bufferSource, VertexConsumer buffer,
-                                          float partialTick, int packedLight, int packedOverlay, int colour) {
+                                          float partialTick, int packedLight, int packedOverlay, float red, float green,
+                                          float blue, float alpha) {
             this.ropeMode = NO_ROPE;
 
             for (int i = 0; i < this.scaledRopeBones.length; i++) {
@@ -573,7 +577,10 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
             float hold = this.ropeHeldAtPivot ? this.ropeEnd : far;
             float factor = scaled ? 1.0F - this.ropeFactor : this.ropeFactor / ((max - min) * PIXELS_PER_BLOCK);
             VertexConsumer buffer = context.vertexConsumer();
-            int color = context.renderColor();
+            float red = context.red();
+            float green = context.green();
+            float blue = context.blue();
+            float alpha = context.alpha();
             int overlay = context.packedOverlay();
             int light = context.packedLight();
 
@@ -597,7 +604,8 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
                 }
 
                 Vector3f position = poseState.transformPosition(vertex.position(), this.first);
-                buffer.addVertex(position.x, position.y, position.z, color, u, v, overlay, light, normal.x, normal.y, normal.z);
+                buffer.vertex(position.x, position.y, position.z, red, green, blue, alpha, u, v, overlay, light, normal.x, normal.y,
+                        normal.z);
             }
 
             return true;

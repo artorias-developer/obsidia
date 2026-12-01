@@ -5,7 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.recipebook.GhostRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -41,7 +41,7 @@ public abstract class GhostRecipeMixin {
      */
     @Shadow
     @Nullable
-    public abstract RecipeHolder<?> getRecipe();
+    public abstract Recipe<?> getRecipe();
 
     /**
      * Returns a shown ingredient.
@@ -76,9 +76,7 @@ public abstract class GhostRecipeMixin {
     @Inject(method = "render", at = @At("RETURN"))
     private void obsidia$renderCounts(GuiGraphics graphics, Minecraft minecraft, int left, int top, boolean large,
                                       float delta, CallbackInfo info) {
-        RecipeHolder<?> holder = getRecipe();
-
-        if (holder == null || !(holder.value() instanceof CountedShapedRecipe recipe))
+        if (!(getRecipe() instanceof CountedShapedRecipe recipe))
             return;
 
         List<Ingredient> ingredients = recipe.getIngredients();

@@ -295,27 +295,18 @@ public class ThrownPassengerEntity extends SiegeProjectileEntity {
     }
 
     /**
-     * Puts the rider's position on the carrier's.
-     *
-     * @param passenger  the rider
-     * @param dimensions dimensions of the carrier, unused
-     * @param scale      scale of the carrier, unused
-     * @return the rider's own vehicle attachment point, so the rider's position is the carrier's
-     */
-    @Override
-    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
-        return passenger.getVehicleAttachmentPoint(this);
-    }
-
-    /**
-     * Positions the rider and, on clients, turns the rider's body along the flight, so they lie head first.
+     * Puts the rider's position on the carrier's and, on clients, turns the rider's body along the flight, so they
+     * lie head first.
      *
      * @param passenger    the rider
-     * @param moveFunction function that moves the passenger to its attachment position
+     * @param moveFunction function that moves the passenger to the carrier's position
      */
     @Override
     protected void positionRider(Entity passenger, MoveFunction moveFunction) {
-        super.positionRider(passenger, moveFunction);
+        if (!hasPassenger(passenger))
+            return;
+
+        moveFunction.accept(passenger, getX(), getY(), getZ());
 
         Vec3 motion = getDeltaMovement();
 

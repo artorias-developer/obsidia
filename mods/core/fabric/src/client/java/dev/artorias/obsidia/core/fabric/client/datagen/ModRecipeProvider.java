@@ -3,14 +3,13 @@ package dev.artorias.obsidia.core.fabric.client.datagen;
 import dev.artorias.obsidia.core.registry.CoreItems;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.data.recipes.RecipeCategory;
-import net.minecraft.data.recipes.RecipeOutput;
+import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Items;
 
-import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 /**
  * Data generator provider of the core crafting recipes: the crafting parts shared by Obsidia mods.
@@ -19,11 +18,10 @@ public class ModRecipeProvider extends FabricRecipeProvider {
     /**
      * Creates the provider for the core crafting recipes.
      *
-     * @param output           data output the recipes are written to
-     * @param registriesFuture lookup of the game registries, resolved asynchronously by Fabric
+     * @param output data output the recipes are written to
      */
-    public ModRecipeProvider(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
-        super(output, registriesFuture);
+    public ModRecipeProvider(FabricDataOutput output) {
+        super(output);
     }
 
     /**
@@ -34,7 +32,7 @@ public class ModRecipeProvider extends FabricRecipeProvider {
      * @param output receiver of the generated recipes and their advancements
      */
     @Override
-    public void buildRecipes(RecipeOutput output) {
+    public void buildRecipes(Consumer<FinishedRecipe> output) {
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, CoreItems.WOODEN_BEAM)
                 .pattern("L")
                 .pattern("L")

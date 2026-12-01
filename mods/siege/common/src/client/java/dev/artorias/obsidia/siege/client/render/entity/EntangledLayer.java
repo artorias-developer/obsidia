@@ -517,12 +517,13 @@ public class EntangledLayer<T extends LivingEntity, M extends EntityModel<T>> ex
             boolean highU = along == b ? highB : highC;
             boolean highV = along == b ? highC : highB;
 
-            buffer.addVertex(pose, CORNER[X], CORNER[Y], CORNER[Z])
-                    .setColor(-1)
-                    .setUv((highU ? RECTANGLE[2] : RECTANGLE[0]) / TEXTURE_SIZE, (highV ? RECTANGLE[3] : RECTANGLE[1]) / TEXTURE_SIZE)
-                    .setOverlay(overlay)
-                    .setLight(light)
-                    .setNormal(pose, normalX, normalY, normalZ);
+            buffer.vertex(pose.pose(), CORNER[X], CORNER[Y], CORNER[Z])
+                    .color(-1)
+                    .uv((highU ? RECTANGLE[2] : RECTANGLE[0]) / TEXTURE_SIZE, (highV ? RECTANGLE[3] : RECTANGLE[1]) / TEXTURE_SIZE)
+                    .overlayCoords(overlay)
+                    .uv2(light)
+                    .normal(pose.normal(), normalX, normalY, normalZ)
+                    .endVertex();
         }
     }
 

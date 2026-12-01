@@ -332,7 +332,7 @@ public class CatapultFirePotEntity extends SiegeProjectileEntity {
             BlockPos feet = entity.blockPosition();
 
             if (splashed.contains(feet) || splashed.contains(feet.above()))
-                entity.igniteForSeconds(ENTITY_BURN_SECONDS);
+                entity.setSecondsOnFire((int) ENTITY_BURN_SECONDS);
         }
     }
 

@@ -2,7 +2,7 @@
   <p><img src="docs/images/logo.png" alt="Obsidia icon" height="120"></p>
 
   [![License](https://img.shields.io/badge/License-AGPL--3.0-blue)](https://github.com/artorias-developer/obsidia/blob/main/LICENSE)
-  [![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-62B47A)](https://www.minecraft.net/)
+  [![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1-62B47A)](https://www.minecraft.net/)
   [![Fabric](https://img.shields.io/badge/Loader-Fabric-DBD0B4)](https://fabricmc.net/)
 </div>
 
@@ -54,7 +54,7 @@ Integrations:
 <details>
 <summary>Which Minecraft versions are supported?</summary>
 
-Obsidia currently supports Minecraft 1.21.1 on the Fabric loader.
+Obsidia currently supports Minecraft 1.20.1 on the Fabric loader.
 
 </details>
 

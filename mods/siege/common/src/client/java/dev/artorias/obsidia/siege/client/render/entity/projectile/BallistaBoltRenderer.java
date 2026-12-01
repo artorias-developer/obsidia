@@ -14,15 +14,15 @@ public class BallistaBoltRenderer extends ArrowRenderer<BallistaBoltEntity> {
     /**
      * Vanilla texture of a regular arrow.
      */
-    public static final ResourceLocation ARROW_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/projectiles/arrow.png");
+    public static final ResourceLocation ARROW_TEXTURE = new ResourceLocation("textures/entity/projectiles/arrow.png");
     /**
      * Vanilla texture of a tipped arrow.
      */
-    public static final ResourceLocation TIPPED_ARROW_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/projectiles/tipped_arrow.png");
+    public static final ResourceLocation TIPPED_ARROW_TEXTURE = new ResourceLocation("textures/entity/projectiles/tipped_arrow.png");
     /**
      * Vanilla texture of a spectral arrow.
      */
-    public static final ResourceLocation SPECTRAL_ARROW_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/projectiles/spectral_arrow.png");
+    public static final ResourceLocation SPECTRAL_ARROW_TEXTURE = new ResourceLocation("textures/entity/projectiles/spectral_arrow.png");
 
     /**
      * Renders the bolt as the vanilla arrow it was made from (regular, tipped or spectral), at the vanilla size that

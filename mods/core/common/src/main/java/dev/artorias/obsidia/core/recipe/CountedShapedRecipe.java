@@ -1,99 +1,74 @@
 package dev.artorias.obsidia.core.recipe;
 
-import com.mojang.serialization.Codec;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonSyntaxException;
 import com.mojang.serialization.DataResult;
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.artorias.obsidia.core.registry.CoreRecipeSerializers;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.core.NonNullList;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.util.ExtraCodecs;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.GsonHelper;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
-import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipe;
-import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 
 /**
  * Shaped crafting recipe whose cells may require more than one item: a cell matches only when its slot holds at
  * least the required count, and crafting takes that many items from it. It extends the vanilla shaped recipe, so the
  * recipe book, the crafting grid and recipe viewers treat it as a shaped recipe; the core mixins apply the counts
- * where vanilla assumes one item per cell (the crafting result slot, the crafter, the recipe book matcher, placement
- * and ghost recipe) and the core EMI and JEI plugins show them.
+ * where vanilla assumes one item per cell (the crafting result slot, the recipe book matcher, placement and ghost
+ * recipe) and the core EMI and JEI plugins show them.
  *
  * <p>JSON: like {@code minecraft:crafting_shaped}, but each key entry is
  * {@code {"ingredient": <ingredient>, "count": <n>}} with {@code count} optional (1 by default).
  */
 public class CountedShapedRecipe extends ShapedRecipe {
-    /**
-     * JSON codec of the recipe; encoding needs the key and the pattern rows, present in recipes read from JSON or
-     * built by the data generator.
-     */
-    public static final MapCodec<CountedShapedRecipe> CODEC = Data.MAP_CODEC.flatXmap(
-            CountedShapedRecipe::fromData,
-            recipe -> recipe.data.map(DataResult::success)
-                    .orElseGet(() -> DataResult.error(() -> "Cannot encode a counted shaped recipe without its key")));
-
-    /**
-     * Network codec of the recipe: the vanilla shaped pattern plus the required count of every cell.
-     */
-    public static final StreamCodec<RegistryFriendlyByteBuf, CountedShapedRecipe> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.STRING_UTF8, ShapedRecipe::getGroup,
-            CraftingBookCategory.STREAM_CODEC, ShapedRecipe::category,
-            ShapedRecipePattern.STREAM_CODEC, recipe -> recipe.shape,
-            ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), recipe -> Arrays.stream(recipe.counts).boxed().toList(),
-            ItemStack.STREAM_CODEC, recipe -> recipe.result,
-            ByteBufCodecs.BOOL, ShapedRecipe::showNotification,
-            (group, category, shape, counts, result, notification) -> new CountedShapedRecipe(group, category, shape,
-                    counts.stream().mapToInt(Integer::intValue).toArray(), result, notification, Optional.empty()));
-
     private static final int MAX_SIZE = 3;
 
-    private final ShapedRecipePattern shape;
     private final int[] counts;
     private final int[] mirroredCounts;
     private final NonNullList<Ingredient> expandedIngredients;
     private final ItemStack result;
-    private final Optional<Data> data;
 
     /**
      * Creates the recipe from an already unpacked pattern.
      *
+     * @param id               recipe id
      * @param group            recipe book group, empty for none
      * @param category         recipe book category
-     * @param shape            trimmed pattern of ingredients
+     * @param width            width of the trimmed pattern
+     * @param height           height of the trimmed pattern
+     * @param ingredients      ingredients of the trimmed pattern cells, row by row
      * @param counts           required count of every pattern cell, in the order of the pattern ingredients, 0 for
      *                         empty cells
      * @param result           crafted stack
      * @param showNotification whether unlocking the recipe shows a toast
-     * @param data             key and rows the recipe was unpacked from, needed only to encode it as JSON
      */
-    private CountedShapedRecipe(String group, CraftingBookCategory category, ShapedRecipePattern shape, int[] counts,
-                                ItemStack result, boolean showNotification, Optional<Data> data) {
-        super(group, category, shape, result, showNotification);
-        this.shape = shape;
+    private CountedShapedRecipe(ResourceLocation id, String group, CraftingBookCategory category, int width, int height,
+                                NonNullList<Ingredient> ingredients, int[] counts, ItemStack result,
+                                boolean showNotification) {
+        super(id, group, category, width, height, ingredients, result, showNotification);
         this.counts = counts;
-        this.mirroredCounts = mirror(counts, shape.width());
-        this.expandedIngredients = expand(shape.ingredients(), counts);
+        this.mirroredCounts = mirror(counts, width);
+        this.expandedIngredients = expand(ingredients, counts);
         this.result = result;
-        this.data = data;
     }
 
     /**
@@ -101,16 +76,17 @@ public class CountedShapedRecipe extends ShapedRecipe {
      * rows of equal length, every symbol defined and every key used. Rows and columns made only of spaces around the
      * pattern are trimmed, so the recipe fits any position in the grid.
      *
+     * @param id   recipe id
      * @param data key, rows and the other recipe fields
      * @return the recipe, or an error describing the invalid part
      */
-    public static DataResult<CountedShapedRecipe> fromData(Data data) {
+    public static DataResult<CountedShapedRecipe> fromData(ResourceLocation id, Data data) {
         List<String> rows = data.pattern();
 
         if (rows.isEmpty() || rows.size() > MAX_SIZE)
             return DataResult.error(() -> "Pattern must have 1 to " + MAX_SIZE + " rows");
 
-        int width = rows.getFirst().length();
+        int width = rows.get(0).length();
 
         if (width == 0 || width > MAX_SIZE || rows.stream().anyMatch(row -> row.length() != width))
             return DataResult.error(() -> "Pattern rows must have the same width of 1 to " + MAX_SIZE);
@@ -164,10 +140,8 @@ public class CountedShapedRecipe extends ShapedRecipe {
             }
         }
 
-        ShapedRecipePattern shape = new ShapedRecipePattern(trimmedWidth, trimmedHeight, ingredients, Optional.empty());
-
-        return DataResult.success(new CountedShapedRecipe(data.group(), data.category(), shape, counts, data.result(),
-                data.showNotification(), Optional.of(data)));
+        return DataResult.success(new CountedShapedRecipe(id, data.group(), data.category(), trimmedWidth,
+                trimmedHeight, ingredients, counts, data.result(), data.showNotification()));
     }
 
     /**
@@ -257,53 +231,83 @@ public class CountedShapedRecipe extends ShapedRecipe {
      * Matches like the vanilla shaped recipe, normal or mirrored, but also requires every non-empty slot to hold at
      * least the count of its cell.
      *
-     * @param input trimmed crafting grid contents
-     * @param level level the crafting happens in, unused
+     * @param container crafting grid
+     * @param level     level the crafting happens in, unused
      * @return whether the grid holds this recipe
      */
     @Override
-    public boolean matches(CraftingInput input, Level level) {
-        return requiredCounts(input) != null;
+    public boolean matches(CraftingContainer container, Level level) {
+        return orientation(container, occupiedBounds(container)) != null;
     }
 
     /**
-     * Returns the number of items crafting takes from every cell of the input grid, following the orientation the
-     * grid matches in.
+     * Finds the smallest rectangle of the grid holding every non-empty slot; the pattern is trimmed the same way, so
+     * the grid can only match when this rectangle has the pattern size.
      *
-     * @param input trimmed crafting grid contents
-     * @return the counts indexed like the input items (0 for empty cells), shared and not to be modified, or
-     * {@code null} if the input does not match this recipe
+     * @param container crafting grid
+     * @return left column, top row, width and height of the rectangle, or {@code null} if the grid is empty
      */
-    private int @Nullable [] requiredCounts(CraftingInput input) {
-        if (input.width() != this.shape.width() || input.height() != this.shape.height())
+    private static int @Nullable [] occupiedBounds(CraftingContainer container) {
+        int gridWidth = container.getWidth();
+        int left = gridWidth;
+        int right = -1;
+        int top = container.getHeight();
+        int bottom = -1;
+
+        for (int y = 0; y < container.getHeight(); y++) {
+            for (int x = 0; x < gridWidth; x++) {
+                if (container.getItem(x + y * gridWidth).isEmpty())
+                    continue;
+
+                left = Math.min(left, x);
+                right = Math.max(right, x);
+                top = Math.min(top, y);
+                bottom = Math.max(bottom, y);
+            }
+        }
+
+        return right < 0 ? null : new int[]{left, top, right - left + 1, bottom - top + 1};
+    }
+
+    /**
+     * Returns the required counts of the orientation the occupied part of the grid matches in.
+     *
+     * @param container crafting grid
+     * @param bounds    occupied rectangle of the grid, see {@link #occupiedBounds(CraftingContainer)}
+     * @return the counts indexed like the pattern cells (0 for empty cells), shared and not to be modified, or
+     * {@code null} if the grid does not match this recipe
+     */
+    private int @Nullable [] orientation(CraftingContainer container, int @Nullable [] bounds) {
+        if (bounds == null || bounds[2] != getWidth() || bounds[3] != getHeight())
             return null;
 
-        if (matches(input, this.counts, false))
+        if (matches(container, bounds, this.counts, false))
             return this.counts;
 
-        if (matches(input, this.mirroredCounts, true))
+        if (matches(container, bounds, this.mirroredCounts, true))
             return this.mirroredCounts;
 
         return null;
     }
 
     /**
-     * Checks one orientation of the pattern against the grid.
+     * Checks one orientation of the pattern against the occupied part of the grid.
      *
-     * @param input    trimmed crafting grid contents of the pattern size
-     * @param counts   required counts in the checked orientation, indexed like the input items
-     * @param mirrored whether the pattern ingredients are read mirrored left to right
+     * @param container crafting grid
+     * @param bounds    occupied rectangle of the grid, of the pattern size
+     * @param counts    required counts in the checked orientation, indexed like the pattern cells
+     * @param mirrored  whether the pattern ingredients are read mirrored left to right
      * @return whether every slot holds a matching ingredient in at least the required count
      */
-    private boolean matches(CraftingInput input, int[] counts, boolean mirrored) {
-        int width = this.shape.width();
-        NonNullList<Ingredient> ingredients = this.shape.ingredients();
+    private boolean matches(CraftingContainer container, int[] bounds, int[] counts, boolean mirrored) {
+        int width = getWidth();
+        NonNullList<Ingredient> ingredients = getIngredients();
 
-        for (int y = 0; y < this.shape.height(); y++) {
+        for (int y = 0; y < getHeight(); y++) {
             for (int x = 0; x < width; x++) {
                 int cell = x + y * width;
                 Ingredient ingredient = ingredients.get(mirrored ? width - 1 - x + y * width : cell);
-                ItemStack stack = input.getItem(cell);
+                ItemStack stack = container.getItem(bounds[0] + x + (bounds[1] + y) * container.getWidth());
 
                 if (!ingredient.test(stack) || stack.getCount() < counts[cell])
                     return false;
@@ -314,16 +318,16 @@ public class CountedShapedRecipe extends ShapedRecipe {
     }
 
     /**
-     * Returns the items left in the grid after crafting: the vanilla remainder (e.g. an empty bucket) of each cell,
-     * multiplied by the count the cell takes, since every taken item leaves its remainder.
+     * Returns the items left in the grid after crafting: the vanilla remainder (e.g. an empty bucket) of each slot,
+     * multiplied by the count the slot gives up, since every taken item leaves its remainder.
      *
-     * @param input trimmed crafting grid contents
-     * @return remainders indexed like the input items
+     * @param container crafting grid
+     * @return remainders indexed like the grid slots
      */
     @Override
-    public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
-        NonNullList<ItemStack> remaining = super.getRemainingItems(input);
-        int[] required = requiredCounts(input);
+    public NonNullList<ItemStack> getRemainingItems(CraftingContainer container) {
+        NonNullList<ItemStack> remaining = super.getRemainingItems(container);
+        int[] required = requiredCountsBySlot(container, this);
 
         if (required != null) {
             for (int i = 0; i < remaining.size(); i++) {
@@ -360,18 +364,18 @@ public class CountedShapedRecipe extends ShapedRecipe {
         if (!(recipe instanceof CountedShapedRecipe counted))
             return null;
 
-        CraftingInput.Positioned positioned = container.asPositionedCraftInput();
-        CraftingInput input = positioned.input();
-        int[] required = counted.requiredCounts(input);
+        int[] bounds = occupiedBounds(container);
+        int[] required = counted.orientation(container, bounds);
 
         if (required == null)
             return null;
 
         int[] bySlot = new int[container.getContainerSize()];
+        int width = counted.getWidth();
 
-        for (int y = 0; y < input.height(); y++) {
-            for (int x = 0; x < input.width(); x++) {
-                bySlot[x + positioned.left() + (y + positioned.top()) * container.getWidth()] = required[x + y * input.width()];
+        for (int y = 0; y < counted.getHeight(); y++) {
+            for (int x = 0; x < width; x++) {
+                bySlot[bounds[0] + x + (bounds[1] + y) * container.getWidth()] = required[x + y * width];
             }
         }
 
@@ -386,12 +390,37 @@ public class CountedShapedRecipe extends ShapedRecipe {
      */
     public record CountedIngredient(Ingredient ingredient, int count) {
         /**
-         * Codec of the entry: an object with the ingredient and an optional count, 1 by default.
+         * Reads the entry: an object with the ingredient and an optional count, 1 by default.
+         *
+         * @param json the entry
+         * @return the entry
+         * @throws JsonSyntaxException if the ingredient is missing or empty or the count is below 1
          */
-        public static final Codec<CountedIngredient> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                Ingredient.CODEC_NONEMPTY.fieldOf("ingredient").forGetter(CountedIngredient::ingredient),
-                ExtraCodecs.POSITIVE_INT.optionalFieldOf("count", 1).forGetter(CountedIngredient::count)
-        ).apply(instance, CountedIngredient::new));
+        public static CountedIngredient fromJson(JsonObject json) {
+            Ingredient ingredient = Ingredient.fromJson(GsonHelper.getNonNull(json, "ingredient"), false);
+            int count = GsonHelper.getAsInt(json, "count", 1);
+
+            if (count < 1)
+                throw new JsonSyntaxException("Invalid count " + count + ": must be at least 1");
+
+            return new CountedIngredient(ingredient, count);
+        }
+
+        /**
+         * Writes the entry, leaving out a count of 1.
+         *
+         * @return the entry as JSON
+         */
+        public JsonObject toJson() {
+            JsonObject json = new JsonObject();
+
+            json.add("ingredient", this.ingredient.toJson());
+
+            if (this.count != 1)
+                json.addProperty("count", this.count);
+
+            return json;
+        }
     }
 
     /**
@@ -406,23 +435,69 @@ public class CountedShapedRecipe extends ShapedRecipe {
      */
     public record Data(String group, CraftingBookCategory category, Map<Character, CountedIngredient> key,
                        List<String> pattern, ItemStack result, boolean showNotification) {
-        private static final Codec<Character> SYMBOL_CODEC = Codec.STRING.comapFlatMap(
-                symbol -> symbol.length() != 1 || symbol.equals(" ")
-                        ? DataResult.error(() -> "Invalid key symbol '" + symbol + "': must be one character, not a space")
-                        : DataResult.success(symbol.charAt(0)),
-                String::valueOf);
+        /**
+         * Reads the recipe fields from the recipe JSON.
+         *
+         * @param json the recipe
+         * @return the recipe fields
+         * @throws JsonSyntaxException if a field is missing or invalid
+         */
+        public static Data fromJson(JsonObject json) {
+            Map<Character, CountedIngredient> key = new LinkedHashMap<>();
+
+            for (Map.Entry<String, JsonElement> entry : GsonHelper.getAsJsonObject(json, "key").entrySet()) {
+                String symbol = entry.getKey();
+
+                if (symbol.length() != 1 || symbol.equals(" "))
+                    throw new JsonSyntaxException("Invalid key symbol '" + symbol + "': must be one character, not a space");
+
+                key.put(symbol.charAt(0), CountedIngredient.fromJson(GsonHelper.convertToJsonObject(entry.getValue(),
+                        "key entry '" + symbol + "'")));
+            }
+
+            JsonArray rows = GsonHelper.getAsJsonArray(json, "pattern");
+            String[] pattern = new String[rows.size()];
+
+            for (int i = 0; i < pattern.length; i++) {
+                pattern[i] = GsonHelper.convertToString(rows.get(i), "pattern[" + i + "]");
+            }
+
+            return new Data(GsonHelper.getAsString(json, "group", ""),
+                    CraftingBookCategory.CODEC.byName(GsonHelper.getAsString(json, "category", null), CraftingBookCategory.MISC),
+                    key, List.of(pattern), ShapedRecipe.itemStackFromJson(GsonHelper.getAsJsonObject(json, "result")),
+                    GsonHelper.getAsBoolean(json, "show_notification", true));
+        }
 
         /**
-         * JSON codec of the recipe fields.
+         * Writes the recipe fields into the recipe JSON, except its type and category, which the data generator
+         * writes itself.
+         *
+         * @param json the recipe to write into
          */
-        public static final MapCodec<Data> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                Codec.STRING.optionalFieldOf("group", "").forGetter(Data::group),
-                CraftingBookCategory.CODEC.fieldOf("category").orElse(CraftingBookCategory.MISC).forGetter(Data::category),
-                Codec.unboundedMap(SYMBOL_CODEC, CountedIngredient.CODEC).fieldOf("key").forGetter(Data::key),
-                Codec.STRING.listOf().fieldOf("pattern").forGetter(Data::pattern),
-                ItemStack.STRICT_CODEC.fieldOf("result").forGetter(Data::result),
-                Codec.BOOL.optionalFieldOf("show_notification", true).forGetter(Data::showNotification)
-        ).apply(instance, Data::new));
+        public void toJson(JsonObject json) {
+            if (!this.group.isEmpty())
+                json.addProperty("group", this.group);
+
+            JsonArray rows = new JsonArray();
+
+            this.pattern.forEach(rows::add);
+            json.add("pattern", rows);
+
+            JsonObject keyJson = new JsonObject();
+
+            this.key.forEach((symbol, entry) -> keyJson.add(String.valueOf(symbol), entry.toJson()));
+            json.add("key", keyJson);
+
+            JsonObject resultJson = new JsonObject();
+
+            resultJson.addProperty("item", BuiltInRegistries.ITEM.getKey(this.result.getItem()).toString());
+
+            if (this.result.getCount() > 1)
+                resultJson.addProperty("count", this.result.getCount());
+
+            json.add("result", resultJson);
+            json.addProperty("show_notification", this.showNotification);
+        }
     }
 
     /**
@@ -436,23 +511,69 @@ public class CountedShapedRecipe extends ShapedRecipe {
         }
 
         /**
-         * Returns the JSON codec.
+         * Reads a recipe from its JSON.
          *
-         * @return {@link CountedShapedRecipe#CODEC}
+         * @param id   recipe id
+         * @param json the recipe
+         * @return the recipe
+         * @throws JsonSyntaxException if the recipe is invalid
          */
         @Override
-        public MapCodec<CountedShapedRecipe> codec() {
-            return CODEC;
+        public CountedShapedRecipe fromJson(ResourceLocation id, JsonObject json) {
+            return fromData(id, Data.fromJson(json))
+                    .getOrThrow(false, message -> {
+                        throw new JsonSyntaxException("Invalid recipe " + id + ": " + message);
+                    });
         }
 
         /**
-         * Returns the network codec.
+         * Reads a recipe sent by the server: the vanilla shaped fields plus the required count of every cell.
          *
-         * @return {@link CountedShapedRecipe#STREAM_CODEC}
+         * @param id  recipe id
+         * @param buf received data
+         * @return the recipe
          */
         @Override
-        public StreamCodec<RegistryFriendlyByteBuf, CountedShapedRecipe> streamCodec() {
-            return STREAM_CODEC;
+        public CountedShapedRecipe fromNetwork(ResourceLocation id, FriendlyByteBuf buf) {
+            int width = buf.readVarInt();
+            int height = buf.readVarInt();
+            String group = buf.readUtf();
+            CraftingBookCategory category = buf.readEnum(CraftingBookCategory.class);
+            NonNullList<Ingredient> ingredients = NonNullList.withSize(width * height, Ingredient.EMPTY);
+            int[] counts = new int[width * height];
+
+            for (int cell = 0; cell < ingredients.size(); cell++) {
+                ingredients.set(cell, Ingredient.fromNetwork(buf));
+                counts[cell] = buf.readVarInt();
+            }
+
+            ItemStack result = buf.readItem();
+            boolean showNotification = buf.readBoolean();
+
+            return new CountedShapedRecipe(id, group, category, width, height, ingredients, counts, result,
+                    showNotification);
+        }
+
+        /**
+         * Writes a recipe for the clients.
+         *
+         * @param buf    data to send
+         * @param recipe the recipe
+         */
+        @Override
+        public void toNetwork(FriendlyByteBuf buf, CountedShapedRecipe recipe) {
+            buf.writeVarInt(recipe.getWidth());
+            buf.writeVarInt(recipe.getHeight());
+            buf.writeUtf(recipe.getGroup());
+            buf.writeEnum(recipe.category());
+
+            for (int cell = 0; cell < recipe.getIngredients().size(); cell++) {
+                recipe.getIngredients().get(cell).toNetwork(buf);
+                buf.writeVarInt(recipe.counts[cell]);
+            }
+
+            buf.writeItem(recipe.result);
+            buf.writeBoolean(recipe.showNotification());
         }
     }
 }

@@ -63,13 +63,11 @@ public final class ItemDescriptions {
      * Inserts the item's cached description right below its name. Called every frame while a tooltip is shown, and
      * by recipe viewers from their own threads, hence the concurrent cache.
      *
-     * @param stack   hovered item stack
-     * @param context unused
-     * @param flag    unused
-     * @param lines   tooltip lines built so far; the first one is the item name
+     * @param stack hovered item stack
+     * @param flag  unused
+     * @param lines tooltip lines built so far; the first one is the item name
      */
-    public static void appendDescription(ItemStack stack, Item.TooltipContext context, TooltipFlag flag,
-                                          List<Component> lines) {
+    public static void appendDescription(ItemStack stack, TooltipFlag flag, List<Component> lines) {
         if (lines.isEmpty())
             return;
 

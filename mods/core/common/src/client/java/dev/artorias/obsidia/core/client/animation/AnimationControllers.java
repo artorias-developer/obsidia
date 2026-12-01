@@ -1,8 +1,8 @@
 package dev.artorias.obsidia.core.client.animation;
 
-import mod.azure.azurelib.common.animation.controller.AzAnimationController;
-import mod.azure.azurelib.common.animation.dispatch.AzDispatchSide;
-import mod.azure.azurelib.common.animation.dispatch.command.sequence.AzAnimationSequence;
+import mod.azure.azurelib.animation.controller.AzAnimationController;
+import mod.azure.azurelib.animation.dispatch.AzDispatchSide;
+import mod.azure.azurelib.animation.dispatch.command.sequence.AzAnimationSequence;
 
 /**
  * Helpers for AzureLib animation controllers driven by the client from synced state, instead of by animation commands

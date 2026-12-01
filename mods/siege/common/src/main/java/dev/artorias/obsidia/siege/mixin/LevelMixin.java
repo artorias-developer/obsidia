@@ -32,7 +32,7 @@ public abstract class LevelMixin {
      * @return {@link Explosion.BlockInteraction#DESTROY_WITH_DECAY} instead of {@link Explosion.BlockInteraction#DESTROY}
      * for an explosive siege projectile, otherwise the given interaction
      */
-    @ModifyExpressionValue(method = "explode(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;ZLnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/Holder;)Lnet/minecraft/world/level/Explosion;",
+    @ModifyExpressionValue(method = "explode(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;Z)Lnet/minecraft/world/level/Explosion;",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/world/level/Level;getDestroyType(Lnet/minecraft/world/level/GameRules$Key;)Lnet/minecraft/world/level/Explosion$BlockInteraction;"))
     private Explosion.BlockInteraction obsidia$decayProjectileDrops(Explosion.BlockInteraction interaction,

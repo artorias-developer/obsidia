@@ -1,6 +1,5 @@
 package dev.artorias.obsidia.core.api;
 
-import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -26,7 +25,7 @@ public record ModRegistrar(String namespace) {
      * @return a resource location in the mod namespace
      */
     public ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(this.namespace, path);
+        return new ResourceLocation(this.namespace, path);
     }
 
     /**
@@ -72,15 +71,16 @@ public record ModRegistrar(String namespace) {
      *
      * @param path   id path of the effect
      * @param effect effect to register
-     * @return the registry holder of the effect, which is what entities and effect instances take
+     * @param <T>    effect class
+     * @return the same effect, now registered
      */
-    public Holder<MobEffect> mobEffect(String path, MobEffect effect) {
-        return Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, id(path), effect);
+    public <T extends MobEffect> T mobEffect(String path, T effect) {
+        return register(BuiltInRegistries.MOB_EFFECT, path, effect);
     }
 
     /**
      * Creates an entity type tag key under the mod namespace; contents live in
-     * {@code data/<namespace>/tags/entity_type/<path>.json}.
+     * {@code data/<namespace>/tags/entity_types/<path>.json}.
      *
      * @param path id path of the tag
      * @return the entity type tag key
@@ -91,7 +91,7 @@ public record ModRegistrar(String namespace) {
 
     /**
      * Creates an item tag key under the mod namespace; contents live in
-     * {@code data/<namespace>/tags/item/<path>.json}.
+     * {@code data/<namespace>/tags/items/<path>.json}.
      *
      * @param path id path of the tag
      * @return the item tag key
@@ -102,7 +102,7 @@ public record ModRegistrar(String namespace) {
 
     /**
      * Creates a block tag key under the mod namespace; contents live in
-     * {@code data/<namespace>/tags/block/<path>.json}.
+     * {@code data/<namespace>/tags/blocks/<path>.json}.
      *
      * @param path id path of the tag
      * @return the block tag key

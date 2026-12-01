@@ -57,20 +57,4 @@ final class OrientedBoxShape extends ArrayVoxelShape {
     public double collide(Direction.Axis axis, AABB box, double offset) {
         return this.shape.collide(this.hitbox, box, axis.ordinal(), offset);
     }
-
-    /**
-     * Returns how high an entity box has to step up to move horizontally onto this hitbox: the lowest lift that lets the
-     * box at the end of the movement clear the hitbox, found by lowering it there from the highest step.
-     *
-     * @param box     the entity box before the movement
-     * @param moveX   horizontal movement along X
-     * @param moveZ   horizontal movement along Z
-     * @param maxStep highest step the entity takes
-     * @return the lift, 0 when the hitbox does not need one or cannot be stepped onto
-     */
-    double stepHeight(AABB box, double moveX, double moveZ, double maxStep) {
-        double lowered = this.shape.collide(this.hitbox, box.move(moveX, maxStep, moveZ), Direction.Axis.Y.ordinal(), -maxStep);
-
-        return maxStep + lowered;
-    }
 }

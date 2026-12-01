@@ -1,0 +1,42 @@
+{
+  "type": "obsidia_core:crafting_shaped_counted",
+  "category": "equipment",
+  "key": {
+    "B": {
+      "ingredient": {
+        "item": "obsidia_core:wooden_beam"
+      }
+    },
+    "R": {
+      "count": 2,
+      "ingredient": {
+        "item": "obsidia_core:iron_ring"
+      }
+    },
+    "S": {
+      "ingredient": {
+        "item": "obsidia_core:rope"
+      }
+    },
+    "T": {
+      "ingredient": {
+        "item": "minecraft:tripwire_hook"
+      }
+    },
+    "W": {
+      "count": 4,
+      "ingredient": {
+        "item": "obsidia_core:wooden_beam"
+      }
+    }
+  },
+  "pattern": [
+    "BBB",
+    "STS",
+    "RWR"
+  ],
+  "result": {
+    "item": "obsidia_siege:ballista"
+  },
+  "show_notification": true
+}

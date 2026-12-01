@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.siege;
 
+import dev.artorias.obsidia.siege.entity.projectile.base.ExplosiveProjectileEntity;
 import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.core.model.ShapedEntities;
 import dev.artorias.obsidia.siege.config.MantletConfig;
@@ -80,7 +81,7 @@ public class MantletEntity extends SiegeWeaponEntity {
      */
     public static boolean shieldsFrom(Explosion explosion, Entity entity) {
         Level level = entity.level();
-        Vec3 from = explosion.center();
+        Vec3 from = ExplosiveProjectileEntity.explosionCenter(explosion);
         Vec3 to = entity.getBoundingBox().getCenter();
         AABB area = new AABB(from, to).inflate(SOLID_REACH);
 

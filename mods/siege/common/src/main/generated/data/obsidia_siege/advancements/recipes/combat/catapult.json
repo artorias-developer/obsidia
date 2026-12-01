@@ -1,0 +1,35 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "obsidia_siege:catapult"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_wooden_beam": {
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "obsidia_core:wooden_beam"
+            ]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_wooden_beam",
+      "has_the_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "obsidia_siege:catapult"
+    ]
+  },
+  "sends_telemetry_event": false
+}

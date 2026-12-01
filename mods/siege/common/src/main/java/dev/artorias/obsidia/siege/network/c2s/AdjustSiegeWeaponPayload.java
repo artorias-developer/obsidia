@@ -1,11 +1,10 @@
 package dev.artorias.obsidia.siege.network.c2s;
 
+import dev.artorias.obsidia.core.api.ObsidiaPayload;
+import dev.artorias.obsidia.core.api.PayloadType;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 import dev.artorias.obsidia.siege.entity.siege.base.AdjustableWeapon;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -14,18 +13,32 @@ import net.minecraft.server.level.ServerPlayer;
  *
  * @param direction 1 while increasing, -1 while decreasing, 0 when neither is held; the server takes only its sign
  */
-public record AdjustSiegeWeaponPayload(byte direction) implements CustomPacketPayload {
+public record AdjustSiegeWeaponPayload(byte direction) implements ObsidiaPayload {
     /**
      * Payload type, registered in {@code ModPayloads}.
      */
-    public static final Type<AdjustSiegeWeaponPayload> TYPE = new Type<>(ObsidiaSiege.REGISTRAR.id("adjust_siege_weapon"));
+    public static final PayloadType<AdjustSiegeWeaponPayload> TYPE = new PayloadType<>(
+            ObsidiaSiege.REGISTRAR.id("adjust_siege_weapon"), AdjustSiegeWeaponPayload::read);
+
     /**
-     * Codec of the payload: the held direction.
+     * Writes the payload: the held direction.
+     *
+     * @param buf buffer to write into
      */
-    public static final StreamCodec<RegistryFriendlyByteBuf, AdjustSiegeWeaponPayload> CODEC = StreamCodec.composite(
-            ByteBufCodecs.BYTE, AdjustSiegeWeaponPayload::direction,
-            AdjustSiegeWeaponPayload::new
-    );
+    @Override
+    public void write(FriendlyByteBuf buf) {
+        buf.writeByte(this.direction);
+    }
+
+    /**
+     * Reads a payload written by {@link #write(FriendlyByteBuf)}.
+     *
+     * @param buf received data
+     * @return the payload
+     */
+    private static AdjustSiegeWeaponPayload read(FriendlyByteBuf buf) {
+        return new AdjustSiegeWeaponPayload(buf.readByte());
+    }
 
     /**
      * Identifies this payload on the network.
@@ -33,7 +46,7 @@ public record AdjustSiegeWeaponPayload(byte direction) implements CustomPacketPa
      * @return {@link #TYPE}
      */
     @Override
-    public Type<? extends CustomPacketPayload> type() {
+    public PayloadType<?> type() {
         return TYPE;
     }
 

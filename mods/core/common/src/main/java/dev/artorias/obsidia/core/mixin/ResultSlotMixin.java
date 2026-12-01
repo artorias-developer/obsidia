@@ -2,12 +2,11 @@ package dev.artorias.obsidia.core.mixin;
 
 import dev.artorias.obsidia.core.recipe.CountedShapedRecipe;
 import net.minecraft.world.inventory.CraftingContainer;
-import net.minecraft.world.inventory.RecipeCraftingHolder;
+import net.minecraft.world.inventory.RecipeHolder;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
@@ -52,12 +51,11 @@ public abstract class ResultSlotMixin {
     private void obsidia$findRequiredCounts(Player player, ItemStack stack, CallbackInfo info) {
         Recipe<?> recipe;
 
-        if (((Slot) (Object) this).container instanceof RecipeCraftingHolder holder && holder.getRecipeUsed() != null)
-            recipe = holder.getRecipeUsed().value();
+        if (((Slot) (Object) this).container instanceof RecipeHolder holder && holder.getRecipeUsed() != null)
+            recipe = holder.getRecipeUsed();
         else
             recipe = player.level().getRecipeManager()
-                    .getRecipeFor(RecipeType.CRAFTING, this.craftSlots.asCraftInput(), player.level())
-                    .map(RecipeHolder::value)
+                    .getRecipeFor(RecipeType.CRAFTING, this.craftSlots, player.level())
                     .orElse(null);
 
         this.obsidia$requiredCounts = CountedShapedRecipe.requiredCountsBySlot(this.craftSlots, recipe);

@@ -11,7 +11,7 @@ import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.RecipeBookMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -36,7 +36,7 @@ public abstract class ServerPlaceRecipeMixin {
      * Menu whose crafting grid the recipe book fills.
      */
     @Shadow
-    protected RecipeBookMenu<?, ?> menu;
+    protected RecipeBookMenu<?> menu;
 
     @Unique
     @Nullable
@@ -58,15 +58,15 @@ public abstract class ServerPlaceRecipeMixin {
      * Before vanilla handles a clicked counted recipe, remembers it and the count the recipe takes from each grid
      * stack it already matches, so that the stack sizes vanilla compares become numbers of crafts.
      *
-     * @param holder  clicked recipe
+     * @param recipe  clicked recipe
      * @param maximum whether the player asked for as many crafts as possible, unused
      * @param info    callback info, unused
      */
     @Inject(method = "handleRecipeClicked", at = @At("HEAD"))
-    private void obsidia$startPlacing(RecipeHolder<?> holder, boolean maximum, CallbackInfo info) {
+    private void obsidia$startPlacing(Recipe<?> recipe, boolean maximum, CallbackInfo info) {
         this.obsidia$gridCounts.clear();
         this.obsidia$nextCell = 0;
-        this.obsidia$recipe = holder.value() instanceof CountedShapedRecipe counted ? counted : null;
+        this.obsidia$recipe = recipe instanceof CountedShapedRecipe counted ? counted : null;
 
         if (this.obsidia$recipe == null)
             return;
@@ -96,12 +96,12 @@ public abstract class ServerPlaceRecipeMixin {
     /**
      * Forgets the clicked recipe once vanilla is done with it, so other placements (furnaces) stay vanilla.
      *
-     * @param holder  clicked recipe, unused
+     * @param recipe  clicked recipe, unused
      * @param maximum whether the player asked for as many crafts as possible, unused
      * @param info    callback info, unused
      */
     @Inject(method = "handleRecipeClicked", at = @At("RETURN"))
-    private void obsidia$finishPlacing(RecipeHolder<?> holder, boolean maximum, CallbackInfo info) {
+    private void obsidia$finishPlacing(Recipe<?> recipe, boolean maximum, CallbackInfo info) {
         this.obsidia$recipe = null;
         this.obsidia$gridCounts.clear();
     }
@@ -168,7 +168,7 @@ public abstract class ServerPlaceRecipeMixin {
      * @param amount number of items vanilla moves into the cell, one per craft
      * @return the number of items to move
      */
-    @ModifyVariable(method = "addItemToSlot(Ljava/lang/Integer;IIII)V", at = @At("HEAD"), argsOnly = true, ordinal = 1)
+    @ModifyVariable(method = "addItemToSlot(Ljava/util/Iterator;IIII)V", at = @At("HEAD"), argsOnly = true, ordinal = 1)
     private int obsidia$moveRequiredCount(int amount) {
         CountedShapedRecipe recipe = this.obsidia$recipe;
 

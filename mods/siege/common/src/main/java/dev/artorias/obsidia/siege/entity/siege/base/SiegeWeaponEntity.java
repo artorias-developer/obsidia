@@ -93,6 +93,11 @@ import java.util.function.Predicate;
  */
 public abstract class SiegeWeaponEntity extends ShapedEntity {
     /**
+     * How far a player's feet lie below the point the player rides at, in blocks: the value of later versions, which
+     * the seat heights are tuned to; see {@link #vehicleAttachmentY}.
+     */
+    public static final double PLAYER_VEHICLE_ATTACHMENT = 0.6;
+    /**
      * State: not drawn; the gunner can start reloading.
      */
     public static final byte STATE_UNLOADED = 0;
@@ -254,6 +259,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     private static final float BREAK_SOUND_PITCH = 0.6F;
     private static final double BREAK_PARTICLE_SPREAD = 0.25;
     private static final double BREAK_REACH_MARGIN = 1.0;
+    private static final double SURVIVAL_ENTITY_REACH = 3.0;
+    private static final double CREATIVE_ENTITY_REACH = 5.0;
     private static final float AMMO_PLACE_SOUND_VOLUME = 1.0F;
     private static final float AMMO_PLACE_SOUND_PITCH = 0.8F;
     private static final float DRY_FIRE_SOUND_VOLUME = 0.8F;
@@ -549,26 +556,24 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * breaking stage, the entity ids of the passengers in the gunner seat and in the ammo seat ({@link #NO_SEAT} when
      * empty), whether the ammo seat is enabled and the wheel angle (see {@link #syncWheelAngle()}). All of it changes
      * rarely, so with vanilla's change-only syncing these cost almost no bandwidth.
-     *
-     * @param builder synced data builder the entries are added to
      */
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DATA_STATE, STATE_UNLOADED);
-        builder.define(DATA_TURRET_YAW, 0.0F);
-        builder.define(DATA_BODY_PITCH, 0.0F);
-        builder.define(DATA_HEALTH, 1.0F);
-        builder.define(DATA_MAX_HEALTH, 1.0F);
-        builder.define(DATA_RELOAD_TICKS, 1);
-        builder.define(DATA_DRAW_TICKS, 0);
-        builder.define(DATA_DYING, false);
-        builder.define(DATA_AMMO, ItemStack.EMPTY);
-        builder.define(DATA_BREAK_STAGE, (byte) -1);
-        builder.define(DATA_GUNNER, NO_SEAT);
-        builder.define(DATA_AMMO_SEAT_PASSENGER, NO_SEAT);
-        builder.define(DATA_AMMO_SEAT, false);
-        builder.define(DATA_WHEEL_ANGLE, 0.0F);
-        builder.define(DATA_AUTOPILOT, AUTOPILOT_OFF);
+    protected void defineSynchedData() {
+        this.entityData.define(DATA_STATE, STATE_UNLOADED);
+        this.entityData.define(DATA_TURRET_YAW, 0.0F);
+        this.entityData.define(DATA_BODY_PITCH, 0.0F);
+        this.entityData.define(DATA_HEALTH, 1.0F);
+        this.entityData.define(DATA_MAX_HEALTH, 1.0F);
+        this.entityData.define(DATA_RELOAD_TICKS, 1);
+        this.entityData.define(DATA_DRAW_TICKS, 0);
+        this.entityData.define(DATA_DYING, false);
+        this.entityData.define(DATA_AMMO, ItemStack.EMPTY);
+        this.entityData.define(DATA_BREAK_STAGE, (byte) -1);
+        this.entityData.define(DATA_GUNNER, NO_SEAT);
+        this.entityData.define(DATA_AMMO_SEAT_PASSENGER, NO_SEAT);
+        this.entityData.define(DATA_AMMO_SEAT, false);
+        this.entityData.define(DATA_WHEEL_ANGLE, 0.0F);
+        this.entityData.define(DATA_AUTOPILOT, AUTOPILOT_OFF);
     }
 
     /**
@@ -1313,10 +1318,12 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * the new client would get the refreshed values a tick after the spawn and show the old aim, reload progress and
      * wheels until then.
      *
+     * Called in place of the vanilla {@code getAddEntityPacket()} by the siege {@code ServerEntityMixin}, since the
+     * vanilla method of this version is not given the tracker.
+     *
      * @param serverEntity server-side tracker of this weapon
      * @return the spawn packet
      */
-    @Override
     public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity serverEntity) {
         if (getGunner() != null)
             syncAim();
@@ -1329,7 +1336,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         if (this.entityData.isDirty())
             ((ServerEntityAccessor) serverEntity).obsidia$setTrackedDataValues(this.entityData.getNonDefaultValues());
 
-        return super.getAddEntityPacket(serverEntity);
+        return getAddEntityPacket();
     }
 
     /**
@@ -1382,7 +1389,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         boolean drawn = tag.getBoolean("Drawn");
         boolean reloading = !drawn && tag.contains("DrawTicks");
 
-        setLoadedAmmo(drawn ? ItemStack.parseOptional(registryAccess(), tag.getCompound("Ammo")) : ItemStack.EMPTY);
+        setLoadedAmmo(drawn ? ItemStack.of(tag.getCompound("Ammo")) : ItemStack.EMPTY);
         this.propellantLoaded = drawn && tag.getBoolean("Propellant");
         this.entityData.set(DATA_STATE, drawn ? STATE_LOADED : reloading ? STATE_RELOADING : STATE_UNLOADED);
         this.stateTicks = reloading ? Math.max(0, tag.getInt("DrawTicks")) : 0;
@@ -1422,7 +1429,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         if (getState() == STATE_RELOADING)
             tag.putInt("DrawTicks", this.stateTicks);
 
-        tag.put("Ammo", getLoadedAmmo().saveOptional(registryAccess()));
+        tag.put("Ammo", getLoadedAmmo().save(new CompoundTag()));
         tag.putBoolean("Propellant", this.propellantLoaded);
         tag.putFloat("TurretYaw", getTurretYaw());
         tag.putFloat("BodyPitch", getBodyPitch());
@@ -1728,15 +1735,16 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * ({@link #tickLerp()}), like a boat, instead of jumping there at once as a plain entity does: a rolling weapon gets
      * a new position every tick, and irregular packet arrival would otherwise make it jerk.
      *
-     * @param x     target x
-     * @param y     target y
-     * @param z     target z
-     * @param yRot  target yaw in degrees
-     * @param xRot  target pitch in degrees
-     * @param steps number of ticks to reach the target in
+     * @param x        target x
+     * @param y        target y
+     * @param z        target z
+     * @param yRot     target yaw in degrees
+     * @param xRot     target pitch in degrees
+     * @param steps    number of ticks to reach the target in
+     * @param teleport whether the packet is a teleport, unused
      */
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
         this.lerpX = x;
         this.lerpY = y;
         this.lerpZ = z;
@@ -1746,63 +1754,18 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     }
 
     /**
-     * Returns the x the weapon is moving to on the client.
-     *
-     * @return the target x while interpolating, otherwise the current x
-     */
-    @Override
-    public double lerpTargetX() {
-        return this.lerpSteps > 0 ? this.lerpX : getX();
-    }
-
-    /**
-     * Returns the y the weapon is moving to on the client.
-     *
-     * @return the target y while interpolating, otherwise the current y
-     */
-    @Override
-    public double lerpTargetY() {
-        return this.lerpSteps > 0 ? this.lerpY : getY();
-    }
-
-    /**
-     * Returns the z the weapon is moving to on the client.
-     *
-     * @return the target z while interpolating, otherwise the current z
-     */
-    @Override
-    public double lerpTargetZ() {
-        return this.lerpSteps > 0 ? this.lerpZ : getZ();
-    }
-
-    /**
-     * Returns the pitch the weapon is moving to on the client.
-     *
-     * @return the target pitch while interpolating, otherwise the current pitch
-     */
-    @Override
-    public float lerpTargetXRot() {
-        return this.lerpSteps > 0 ? (float) this.lerpXRot : getXRot();
-    }
-
-    /**
-     * Returns the yaw the weapon is moving to on the client.
-     *
-     * @return the target yaw while interpolating, otherwise the current yaw
-     */
-    @Override
-    public float lerpTargetYRot() {
-        return this.lerpSteps > 0 ? (float) this.lerpYRot : getYRot();
-    }
-
-    /**
      * Makes one client step towards the position received in {@link #lerpTo}.
      */
     private void tickLerp() {
         if (this.lerpSteps <= 0)
             return;
 
-        lerpPositionAndRotationStep(this.lerpSteps, this.lerpX, this.lerpY, this.lerpZ, this.lerpYRot, this.lerpXRot);
+        double fraction = 1.0 / this.lerpSteps;
+
+        setPos(Mth.lerp(fraction, getX(), this.lerpX), Mth.lerp(fraction, getY(), this.lerpY),
+                Mth.lerp(fraction, getZ(), this.lerpZ));
+        setRot((float) (getYRot() + fraction * Mth.wrapDegrees(this.lerpYRot - getYRot())),
+                (float) Mth.lerp(fraction, getXRot(), this.lerpXRot));
         this.lerpSteps--;
     }
 
@@ -1904,11 +1867,11 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
             int endSoundTick = getReloadTicks() - DRAW_END_SOUND_TICKS;
 
             if (this.clientReloadTicks == endSoundTick)
-                playLocalSound(SoundEvents.CROSSBOW_LOADING_MIDDLE.value(), DRAW_MIDDLE_SOUND_PITCH);
+                playLocalSound(SoundEvents.CROSSBOW_LOADING_MIDDLE, DRAW_MIDDLE_SOUND_PITCH);
             else if (this.clientReloadTicks % DRAW_SOUND_INTERVAL == 0 && this.clientReloadTicks + DRAW_SOUND_INTERVAL <= endSoundTick)
-                playLocalSound(SoundEvents.CROSSBOW_LOADING_START.value(), DRAW_START_SOUND_PITCH);
+                playLocalSound(SoundEvents.CROSSBOW_LOADING_START, DRAW_START_SOUND_PITCH);
         } else if (state == STATE_LOADED && this.lastClientState == STATE_RELOADING) {
-            playLocalSound(SoundEvents.CROSSBOW_LOADING_END.value(), DRAW_END_SOUND_PITCH);
+            playLocalSound(SoundEvents.CROSSBOW_LOADING_END, DRAW_END_SOUND_PITCH);
         }
     }
 
@@ -2072,7 +2035,26 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      */
     private boolean canKeepBreaking(Player player) {
         return player.isAlive() && !player.isRemoved() && player.level() == level() && !player.isSpectator() && player.mayBuild()
-                && player.getVehicle() != this && player.canInteractWithEntity(this, BREAK_REACH_MARGIN);
+                && player.getVehicle() != this && isWithinReach(player, BREAK_REACH_MARGIN);
+    }
+
+    /**
+     * Checks whether the weapon's hitbox lies within a player's entity reach plus a margin, measured from the eyes like
+     * the entity reach of later versions: 3 blocks, 5 in creative mode.
+     *
+     * @param player the player
+     * @param margin extra distance allowed, in blocks
+     * @return whether the hitbox is closer than the reach
+     */
+    private boolean isWithinReach(Player player, double margin) {
+        double reach = (player.getAbilities().instabuild ? CREATIVE_ENTITY_REACH : SURVIVAL_ENTITY_REACH) + margin;
+        AABB box = getBoundingBox();
+        Vec3 eye = player.getEyePosition();
+        double dx = Math.max(Math.max(box.minX - eye.x, eye.x - box.maxX), 0.0);
+        double dy = Math.max(Math.max(box.minY - eye.y, eye.y - box.maxY), 0.0);
+        double dz = Math.max(Math.max(box.minZ - eye.z, eye.z - box.maxZ), 0.0);
+
+        return dx * dx + dy * dy + dz * dz < reach * reach;
     }
 
     /**
@@ -2216,7 +2198,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
         ItemStack wanted = getSelectedAmmoStack(gunner);
 
-        if (!wanted.isEmpty() && ItemStack.isSameItemSameComponents(wanted, getLoadedAmmo()))
+        if (!wanted.isEmpty() && ItemStack.isSameItemSameTags(wanted, getLoadedAmmo()))
             return;
 
         returnLoadedAmmo(gunner);
@@ -2775,7 +2757,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         float seatYaw = getYRot() + getTurretYaw();
         Vec3 camera = position()
                 .add(getSeatOffset(seatYaw))
-                .subtract(gunner.getVehicleAttachmentPoint(this))
+                .subtract(0, vehicleAttachmentY(gunner), 0)
                 .add(0, gunner.getEyeHeight(), 0)
                 .add(getCameraOffset(gunner, seatYaw, getBodyPitch()));
         Vec3 end = clipToLoadedChunks(camera, camera.add(direction.scale(distance)));
@@ -2973,7 +2955,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
             return sideways.add(0, offset.y, 0).add(forward.scale(offset.z));
 
         double eyeForward = this.properties.pitchPivotBack() - this.properties.seatDistance();
-        double eyeUp = this.properties.seatHeight() - gunner.getVehicleAttachmentPoint(this).y + gunner.getEyeHeight()
+        double eyeUp = this.properties.seatHeight() - vehicleAttachmentY(gunner) + gunner.getEyeHeight()
                 - this.properties.pitchPivotHeight();
         Vec3 pitchedForward = Vec3.directionFromRotation(pitch, yaw);
         Vec3 pitchedUp = Vec3.directionFromRotation(pitch - 90.0F, yaw);
@@ -3033,23 +3015,33 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * @return the upward render offset, in blocks
      */
     public double getStandingGunnerRenderOffset(Entity passenger) {
-        double feetY = getY() + this.properties.seatHeight() - passenger.getVehicleAttachmentPoint(this).y;
+        double feetY = getY() + this.properties.seatHeight() - vehicleAttachmentY(passenger);
 
         return getY() - feetY;
     }
 
     /**
-     * Places the gunner behind the turret, so the gunner walks around the weapon together with the turret, and the
-     * passenger of the ammo seat on the ammo slot ({@link #getAmmoSeatOffset()}).
+     * Returns the point a passenger rides at, relative to the weapon position: the gunner behind the turret, so the
+     * gunner walks around the weapon together with the turret, and the passenger of the ammo seat on the ammo slot
+     * ({@link #getAmmoSeatOffset()}).
      *
-     * @param passenger  the passenger
-     * @param dimensions dimensions of the weapon, unused
-     * @param scale      scale of the weapon, unused
+     * @param passenger the passenger
      * @return the seat offset behind the turret, see {@link #getSeatYaw}, or the ammo seat offset
      */
-    @Override
-    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
+    protected Vec3 getPassengerAttachmentPoint(Entity passenger) {
         return getSeat(passenger) == SEAT_AMMO ? getAmmoSeatOffset() : getSeatOffset(getSeatYaw(passenger));
+    }
+
+    /**
+     * Returns how far a passenger's feet lie below the point it rides at. The seats are tuned to the player's value
+     * of later versions ({@link #PLAYER_VEHICLE_ATTACHMENT}), so players keep it and the camera stays where the seat
+     * puts it; every other entity uses its own vanilla riding offset.
+     *
+     * @param passenger the passenger
+     * @return the drop of the feet below the riding point, in blocks
+     */
+    public static double vehicleAttachmentY(Entity passenger) {
+        return passenger instanceof Player ? PLAYER_VEHICLE_ATTACHMENT : -passenger.getMyRidingOffset();
     }
 
     /**
@@ -3106,11 +3098,16 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * tick, so it overrides that turn every tick; the head still follows the view.
      *
      * @param passenger    the passenger
-     * @param moveFunction function that moves the passenger to its attachment position
+     * @param moveFunction function that moves the passenger to its seat
      */
     @Override
     protected void positionRider(Entity passenger, MoveFunction moveFunction) {
-        super.positionRider(passenger, moveFunction);
+        if (!hasPassenger(passenger))
+            return;
+
+        Vec3 seat = getPassengerAttachmentPoint(passenger);
+
+        moveFunction.accept(passenger, getX() + seat.x, getY() + seat.y - vehicleAttachmentY(passenger), getZ() + seat.z);
         onPassengerTurned(passenger);
 
         if (level().isClientSide && passenger instanceof LivingEntity living)
@@ -3171,15 +3168,15 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
         Entity attacker = source.getEntity();
 
-        if (attacker != null && source.isDirect() && hasPassenger(attacker))
+        if (attacker != null && !source.isIndirect() && hasPassenger(attacker))
             return false;
 
-        if (attacker instanceof Player player && player.getAbilities().instabuild && source.isDirect()) {
+        if (attacker instanceof Player player && player.getAbilities().instabuild && !source.isIndirect()) {
             destroy(true);
             return true;
         }
 
-        if (attacker instanceof Player && source.isDirect())
+        if (attacker instanceof Player && !source.isIndirect())
             return false;
 
         setHealth(getHealth() - amount);

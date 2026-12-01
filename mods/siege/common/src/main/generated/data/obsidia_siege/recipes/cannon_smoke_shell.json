@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": {
+      "tag": "minecraft:coals"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "S": {
+      "item": "minecraft:string"
+    }
+  },
+  "pattern": [
+    " S ",
+    "ICI",
+    " I "
+  ],
+  "result": {
+    "count": 2,
+    "item": "obsidia_siege:cannon_smoke_shell"
+  },
+  "show_notification": true
+}

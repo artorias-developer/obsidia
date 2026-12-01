@@ -92,12 +92,12 @@ configure([rootProject] + modParts) {
 	}
 
 	tasks.withType(JavaCompile).configureEach {
-		it.options.release = 21
+		it.options.release = 17
 	}
 
 	java {
-		sourceCompatibility = JavaVersion.VERSION_21
-		targetCompatibility = JavaVersion.VERSION_21
+		sourceCompatibility = JavaVersion.VERSION_17
+		targetCompatibility = JavaVersion.VERSION_17
 	}
 }
 
@@ -107,7 +107,9 @@ configure(commonProjects) {
 	dependencies {
 		compileOnly "net.fabricmc:sponge-mixin:${rootProject.mixin_version}"
 		compileOnly "io.github.llamalad7:mixinextras-common:${rootProject.mixinextras_version}"
-		compileOnly "mod.azure.azurelib:azurelib-common-${rootProject.minecraft_version}:${rootProject.azurelib_version}"
+		// AzureLib publishes its 1.20.1 common artifact with Forge (SRG) names, so the common part compiles against the
+		// Fabric artifact, which holds the same common classes and is remapped to Mojang names by Loom
+		modCompileOnly "mod.azure.azurelib:azurelib-fabric-${rootProject.minecraft_version}:${rootProject.azurelib_version}"
 	}
 
 	// The common part is never run or shipped on its own: its sources are compiled into every loader jar
@@ -234,6 +236,8 @@ loom {
 			programArgs "--username", "ArtoriasDev"
 			// Lets Java Flight Recorder attribute samples to inlined methods precisely
 			vmArgs "-XX:+UnlockDiagnosticVMOptions", "-XX:+DebugNonSafepoints"
+			// Loom runs the game with LWJGL 3.3.2 on Java 19+, which Sodium 0.5 refuses without this check disabled
+			vmArg "-Dsodium.checks.issue2561=false"
 		}
 	}
 }

@@ -23,11 +23,11 @@ public final class ModPayloads {
      * Client handlers of server-to-client payloads belong to the client registry.
      */
     public static void init() {
-        ObsidiaNetworking.registerServerbound(AdjustSiegeWeaponPayload.TYPE, AdjustSiegeWeaponPayload.CODEC, AdjustSiegeWeaponPayload::handle);
-        ObsidiaNetworking.registerServerbound(BreakSiegeWeaponPayload.TYPE, BreakSiegeWeaponPayload.CODEC, BreakSiegeWeaponPayload::handle);
-        ObsidiaNetworking.registerServerbound(FireSiegeWeaponPayload.TYPE, FireSiegeWeaponPayload.CODEC, FireSiegeWeaponPayload::handle);
-        ObsidiaNetworking.registerServerbound(ReloadSiegeWeaponPayload.TYPE, ReloadSiegeWeaponPayload.CODEC, ReloadSiegeWeaponPayload::handle);
-        ObsidiaNetworking.registerServerbound(SelectAmmoCellPayload.TYPE, SelectAmmoCellPayload.CODEC, SelectAmmoCellPayload::handle);
-        ObsidiaNetworking.registerServerbound(SwitchSeatPayload.TYPE, SwitchSeatPayload.CODEC, SwitchSeatPayload::handle);
+        ObsidiaNetworking.registerServerbound(AdjustSiegeWeaponPayload.TYPE, AdjustSiegeWeaponPayload::handle);
+        ObsidiaNetworking.registerServerbound(BreakSiegeWeaponPayload.TYPE, BreakSiegeWeaponPayload::handle);
+        ObsidiaNetworking.registerServerbound(FireSiegeWeaponPayload.TYPE, FireSiegeWeaponPayload::handle);
+        ObsidiaNetworking.registerServerbound(ReloadSiegeWeaponPayload.TYPE, ReloadSiegeWeaponPayload::handle);
+        ObsidiaNetworking.registerServerbound(SelectAmmoCellPayload.TYPE, SelectAmmoCellPayload::handle);
+        ObsidiaNetworking.registerServerbound(SwitchSeatPayload.TYPE, SwitchSeatPayload::handle);
     }
 }

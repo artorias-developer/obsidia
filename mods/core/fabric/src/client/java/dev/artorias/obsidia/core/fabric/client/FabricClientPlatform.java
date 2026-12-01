@@ -1,11 +1,13 @@
 package dev.artorias.obsidia.core.fabric.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.artorias.obsidia.core.api.ObsidiaPayload;
 import dev.artorias.obsidia.core.client.platform.ObsidiaClientPlatform;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
 
 /**
  * Fabric implementation of {@link ObsidiaClientPlatform}, made of Fabric API facilities.
@@ -40,12 +42,15 @@ public final class FabricClientPlatform implements ObsidiaClientPlatform {
     }
 
     /**
-     * Sends the payload with Fabric API.
+     * Writes the payload and sends it on its channel with Fabric API.
      *
      * @param payload the payload
      */
     @Override
-    public void sendToServer(CustomPacketPayload payload) {
-        ClientPlayNetworking.send(payload);
+    public void sendToServer(ObsidiaPayload payload) {
+        FriendlyByteBuf buf = PacketByteBufs.create();
+
+        payload.write(buf);
+        ClientPlayNetworking.send(payload.type().id(), buf);
     }
 }

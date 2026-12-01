@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.projectile.base;
 
+import dev.artorias.obsidia.siege.mixin.ExplosionAccessor;
 import dev.artorias.obsidia.core.model.ShapedEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EntityType;
@@ -136,9 +137,21 @@ public abstract class ExplosiveProjectileEntity extends SiegeProjectileEntity {
         if (keep >= toBlow.size())
             return;
 
-        Vec3 center = explosion.center();
+        Vec3 center = explosionCenter(explosion);
 
         toBlow.sort(Comparator.comparingDouble(pos -> pos.distToCenterSqr(center)));
         toBlow.subList(keep, toBlow.size()).clear();
+    }
+
+    /**
+     * Returns the centre of an explosion, which this version keeps private.
+     *
+     * @param explosion the explosion
+     * @return its centre
+     */
+    public static Vec3 explosionCenter(Explosion explosion) {
+        ExplosionAccessor accessor = (ExplosionAccessor) explosion;
+
+        return new Vec3(accessor.obsidia$getX(), accessor.obsidia$getY(), accessor.obsidia$getZ());
     }
 }

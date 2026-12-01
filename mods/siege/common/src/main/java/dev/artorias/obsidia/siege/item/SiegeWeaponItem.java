@@ -93,7 +93,8 @@ public class SiegeWeaponItem extends Item {
             weapon.gameEvent(GameEvent.ENTITY_PLACE, player);
         }
 
-        context.getItemInHand().consume(1, context.getPlayer());
+        if (context.getPlayer() == null || !context.getPlayer().getAbilities().instabuild)
+            context.getItemInHand().shrink(1);
 
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

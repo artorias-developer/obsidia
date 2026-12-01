@@ -5,7 +5,6 @@ import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -74,7 +73,7 @@ public class RepairHammerItem extends Item {
         RepairHammerConfig config = SiegeConfig.get().repairHammer;
 
         weapon.setHealth(weapon.getHealth() + config.healthPerUse);
-        stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+        stack.hurtAndBreak(1, player, breaker -> breaker.broadcastBreakEvent(hand));
         player.getCooldowns().addCooldown(this, config.getCooldownTicks());
         weapon.playRepairEffects(player);
 

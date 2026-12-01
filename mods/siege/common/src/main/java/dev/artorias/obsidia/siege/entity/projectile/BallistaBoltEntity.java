@@ -2,8 +2,6 @@ package dev.artorias.obsidia.siege.entity.projectile;
 
 import dev.artorias.obsidia.siege.entity.projectile.base.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.mixin.AbstractArrowAccessor;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -16,9 +14,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * Projectile fired by a ballista, made from one arrow of any vanilla kind. The arrow is returned on pickup,
@@ -56,11 +53,12 @@ public class BallistaBoltEntity extends SiegeProjectileEntity {
 
     private static final double POTION_PARTICLE_SPREAD = 0.5;
     private static final int POTION_DURATION_DIVISOR = 8;
+    private static final int NO_POTION_COLOR = -1;
+    private static final double COLOR_CHANNEL_MAX = 255.0;
     private static final EntityDataAccessor<ItemStack> DATA_AMMO =
             SynchedEntityData.defineId(BallistaBoltEntity.class, EntityDataSerializers.ITEM_STACK);
 
-    @Nullable
-    private ColorParticleOption potionParticle;
+    private int potionColor = NO_POTION_COLOR;
 
     /**
      * Constructor used by the entity type (client spawn packets, loading from disk).
@@ -86,13 +84,11 @@ public class BallistaBoltEntity extends SiegeProjectileEntity {
 
     /**
      * Adds the ammo item to the synced data, so the client knows which arrow to draw.
-     *
-     * @param builder synced data builder the entries are added to
      */
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_AMMO, ItemStack.EMPTY);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_AMMO, ItemStack.EMPTY);
     }
 
     /**
@@ -117,16 +113,7 @@ public class BallistaBoltEntity extends SiegeProjectileEntity {
     }
 
     /**
-     * Returns the potion carried by the ammo item.
-     *
-     * @return the potion carried by a tipped arrow, or empty contents for other arrows
-     */
-    public PotionContents getPotionContents() {
-        return getAmmo().getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
-    }
-
-    /**
-     * Prepares the potion particle on the client when the synced ammo arrives, so a flying bolt does not read the
+     * Prepares the potion particle color on the client when the synced ammo arrives, so a flying bolt does not read the
      * potion of its ammo every tick.
      *
      * @param key synced data entry that changed
@@ -136,32 +123,36 @@ public class BallistaBoltEntity extends SiegeProjectileEntity {
         super.onSyncedDataUpdated(key);
 
         if (DATA_AMMO.equals(key) && level().isClientSide)
-            updatePotionParticle();
+            updatePotionColor();
     }
 
     /**
-     * Creates the potion-colored particle of a tipped bolt from its ammo, or clears it for ammo without effects.
+     * Takes the particle color of a tipped bolt from its ammo, or clears it for ammo without effects.
      */
-    private void updatePotionParticle() {
-        PotionContents potion = getPotionContents();
+    private void updatePotionColor() {
+        ItemStack ammo = getAmmo();
 
-        this.potionParticle = potion.hasEffects() ? ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, potion.getColor()) : null;
+        this.potionColor = PotionUtils.getMobEffects(ammo).isEmpty() ? NO_POTION_COLOR : PotionUtils.getColor(ammo);
     }
 
     /**
      * Spawns potion-colored particles on the client while a tipped bolt flies, like a vanilla tipped arrow, using the
-     * particle prepared when the ammo arrived ({@link #updatePotionParticle()}).
+     * particle color taken when the ammo arrived ({@link #updatePotionColor()}).
      */
     @Override
     public void tick() {
         super.tick();
 
-        if (!level().isClientSide || this.potionParticle == null || this.inGround && this.inGroundTime % STUCK_PARTICLE_INTERVAL != 0)
+        if (!level().isClientSide || this.potionColor == NO_POTION_COLOR || this.inGround && this.inGroundTime % STUCK_PARTICLE_INTERVAL != 0)
             return;
 
+        double red = (this.potionColor >> 16 & 0xFF) / COLOR_CHANNEL_MAX;
+        double green = (this.potionColor >> 8 & 0xFF) / COLOR_CHANNEL_MAX;
+        double blue = (this.potionColor & 0xFF) / COLOR_CHANNEL_MAX;
+
         for (int i = 0; i < POTION_PARTICLES; i++) {
-            level().addParticle(this.potionParticle, getRandomX(POTION_PARTICLE_SPREAD), getRandomY(),
-                    getRandomZ(POTION_PARTICLE_SPREAD), 0.0, 0.0, 0.0);
+            level().addParticle(ParticleTypes.ENTITY_EFFECT, getRandomX(POTION_PARTICLE_SPREAD), getRandomY(),
+                    getRandomZ(POTION_PARTICLE_SPREAD), red, green, blue);
         }
     }
 
@@ -188,16 +179,14 @@ public class BallistaBoltEntity extends SiegeProjectileEntity {
         super.doPostHurtEffects(target);
 
         Entity source = getEffectSource();
-        PotionContents potion = getPotionContents();
+        ItemStack ammo = getAmmo();
 
-        potion.potion().ifPresent(holder -> {
-            for (MobEffectInstance effect : holder.value().getEffects()) {
-                target.addEffect(new MobEffectInstance(effect.getEffect(), Math.max(effect.mapDuration(duration -> duration / POTION_DURATION_DIVISOR), 1),
-                        effect.getAmplifier(), effect.isAmbient(), effect.isVisible()), source);
-            }
-        });
+        for (MobEffectInstance effect : PotionUtils.getPotion(ammo).getEffects()) {
+            target.addEffect(new MobEffectInstance(effect.getEffect(), Math.max(effect.mapDuration(duration -> duration / POTION_DURATION_DIVISOR), 1),
+                    effect.getAmplifier(), effect.isAmbient(), effect.isVisible()), source);
+        }
 
-        for (MobEffectInstance effect : potion.customEffects()) {
+        for (MobEffectInstance effect : PotionUtils.getCustomEffects(ammo)) {
             target.addEffect(effect, source);
         }
 

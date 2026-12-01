@@ -1,14 +1,13 @@
 package dev.artorias.obsidia.core.platform;
 
-import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.Codec;
+import dev.artorias.obsidia.core.api.ObsidiaPayload;
+import dev.artorias.obsidia.core.api.PayloadType;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.CreativeModeTab;
 
@@ -55,25 +54,24 @@ public interface ObsidiaPlatform {
     /**
      * Creates a particle type whose particles carry options, still to be registered.
      *
-     * @param alwaysShow  {@code true} to spawn the particles whatever the distance to the camera and the particle setting
-     * @param codec       codec of the options in commands and saved data
-     * @param streamCodec codec of the options in packets
-     * @param <T>         options class
+     * @param alwaysShow   {@code true} to spawn the particles whatever the distance to the camera and the particle
+     *                     setting
+     * @param codec        codec of the options in saved data
+     * @param deserializer reader of the options from commands and packets
+     * @param <T>          options class
      * @return the particle type
      */
-    <T extends ParticleOptions> ParticleType<T> particleType(boolean alwaysShow, MapCodec<T> codec,
-                                                             StreamCodec<? super RegistryFriendlyByteBuf, T> streamCodec);
+    @SuppressWarnings("deprecation")
+    <T extends ParticleOptions> ParticleType<T> particleType(boolean alwaysShow, Codec<T> codec,
+                                                             ParticleOptions.Deserializer<T> deserializer);
 
     /**
-     * Registers a client-to-server play payload: its codec and the handler the server runs when it arrives. The
-     * handler runs on the server thread and must validate everything the payload carries.
+     * Registers a client-to-server play payload: the handler the server runs when it arrives. The payload is read on
+     * the network thread; the handler runs on the server thread and must validate everything the payload carries.
      *
      * @param type    type of the payload, with an id in the mod's namespace
-     * @param codec   codec reading and writing the payload
      * @param handler server-side handler of the payload, given the payload and the player who sent it
      * @param <T>     payload class
      */
-    <T extends CustomPacketPayload> void registerServerbound(CustomPacketPayload.Type<T> type,
-                                                             StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
-                                                             BiConsumer<T, ServerPlayer> handler);
+    <T extends ObsidiaPayload> void registerServerbound(PayloadType<T> type, BiConsumer<T, ServerPlayer> handler);
 }

@@ -31,18 +31,21 @@ import java.util.List;
 
 /**
  * Client HUD of an operated siege weapon: the ammo bar in place of the hotbar (none for a weapon without ammo; with a propellant slot on its right for
- * weapons that need one, the charges loaded in a weapon holding several at once on its left, and the seats on its left for weapons with the ammo seat enabled), the weapon health in place of the food bar, drawn with vanilla sprites, and the reload
+ * weapons that need one, the charges loaded in a weapon holding several at once on its left, and the seats on its left for weapons with the ammo seat enabled), the weapon health in place of the food bar, drawn with vanilla textures, and the reload
  * crosshair.
  */
 public final class SiegeWeaponHud {
-    private static final ResourceLocation HOTBAR = ResourceLocation.withDefaultNamespace("hud/hotbar");
-    private static final ResourceLocation HOTBAR_SELECTION = ResourceLocation.withDefaultNamespace("hud/hotbar_selection");
-    private static final ResourceLocation HOTBAR_OFFHAND_RIGHT = ResourceLocation.withDefaultNamespace("hud/hotbar_offhand_right");
-    private static final ResourceLocation HOTBAR_OFFHAND_LEFT = ResourceLocation.withDefaultNamespace("hud/hotbar_offhand_left");
-    private static final ResourceLocation CROSSHAIR = ResourceLocation.withDefaultNamespace("hud/crosshair");
-    private static final ResourceLocation HEART_CONTAINER = ResourceLocation.withDefaultNamespace("hud/heart/vehicle_container");
-    private static final ResourceLocation HEART_FULL = ResourceLocation.withDefaultNamespace("hud/heart/vehicle_full");
-    private static final ResourceLocation HEART_HALF = ResourceLocation.withDefaultNamespace("hud/heart/vehicle_half");
+    private static final ResourceLocation WIDGETS = new ResourceLocation("textures/gui/widgets.png");
+    private static final ResourceLocation ICONS = new ResourceLocation("textures/gui/icons.png");
+    private static final int SELECTION_U = 0;
+    private static final int SELECTION_V = 22;
+    private static final int OFFHAND_LEFT_U = 24;
+    private static final int OFFHAND_RIGHT_U = 53;
+    private static final int OFFHAND_V = 22;
+    private static final int HEART_V = 9;
+    private static final int HEART_CONTAINER_U = 52;
+    private static final int HEART_FULL_U = 88;
+    private static final int HEART_HALF_U = 97;
 
     private static final int HOTBAR_TEXTURE_WIDTH = 182;
     private static final int HOTBAR_HEIGHT = 22;
@@ -50,7 +53,7 @@ public final class SiegeWeaponHud {
     private static final int HOTBAR_BORDER = 1;
     private static final int SELECTION_OVERHANG = 1;
     private static final int SELECTION_WIDTH = 24;
-    private static final int SELECTION_HEIGHT = 23;
+    private static final int SELECTION_HEIGHT = 22;
     private static final int ITEM_INSET = 3;
     private static final float BACKGROUND_Z = -90.0F;
     private static final float COUNT_TEXT_Z = 200.0F;
@@ -155,7 +158,7 @@ public final class SiegeWeaponHud {
     }
 
     /**
-     * Draws the background of a vanilla-looking hotbar with the given number of cells, cut from the hotbar sprite with
+     * Draws the background of a vanilla-looking hotbar with the given number of cells, cut from the hotbar texture with
      * its right border, and the selection frame around one cell.
      *
      * @param graphics GUI graphics to draw with
@@ -170,12 +173,13 @@ public final class SiegeWeaponHud {
         RenderSystem.enableBlend();
         graphics.pose().pushPose();
         graphics.pose().translate(0.0F, 0.0F, BACKGROUND_Z);
-        graphics.blitSprite(HOTBAR, HOTBAR_TEXTURE_WIDTH, HOTBAR_HEIGHT, 0, 0, left, top, width - HOTBAR_BORDER, HOTBAR_HEIGHT);
-        graphics.blitSprite(HOTBAR, HOTBAR_TEXTURE_WIDTH, HOTBAR_HEIGHT, HOTBAR_TEXTURE_WIDTH - HOTBAR_BORDER, 0,
-                left + width - HOTBAR_BORDER, top, HOTBAR_BORDER, HOTBAR_HEIGHT);
+        graphics.blit(WIDGETS, left, top, 0, 0, width - HOTBAR_BORDER, HOTBAR_HEIGHT);
+        graphics.blit(WIDGETS, left + width - HOTBAR_BORDER, top, HOTBAR_TEXTURE_WIDTH - HOTBAR_BORDER, 0, HOTBAR_BORDER,
+                HOTBAR_HEIGHT);
 
         if (selected >= 0)
-            graphics.blitSprite(HOTBAR_SELECTION, left - SELECTION_OVERHANG + selected * CELL, top - SELECTION_OVERHANG, SELECTION_WIDTH, SELECTION_HEIGHT);
+            graphics.blit(WIDGETS, left - SELECTION_OVERHANG + selected * CELL, top - SELECTION_OVERHANG, SELECTION_U,
+                    SELECTION_V, SELECTION_WIDTH, SELECTION_HEIGHT);
 
         graphics.pose().popPose();
         RenderSystem.disableBlend();
@@ -212,7 +216,7 @@ public final class SiegeWeaponHud {
             graphics.drawString(font, SEAT_NUMBERS[seat], x + SEAT_NUMBER_INSET, y + SEAT_NUMBER_INSET, COUNT_COLOR, true);
 
             if (occupant instanceof AbstractClientPlayer occupantPlayer)
-                PlayerFaceRenderer.draw(graphics, occupantPlayer.getSkin(), x + FACE_INSET, y + FACE_INSET, FACE_SIZE);
+                PlayerFaceRenderer.draw(graphics, occupantPlayer.getSkinTextureLocation(), x + FACE_INSET, y + FACE_INSET, FACE_SIZE);
 
             if (seat == SiegeWeaponEntity.SEAT_AMMO && occupant == null && !weapon.isLoaded())
                 renderSeatCooldown(graphics, x, y, 1.0F - weapon.getReloadProgress(partialTick));
@@ -262,7 +266,8 @@ public final class SiegeWeaponHud {
         RenderSystem.enableBlend();
         graphics.pose().pushPose();
         graphics.pose().translate(0.0F, 0.0F, BACKGROUND_Z);
-        graphics.blitSprite(HOTBAR_OFFHAND_RIGHT, left, barTop - SELECTION_OVERHANG, PROPELLANT_SLOT_WIDTH, PROPELLANT_SLOT_HEIGHT);
+        graphics.blit(WIDGETS, left, barTop - SELECTION_OVERHANG, OFFHAND_RIGHT_U, OFFHAND_V, PROPELLANT_SLOT_WIDTH,
+                PROPELLANT_SLOT_HEIGHT);
         graphics.pose().popPose();
         RenderSystem.disableBlend();
 
@@ -298,7 +303,8 @@ public final class SiegeWeaponHud {
         RenderSystem.enableBlend();
         graphics.pose().pushPose();
         graphics.pose().translate(0.0F, 0.0F, BACKGROUND_Z);
-        graphics.blitSprite(HOTBAR_OFFHAND_LEFT, left, barTop - SELECTION_OVERHANG, PROPELLANT_SLOT_WIDTH, PROPELLANT_SLOT_HEIGHT);
+        graphics.blit(WIDGETS, left, barTop - SELECTION_OVERHANG, OFFHAND_LEFT_U, OFFHAND_V, PROPELLANT_SLOT_WIDTH,
+                PROPELLANT_SLOT_HEIGHT);
         graphics.pose().popPose();
         RenderSystem.disableBlend();
 
@@ -365,24 +371,26 @@ public final class SiegeWeaponHud {
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR, GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR,
                 GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
-        graphics.blitSprite(CROSSHAIR, left, top, CROSSHAIR_SIZE, CROSSHAIR_SIZE);
+        graphics.blit(ICONS, left, top, 0, 0, CROSSHAIR_SIZE, CROSSHAIR_SIZE);
 
         Matrix4f pose = graphics.pose().last().pose();
-        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+
+        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
         for (int i = 0; i < pixels; i++) {
             int x = centerX + RING[i * 2];
             int y = centerY + RING[i * 2 + 1];
             int color = i < filled ? RING_DONE_COLOR : RING_PENDING_COLOR;
 
-            buffer.addVertex(pose, x, y, 0.0F).setColor(color);
-            buffer.addVertex(pose, x, y + 1, 0.0F).setColor(color);
-            buffer.addVertex(pose, x + 1, y + 1, 0.0F).setColor(color);
-            buffer.addVertex(pose, x + 1, y, 0.0F).setColor(color);
+            buffer.vertex(pose, x, y, 0.0F).color(color).endVertex();
+            buffer.vertex(pose, x, y + 1, 0.0F).color(color).endVertex();
+            buffer.vertex(pose, x + 1, y + 1, 0.0F).color(color).endVertex();
+            buffer.vertex(pose, x + 1, y, 0.0F).color(color).endVertex();
         }
 
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
+        BufferUploader.drawWithShader(buffer.end());
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
     }
@@ -449,12 +457,12 @@ public final class SiegeWeaponHud {
                 int x = right - i * HEART_SPACING - HEART_SIZE;
                 int point = i * HEALTH_PER_HEART + 1 + rowStart;
 
-                graphics.blitSprite(HEART_CONTAINER, x, y, HEART_SIZE, HEART_SIZE);
+                graphics.blit(ICONS, x, y, HEART_CONTAINER_U, HEART_V, HEART_SIZE, HEART_SIZE);
 
                 if (point < health)
-                    graphics.blitSprite(HEART_FULL, x, y, HEART_SIZE, HEART_SIZE);
+                    graphics.blit(ICONS, x, y, HEART_FULL_U, HEART_V, HEART_SIZE, HEART_SIZE);
                 else if (point == health)
-                    graphics.blitSprite(HEART_HALF, x, y, HEART_SIZE, HEART_SIZE);
+                    graphics.blit(ICONS, x, y, HEART_HALF_U, HEART_V, HEART_SIZE, HEART_SIZE);
             }
 
             y -= HEART_ROW_SPACING;

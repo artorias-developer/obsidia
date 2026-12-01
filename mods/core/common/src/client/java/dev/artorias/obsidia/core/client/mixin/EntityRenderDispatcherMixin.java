@@ -32,14 +32,11 @@ public abstract class EntityRenderDispatcherMixin {
      * @param buffer      line buffer of the debug view
      * @param entity      entity whose hitbox is drawn
      * @param partialTick fraction of the current tick, unused
-     * @param red         red of vanilla's box, unused
-     * @param green       green of vanilla's box, unused
-     * @param blue        blue of vanilla's box, unused
      * @param info        callback, cancelled for a shaped entity
      */
     @Inject(method = "renderHitbox", at = @At("HEAD"), cancellable = true)
-    private static void obsidia$renderShape(PoseStack poseStack, VertexConsumer buffer, Entity entity, float partialTick, float red, float green,
-                                            float blue, CallbackInfo info) {
+    private static void obsidia$renderShape(PoseStack poseStack, VertexConsumer buffer, Entity entity, float partialTick,
+                                            CallbackInfo info) {
         if (!(entity instanceof ShapedEntity shaped))
             return;
 
@@ -88,7 +85,7 @@ public abstract class EntityRenderDispatcherMixin {
         float ny = (y2 - y1) / length;
         float nz = (z2 - z1) / length;
 
-        buffer.addVertex(pose, x1, y1, z1).setColor(1.0F, 1.0F, 1.0F, 1.0F).setNormal(pose, nx, ny, nz);
-        buffer.addVertex(pose, x2, y2, z2).setColor(1.0F, 1.0F, 1.0F, 1.0F).setNormal(pose, nx, ny, nz);
+        buffer.vertex(pose.pose(), x1, y1, z1).color(1.0F, 1.0F, 1.0F, 1.0F).normal(pose.normal(), nx, ny, nz).endVertex();
+        buffer.vertex(pose.pose(), x2, y2, z2).color(1.0F, 1.0F, 1.0F, 1.0F).normal(pose.normal(), nx, ny, nz).endVertex();
     }
 }

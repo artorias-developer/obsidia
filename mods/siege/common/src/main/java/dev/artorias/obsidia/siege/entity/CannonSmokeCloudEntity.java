@@ -142,14 +142,12 @@ public class CannonSmokeCloudEntity extends Entity {
 
     /**
      * Defines the synced radius, duration and end time.
-     *
-     * @param builder builder of the synced data
      */
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DATA_RADIUS, 1.0F);
-        builder.define(DATA_DURATION, DEFAULT_DURATION_TICKS);
-        builder.define(DATA_END_TIME, 0L);
+    protected void defineSynchedData() {
+        this.entityData.define(DATA_RADIUS, 1.0F);
+        this.entityData.define(DATA_DURATION, DEFAULT_DURATION_TICKS);
+        this.entityData.define(DATA_END_TIME, 0L);
     }
 
     /**

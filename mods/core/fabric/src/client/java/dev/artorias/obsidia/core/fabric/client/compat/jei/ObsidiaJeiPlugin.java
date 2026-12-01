@@ -11,7 +11,6 @@ import mezz.jei.api.registration.IVanillaCategoryExtensionRegistration;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -49,32 +48,35 @@ public class ObsidiaJeiPlugin implements IModPlugin {
      */
     @Override
     public void registerVanillaCategoryExtensions(IVanillaCategoryExtensionRegistration registration) {
-        registration.getCraftingCategory().addExtension(CountedShapedRecipe.class, new CountedExtension());
+        registration.getCraftingCategory().addCategoryExtension(CountedShapedRecipe.class, CountedExtension::new);
     }
 
     /**
-     * Crafting category extension laying out a counted recipe like a shaped one, each cell showing its accepted items
-     * in the required count.
+     * Crafting category extension of one counted recipe, laying it out like a shaped one, each cell showing its
+     * accepted items in the required count.
      */
-    private static final class CountedExtension implements ICraftingCategoryExtension<CountedShapedRecipe> {
+    private static final class CountedExtension implements ICraftingCategoryExtension {
+        private final CountedShapedRecipe recipe;
+
         /**
-         * Creates the extension.
+         * Creates the extension of a recipe.
+         *
+         * @param recipe recipe to show
          */
-        private CountedExtension() {
+        private CountedExtension(CountedShapedRecipe recipe) {
+            this.recipe = recipe;
         }
 
         /**
          * Sets the result and the grid inputs of the recipe.
          *
-         * @param holder      recipe to show
-         * @param builder     layout builder of the recipe
-         * @param gridHelper  JEI helper placing the inputs in the crafting grid
-         * @param focuses     current focuses, unused
+         * @param builder    layout builder of the recipe
+         * @param gridHelper JEI helper placing the inputs in the crafting grid
+         * @param focuses    current focuses, unused
          */
         @Override
-        public void setRecipe(RecipeHolder<CountedShapedRecipe> holder, IRecipeLayoutBuilder builder,
-                              ICraftingGridHelper gridHelper, IFocusGroup focuses) {
-            CountedShapedRecipe recipe = holder.value();
+        public void setRecipe(IRecipeLayoutBuilder builder, ICraftingGridHelper gridHelper, IFocusGroup focuses) {
+            CountedShapedRecipe recipe = this.recipe;
             List<List<ItemStack>> inputs = new ArrayList<>(recipe.getIngredients().size());
 
             for (int cell = 0; cell < recipe.getIngredients().size(); cell++) {
@@ -91,25 +93,33 @@ public class ObsidiaJeiPlugin implements IModPlugin {
         }
 
         /**
+         * Returns the recipe id, shown on the result tooltip with advanced tooltips.
+         *
+         * @return the id of the recipe
+         */
+        @Override
+        public ResourceLocation getRegistryName() {
+            return this.recipe.getId();
+        }
+
+        /**
          * Returns the pattern width.
          *
-         * @param holder recipe to show
          * @return the width of the pattern
          */
         @Override
-        public int getWidth(RecipeHolder<CountedShapedRecipe> holder) {
-            return holder.value().getWidth();
+        public int getWidth() {
+            return this.recipe.getWidth();
         }
 
         /**
          * Returns the pattern height.
          *
-         * @param holder recipe to show
          * @return the height of the pattern
          */
         @Override
-        public int getHeight(RecipeHolder<CountedShapedRecipe> holder) {
-            return holder.value().getHeight();
+        public int getHeight() {
+            return this.recipe.getHeight();
         }
     }
 }

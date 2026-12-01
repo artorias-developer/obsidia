@@ -3,9 +3,9 @@ package dev.artorias.obsidia.siege.client.render.entity.siege.base;
 import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
-import mod.azure.azurelib.common.model.AzBone;
-import mod.azure.azurelib.common.render.AzRendererPipelineContext;
-import mod.azure.azurelib.common.render.layer.AzRenderLayer;
+import mod.azure.azurelib.model.AzBone;
+import mod.azure.azurelib.render.AzRendererPipelineContext;
+import mod.azure.azurelib.render.layer.AzRenderLayer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.resources.model.ModelBakery;
 
@@ -47,7 +47,8 @@ public class BreakingCracksLayer<T extends SiegeWeaponEntity> implements AzRende
             return;
 
         RenderType crumbling = ModelBakery.DESTROY_TYPES.get(Math.min(stage, ModelBakery.DESTROY_TYPES.size() - 1));
-        VertexConsumer decal = new SheetedDecalTextureGenerator(context.multiBufferSource().getBuffer(crumbling), context.poseStack().last(), 1.0F);
+        VertexConsumer decal = new SheetedDecalTextureGenerator(context.multiBufferSource().getBuffer(crumbling),
+                context.poseStack().last().pose(), context.poseStack().last().normal(), 1.0F);
         RenderType renderType = context.renderType();
         VertexConsumer buffer = context.vertexConsumer();
 

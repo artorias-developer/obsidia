@@ -53,12 +53,11 @@ public abstract class LivingEntityMixin implements EntangledEntity {
     /**
      * Adds the entangled state to the synced data, off by default.
      *
-     * @param builder synced data builder of the entity
-     * @param info    callback info, unused
+     * @param info callback info, unused
      */
     @Inject(method = "defineSynchedData", at = @At("TAIL"))
-    private void obsidia$defineEntangled(SynchedEntityData.Builder builder, CallbackInfo info) {
-        builder.define(OBSIDIA$ENTANGLED, false);
+    private void obsidia$defineEntangled(CallbackInfo info) {
+        self().getEntityData().define(OBSIDIA$ENTANGLED, false);
     }
 
     /**
@@ -70,7 +69,7 @@ public abstract class LivingEntityMixin implements EntangledEntity {
      */
     @Inject(method = "onEffectAdded", at = @At("TAIL"))
     private void obsidia$entangle(MobEffectInstance effect, @Nullable Entity source, CallbackInfo info) {
-        if (!self().level().isClientSide && effect.is(ModMobEffects.ENTANGLED))
+        if (!self().level().isClientSide && effect.getEffect() == ModMobEffects.ENTANGLED)
             self().getEntityData().set(OBSIDIA$ENTANGLED, true);
     }
 
@@ -82,7 +81,7 @@ public abstract class LivingEntityMixin implements EntangledEntity {
      */
     @Inject(method = "onEffectRemoved", at = @At("TAIL"))
     private void obsidia$release(MobEffectInstance effect, CallbackInfo info) {
-        if (!self().level().isClientSide && effect.is(ModMobEffects.ENTANGLED))
+        if (!self().level().isClientSide && effect.getEffect() == ModMobEffects.ENTANGLED)
             self().getEntityData().set(OBSIDIA$ENTANGLED, false);
     }
 

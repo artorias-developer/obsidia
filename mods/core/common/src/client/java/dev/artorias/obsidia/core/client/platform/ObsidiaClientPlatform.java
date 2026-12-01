@@ -1,9 +1,9 @@
 package dev.artorias.obsidia.core.client.platform;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.artorias.obsidia.core.api.ObsidiaPayload;
 import dev.artorias.obsidia.core.platform.Services;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
  * Client-only services of the mod loader that the common code of Obsidia mods needs. Each loader part of the core
@@ -36,5 +36,5 @@ public interface ObsidiaClientPlatform {
      *
      * @param payload the payload
      */
-    void sendToServer(CustomPacketPayload payload);
+    void sendToServer(ObsidiaPayload payload);
 }

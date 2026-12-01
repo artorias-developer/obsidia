@@ -118,13 +118,11 @@ public class MultiBarrelCannonEntity extends SiegeWeaponEntity {
     /**
      * Adds the barrel turned to the front, synced so every client turns the disc alike, also one that starts tracking
      * the cannon later.
-     *
-     * @param builder synced data builder the entries are added to
      */
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_DRUM, (byte) 0);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_DRUM, (byte) 0);
     }
 
     /**

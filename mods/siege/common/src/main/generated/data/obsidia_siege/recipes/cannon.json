@@ -1,0 +1,37 @@
+{
+  "type": "obsidia_core:crafting_shaped_counted",
+  "category": "equipment",
+  "key": {
+    "B": {
+      "count": 4,
+      "ingredient": {
+        "item": "obsidia_core:wooden_beam"
+      }
+    },
+    "F": {
+      "ingredient": {
+        "item": "minecraft:flint_and_steel"
+      }
+    },
+    "I": {
+      "count": 2,
+      "ingredient": {
+        "item": "minecraft:iron_block"
+      }
+    },
+    "W": {
+      "ingredient": {
+        "item": "obsidia_core:wheel"
+      }
+    }
+  },
+  "pattern": [
+    " I ",
+    " F ",
+    "WBW"
+  ],
+  "result": {
+    "item": "obsidia_siege:cannon"
+  },
+  "show_notification": true
+}

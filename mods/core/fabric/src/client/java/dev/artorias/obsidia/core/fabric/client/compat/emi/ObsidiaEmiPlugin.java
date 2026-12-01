@@ -9,7 +9,6 @@ import dev.emi.emi.api.stack.EmiStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 
 import java.util.ArrayList;
@@ -40,10 +39,10 @@ public class ObsidiaEmiPlugin implements EmiPlugin {
     public void register(EmiRegistry registry) {
         Set<ResourceLocation> ids = new HashSet<>();
 
-        for (RecipeHolder<CraftingRecipe> holder : registry.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
-            if (holder.value() instanceof CountedShapedRecipe recipe) {
-                ids.add(holder.id());
-                registry.addRecipe(new CountedEmiRecipe(holder.id(), recipe));
+        for (CraftingRecipe crafting : registry.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
+            if (crafting instanceof CountedShapedRecipe recipe) {
+                ids.add(recipe.getId());
+                registry.addRecipe(new CountedEmiRecipe(recipe.getId(), recipe));
             }
         }
 

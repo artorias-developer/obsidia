@@ -50,6 +50,10 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
      */
     public static final String VELOCITY_TAG = "BoltVelocity";
     /**
+     * Save data key of the pickup item, the same as the arrows of later versions use.
+     */
+    public static final String ITEM_TAG = "item";
+    /**
      * Hitbox size the render distance is computed from, in blocks: a vanilla arrow's, so every siege projectile is
      * drawn as far as a vanilla arrow whatever its hitbox, see {@link #shouldRenderAtSqrDistance}.
      */
@@ -62,6 +66,7 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
             SynchedEntityData.defineId(SiegeProjectileEntity.class, EntityDataSerializers.VECTOR3);
 
     private boolean serverMotionCurrent = true;
+    private ItemStack pickupItem;
 
     /**
      * Constructor used by the entity type (client spawn packets, loading from disk).
@@ -71,6 +76,7 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
      */
     protected SiegeProjectileEntity(EntityType<? extends SiegeProjectileEntity> type, Level level) {
         super(type, level);
+        this.pickupItem = getDefaultPickupItem();
     }
 
     /**
@@ -82,7 +88,56 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
      * @param ammo  ammo stack the projectile is made from; one item of it is copied
      */
     protected SiegeProjectileEntity(EntityType<? extends SiegeProjectileEntity> type, Level level, ItemStack ammo) {
-        super(type, 0, 0, 0, level, ammo.copyWithCount(1), null);
+        super(type, 0, 0, 0, level);
+        this.pickupItem = ammo.copyWithCount(1);
+
+        if (ammo.hasCustomHoverName())
+            setCustomName(ammo.getHoverName());
+    }
+
+    /**
+     * Returns the item picked up when no ammo stack is known, such as a projectile loaded without one.
+     *
+     * @return a new stack of the projectile's ammo item
+     */
+    protected abstract ItemStack getDefaultPickupItem();
+
+    /**
+     * Returns the ammo stack the projectile was made from, without copying it.
+     *
+     * @return the pickup item, not to be modified
+     */
+    protected ItemStack getPickupItemStackOrigin() {
+        return this.pickupItem;
+    }
+
+    /**
+     * Returns a copy of the ammo stack the projectile was made from, given to the player who picks it up.
+     *
+     * @return the pickup item
+     */
+    @Override
+    protected ItemStack getPickupItem() {
+        return this.pickupItem.copy();
+    }
+
+    /**
+     * Returns the gravity the projectile falls with in flight, applied by the vanilla arrow tick in place of its
+     * own gravity (see the siege {@code AbstractArrowMixin}).
+     *
+     * @return the gravity in blocks per tick squared, {@link #ARROW_GRAVITY} like a vanilla arrow
+     */
+    protected double getDefaultGravity() {
+        return ARROW_GRAVITY;
+    }
+
+    /**
+     * Returns the gravity the projectile falls with this tick.
+     *
+     * @return {@link #getDefaultGravity()}, or 0 without gravity
+     */
+    public double getGravity() {
+        return isNoGravity() ? 0.0 : getDefaultGravity();
     }
 
     /**
@@ -143,23 +198,23 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
 
     /**
      * Adds the exact velocity to the synced data, see {@link #syncVelocity()}.
-     *
-     * @param builder synced data builder the entries are added to
      */
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_VELOCITY, new Vector3f());
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_VELOCITY, new Vector3f());
     }
 
     /**
-     * Saves the velocity under {@link #VELOCITY_TAG} in addition to the vanilla data, see {@link #readAdditionalSaveData}.
+     * Saves the velocity under {@link #VELOCITY_TAG} and the pickup item under {@link #ITEM_TAG} in addition to the
+     * vanilla data, see {@link #readAdditionalSaveData}.
      *
      * @param tag entity data being saved
      */
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.put(ITEM_TAG, this.pickupItem.save(new CompoundTag()));
 
         Vec3 motion = getDeltaMovement();
 
@@ -171,13 +226,16 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
      * loading zeroes every saved velocity component above 10 blocks per tick, which turns a fast projectile aside; a
      * stuck projectile keeps the leftover of its last move as velocity, and clients derive its rotation from it. Synced
      * data is not saved, and without the sync a loaded projectile whose velocity exceeds {@link #PACKET_VELOCITY_LIMIT}
-     * would get zero velocity on clients, see {@link #lerpMotion}.
+     * would get zero velocity on clients, see {@link #lerpMotion}. Also restores the pickup item saved under
+     * {@link #ITEM_TAG}, the default one without it.
      *
      * @param tag saved entity data
      */
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        this.pickupItem = tag.contains(ITEM_TAG, Tag.TAG_COMPOUND) ? ItemStack.of(tag.getCompound(ITEM_TAG))
+                : getDefaultPickupItem();
 
         ListTag velocity = tag.getList(VELOCITY_TAG, Tag.TAG_DOUBLE);
 
@@ -289,21 +347,22 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
      * projectile up to 1.4 degrees left and down; the client keeps the rotation it derives from the exact velocity like
      * the server.
      *
-     * @param x     x of the received position
-     * @param y     y of the received position
-     * @param z     z of the received position
-     * @param yRot  received yaw, unused
-     * @param xRot  received pitch, unused
-     * @param steps interpolation steps requested by the packet, unused by arrows
+     * @param x        x of the received position
+     * @param y        y of the received position
+     * @param z        z of the received position
+     * @param yRot     received yaw, unused
+     * @param xRot     received pitch, unused
+     * @param steps    interpolation steps requested by the packet, unused by arrows
+     * @param teleport whether the packet is a teleport, unused by arrows
      */
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
         boolean checkLag = !this.inGround || this.inGroundTime < MAX_LAG_TICKS;
 
         this.serverMotionCurrent = !checkLag || !isBehindOnTrajectory(new Vec3(x, y, z));
 
         if (this.serverMotionCurrent)
-            super.lerpTo(x, y, z, getYRot(), getXRot(), steps);
+            super.lerpTo(x, y, z, getYRot(), getXRot(), steps, teleport);
     }
 
     /**

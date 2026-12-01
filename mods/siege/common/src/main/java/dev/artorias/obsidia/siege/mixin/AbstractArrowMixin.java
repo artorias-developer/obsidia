@@ -15,6 +15,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 
 /**
  * Common mixin into arrows: lets the carrier of a player thrown by a catapult trace its move once a tick against
@@ -28,6 +30,22 @@ public abstract class AbstractArrowMixin {
      * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
      */
     private AbstractArrowMixin() {
+    }
+
+    /**
+     * Makes a flying siege projectile fall with its own gravity ({@link SiegeProjectileEntity#getGravity()}) instead
+     * of the gravity vanilla arrows fall with, which is a constant of the arrow tick in this version; every other
+     * arrow keeps the vanilla gravity.
+     *
+     * @param gravity the vanilla arrow gravity
+     * @return the gravity subtracted from the vertical velocity this tick
+     */
+    @ModifyConstant(method = "tick", constant = @Constant(doubleValue = 0.05F))
+    private double obsidia$siegeProjectileGravity(double gravity) {
+        if ((Object) this instanceof SiegeProjectileEntity projectile)
+            return projectile.getGravity();
+
+        return gravity;
     }
 
     /**

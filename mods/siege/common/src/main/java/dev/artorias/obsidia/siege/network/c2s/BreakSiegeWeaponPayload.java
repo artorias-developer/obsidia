@@ -1,11 +1,10 @@
 package dev.artorias.obsidia.siege.network.c2s;
 
+import dev.artorias.obsidia.core.api.ObsidiaPayload;
+import dev.artorias.obsidia.core.api.PayloadType;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -14,19 +13,33 @@ import net.minecraft.server.level.ServerPlayer;
  * @param entityId network id of the targeted weapon
  * @param breaking {@code true} when breaking starts, {@code false} when it stops
  */
-public record BreakSiegeWeaponPayload(int entityId, boolean breaking) implements CustomPacketPayload {
+public record BreakSiegeWeaponPayload(int entityId, boolean breaking) implements ObsidiaPayload {
     /**
      * Payload type, registered in {@code ModPayloads}.
      */
-    public static final Type<BreakSiegeWeaponPayload> TYPE = new Type<>(ObsidiaSiege.REGISTRAR.id("break_siege_weapon"));
+    public static final PayloadType<BreakSiegeWeaponPayload> TYPE = new PayloadType<>(
+            ObsidiaSiege.REGISTRAR.id("break_siege_weapon"), BreakSiegeWeaponPayload::read);
+
     /**
-     * Codec of the payload: the weapon id and whether breaking starts.
+     * Writes the payload: the entity id of the weapon and whether breaking starts.
+     *
+     * @param buf buffer to write into
      */
-    public static final StreamCodec<RegistryFriendlyByteBuf, BreakSiegeWeaponPayload> CODEC = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT, BreakSiegeWeaponPayload::entityId,
-            ByteBufCodecs.BOOL, BreakSiegeWeaponPayload::breaking,
-            BreakSiegeWeaponPayload::new
-    );
+    @Override
+    public void write(FriendlyByteBuf buf) {
+        buf.writeVarInt(this.entityId);
+        buf.writeBoolean(this.breaking);
+    }
+
+    /**
+     * Reads a payload written by {@link #write(FriendlyByteBuf)}.
+     *
+     * @param buf received data
+     * @return the payload
+     */
+    private static BreakSiegeWeaponPayload read(FriendlyByteBuf buf) {
+        return new BreakSiegeWeaponPayload(buf.readVarInt(), buf.readBoolean());
+    }
 
     /**
      * Identifies this payload on the network.
@@ -34,7 +47,7 @@ public record BreakSiegeWeaponPayload(int entityId, boolean breaking) implements
      * @return {@link #TYPE}
      */
     @Override
-    public Type<? extends CustomPacketPayload> type() {
+    public PayloadType<?> type() {
         return TYPE;
     }
 

@@ -46,7 +46,7 @@ public class JadeIntegration implements IWailaPlugin {
          */
         INSTANCE;
 
-        private static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(ObsidiaSiege.MOD_ID, "siege_weapon_health");
+        private static final ResourceLocation UID = new ResourceLocation(ObsidiaSiege.MOD_ID, "siege_weapon_health");
         private static final int PRIORITY = -4500;
 
         /**

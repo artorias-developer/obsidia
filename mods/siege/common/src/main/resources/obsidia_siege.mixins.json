@@ -1,16 +1,18 @@
 {
   "required": true,
   "package": "dev.artorias.obsidia.siege.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_17",
   "mixins": [
     "AbstractArrowAccessor",
     "AbstractArrowMixin",
     "EntityMixin",
+    "ExplosionAccessor",
     "ExplosionMixin",
     "LevelMixin",
     "LivingEntityMixin",
     "PlayerListMixin",
-    "PlayerMixin"
+    "PlayerMixin",
+    "ServerEntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1

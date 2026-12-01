@@ -15,14 +15,14 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * Client mixin into the creative inventory: draws the mod emblem sprite as the Obsidia tab icon. Vanilla tab icons
+ * Client mixin into the creative inventory: draws the mod emblem texture as the Obsidia tab icon. Vanilla tab icons
  * can only be item stacks, and registering a fake item just for the icon would leak it into commands and item list
- * mods, so the icon is a GUI sprite drawn in place of the item.
+ * mods, so the icon is a GUI texture drawn in place of the item.
  */
 @Mixin(CreativeModeInventoryScreen.class)
 public abstract class CreativeModeInventoryScreenMixin {
     @Unique
-    private static final ResourceLocation OBSIDIA$TAB_ICON = ObsidiaCore.REGISTRAR.id("creative_tab");
+    private static final ResourceLocation OBSIDIA$TAB_ICON = ObsidiaCore.REGISTRAR.id("textures/gui/sprites/creative_tab.png");
 
     @Unique
     private static final int OBSIDIA$ICON_SIZE = 16;
@@ -34,7 +34,7 @@ public abstract class CreativeModeInventoryScreenMixin {
     }
 
     /**
-     * Draws the emblem sprite at the icon position of the Obsidia tab button and keeps the vanilla item icon of every
+     * Draws the emblem texture at the icon position of the Obsidia tab button and keeps the vanilla item icon of every
      * other tab. Wrapping the item call reuses the position vanilla has already computed for the tab.
      *
      * @param graphics GUI graphics the icon is drawn with
@@ -51,7 +51,7 @@ public abstract class CreativeModeInventoryScreenMixin {
     private void obsidia$renderTabIcon(GuiGraphics graphics, ItemStack stack, int x, int y, Operation<Void> original,
                                        @Local(argsOnly = true) CreativeModeTab tab) {
         if (tab == ObsidiaCreativeTab.TAB)
-            graphics.blitSprite(OBSIDIA$TAB_ICON, x, y, OBSIDIA$ICON_SIZE, OBSIDIA$ICON_SIZE);
+            graphics.blit(OBSIDIA$TAB_ICON, x, y, 0.0F, 0.0F, OBSIDIA$ICON_SIZE, OBSIDIA$ICON_SIZE, OBSIDIA$ICON_SIZE, OBSIDIA$ICON_SIZE);
         else
             original.call(graphics, stack, x, y);
     }

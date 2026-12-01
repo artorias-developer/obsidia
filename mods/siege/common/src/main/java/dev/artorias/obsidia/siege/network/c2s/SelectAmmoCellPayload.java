@@ -1,11 +1,10 @@
 package dev.artorias.obsidia.siege.network.c2s;
 
+import dev.artorias.obsidia.core.api.ObsidiaPayload;
+import dev.artorias.obsidia.core.api.PayloadType;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -14,18 +13,32 @@ import net.minecraft.server.level.ServerPlayer;
  *
  * @param cell selected ammo bar cell; validated by the server
  */
-public record SelectAmmoCellPayload(int cell) implements CustomPacketPayload {
+public record SelectAmmoCellPayload(int cell) implements ObsidiaPayload {
     /**
      * Payload type, registered in {@code ModPayloads}.
      */
-    public static final Type<SelectAmmoCellPayload> TYPE = new Type<>(ObsidiaSiege.REGISTRAR.id("select_ammo_cell"));
+    public static final PayloadType<SelectAmmoCellPayload> TYPE = new PayloadType<>(
+            ObsidiaSiege.REGISTRAR.id("select_ammo_cell"), SelectAmmoCellPayload::read);
+
     /**
-     * Codec of the payload: the selected cell.
+     * Writes the payload: the selected cell.
+     *
+     * @param buf buffer to write into
      */
-    public static final StreamCodec<RegistryFriendlyByteBuf, SelectAmmoCellPayload> CODEC = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT, SelectAmmoCellPayload::cell,
-            SelectAmmoCellPayload::new
-    );
+    @Override
+    public void write(FriendlyByteBuf buf) {
+        buf.writeVarInt(this.cell);
+    }
+
+    /**
+     * Reads a payload written by {@link #write(FriendlyByteBuf)}.
+     *
+     * @param buf received data
+     * @return the payload
+     */
+    private static SelectAmmoCellPayload read(FriendlyByteBuf buf) {
+        return new SelectAmmoCellPayload(buf.readVarInt());
+    }
 
     /**
      * Identifies this payload on the network.
@@ -33,7 +46,7 @@ public record SelectAmmoCellPayload(int cell) implements CustomPacketPayload {
      * @return {@link #TYPE}
      */
     @Override
-    public Type<? extends CustomPacketPayload> type() {
+    public PayloadType<?> type() {
         return TYPE;
     }
 

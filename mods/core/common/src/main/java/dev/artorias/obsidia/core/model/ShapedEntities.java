@@ -18,7 +18,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -33,7 +32,6 @@ import java.util.function.Predicate;
  */
 public final class ShapedEntities {
     private static final EntityTypeTest<Entity, ShapedEntity> SHAPED = EntityTypeTest.forClass(ShapedEntity.class);
-    private static final double STEP_MARGIN = 1.0E-5;
     private static final long MAX_CHECKED_CHUNKS = 16;
     private static final double SECTION_PAD_SIDE = 2.0;
     private static final double SECTION_PAD_BELOW = 4.0;
@@ -174,66 +172,6 @@ public final class ShapedEntities {
         }
 
         return result;
-    }
-
-    /**
-     * Adds the step heights of the slanted hitboxes among the collision shapes to the step heights vanilla found from
-     * the corners of the shapes: for each hitbox the lowest lift that lets the entity box end the horizontal movement
-     * on it, so an entity walks up a gently slanted beam like up a staircase. Skipped by a chunk check of the box
-     * grown by the movement ({@link #mayBeNear}) for entities far from every shaped entity, so walking into walls
-     * elsewhere in the level costs no walk over the shapes.
-     *
-     * @param level   level of the movement
-     * @param heights step heights vanilla found, sorted
-     * @param box     the entity box before the step
-     * @param shapes  collision shapes of the step
-     * @param moveX   horizontal movement along X
-     * @param moveZ   horizontal movement along Z
-     * @param maxStep highest step the entity takes
-     * @param skip    height vanilla skips, the one the movement already reached
-     * @return the heights with the hitboxes' ones added and sorted, or the given array unchanged when none is added
-     */
-    public static float[] withStepHeights(Level level, float[] heights, AABB box, List<VoxelShape> shapes, double moveX, double moveZ,
-                                          float maxStep, float skip) {
-        if (!mayBeNear(level, box.minX + Math.min(0.0, moveX), box.minZ + Math.min(0.0, moveZ), box.maxX + Math.max(0.0, moveX),
-                box.maxZ + Math.max(0.0, moveZ)))
-            return heights;
-
-        float[] result = heights;
-
-        for (int i = 0; i < shapes.size(); i++) {
-            if (!(shapes.get(i) instanceof OrientedBoxShape oriented))
-                continue;
-
-            float height = (float) (oriented.stepHeight(box, moveX, moveZ, maxStep) + STEP_MARGIN);
-
-            if (height <= STEP_MARGIN || height > maxStep || height == skip || contains(result, height))
-                continue;
-
-            result = Arrays.copyOf(result, result.length + 1);
-            result[result.length - 1] = height;
-        }
-
-        if (result != heights)
-            Arrays.sort(result);
-
-        return result;
-    }
-
-    /**
-     * Returns whether an array holds a value.
-     *
-     * @param values the array
-     * @param value  the value
-     * @return whether some element equals the value
-     */
-    private static boolean contains(float[] values, float value) {
-        for (float element : values) {
-            if (element == value)
-                return true;
-        }
-
-        return false;
     }
 
     /**

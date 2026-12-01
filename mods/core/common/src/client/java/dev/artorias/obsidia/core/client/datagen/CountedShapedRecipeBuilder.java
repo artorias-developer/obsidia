@@ -1,19 +1,23 @@
 package dev.artorias.obsidia.core.client.datagen;
 
+import com.google.gson.JsonObject;
 import dev.artorias.obsidia.core.recipe.CountedShapedRecipe;
-import net.minecraft.advancements.AdvancementRequirements;
-import net.minecraft.advancements.AdvancementRewards;
-import net.minecraft.advancements.Criterion;
+import dev.artorias.obsidia.core.registry.CoreRecipeSerializers;
 import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementRewards;
+import net.minecraft.advancements.CriterionTriggerInstance;
+import net.minecraft.advancements.RequirementsStrategy;
 import net.minecraft.advancements.critereon.RecipeUnlockedTrigger;
+import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.data.recipes.RecipeBuilder;
 import net.minecraft.data.recipes.RecipeCategory;
-import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.ItemLike;
 import org.jetbrains.annotations.Nullable;
 
@@ -22,6 +26,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Data generator builder of {@link CountedShapedRecipe}s, used like the vanilla {@code ShapedRecipeBuilder}; a symbol
@@ -34,7 +39,7 @@ public class CountedShapedRecipeBuilder implements RecipeBuilder {
     private final int count;
     private final List<String> rows = new ArrayList<>();
     private final Map<Character, CountedShapedRecipe.CountedIngredient> key = new LinkedHashMap<>();
-    private final Map<String, Criterion<?>> criteria = new LinkedHashMap<>();
+    private final Advancement.Builder advancement = Advancement.Builder.recipeAdvancement();
     @Nullable
     private String group;
     private boolean showNotification = true;
@@ -152,8 +157,8 @@ public class CountedShapedRecipeBuilder implements RecipeBuilder {
      * @return this builder
      */
     @Override
-    public CountedShapedRecipeBuilder unlockedBy(String name, Criterion<?> criterion) {
-        this.criteria.put(name, criterion);
+    public CountedShapedRecipeBuilder unlockedBy(String name, CriterionTriggerInstance criterion) {
+        this.advancement.addCriterion(name, criterion);
         return this;
     }
 
@@ -198,21 +203,101 @@ public class CountedShapedRecipeBuilder implements RecipeBuilder {
      * @throws IllegalStateException if the recipe has no unlock criterion or an invalid pattern
      */
     @Override
-    public void save(RecipeOutput output, ResourceLocation id) {
-        if (this.criteria.isEmpty())
+    public void save(Consumer<FinishedRecipe> output, ResourceLocation id) {
+        if (this.advancement.getCriteria().isEmpty())
             throw new IllegalStateException("No way of obtaining recipe " + id);
 
-        CountedShapedRecipe recipe = CountedShapedRecipe.fromData(new CountedShapedRecipe.Data(
-                        Objects.requireNonNullElse(this.group, ""), RecipeBuilder.determineBookCategory(this.category),
-                        new LinkedHashMap<>(this.key), List.copyOf(this.rows), new ItemStack(this.result, this.count),
-                        this.showNotification))
-                .getOrThrow(message -> new IllegalStateException("Invalid recipe " + id + ": " + message));
-        Advancement.Builder advancement = output.advancement()
+        CountedShapedRecipe.Data data = new CountedShapedRecipe.Data(Objects.requireNonNullElse(this.group, ""),
+                bookCategory(this.category), new LinkedHashMap<>(this.key),
+                List.copyOf(this.rows), new ItemStack(this.result, this.count), this.showNotification);
+
+        CountedShapedRecipe.fromData(id, data)
+                .getOrThrow(false, message -> {
+                    throw new IllegalStateException("Invalid recipe " + id + ": " + message);
+                });
+        this.advancement
+                .parent(ROOT_RECIPE_ADVANCEMENT)
                 .addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(id))
                 .rewards(AdvancementRewards.Builder.recipe(id))
-                .requirements(AdvancementRequirements.Strategy.OR);
+                .requirements(RequirementsStrategy.OR);
+        output.accept(new Result(id, data, this.advancement,
+                id.withPrefix("recipes/" + this.category.getFolderName() + "/")));
+    }
 
-        this.criteria.forEach(advancement::addCriterion);
-        output.accept(id, recipe, advancement.build(id.withPrefix("recipes/" + this.category.getFolderName() + "/")));
+    /**
+     * Picks the crafting book tab of a recipe category, like the vanilla crafting recipe builders.
+     *
+     * @param category recipe category
+     * @return the crafting book category
+     */
+    private static CraftingBookCategory bookCategory(RecipeCategory category) {
+        return switch (category) {
+            case BUILDING_BLOCKS -> CraftingBookCategory.BUILDING;
+            case TOOLS, COMBAT -> CraftingBookCategory.EQUIPMENT;
+            case REDSTONE -> CraftingBookCategory.REDSTONE;
+            default -> CraftingBookCategory.MISC;
+        };
+    }
+
+    /**
+     * Generated recipe with its unlock advancement, as the data generator writes it.
+     *
+     * @param id            recipe id
+     * @param data          recipe fields
+     * @param advancement   unlock advancement
+     * @param advancementId id of the unlock advancement
+     */
+    private record Result(ResourceLocation id, CountedShapedRecipe.Data data, Advancement.Builder advancement,
+                          ResourceLocation advancementId) implements FinishedRecipe {
+        /**
+         * Writes the recipe fields.
+         *
+         * @param json recipe JSON to write into
+         */
+        @Override
+        public void serializeRecipeData(JsonObject json) {
+            json.addProperty("category", this.data.category().getSerializedName());
+            this.data.toJson(json);
+        }
+
+        /**
+         * Returns the recipe id.
+         *
+         * @return the recipe id
+         */
+        @Override
+        public ResourceLocation getId() {
+            return this.id;
+        }
+
+        /**
+         * Returns the serializer written as the recipe type.
+         *
+         * @return the counted shaped recipe serializer
+         */
+        @Override
+        public RecipeSerializer<?> getType() {
+            return CoreRecipeSerializers.CRAFTING_SHAPED_COUNTED;
+        }
+
+        /**
+         * Writes the unlock advancement.
+         *
+         * @return the advancement JSON
+         */
+        @Override
+        public JsonObject serializeAdvancement() {
+            return this.advancement.serializeToJson();
+        }
+
+        /**
+         * Returns the id of the unlock advancement.
+         *
+         * @return the advancement id
+         */
+        @Override
+        public ResourceLocation getAdvancementId() {
+            return this.advancementId;
+        }
     }
 }

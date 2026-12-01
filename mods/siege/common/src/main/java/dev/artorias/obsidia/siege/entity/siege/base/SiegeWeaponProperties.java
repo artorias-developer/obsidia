@@ -172,7 +172,7 @@ public record SiegeWeaponProperties(
          * Sets the item tag of the accepted ammo. Without this call the weapon takes no ammo: it has no ammo bar and
          * strikes when the fire animation reaches {@link #launchSeconds}, see {@link SiegeWeaponEntity#strike}.
          *
-         * @param tag item tag listing the ammo, under {@code data/<mod id>/tags/item/}
+         * @param tag item tag listing the ammo, under {@code data/<mod id>/tags/items/}
          * @return this builder
          */
         public Builder ammo(TagKey<Item> tag) {

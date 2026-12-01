@@ -70,8 +70,8 @@ public final class SiegeWeaponTooltips {
         if (lines.isEmpty())
             return List.of();
 
-        lines.addFirst(Component.translatable(AMMO_KEY).withStyle(ChatFormatting.GRAY));
-        lines.addFirst(GAP);
+        lines.add(0, Component.translatable(AMMO_KEY).withStyle(ChatFormatting.GRAY));
+        lines.add(0, GAP);
 
         return lines;
     }

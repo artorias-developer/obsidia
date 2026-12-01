@@ -5,11 +5,11 @@ import dev.artorias.obsidia.siege.entity.projectile.base.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import it.unimi.dsi.fastutil.Hash;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap;
-import mod.azure.azurelib.common.model.AzBakedModel;
-import mod.azure.azurelib.common.model.AzBone;
-import mod.azure.azurelib.common.render.AzRendererPipelineContext;
-import mod.azure.azurelib.common.render.layer.AzRenderLayer;
-import mod.azure.azurelib.common.util.client.RenderUtils;
+import mod.azure.azurelib.model.AzBakedModel;
+import mod.azure.azurelib.model.AzBone;
+import mod.azure.azurelib.render.AzRendererPipelineContext;
+import mod.azure.azurelib.render.layer.AzRenderLayer;
+import mod.azure.azurelib.util.client.RenderUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
@@ -18,6 +18,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -38,27 +39,27 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> implements AzRenderLay
 
     private static final Hash.Strategy<ItemStack> SAME_ITEM_SAME_COMPONENTS = new Hash.Strategy<>() {
         /**
-         * Hashes a stack by its item and components, ignoring the count, matching {@link #equals}.
+         * Hashes a stack by its item and tag, ignoring the count, matching {@link #equals}.
          *
          * @param stack stack to hash, may be null
-         * @return the hash of the item and components, 0 for null
+         * @return the hash of the item and tag, 0 for null
          */
         @Override
         public int hashCode(@Nullable ItemStack stack) {
-            return stack == null ? 0 : ItemStack.hashItemAndComponents(stack);
+            return stack == null ? 0 : 31 * stack.getItem().hashCode() + Objects.hashCode(stack.getTag());
         }
 
         /**
-         * Compares two stacks by item and components, ignoring the count, so every stack of the same ammo shares one
+         * Compares two stacks by item and tag, ignoring the count, so every stack of the same ammo shares one
          * dummy projectile.
          *
          * @param first  first stack, may be null
          * @param second second stack, may be null
-         * @return whether both are the same stack, or both are not null with the same item and components
+         * @return whether both are the same stack, or both are not null with the same item and tag
          */
         @Override
         public boolean equals(@Nullable ItemStack first, @Nullable ItemStack second) {
-            return first == second || first != null && second != null && ItemStack.isSameItemSameComponents(first, second);
+            return first == second || first != null && second != null && ItemStack.isSameItemSameTags(first, second);
         }
     };
 

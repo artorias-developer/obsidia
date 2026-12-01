@@ -110,15 +110,13 @@ public class CloudLadderEntity extends SiegeWeaponEntity implements AdjustableWe
      * Defines the synced data of the base and of the length: the extension where the last change started or stopped,
      * the direction of the change (1 out, -1 in, 0 none) and the change of the extension per tick. They change only
      * when the gunner presses or releases a key, the ladder reaches a limit or the settings change.
-     *
-     * @param builder synced data builder the entries are added to
      */
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_EXTENSION, 0.0F);
-        builder.define(DATA_LENGTH_CHANGE, (byte) 0);
-        builder.define(DATA_LENGTH_CHANGE_STEP, 0.0F);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_EXTENSION, 0.0F);
+        this.entityData.define(DATA_LENGTH_CHANGE, (byte) 0);
+        this.entityData.define(DATA_LENGTH_CHANGE_STEP, 0.0F);
     }
 
     /**

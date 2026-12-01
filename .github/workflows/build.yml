@@ -6,7 +6,7 @@
 name: build
 on:
   push:
-    branches: [1.21.1-main]
+    branches: [1.20.1-main]
 
 jobs:
   build:

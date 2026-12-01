@@ -15,8 +15,8 @@ import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.layouts.GridLayout;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
-import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.locale.Language;
@@ -68,6 +68,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
     private static final int TAB_MARGIN = 6;
     private static final int TAB_TEXT_PADDING = 4;
     private static final int SCROLLBAR_WIDTH = 6;
+    private static final int SCROLLBAR_GAP = 10;
     private static final int INVALID_COLOR = 0xFF5555;
     private static final int VALID_COLOR = 0xE0E0E0;
     private static final int LABEL_COLOR = 0xFFFFFF;
@@ -108,15 +109,16 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
      */
     @Override
     protected void init() {
-        LinearLayout header = this.layout.addToHeader(LinearLayout.vertical().spacing(HEADER_SPACING));
+        GridLayout header = this.layout.addToHeader(new GridLayout().rowSpacing(HEADER_SPACING));
 
         header.defaultCellSetting().alignHorizontallyCenter();
-        header.addChild(new StringWidget(this.title, this.font));
+        GridLayout.RowHelper headerRows = header.createRowHelper(1);
+        headerRows.addChild(new StringWidget(this.title, this.font));
 
         if (isOnRemoteServer())
-            header.addChild(new StringWidget(Component.translatable(CORE_PREFIX + "remote_server").withStyle(ChatFormatting.GRAY), this.font));
+            headerRows.addChild(new StringWidget(Component.translatable(CORE_PREFIX + "remote_server").withStyle(ChatFormatting.GRAY), this.font));
 
-        LinearLayout footer = this.layout.addToFooter(LinearLayout.horizontal().spacing(FOOTER_SPACING));
+        GridLayout.RowHelper footer = this.layout.addToFooter(new GridLayout().columnSpacing(FOOTER_SPACING)).createRowHelper(3);
 
         footer.addChild(Button.builder(Component.translatable(CORE_PREFIX + "reset"), button -> resetToDefaults()).width(BUTTON_WIDTH).build());
         footer.addChild(Button.builder(CommonComponents.GUI_CANCEL, button -> onClose()).width(BUTTON_WIDTH).build());
@@ -181,7 +183,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
         if (this.tabs.isEmpty())
             this.tabs.add(new Tab(this.title));
 
-        this.tabs.getLast().rows.add(row);
+        this.tabs.get(this.tabs.size() - 1).rows.add(row);
     }
 
     /**
@@ -343,15 +345,29 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
         this.layout.arrangeElements();
 
         int top = this.layout.getHeaderHeight();
-        int height = this.layout.getContentHeight();
+        int bottom = this.height - this.layout.getFooterHeight();
 
         if (this.tabList != null)
-            this.tabList.updateSizeAndPosition(SIDEBAR_WIDTH, height, top);
+            this.tabList.updateSize(SIDEBAR_WIDTH, this.height, top, bottom);
 
         if (this.list != null) {
-            this.list.updateSizeAndPosition(this.width - SIDEBAR_WIDTH, height, top);
-            this.list.setX(SIDEBAR_WIDTH);
+            this.list.updateSize(this.width - SIDEBAR_WIDTH, this.height, top, bottom);
+            this.list.setLeftPos(SIDEBAR_WIDTH);
         }
+    }
+
+    /**
+     * Draws the screen background under the widgets; in this version a screen draws it itself.
+     *
+     * @param graphics    graphics to draw with
+     * @param mouseX      mouse x
+     * @param mouseY      mouse y
+     * @param partialTick partial tick
+     */
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics);
+        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     /**
@@ -409,8 +425,8 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
          * @param minecraft client instance
          */
         TabList(Minecraft minecraft) {
-            super(minecraft, SIDEBAR_WIDTH, ConfigScreen.this.layout.getContentHeight(),
-                    ConfigScreen.this.layout.getHeaderHeight(), TAB_HEIGHT);
+            super(minecraft, SIDEBAR_WIDTH, ConfigScreen.this.height, ConfigScreen.this.layout.getHeaderHeight(),
+                    ConfigScreen.this.height - ConfigScreen.this.layout.getFooterHeight(), TAB_HEIGHT);
         }
 
         /**
@@ -459,7 +475,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
          */
         @Override
         public int getRowWidth() {
-            return getWidth() - TAB_MARGIN * 2;
+            return this.width - TAB_MARGIN * 2;
         }
 
         /**
@@ -469,7 +485,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
          */
         @Override
         protected int getScrollbarPosition() {
-            return getRight() - SCROLLBAR_WIDTH;
+            return this.x1 - SCROLLBAR_WIDTH;
         }
     }
 
@@ -578,8 +594,9 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
          * @param minecraft client instance
          */
         SettingsList(Minecraft minecraft) {
-            super(minecraft, ConfigScreen.this.width - SIDEBAR_WIDTH, ConfigScreen.this.layout.getContentHeight(),
-                    ConfigScreen.this.layout.getHeaderHeight(), ROW_HEIGHT);
+            super(minecraft, ConfigScreen.this.width - SIDEBAR_WIDTH, ConfigScreen.this.height,
+                    ConfigScreen.this.layout.getHeaderHeight(),
+                    ConfigScreen.this.height - ConfigScreen.this.layout.getFooterHeight(), ROW_HEIGHT);
         }
 
         /**
@@ -599,7 +616,18 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
          */
         @Override
         public int getRowWidth() {
-            return Math.min(ROW_WIDTH, getWidth() - ROW_MARGIN * 2);
+            return Math.min(ROW_WIDTH, this.width - ROW_MARGIN * 2);
+        }
+
+        /**
+         * Puts the scroll bar just right of the rows, as later versions do by default; the default of this version
+         * ignores the list's left edge.
+         *
+         * @return left edge of the scroll bar
+         */
+        @Override
+        protected int getScrollbarPosition() {
+            return this.x0 + this.width / 2 + getRowWidth() / 2 + SCROLLBAR_GAP;
         }
     }
 

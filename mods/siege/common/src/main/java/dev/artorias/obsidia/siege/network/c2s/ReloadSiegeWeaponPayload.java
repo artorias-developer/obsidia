@@ -1,16 +1,16 @@
 package dev.artorias.obsidia.siege.network.c2s;
 
+import dev.artorias.obsidia.core.api.ObsidiaPayload;
+import dev.artorias.obsidia.core.api.PayloadType;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Client-to-server packet sent when the gunner presses the reload key. Carries no data.
  */
-public record ReloadSiegeWeaponPayload() implements CustomPacketPayload {
+public record ReloadSiegeWeaponPayload() implements ObsidiaPayload {
     /**
      * The only instance; the payload carries no data.
      */
@@ -18,11 +18,17 @@ public record ReloadSiegeWeaponPayload() implements CustomPacketPayload {
     /**
      * Payload type, registered in {@code ModPayloads}.
      */
-    public static final Type<ReloadSiegeWeaponPayload> TYPE = new Type<>(ObsidiaSiege.REGISTRAR.id("reload_siege_weapon"));
+    public static final PayloadType<ReloadSiegeWeaponPayload> TYPE = new PayloadType<>(
+            ObsidiaSiege.REGISTRAR.id("reload_siege_weapon"), buf -> INSTANCE);
+
     /**
-     * Codec of the payload; it writes nothing.
+     * Writes nothing; the payload carries no data.
+     *
+     * @param buf buffer to write into, unused
      */
-    public static final StreamCodec<RegistryFriendlyByteBuf, ReloadSiegeWeaponPayload> CODEC = StreamCodec.unit(INSTANCE);
+    @Override
+    public void write(FriendlyByteBuf buf) {
+    }
 
     /**
      * Identifies this payload on the network.
@@ -30,7 +36,7 @@ public record ReloadSiegeWeaponPayload() implements CustomPacketPayload {
      * @return {@link #TYPE}
      */
     @Override
-    public Type<? extends CustomPacketPayload> type() {
+    public PayloadType<?> type() {
         return TYPE;
     }
 

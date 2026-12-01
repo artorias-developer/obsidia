@@ -3,10 +3,10 @@ package dev.artorias.obsidia.siege.client.render.entity.siege;
 import dev.artorias.obsidia.core.client.animation.AnimationControllers;
 import dev.artorias.obsidia.siege.client.render.entity.siege.base.SiegeWeaponAnimator;
 import dev.artorias.obsidia.siege.entity.siege.CloudLadderEntity;
-import mod.azure.azurelib.common.animation.controller.AzAnimationController;
-import mod.azure.azurelib.common.animation.dispatch.command.sequence.AzAnimationSequence;
-import mod.azure.azurelib.common.animation.dispatch.command.sequence.AzAnimationSequenceBuilder;
-import mod.azure.azurelib.common.animation.play_behavior.AzPlayBehaviors;
+import mod.azure.azurelib.animation.controller.AzAnimationController;
+import mod.azure.azurelib.animation.dispatch.command.sequence.AzAnimationSequence;
+import mod.azure.azurelib.animation.dispatch.command.sequence.AzAnimationSequenceBuilder;
+import mod.azure.azurelib.animation.play_behavior.AzPlayBehaviors;
 
 /**
  * Animator of the cloud ladder: besides turning it and its wheels like every weapon, it holds the

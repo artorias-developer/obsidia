@@ -71,10 +71,10 @@ public final class ModelShape {
      * @throws IllegalStateException when a file is missing or broken, or a hitbox names a missing bone
      */
     public static ModelShape load(String modId, String name) {
-        ModelSkeleton skeleton = ModelSkeleton.load(ResourceLocation.fromNamespaceAndPath(modId, "geo/entity/" + name + ".geo.json"));
+        ModelSkeleton skeleton = ModelSkeleton.load(new ResourceLocation(modId, "geo/entity/" + name + ".geo.json"));
         Map<String, ModelAnimation> animations = ModelAnimation.load(
-                ResourceLocation.fromNamespaceAndPath(modId, "animations/entity/" + name + ".animation.json"), skeleton);
-        ResourceLocation hitboxFile = ResourceLocation.fromNamespaceAndPath(modId, "hitboxes/entity/" + name + ".json");
+                new ResourceLocation(modId, "animations/entity/" + name + ".animation.json"), skeleton);
+        ResourceLocation hitboxFile = new ResourceLocation(modId, "hitboxes/entity/" + name + ".json");
         JsonArray hitboxes = ModelResources.readAsset(hitboxFile).getAsJsonArray("hitboxes");
         int count = hitboxes.size();
         int[] bones = new int[count];

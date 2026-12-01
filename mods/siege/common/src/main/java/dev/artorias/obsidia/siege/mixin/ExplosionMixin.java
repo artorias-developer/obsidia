@@ -4,9 +4,9 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.artorias.obsidia.siege.entity.projectile.base.ExplosiveProjectileEntity;
 import dev.artorias.obsidia.siege.entity.siege.MantletEntity;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Explosion;
-import net.minecraft.world.level.ExplosionDamageCalculator;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -27,19 +27,19 @@ public abstract class ExplosionMixin {
     }
 
     /**
-     * Spares an entity a mantlet shields from the explosion's damage.
+     * Spares an entity a mantlet shields from the explosion's damage; this version hurts the entity directly in the
+     * entity loop, so the hurt call is skipped, and the knockback after it stays.
      *
-     * @param calculator damage calculator of the explosion
-     * @param explosion  this explosion
-     * @param entity     entity the explosion hits
-     * @param original   the vanilla check
+     * @param entity   entity the explosion hits
+     * @param source   damage source of the explosion
+     * @param amount   damage of the hit
+     * @param original the vanilla hurt call
      * @return false for a shielded entity, otherwise the vanilla answer
      */
     @WrapOperation(method = "explode()V", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/ExplosionDamageCalculator;shouldDamageEntity(Lnet/minecraft/world/level/Explosion;Lnet/minecraft/world/entity/Entity;)Z"))
-    private boolean obsidia$skipShieldedDamage(ExplosionDamageCalculator calculator, Explosion explosion, Entity entity,
-            Operation<Boolean> original) {
-        return !MantletEntity.shieldsFrom(explosion, entity) && original.call(calculator, explosion, entity);
+            target = "Lnet/minecraft/world/entity/Entity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
+    private boolean obsidia$skipShieldedDamage(Entity entity, DamageSource source, float amount, Operation<Boolean> original) {
+        return !MantletEntity.shieldsFrom((Explosion) (Object) this, entity) && original.call(entity, source, amount);
     }
 
     /**
