@@ -1,8 +1,8 @@
-package dev.artorias.obsidia.siege.client.render.entity.siege;
+package dev.artorias.obsidia.siege.client.render.entity.siege.base;
 
 import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import mod.azure.azurelib.common.model.AzBone;
 import mod.azure.azurelib.common.render.AzRendererPipelineContext;
 import mod.azure.azurelib.common.render.layer.AzRenderLayer;

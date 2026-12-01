@@ -1,12 +1,12 @@
-package dev.artorias.obsidia.siege.client.render.entity.siege;
+package dev.artorias.obsidia.siege.client.render.entity.siege.base;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponProperties;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponProperties;
 import mod.azure.azurelib.common.cache.object.GeoCube;
 import mod.azure.azurelib.common.cache.object.GeoQuad;
 import mod.azure.azurelib.common.cache.object.GeoVertex;

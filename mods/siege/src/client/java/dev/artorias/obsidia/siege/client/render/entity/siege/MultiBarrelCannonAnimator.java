@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.client.render.entity.siege;
 
+import dev.artorias.obsidia.siege.client.render.entity.siege.base.SiegeWeaponAnimator;
 import dev.artorias.obsidia.siege.entity.siege.MultiBarrelCannonEntity;
 import mod.azure.azurelib.common.model.AzBakedModel;
 import mod.azure.azurelib.common.model.AzBone;

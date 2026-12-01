@@ -5,7 +5,9 @@ import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaArrowEntity;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaBolaEntity;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaBoltEntity;
-import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
+import dev.artorias.obsidia.siege.entity.projectile.base.SiegeProjectileEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponProperties;
 import dev.artorias.obsidia.siege.registry.ModEntities;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import dev.artorias.obsidia.siege.registry.ModTags;
@@ -117,7 +119,7 @@ public class BallistaEntity extends SiegeWeaponEntity {
     /**
      * Base damage for the launched projectile: {@link BallistaConfig#arrowDamage} for a vanilla arrow (18 by default),
      * {@link BallistaConfig#ballistaArrowDamage} for the ballista arrow (36 by default), {@link BallistaConfig#bolaDamage}
-     * for the bola (4 by default). All deal exactly their base damage whatever their speed, see {@link dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity#isModAmmo()}.
+     * for the bola (4 by default). All deal exactly their base damage whatever their speed, see {@link dev.artorias.obsidia.siege.entity.projectile.base.SiegeProjectileEntity#isModAmmo()}.
      *
      * @param ammo   ammo item being launched
      * @param config ballista settings the projectile is launched with

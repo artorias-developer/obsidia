@@ -2,16 +2,16 @@ package dev.artorias.obsidia.siege.client.config;
 
 import dev.artorias.obsidia.core.client.config.ConfigScreen;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
-import dev.artorias.obsidia.siege.config.ArmedWeaponConfig;
+import dev.artorias.obsidia.siege.config.base.ArmedWeaponConfig;
 import dev.artorias.obsidia.siege.config.BallistaConfig;
 import dev.artorias.obsidia.siege.config.CannonConfig;
 import dev.artorias.obsidia.siege.config.CatapultConfig;
 import dev.artorias.obsidia.siege.config.CloudLadderConfig;
 import dev.artorias.obsidia.siege.config.BatteringRamConfig;
 import dev.artorias.obsidia.siege.config.RepairHammerConfig;
-import dev.artorias.obsidia.siege.config.RollingConfig;
+import dev.artorias.obsidia.siege.config.base.RollingConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
-import dev.artorias.obsidia.siege.config.SiegeWeaponConfig;
+import dev.artorias.obsidia.siege.config.base.SiegeWeaponConfig;
 import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.Nullable;
 

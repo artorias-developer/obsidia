@@ -1,7 +1,7 @@
 package dev.artorias.obsidia.siege.network.c2s;
 
 import dev.artorias.obsidia.siege.ObsidiaSiege;
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;

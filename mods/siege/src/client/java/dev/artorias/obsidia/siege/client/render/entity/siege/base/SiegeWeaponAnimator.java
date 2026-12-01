@@ -1,9 +1,9 @@
-package dev.artorias.obsidia.siege.client.render.entity.siege;
+package dev.artorias.obsidia.siege.client.render.entity.siege.base;
 
 import dev.artorias.obsidia.core.client.animation.AnimationControllers;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponProperties;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponProperties;
 import mod.azure.azurelib.common.animation.controller.AzAnimationController;
 import mod.azure.azurelib.common.animation.controller.AzAnimationControllerContainer;
 import mod.azure.azurelib.common.animation.dispatch.command.sequence.AzAnimationSequence;

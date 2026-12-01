@@ -1,7 +1,7 @@
 package dev.artorias.obsidia.siege.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.world.entity.LivingEntity;

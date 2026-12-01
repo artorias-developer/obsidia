@@ -1,6 +1,8 @@
 package dev.artorias.obsidia.siege.config;
 
 import dev.artorias.obsidia.core.config.ModConfig;
+import dev.artorias.obsidia.siege.config.base.RollingConfig;
+import dev.artorias.obsidia.siege.config.base.SiegeWeaponConfig;
 import dev.artorias.obsidia.siege.entity.siege.CloudLadderEntity;
 import net.minecraft.SharedConstants;
 

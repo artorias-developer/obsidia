@@ -1,7 +1,7 @@
 package dev.artorias.obsidia.siege.mixin;
 
 import dev.artorias.obsidia.siege.entity.projectile.ThrownPassengerEntity;
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
 import org.spongepowered.asm.mixin.Mixin;

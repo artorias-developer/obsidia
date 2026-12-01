@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.siege.client.render.entity.projectile;
 
 import dev.artorias.obsidia.core.api.ModelUnits;
+import dev.artorias.obsidia.siege.client.render.entity.projectile.base.GeoProjectileRenderer;
 import dev.artorias.obsidia.siege.entity.projectile.BallistaArrowEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 

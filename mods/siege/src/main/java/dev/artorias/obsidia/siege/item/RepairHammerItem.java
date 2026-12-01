@@ -2,7 +2,7 @@ package dev.artorias.obsidia.siege.item;
 
 import dev.artorias.obsidia.siege.config.RepairHammerConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;

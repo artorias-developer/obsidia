@@ -1,8 +1,8 @@
-package dev.artorias.obsidia.siege.client.render.entity.siege;
+package dev.artorias.obsidia.siege.client.render.entity.siege.base;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
+import dev.artorias.obsidia.siege.entity.projectile.base.SiegeProjectileEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import it.unimi.dsi.fastutil.Hash;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap;
 import mod.azure.azurelib.common.model.AzBakedModel;

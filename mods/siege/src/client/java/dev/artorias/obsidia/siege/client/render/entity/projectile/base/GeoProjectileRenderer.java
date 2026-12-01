@@ -1,9 +1,9 @@
-package dev.artorias.obsidia.siege.client.render.entity.projectile;
+package dev.artorias.obsidia.siege.client.render.entity.projectile.base;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
-import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
+import dev.artorias.obsidia.siege.entity.projectile.base.SiegeProjectileEntity;
 import mod.azure.azurelib.common.animation.AzAnimator;
 import mod.azure.azurelib.common.render.AzLayerRenderer;
 import mod.azure.azurelib.common.render.entity.AzEntityModelRenderer;

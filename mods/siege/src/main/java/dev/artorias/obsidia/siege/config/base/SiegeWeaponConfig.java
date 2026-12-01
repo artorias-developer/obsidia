@@ -1,7 +1,9 @@
-package dev.artorias.obsidia.siege.config;
+package dev.artorias.obsidia.siege.config.base;
 
 import dev.artorias.obsidia.core.config.ModConfig;
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponProperties;
+import dev.artorias.obsidia.siege.config.SiegeConfig;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponProperties;
 
 /**
  * Settings every siege weapon section of {@link SiegeConfig} has, armed or not: durability and break hardness. Armed

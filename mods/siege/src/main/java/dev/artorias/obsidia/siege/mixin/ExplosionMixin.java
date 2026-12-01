@@ -2,7 +2,7 @@ package dev.artorias.obsidia.siege.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import dev.artorias.obsidia.siege.entity.projectile.ExplosiveProjectileEntity;
+import dev.artorias.obsidia.siege.entity.projectile.base.ExplosiveProjectileEntity;
 import dev.artorias.obsidia.siege.entity.siege.MantletEntity;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Explosion;

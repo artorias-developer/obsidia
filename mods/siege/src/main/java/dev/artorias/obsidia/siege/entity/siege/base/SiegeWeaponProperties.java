@@ -1,9 +1,10 @@
-package dev.artorias.obsidia.siege.entity.siege;
+package dev.artorias.obsidia.siege.entity.siege.base;
 
 import dev.artorias.obsidia.core.api.ModelUnits;
 import net.minecraft.SharedConstants;
-import dev.artorias.obsidia.siege.config.ArmedWeaponConfig;
-import dev.artorias.obsidia.siege.config.SiegeWeaponConfig;
+import dev.artorias.obsidia.siege.config.base.ArmedWeaponConfig;
+import dev.artorias.obsidia.siege.config.base.RollingWeaponConfig;
+import dev.artorias.obsidia.siege.config.base.SiegeWeaponConfig;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.Vec3;

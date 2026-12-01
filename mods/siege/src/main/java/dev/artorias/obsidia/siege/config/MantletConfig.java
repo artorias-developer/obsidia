@@ -1,5 +1,7 @@
 package dev.artorias.obsidia.siege.config;
 
+import dev.artorias.obsidia.siege.config.base.RollingConfig;
+import dev.artorias.obsidia.siege.config.base.SiegeWeaponConfig;
 import dev.artorias.obsidia.siege.entity.siege.MantletEntity;
 
 /**

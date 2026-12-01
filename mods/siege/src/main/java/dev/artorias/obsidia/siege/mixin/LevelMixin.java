@@ -2,7 +2,7 @@ package dev.artorias.obsidia.siege.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import dev.artorias.obsidia.siege.entity.projectile.ExplosiveProjectileEntity;
+import dev.artorias.obsidia.siege.entity.projectile.base.ExplosiveProjectileEntity;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;

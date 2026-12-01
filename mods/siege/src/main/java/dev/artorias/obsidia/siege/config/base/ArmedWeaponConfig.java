@@ -1,7 +1,7 @@
-package dev.artorias.obsidia.siege.config;
+package dev.artorias.obsidia.siege.config.base;
 
 import dev.artorias.obsidia.core.config.ModConfig;
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponProperties;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponProperties;
 import net.minecraft.SharedConstants;
 
 /**

@@ -2,7 +2,7 @@ package dev.artorias.obsidia.siege.client.mixin;
 
 import dev.artorias.obsidia.siege.client.hud.SiegeWeaponHud;
 import dev.artorias.obsidia.siege.client.siege.SiegeWeaponControls;
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
