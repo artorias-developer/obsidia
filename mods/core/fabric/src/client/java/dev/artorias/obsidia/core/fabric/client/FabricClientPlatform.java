@@ -1,0 +1,51 @@
+package dev.artorias.obsidia.core.fabric.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.artorias.obsidia.core.client.platform.ObsidiaClientPlatform;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+
+/**
+ * Fabric implementation of {@link ObsidiaClientPlatform}, made of Fabric API facilities.
+ */
+public final class FabricClientPlatform implements ObsidiaClientPlatform {
+    /**
+     * Creates the implementation. The service loader instantiates it through {@code META-INF/services}.
+     */
+    public FabricClientPlatform() {
+    }
+
+    /**
+     * Registers the key mapping with Fabric API.
+     *
+     * @param mapping the key mapping
+     * @return the same key mapping
+     */
+    @Override
+    public KeyMapping registerKeyMapping(KeyMapping mapping) {
+        return KeyBindingHelper.registerKeyBinding(mapping);
+    }
+
+    /**
+     * Reads the bound key with Fabric API.
+     *
+     * @param mapping the key mapping
+     * @return the bound key, {@link InputConstants#UNKNOWN} if unbound
+     */
+    @Override
+    public InputConstants.Key getBoundKey(KeyMapping mapping) {
+        return KeyBindingHelper.getBoundKeyOf(mapping);
+    }
+
+    /**
+     * Sends the payload with Fabric API.
+     *
+     * @param payload the payload
+     */
+    @Override
+    public void sendToServer(CustomPacketPayload payload) {
+        ClientPlayNetworking.send(payload);
+    }
+}
