@@ -44,7 +44,10 @@ def fabricProjects = modParts.findAll { it.name == 'fabric' }
 configure([rootProject] + modParts) {
 	apply plugin: 'net.fabricmc.fabric-loom-remap'
 
-	version = rootProject.version
+	// A mod's version is its own mod_version plus the Minecraft version of the branch: 1.2.0+1.21.1
+	if (project != rootProject) {
+		version = "${project.mod_version}+${rootProject.minecraft_version}"
+	}
 	// Parts of different mods share their names (common, fabric), so each mod gets its own group to keep their
 	// project dependencies apart
 	group = project.parent?.parent?.path == ':mods' ? "${rootProject.group}.${project.parent.name}" : rootProject.group
@@ -166,8 +169,9 @@ configure(fabricProjects) {
 	tasks.named("processResources", ProcessResources) { from(common.sourceSets.main.resources) }
 	tasks.named("processClientResources", ProcessResources) { from(common.sourceSets.client.resources) }
 
+	// The jar name carries the loader: obsidia_siege-fabric-1.2.0+1.21.1.jar
 	base {
-		archivesName = modId
+		archivesName = "${modId}-fabric"
 	}
 
 	loom {
@@ -191,12 +195,15 @@ configure(fabricProjects) {
 	// The game is run from the root project with every mod; a mod project keeps only its data generation run
 	loom.runs.removeIf { it.name in ['client', 'server'] }
 
+	// fabric.mod.json gets the mod's version and the core version it depends on at least
 	processResources {
 		def version = project.version
+		def coreVersion = project(':mods:core').property('mod_version')
 		inputs.property "version", version
+		inputs.property "coreVersion", coreVersion
 
 		filesMatching("fabric.mod.json") {
-			expand "version": version
+			expand "version": version, "core_version": coreVersion
 		}
 	}
 
