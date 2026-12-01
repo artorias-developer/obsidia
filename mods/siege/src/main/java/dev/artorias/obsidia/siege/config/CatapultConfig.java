@@ -103,10 +103,10 @@ public final class CatapultConfig extends RollingWeaponConfig {
      */
     public int beeLifetimeSeconds = 60;
     /**
-     * Size of the boulder's crater, in percent of the crater TNT leaves at the same spot (width and depth); the
-     * explosion's damage to entities is TNT's regardless.
+     * Number of blocks the boulder's explosion breaks: the ones closest to its centre among those TNT would break at
+     * the same spot, never more than TNT; the explosion's damage to entities is TNT's regardless.
      */
-    public float craterSize = 50.0F;
+    public int craterBlocks = 12;
 
     /**
      * Creates the section with default values. Also used by Gson when reading the file.
@@ -132,7 +132,7 @@ public final class CatapultConfig extends RollingWeaponConfig {
         this.beehiveDamage = ModConfig.clamp(this.beehiveDamage, defaults.beehiveDamage, MIN_DAMAGE, MAX_DAMAGE);
         this.beeCount = ModConfig.clamp(this.beeCount, MIN_BEE_COUNT, MAX_BEE_COUNT);
         this.beeLifetimeSeconds = ModConfig.clamp(this.beeLifetimeSeconds, MIN_BEE_LIFETIME_SECONDS, MAX_BEE_LIFETIME_SECONDS);
-        this.craterSize = ModConfig.clamp(this.craterSize, defaults.craterSize, MIN_CRATER_SIZE, MAX_CRATER_SIZE);
+        this.craterBlocks = ModConfig.clamp(this.craterBlocks, MIN_CRATER_BLOCKS, MAX_CRATER_BLOCKS);
         this.landingHealthKept = ModConfig.clamp(this.landingHealthKept, defaults.landingHealthKept, MIN_LANDING_HEALTH_KEPT, MAX_LANDING_HEALTH_KEPT);
     }
 }

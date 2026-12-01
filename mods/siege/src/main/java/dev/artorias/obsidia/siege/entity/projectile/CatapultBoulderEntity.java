@@ -9,7 +9,7 @@ import net.minecraft.world.level.Level;
 
 /**
  * Catapult boulder in flight: an {@link ExplosiveProjectileEntity} falling as fast as an arrow, whose crater size comes
- * from {@link dev.artorias.obsidia.siege.config.CatapultConfig#craterSize}.
+ * from {@link dev.artorias.obsidia.siege.config.CatapultConfig#craterBlocks}.
  */
 public class CatapultBoulderEntity extends ExplosiveProjectileEntity {
     /**
@@ -81,13 +81,13 @@ public class CatapultBoulderEntity extends ExplosiveProjectileEntity {
     }
 
     /**
-     * Takes the crater size from {@link dev.artorias.obsidia.siege.config.CatapultConfig#craterSize}.
+     * Takes the crater size from {@link dev.artorias.obsidia.siege.config.CatapultConfig#craterBlocks}.
      *
-     * @return crater size in percent of TNT's, from the settings
+     * @return number of blocks the explosion breaks, from the settings
      */
     @Override
-    protected float getCraterSize() {
-        return SiegeConfig.get().catapult.craterSize;
+    protected int getCraterBlocks() {
+        return SiegeConfig.get().catapult.craterBlocks;
     }
 
     /**

@@ -45,13 +45,14 @@ public abstract class SiegeWeaponConfig implements ModConfig {
      */
     public static final float MAX_DAMAGE = 5000.0F;
     /**
-     * Lowest allowed crater size of an exploding projectile: the explosion breaks no blocks.
+     * Lowest allowed number of blocks the explosion of a projectile breaks.
      */
-    public static final float MIN_CRATER_SIZE = 0.0F;
+    public static final int MIN_CRATER_BLOCKS = 1;
     /**
-     * Highest allowed crater size of an exploding projectile: the crater of TNT; the projectile never breaks more.
+     * Highest allowed number of blocks the explosion of a projectile breaks; the projectile never breaks more than TNT
+     * would at the same spot.
      */
-    public static final float MAX_CRATER_SIZE = 100.0F;
+    public static final int MAX_CRATER_BLOCKS = 50;
 
     /**
      * Health points of the weapon; 2 points are one heart in the HUD.

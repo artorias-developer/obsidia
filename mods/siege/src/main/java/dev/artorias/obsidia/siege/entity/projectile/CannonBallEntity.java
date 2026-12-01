@@ -9,7 +9,7 @@ import net.minecraft.world.level.Level;
 
 /**
  * Cannon ball in flight: an {@link ExplosiveProjectileEntity} falling half as fast as an arrow, whose crater size comes
- * from {@link dev.artorias.obsidia.siege.config.CannonConfig#craterSize}.
+ * from {@link dev.artorias.obsidia.siege.config.CannonConfig#craterBlocks}.
  */
 public class CannonBallEntity extends ExplosiveProjectileEntity {
     /**
@@ -80,13 +80,13 @@ public class CannonBallEntity extends ExplosiveProjectileEntity {
     }
 
     /**
-     * Takes the crater size from {@link dev.artorias.obsidia.siege.config.CannonConfig#craterSize}.
+     * Takes the crater size from {@link dev.artorias.obsidia.siege.config.CannonConfig#craterBlocks}.
      *
-     * @return crater size in percent of TNT's, from the settings
+     * @return number of blocks the explosion breaks, from the settings
      */
     @Override
-    protected float getCraterSize() {
-        return SiegeConfig.get().cannon.craterSize;
+    protected int getCraterBlocks() {
+        return SiegeConfig.get().cannon.craterBlocks;
     }
 
     /**

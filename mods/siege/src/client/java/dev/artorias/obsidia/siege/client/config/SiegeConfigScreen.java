@@ -67,8 +67,8 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
         addSubsection("cannon.ball");
         addNumber("cannon.ball_damage", config -> config.cannon.ballDamage, (config, value) -> config.cannon.ballDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
-        addNumber("cannon.crater_size", config -> config.cannon.craterSize, (config, value) -> config.cannon.craterSize = value,
-                SiegeWeaponConfig.MIN_CRATER_SIZE, SiegeWeaponConfig.MAX_CRATER_SIZE);
+        addInteger("cannon.crater_blocks", config -> config.cannon.craterBlocks, (config, value) -> config.cannon.craterBlocks = value,
+                SiegeWeaponConfig.MIN_CRATER_BLOCKS, SiegeWeaponConfig.MAX_CRATER_BLOCKS);
         addSubsection("cannon.smoke_shell");
         addNumber("cannon.smoke_shell_damage", config -> config.cannon.smokeShellDamage, (config, value) -> config.cannon.smokeShellDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
@@ -103,8 +103,8 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
         addSubsection("catapult.boulder");
         addNumber("catapult.boulder_damage", config -> config.catapult.boulderDamage, (config, value) -> config.catapult.boulderDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);
-        addNumber("catapult.boulder_crater_size", config -> config.catapult.craterSize, (config, value) -> config.catapult.craterSize = value,
-                SiegeWeaponConfig.MIN_CRATER_SIZE, SiegeWeaponConfig.MAX_CRATER_SIZE);
+        addInteger("catapult.boulder_crater_blocks", config -> config.catapult.craterBlocks, (config, value) -> config.catapult.craterBlocks = value,
+                SiegeWeaponConfig.MIN_CRATER_BLOCKS, SiegeWeaponConfig.MAX_CRATER_BLOCKS);
         addSubsection("catapult.stone_bundle");
         addNumber("catapult.fragment_damage", config -> config.catapult.fragmentDamage, (config, value) -> config.catapult.fragmentDamage = value,
                 SiegeWeaponConfig.MIN_DAMAGE, SiegeWeaponConfig.MAX_DAMAGE);

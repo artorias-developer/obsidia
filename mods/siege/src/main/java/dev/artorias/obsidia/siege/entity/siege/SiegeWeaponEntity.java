@@ -3151,15 +3151,15 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * Damage from projectiles, explosions, mobs, fire and so on reduces health, also when caused by a creative player;
      * at zero the weapon dies ({@link #startDying}). A dying weapon takes no more damage. A survival player's melee
      * hit does no damage: players take the weapon apart by holding the attack key instead ({@link #startBreaking}).
-     * A creative player's melee hit breaks it at once, dropping the weapon item and the loaded ammo. The gunner cannot
-     * damage their own weapon. The hurt event, after which every client plays the flash and the sound itself
+     * A creative player's melee hit breaks it at once, dropping the weapon item and the loaded ammo, but not a melee hit
+     * of its own rider. Its riders damage it with their projectiles and explosions like anyone else. The hurt event, after which every client plays the flash and the sound itself
      * ({@link #handleEntityEvent}), is sent at most once per {@link #HURT_FLASH_TICKS} ticks, so damage every tick
      * (lava, cactus) or a volley of arrows does not flood clients with it.
      *
      * @param source source of the damage
      * @param amount amount of damage
-     * @return whether the damage was accepted: {@code false} for invulnerability, a dying weapon, the gunner's own hits
-     * and survival melee hits, {@code true} otherwise
+     * @return whether the damage was accepted: {@code false} for invulnerability, a dying weapon, melee hits of its
+     * riders and survival melee hits, {@code true} otherwise
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
@@ -3171,7 +3171,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
         Entity attacker = source.getEntity();
 
-        if (attacker != null && hasPassenger(attacker))
+        if (attacker != null && source.isDirect() && hasPassenger(attacker))
             return false;
 
         if (attacker instanceof Player player && player.getAbilities().instabuild && source.isDirect()) {
