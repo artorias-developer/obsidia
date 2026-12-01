@@ -1,4 +1,4 @@
-package dev.artorias.obsidia.siege.entity.siege;
+package dev.artorias.obsidia.siege.entity.siege.base;
 
 import net.minecraft.world.entity.player.Player;
 

@@ -2,6 +2,7 @@ package dev.artorias.obsidia.siege.entity.projectile;
 
 import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
+import dev.artorias.obsidia.siege.entity.projectile.base.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import dev.artorias.obsidia.siege.registry.ModMobEffects;
 import dev.artorias.obsidia.siege.registry.ModTags;

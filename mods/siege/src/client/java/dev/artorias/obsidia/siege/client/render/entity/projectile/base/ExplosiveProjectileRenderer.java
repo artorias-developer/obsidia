@@ -1,7 +1,7 @@
-package dev.artorias.obsidia.siege.client.render.entity.projectile;
+package dev.artorias.obsidia.siege.client.render.entity.projectile.base;
 
 import dev.artorias.obsidia.core.api.ModelUnits;
-import dev.artorias.obsidia.siege.entity.projectile.ExplosiveProjectileEntity;
+import dev.artorias.obsidia.siege.entity.projectile.base.ExplosiveProjectileEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 
 /**

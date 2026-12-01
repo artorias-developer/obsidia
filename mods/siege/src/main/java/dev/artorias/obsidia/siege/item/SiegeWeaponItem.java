@@ -1,7 +1,7 @@
 package dev.artorias.obsidia.siege.item;
 
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponProperties;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponProperties;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;

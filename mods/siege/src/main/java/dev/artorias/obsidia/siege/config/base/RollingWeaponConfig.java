@@ -1,6 +1,6 @@
-package dev.artorias.obsidia.siege.config;
+package dev.artorias.obsidia.siege.config.base;
 
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponProperties;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponProperties;
 
 /**
  * Settings of an armed siege weapon on wheels, which the gunner rolls with the movement keys: the settings of

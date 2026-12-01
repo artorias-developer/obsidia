@@ -1,6 +1,8 @@
 package dev.artorias.obsidia.siege.entity.projectile;
 
 import dev.artorias.obsidia.core.api.ModelUnits;
+import dev.artorias.obsidia.siege.entity.projectile.base.ExplosiveProjectileEntity;
+import dev.artorias.obsidia.siege.entity.projectile.base.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;

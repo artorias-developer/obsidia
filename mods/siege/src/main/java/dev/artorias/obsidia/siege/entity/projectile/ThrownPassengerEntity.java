@@ -2,6 +2,7 @@ package dev.artorias.obsidia.siege.entity.projectile;
 
 import dev.artorias.obsidia.siege.config.CatapultConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
+import dev.artorias.obsidia.siege.entity.projectile.base.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.registry.ModDamageTypes;
 import dev.artorias.obsidia.siege.registry.ModTags;
 import net.minecraft.core.BlockPos;

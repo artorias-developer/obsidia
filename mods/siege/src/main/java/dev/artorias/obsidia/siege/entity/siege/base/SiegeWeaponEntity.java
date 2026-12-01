@@ -1,4 +1,4 @@
-package dev.artorias.obsidia.siege.entity.siege;
+package dev.artorias.obsidia.siege.entity.siege.base;
 
 import dev.artorias.obsidia.core.config.ConfigFile;
 import dev.artorias.obsidia.core.mixin.ServerEntityAccessor;
@@ -9,11 +9,11 @@ import dev.artorias.obsidia.core.model.ModelSkeleton;
 import dev.artorias.obsidia.core.model.ShapedEntities;
 import dev.artorias.obsidia.core.model.ShapedEntity;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
-import dev.artorias.obsidia.siege.config.ArmedWeaponConfig;
-import dev.artorias.obsidia.siege.config.RollingConfig;
+import dev.artorias.obsidia.siege.config.base.ArmedWeaponConfig;
+import dev.artorias.obsidia.siege.config.base.RollingConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
-import dev.artorias.obsidia.siege.config.SiegeWeaponConfig;
-import dev.artorias.obsidia.siege.entity.projectile.SiegeProjectileEntity;
+import dev.artorias.obsidia.siege.config.base.SiegeWeaponConfig;
+import dev.artorias.obsidia.siege.entity.projectile.base.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.item.RepairHammerItem;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;

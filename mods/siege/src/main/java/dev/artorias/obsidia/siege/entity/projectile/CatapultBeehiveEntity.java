@@ -4,6 +4,7 @@ import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.core.model.ShapedEntities;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.entity.HiveBees;
+import dev.artorias.obsidia.siege.entity.projectile.base.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;

@@ -1,7 +1,7 @@
 package dev.artorias.obsidia.siege.client.tooltip;
 
 import dev.artorias.obsidia.core.client.tooltip.ItemDescriptions;
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponProperties;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponProperties;
 import dev.artorias.obsidia.siege.item.SiegeWeaponItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;

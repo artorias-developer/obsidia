@@ -1,4 +1,4 @@
-package dev.artorias.obsidia.siege.entity.projectile;
+package dev.artorias.obsidia.siege.entity.projectile.base;
 
 import dev.artorias.obsidia.core.model.ShapedEntities;
 import net.minecraft.core.BlockPos;

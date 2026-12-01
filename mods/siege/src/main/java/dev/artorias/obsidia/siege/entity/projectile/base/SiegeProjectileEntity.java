@@ -1,4 +1,4 @@
-package dev.artorias.obsidia.siege.entity.projectile;
+package dev.artorias.obsidia.siege.entity.projectile.base;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;

@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.siege.config;
 
 import dev.artorias.obsidia.core.config.ModConfig;
+import dev.artorias.obsidia.siege.config.base.RollingWeaponConfig;
 import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
 
 /**

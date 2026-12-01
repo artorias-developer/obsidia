@@ -22,7 +22,7 @@ import dev.artorias.obsidia.siege.entity.siege.CloudLadderEntity;
 import dev.artorias.obsidia.siege.entity.siege.MantletEntity;
 import dev.artorias.obsidia.siege.entity.siege.MultiBarrelCannonEntity;
 import dev.artorias.obsidia.siege.entity.siege.BatteringRamEntity;
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 

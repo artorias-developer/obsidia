@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.siege.client.render.entity.siege;
 
 import dev.artorias.obsidia.core.client.animation.AnimationControllers;
+import dev.artorias.obsidia.siege.client.render.entity.siege.base.SiegeWeaponAnimator;
 import dev.artorias.obsidia.siege.entity.siege.CloudLadderEntity;
 import mod.azure.azurelib.common.animation.controller.AzAnimationController;
 import mod.azure.azurelib.common.animation.dispatch.command.sequence.AzAnimationSequence;

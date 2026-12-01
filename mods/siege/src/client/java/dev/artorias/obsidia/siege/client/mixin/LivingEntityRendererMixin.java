@@ -3,7 +3,7 @@ package dev.artorias.obsidia.siege.client.mixin;
 import dev.artorias.obsidia.siege.client.render.entity.EntityLegs;
 import dev.artorias.obsidia.siege.entity.EntangledEntity;
 import dev.artorias.obsidia.siege.entity.projectile.ThrownPassengerEntity;
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;

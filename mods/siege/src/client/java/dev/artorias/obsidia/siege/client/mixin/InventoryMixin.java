@@ -1,7 +1,7 @@
 package dev.artorias.obsidia.siege.client.mixin;
 
 import dev.artorias.obsidia.siege.client.siege.SiegeWeaponControls;
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Final;

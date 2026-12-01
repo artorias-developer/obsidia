@@ -8,7 +8,8 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.artorias.obsidia.siege.client.siege.SiegeWeaponControls;
-import dev.artorias.obsidia.siege.entity.siege.SiegeWeaponEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponProperties;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -97,7 +98,7 @@ public final class SiegeWeaponHud {
      * Draws the ammo bar in place of the hotbar: {@link SiegeWeaponEntity#AMMO_BAR_SIZE} cells cut from the vanilla
      * hotbar texture, filled with the first matching ammo stacks of the inventory (cached per tick by
      * {@link SiegeWeaponControls#getAmmoSlots()}), with the vanilla selection frame. A weapon without ammo
-     * ({@link dev.artorias.obsidia.siege.entity.siege.SiegeWeaponProperties#usesAmmo()} false) shows no bar.
+     * ({@link dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponProperties#usesAmmo()} false) shows no bar.
      *
      * @param graphics    GUI graphics to draw with
      * @param player      local player whose inventory stacks fill the cells
