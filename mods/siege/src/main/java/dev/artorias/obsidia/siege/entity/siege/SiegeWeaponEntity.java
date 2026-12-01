@@ -2402,17 +2402,25 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * by {@link #tick()}. The fire animation is triggered only for a weapon that {@link #playsFireAnimation()}. Called
      * on the server when the gunner presses the fire key; only the first attempt in a tick is handled, so spammed fire
      * packets do not repeat the inventory search of {@link #prepareShot}. An unarmed weapon
-     * ({@link SiegeWeaponProperties#armed()} false) never fires.
+     * ({@link SiegeWeaponProperties#armed()} false) never fires. An attempt on an undrawn or still drawing weapon only
+     * tells the gunner that it is not loaded ({@link #reportNotLoaded}).
      *
      * @param gunner player who pressed the fire key; must be in the gunner seat
      * @return whether firing started
      */
     public boolean tryFire(Player gunner) {
-        if (level().isClientSide || !isLoaded() || getGunner() != gunner || this.lastFireAttemptTick == this.tickCount
+        if (level().isClientSide || getGunner() != gunner || this.lastFireAttemptTick == this.tickCount
                 || !this.properties.armed())
             return false;
 
         this.lastFireAttemptTick = this.tickCount;
+
+        if (!isLoaded()) {
+            if (getState() != STATE_FIRING)
+                reportNotLoaded(gunner);
+
+            return false;
+        }
 
         if (!prepareShot(gunner))
             return false;
@@ -2477,6 +2485,17 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
         if (message != null)
             reportFailure(gunner, message);
+    }
+
+    /**
+     * Tells the gunner that the weapon cannot fire because it is not drawn, in red above the hotbar with a failure click
+     * like {@link #reportMissing}. The message is {@code message.obsidia_siege.<name>.not_loaded}, where
+     * {@code <name>} is {@link SiegeWeaponProperties#name()}.
+     *
+     * @param gunner gunner who tried to fire
+     */
+    protected void reportNotLoaded(Player gunner) {
+        reportFailure(gunner, Component.translatable("message." + ObsidiaSiege.MOD_ID + "." + this.properties.name() + ".not_loaded"));
     }
 
     /**
