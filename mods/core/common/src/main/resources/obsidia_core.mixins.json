@@ -1,0 +1,25 @@
+{
+  "required": true,
+  "package": "dev.artorias.obsidia.core.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CrafterBlockMixin",
+    "DamageSourcesAccessor",
+    "EntityMixin",
+    "LevelEntityGetterAdapterAccessor",
+    "LevelMixin",
+    "MobAccessor",
+    "ProjectileUtilMixin",
+    "ResultSlotMixin",
+    "ServerEntityAccessor",
+    "ServerLevelMixin",
+    "ServerPlaceRecipeMixin",
+    "StackedContentsRecipePickerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

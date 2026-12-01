@@ -1,3 +1,0 @@
-// Obsidia Siege: siege weapons and their ammo. Common build configuration lives in the root build.gradle.
-
-dependOnMod(project, ':mods:core')

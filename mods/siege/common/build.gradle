@@ -1,0 +1,3 @@
+// Obsidia Siege, code shared by all loaders. Common build configuration lives in the root build.gradle.
+
+dependOnCommon(project, ':mods:core:common')
