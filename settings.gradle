@@ -11,8 +11,11 @@ pluginManagement {
 
 rootProject.name = 'obsidia'
 
-// Every directory in mods/ with a build.gradle is a mod: mods/<name> becomes the project :mods:<name>
-file('mods').eachDir { dir ->
-	if (new File(dir, 'build.gradle').exists())
-		include "mods:${dir.name}"
+// Every mod is mods/<name> with one directory per part: common (code shared by all loaders) and one per loader
+// (fabric); each part with a build.gradle becomes the project :mods:<name>:<part>
+file('mods').eachDir { mod ->
+	mod.eachDir { part ->
+		if (new File(part, 'build.gradle').exists())
+			include "mods:${mod.name}:${part.name}"
+	}
 }
