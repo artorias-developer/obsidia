@@ -44,10 +44,10 @@ public final class CannonConfig extends RollingWeaponConfig {
      */
     public float ballDamage = 30.0F;
     /**
-     * Size of the cannon ball's crater, in percent of the crater TNT leaves at the same spot (width and depth); the
-     * explosion's damage to entities is TNT's regardless.
+     * Number of blocks the cannon ball's explosion breaks: the ones closest to its centre among those TNT would break at
+     * the same spot, never more than TNT; the explosion's damage to entities is TNT's regardless.
      */
-    public float craterSize = 50.0F;
+    public int craterBlocks = 12;
     /**
      * How far every shot pushes the cannon back, in blocks.
      */
@@ -90,7 +90,7 @@ public final class CannonConfig extends RollingWeaponConfig {
         validateCommon(defaults);
         this.ballInaccuracy = ModConfig.clamp(this.ballInaccuracy, defaults.ballInaccuracy, MIN_INACCURACY, MAX_INACCURACY);
         this.ballDamage = ModConfig.clamp(this.ballDamage, defaults.ballDamage, MIN_DAMAGE, MAX_DAMAGE);
-        this.craterSize = ModConfig.clamp(this.craterSize, defaults.craterSize, MIN_CRATER_SIZE, MAX_CRATER_SIZE);
+        this.craterBlocks = ModConfig.clamp(this.craterBlocks, MIN_CRATER_BLOCKS, MAX_CRATER_BLOCKS);
         this.recoilDistance = ModConfig.clamp(this.recoilDistance, defaults.recoilDistance, MIN_RECOIL_DISTANCE, MAX_RECOIL_DISTANCE);
         this.smokeShellDamage = ModConfig.clamp(this.smokeShellDamage, defaults.smokeShellDamage, MIN_DAMAGE, MAX_DAMAGE);
         this.smokeRadius = ModConfig.clamp(this.smokeRadius, MIN_SMOKE_RADIUS, MAX_SMOKE_RADIUS);

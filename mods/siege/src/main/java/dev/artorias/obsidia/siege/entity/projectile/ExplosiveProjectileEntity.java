@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * Heavy projectile that explodes on its first hit: the arrow physics of {@link SiegeProjectileEntity} (exact fast
  * velocity sync, entity hits) drawn with its own AzureLib model. On its first hit, an entity or a block, it explodes with the
- * power of TNT, leaving a crater of a configured share of TNT's size ({@link #getCraterSize()}), and vanishes; it is
+ * power of TNT, leaving a crater of a configured number of TNT's blocks ({@link #getCraterBlocks()}), and vanishes; it is
  * never picked up. Subclasses give the gravity, the size ({@link #getTailOffset()}) and the crater size.
  */
 public abstract class ExplosiveProjectileEntity extends SiegeProjectileEntity {
@@ -29,8 +29,6 @@ public abstract class ExplosiveProjectileEntity extends SiegeProjectileEntity {
      * goes off where the projectile's path enters this enlarged hitbox.
      */
     public static final double ENTITY_HIT_MARGIN = 0.3;
-
-    private static final double FULL_CRATER_SIZE = 100.0;
 
     /**
      * Constructor used by the entity type (client spawn packets, loading from disk).
@@ -54,12 +52,12 @@ public abstract class ExplosiveProjectileEntity extends SiegeProjectileEntity {
     }
 
     /**
-     * Returns the size of the crater, read from the settings of the weapon that fires the projectile. Called on the
-     * server only, once per explosion.
+     * Returns the number of blocks the explosion breaks, read from the settings of the weapon that fires the
+     * projectile. Called on the server only, once per explosion.
      *
-     * @return crater size in percent of the crater TNT leaves at the same spot, 0 to 100
+     * @return number of blocks to break, at least 1; fewer are broken where TNT would break fewer
      */
-    protected abstract float getCraterSize();
+    protected abstract int getCraterBlocks();
 
     /**
      * Deals the direct hit damage like an arrow, then explodes where the projectile meets the entity's hitbox, see
@@ -117,20 +115,23 @@ public abstract class ExplosiveProjectileEntity extends SiegeProjectileEntity {
     }
 
     /**
-     * Keeps only the blocks of the explosion closest to its centre and drops the rest, so the crater's size is
-     * {@link #getCraterSize()} percent of TNT's. The crater's volume goes with the cube of its size, so the cube of that
-     * share of the blocks is kept (an eighth for half the size), rounded up; at 100 percent the projectile breaks
-     * exactly what TNT would. Vanilla has already picked the blocks exactly as for TNT (same power, blast resistance
-     * and protected blocks), so the projectile destroys the same kinds of blocks as TNT, in a smaller crater of the same
-     * shape. Damage and knockback to entities are untouched.
+     * Keeps only the {@link #getCraterBlocks()} blocks of the explosion closest to its centre and drops the rest; where
+     * TNT would break no more, the projectile breaks exactly what TNT would. Vanilla also lists the air the rays pass
+     * through (and skips it when destroying), so the air is dropped first and only real blocks are counted. Vanilla has already picked the blocks
+     * exactly as for TNT (same power, blast resistance and protected blocks), so the projectile destroys the same kinds
+     * of blocks as TNT, in a smaller crater of the same shape. Damage and knockback to entities are untouched.
      * Called by {@code ExplosionMixin} when the explosion of this projectile has computed its blocks.
      *
      * @param explosion the explosion caused by this projectile
      */
     public void limitBlocksToBlow(Explosion explosion) {
         List<BlockPos> toBlow = explosion.getToBlow();
-        double scale = getCraterSize() / FULL_CRATER_SIZE;
-        int keep = (int) Math.ceil(toBlow.size() * scale * scale * scale);
+        int keep = getCraterBlocks();
+
+        if (keep >= toBlow.size())
+            return;
+
+        toBlow.removeIf(pos -> level().getBlockState(pos).isAir());
 
         if (keep >= toBlow.size())
             return;

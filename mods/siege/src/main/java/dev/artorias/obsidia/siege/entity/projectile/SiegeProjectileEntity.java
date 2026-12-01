@@ -6,7 +6,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
@@ -18,8 +17,9 @@ import org.joml.Vector3f;
 /**
  * Base of every projectile fired by a siege weapon: arrow physics ({@link AbstractArrow}) with the exact velocity
  * synced to clients however fast it flies, client positions that are not pulled back to older server positions, a
- * saved exact velocity, no hits on the weapon it was fired from, and the tail offset that puts it exactly on the
- * weapon's ammo slot.
+ * saved exact velocity, and the tail offset that puts it exactly on the weapon's ammo slot. Like a vanilla arrow it
+ * passes through the weapon it was fired from and its riders only until it has left them; after that it hits them
+ * like anything else.
  */
 public abstract class SiegeProjectileEntity extends AbstractArrow {
     /**
@@ -343,21 +343,5 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
             if (exceedsPacketLimit(motion.x, motion.y, motion.z))
                 syncVelocity();
         }
-    }
-
-    /**
-     * Never hits the weapon it was fired from or anything riding it.
-     *
-     * @param target entity the projectile is about to hit
-     * @return whether the projectile may hit the entity
-     */
-    @Override
-    protected boolean canHitEntity(Entity target) {
-        Entity owner = getOwner();
-
-        if (owner != null && (target == owner.getVehicle() || owner.isPassengerOfSameVehicle(target)))
-            return false;
-
-        return super.canHitEntity(target);
     }
 }

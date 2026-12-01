@@ -61,7 +61,7 @@ public class CatapultEntity extends SiegeWeaponEntity {
      * it is when the boulder leaves: the {@code catapult} bone turns around a pivot 4.52 pixels in front of the origin
      * and {@code projectile_slot}, the bottom of the cup, lies 59.97 pixels high and 1.34 pixels behind that pivot. The
      * wheel bones turn around the axles 6.1 pixels high, the rims are 6 pixels from them. The gunner stands behind the
-     * frame on the left, clear of the cup when the arm is wound down; the first-person camera stays 0.1 blocks behind the gunner's eyes, so the view looks past the arm. Its health, break hardness and reload length are the defaults
+     * frame on the left, clear of the cup when the arm is wound down; the first-person camera stays 0.4 blocks behind the gunner's eyes, so the view looks past the arm. Its health, break hardness and reload length are the defaults
      * of {@link CatapultConfig}. A second player can sit in the cup in place of the boulder.
      */
     public static final SiegeWeaponProperties PROPERTIES = SiegeWeaponProperties.builder("catapult")
@@ -74,8 +74,8 @@ public class CatapultEntity extends SiegeWeaponEntity {
             .turnSpeed(30, 0)
             .lob(45)
             .rolling(1.0F, 6.0)
-            .seat(3.3, 0.5, -1.8)
-            .cameraOffset(0, 0, -0.1)
+            .seat(3.0, 0.5, -1.8)
+            .cameraOffset(0, 0, -0.4)
             .pivotOffsetPixels(-4.52, 1.34)
             .ammoSlotPixels(59.97, 0, 0)
             .maxHealth(240)

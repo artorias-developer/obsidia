@@ -2402,17 +2402,25 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * by {@link #tick()}. The fire animation is triggered only for a weapon that {@link #playsFireAnimation()}. Called
      * on the server when the gunner presses the fire key; only the first attempt in a tick is handled, so spammed fire
      * packets do not repeat the inventory search of {@link #prepareShot}. An unarmed weapon
-     * ({@link SiegeWeaponProperties#armed()} false) never fires.
+     * ({@link SiegeWeaponProperties#armed()} false) never fires. An attempt on an undrawn or still drawing weapon only
+     * tells the gunner that it is not loaded ({@link #reportNotLoaded}).
      *
      * @param gunner player who pressed the fire key; must be in the gunner seat
      * @return whether firing started
      */
     public boolean tryFire(Player gunner) {
-        if (level().isClientSide || !isLoaded() || getGunner() != gunner || this.lastFireAttemptTick == this.tickCount
+        if (level().isClientSide || getGunner() != gunner || this.lastFireAttemptTick == this.tickCount
                 || !this.properties.armed())
             return false;
 
         this.lastFireAttemptTick = this.tickCount;
+
+        if (!isLoaded()) {
+            if (getState() != STATE_FIRING)
+                reportNotLoaded(gunner);
+
+            return false;
+        }
 
         if (!prepareShot(gunner))
             return false;
@@ -2477,6 +2485,17 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
         if (message != null)
             reportFailure(gunner, message);
+    }
+
+    /**
+     * Tells the gunner that the weapon cannot fire because it is not drawn, in red above the hotbar with a failure click
+     * like {@link #reportMissing}. The message is {@code message.obsidia_siege.<name>.not_loaded}, where
+     * {@code <name>} is {@link SiegeWeaponProperties#name()}.
+     *
+     * @param gunner gunner who tried to fire
+     */
+    protected void reportNotLoaded(Player gunner) {
+        reportFailure(gunner, Component.translatable("message." + ObsidiaSiege.MOD_ID + "." + this.properties.name() + ".not_loaded"));
     }
 
     /**
@@ -3132,15 +3151,15 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * Damage from projectiles, explosions, mobs, fire and so on reduces health, also when caused by a creative player;
      * at zero the weapon dies ({@link #startDying}). A dying weapon takes no more damage. A survival player's melee
      * hit does no damage: players take the weapon apart by holding the attack key instead ({@link #startBreaking}).
-     * A creative player's melee hit breaks it at once, dropping the weapon item and the loaded ammo. The gunner cannot
-     * damage their own weapon. The hurt event, after which every client plays the flash and the sound itself
+     * A creative player's melee hit breaks it at once, dropping the weapon item and the loaded ammo, but not a melee hit
+     * of its own rider. Its riders damage it with their projectiles and explosions like anyone else. The hurt event, after which every client plays the flash and the sound itself
      * ({@link #handleEntityEvent}), is sent at most once per {@link #HURT_FLASH_TICKS} ticks, so damage every tick
      * (lava, cactus) or a volley of arrows does not flood clients with it.
      *
      * @param source source of the damage
      * @param amount amount of damage
-     * @return whether the damage was accepted: {@code false} for invulnerability, a dying weapon, the gunner's own hits
-     * and survival melee hits, {@code true} otherwise
+     * @return whether the damage was accepted: {@code false} for invulnerability, a dying weapon, melee hits of its
+     * riders and survival melee hits, {@code true} otherwise
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
@@ -3152,7 +3171,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
         Entity attacker = source.getEntity();
 
-        if (attacker != null && hasPassenger(attacker))
+        if (attacker != null && source.isDirect() && hasPassenger(attacker))
             return false;
 
         if (attacker instanceof Player player && player.getAbilities().instabuild && source.isDirect()) {

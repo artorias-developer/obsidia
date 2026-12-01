@@ -3,7 +3,7 @@
 	"minecraft:geometry": [
 		{
 			"description": {
-				"identifier": "geometry.ram",
+				"identifier": "geometry.battering_ram",
 				"texture_width": 256,
 				"texture_height": 256,
 				"visible_bounds_width": 7,
@@ -12,7 +12,7 @@
 			},
 			"bones": [
 				{
-					"name": "ram",
+					"name": "battering_ram",
 					"pivot": [0, 0, 0],
 					"cubes": [
 						{
@@ -628,7 +628,7 @@
 				{
 					"name": "wheels_front",
 					"pivot": [0, 6.11364, -28],
-					"parent": "ram",
+					"parent": "battering_ram",
 					"cubes": [
 						{
 							"origin": [22.5, 2.11364, -32],
@@ -853,7 +853,7 @@
 				{
 					"name": "wheels_back",
 					"pivot": [0, 6.11364, 28],
-					"parent": "ram",
+					"parent": "battering_ram",
 					"cubes": [
 						{
 							"origin": [22.5, 2.11364, 24],
@@ -1078,7 +1078,7 @@
 				{
 					"name": "beam",
 					"pivot": [0, 18, 0],
-					"parent": "ram",
+					"parent": "battering_ram",
 					"cubes": [
 						{
 							"origin": [-3, 15, -37],
@@ -1158,7 +1158,7 @@
 				{
 					"name": "rope_front",
 					"pivot": [0, 30.11364, -16],
-					"parent": "ram",
+					"parent": "battering_ram",
 					"cubes": [
 						{
 							"origin": [1.25, 20.5, -16.25],
@@ -1185,7 +1185,7 @@
 				{
 					"name": "rope_back",
 					"pivot": [0, 30.11364, 12],
-					"parent": "ram",
+					"parent": "battering_ram",
 					"cubes": [
 						{
 							"origin": [1.25, 20.5, 11.75],

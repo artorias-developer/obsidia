@@ -187,7 +187,7 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .unlockedBy(getHasName(Items.HONEYCOMB), has(Items.HONEYCOMB))
                 .save(output);
 
-        CountedShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.RAM)
+        CountedShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.BATTERING_RAM)
                 .pattern("BIB")
                 .pattern("OSO")
                 .pattern("KFK")

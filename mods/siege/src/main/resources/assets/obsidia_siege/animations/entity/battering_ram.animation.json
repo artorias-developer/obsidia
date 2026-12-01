@@ -1,7 +1,7 @@
 {
 	"format_version": "1.8.0",
 	"animations": {
-		"animation.ram.reload": {
+		"animation.battering_ram.reload": {
 			"loop": "hold_on_last_frame",
 			"animation_length": 3,
 			"bones": {
@@ -136,7 +136,7 @@
 				}
 			}
 		},
-		"animation.ram.fire": {
+		"animation.battering_ram.fire": {
 			"animation_length": 0.875,
 			"bones": {
 				"rope_front": {

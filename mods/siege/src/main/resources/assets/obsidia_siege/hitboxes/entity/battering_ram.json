@@ -1,0 +1,23 @@
+{
+	"format_version": 1,
+	"hitboxes": [
+		{"name": "rail_left", "bone": "battering_ram", "center": [18.0, 6.11364, 0.0], "size": [6, 6.0, 72], "solid": true},
+		{"name": "post_left_0", "bone": "battering_ram", "center": [18.0, 19.61364, -28.0], "size": [4, 21.0, 4], "solid": true},
+		{"name": "post_left_28", "bone": "battering_ram", "center": [18.0, 19.61364, 0.0], "size": [4, 21.0, 4], "solid": true},
+		{"name": "post_left_56", "bone": "battering_ram", "center": [18.0, 19.61364, 28.0], "size": [4, 21.0, 4], "solid": true},
+		{"name": "rail_right", "bone": "battering_ram", "center": [-18.0, 6.11364, 0.0], "size": [6, 6.0, 72], "solid": true},
+		{"name": "post_right_0", "bone": "battering_ram", "center": [-18.0, 19.61364, -28.0], "size": [4, 21.0, 4], "solid": true},
+		{"name": "post_right_28", "bone": "battering_ram", "center": [-18.0, 19.61364, 0.0], "size": [4, 21.0, 4], "solid": true},
+		{"name": "post_right_56", "bone": "battering_ram", "center": [-18.0, 19.61364, 28.0], "size": [4, 21.0, 4], "solid": true},
+		{"name": "floor", "bone": "battering_ram", "center": [0.0, 6.11364, 0.0], "size": [30, 4.0, 60], "solid": true},
+		{"name": "attic", "bone": "battering_ram", "center": [0.0, 31.61364, 0.0], "size": [42, 3.0, 72], "solid": true},
+		{"name": "back_bar", "bone": "battering_ram", "center": [0.0, 6.11364, 37.5], "size": [38, 2.0, 3], "solid": true},
+		{"name": "roof_left", "bone": "battering_ram", "center": [16.3, 51.79, 0.0], "size": [32.6, 1.5, 76.0], "rotation": [0, 0, -40], "origin": [0, 52.04, 0], "solid": true},
+		{"name": "roof_right", "bone": "battering_ram", "center": [-16.3, 51.79, 0.0], "size": [32.6, 1.5, 76.0], "rotation": [0, 0, 40], "origin": [0, 52.04, 0], "solid": true},
+		{"name": "beam", "bone": "beam", "center": [0.0, 18.0, -1.0], "size": [8, 8, 84], "solid": true},
+		{"name": "wheels_front_left", "bone": "wheels_front", "center": [23.5, 6.0781, -28.0], "size": [3.05, 12.07107, 12.07107], "solid": true},
+		{"name": "wheels_front_right", "bone": "wheels_front", "center": [-23.5, 6.0781, -28.0], "size": [3.05, 12.07107, 12.07107], "solid": true},
+		{"name": "wheels_back_left", "bone": "wheels_back", "center": [23.5, 6.0781, 28.0], "size": [3.05, 12.07107, 12.07107], "solid": true},
+		{"name": "wheels_back_right", "bone": "wheels_back", "center": [-23.5, 6.0781, 28.0], "size": [3.05, 12.07107, 12.07107], "solid": true}
+	]
+}

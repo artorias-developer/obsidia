@@ -10,7 +10,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -24,9 +23,8 @@ import org.jetbrains.annotations.Nullable;
  * launch it unfolds while it starts spinning ({@link #FIRE_ANIMATION}), then spins on ({@link #SPIN_ANIMATION}), both
  * AzureLib animations from Blockbench. It flies like a ballista bolt, so the ballista aims it alike.
  * <p>
- * A hit on anything carrying a living rider (a mount, a boat, a siege weapon) goes to the first living rider instead,
- * so the vehicle takes nothing and never deflects the bola; a rider hit directly is treated the same. The bola only
- * hurts what it can tie, only humanoids of the {@link ModTags#ENTANGLEABLE} tag: a rider ({@link #canWrap}), anything
+ * Only a direct hit on a rider throws them off; a hit on what they ride (a mount, a boat, a siege weapon) is a hit on
+ * that entity, not on the rider. The bola only hurts what it can tie, only humanoids of the {@link ModTags#ENTANGLEABLE} tag: a rider ({@link #canWrap}), anything
  * else if it stands on the ground ({@link #canEntangle}). That entity takes the bola's damage and gets {@link ModMobEffects#ENTANGLED} for
  * {@link dev.artorias.obsidia.siege.config.BallistaConfig#entangleSeconds} (a rider is thrown off first); the bola
  * stays on its legs. One bola never ties more than one entity. Anything it cannot tie, and any block, takes no damage:
@@ -165,31 +163,11 @@ public class BallistaBolaEntity extends SiegeProjectileEntity {
     }
 
     /**
-     * Returns the rider a hit on an entity goes to: the entity itself if it is a living rider, otherwise the first
-     * living entity riding it.
-     *
-     * @param hit the hit entity
-     * @return the rider to bind, or null if there is none
-     */
-    @Nullable
-    private static LivingEntity riderOf(Entity hit) {
-        if (hit instanceof LivingEntity living && hit.isPassenger())
-            return living;
-
-        for (Entity passenger : hit.getPassengers()) {
-            if (passenger instanceof LivingEntity living)
-                return living;
-        }
-
-        return null;
-    }
-
-    /**
-     * On the server picks the entity the bola ties: the first living rider ({@link #riderOf}) if there is one, otherwise
-     * the hit entity. If it cannot be tied (a rider the ropes do not fit, {@link #canWrap}; anything else that cannot be
-     * entangled, {@link #canEntangle}; a vehicle or other entity that is not living), nothing is hurt: the bola plays its
-     * hit sound and falls to the ground as an item ({@link #dropAsItem}). Otherwise that entity is hit like by an arrow
-     * (the vehicle under a rider takes nothing), and {@link #doPostHurtEffects} ties it. Vanilla counts a hit living
+     * On the server decides whether the bola ties the hit entity. If it cannot be tied (a rider the ropes do not fit,
+     * {@link #canWrap}; anything else that cannot be entangled, {@link #canEntangle}; a vehicle or other entity that is
+     * not living), nothing is hurt: the bola plays its hit sound and falls to the ground as an item
+     * ({@link #dropAsItem}). Otherwise the entity is hit like by an arrow, and {@link #doPostHurtEffects} ties it and
+     * throws it off what it rides. Vanilla counts a hit living
      * entity's stuck arrows up; a bola leaves none, so the count is set back. A client runs the vanilla hit, the server
      * decides.
      *
@@ -202,9 +180,8 @@ public class BallistaBolaEntity extends SiegeProjectileEntity {
             return;
         }
 
-        Entity hit = result.getEntity();
-        LivingEntity rider = riderOf(hit);
-        LivingEntity target = rider != null ? rider : hit instanceof LivingEntity living ? living : null;
+        LivingEntity target = result.getEntity() instanceof LivingEntity living ? living : null;
+        LivingEntity rider = target != null && target.isPassenger() ? target : null;
 
         if (target == null || (rider != null ? !canWrap(rider) : !canEntangle(target))) {
             playSound(getDefaultHitGroundSoundEvent(), HIT_SOUND_VOLUME, HIT_SOUND_PITCH);
@@ -216,7 +193,7 @@ public class BallistaBolaEntity extends SiegeProjectileEntity {
         int arrows = target.getArrowCount();
 
         this.riderToBind = rider;
-        super.onHitEntity(target == hit ? result : new EntityHitResult(target, result.getLocation()));
+        super.onHitEntity(result);
 
         if (target.getArrowCount() != arrows)
             target.setArrowCount(arrows);
