@@ -1,11 +1,12 @@
-# Publishes a GitHub release of one mod for one Minecraft version when a tag <mod>/<mod version>+<minecraft version>
-# (siege/1.2.0+1.21.1) is pushed. The tagged commit must be on <minecraft version>-main, its versions must match the
-# tag and mods/<mod>/CHANGELOG.md must have a section "## <mod version>", which becomes the release notes.
+# Publishes one GitHub release "Obsidia <version>" with every mod for every Minecraft version and loader when a tag
+# v<version> (v1.2.0) is pushed. The tagged commit must be on a <minecraft version>-main branch and its CHANGELOG.md
+# must have a section "## <version>", which becomes the release notes. Every <minecraft version>-main branch is built
+# as it is now, each in its own worktree under minecraft/.
 
 name: release
 on:
   push:
-    tags: ['*/*']
+    tags: ['v*']
 
 permissions:
   contents: write
@@ -18,41 +19,37 @@ jobs:
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - name: read and check the tag
+      - name: check the tag
         run: |
-          tag="$GITHUB_REF_NAME"
-          mod="${tag%%/*}"
-          full="${tag#*/}"
-          version="${full%%+*}"
-          minecraft="${full#*+}"
-          prop() { grep -E "^$1=" "$2" | cut -d= -f2-; }
-          [ -d "mods/$mod" ] || { echo "::error::no mod mods/$mod"; exit 1; }
-          [ "$full" != "$version" ] || { echo "::error::tag must be <mod>/<mod version>+<minecraft version>"; exit 1; }
-          [ "$(prop mod_version "mods/$mod/gradle.properties")" = "$version" ] \
-            || { echo "::error::mod_version of $mod is not $version"; exit 1; }
-          [ "$(prop minecraft_version gradle.properties)" = "$minecraft" ] \
-            || { echo "::error::minecraft_version is not $minecraft"; exit 1; }
-          git merge-base --is-ancestor "$GITHUB_SHA" "origin/$minecraft-main" \
-            || { echo "::error::the tagged commit is not on $minecraft-main"; exit 1; }
-          awk -v v="$version" '/^## /{f=($2==v);next} f' "mods/$mod/CHANGELOG.md" > notes.md
-          [ -s notes.md ] || { echo "::error::mods/$mod/CHANGELOG.md has no section ## $version"; exit 1; }
-          name=$(grep -m1 '"name"' mods/$mod/*/src/main/resources/fabric.mod.json | sed -E 's/.*"name": *"([^"]+)".*/\1/')
-          echo "MOD=$mod" >> "$GITHUB_ENV"
-          echo "TITLE=$name $version for Minecraft $minecraft" >> "$GITHUB_ENV"
-      - name: validate gradle wrapper
+          version="${GITHUB_REF_NAME#v}"
+          git branch -r --contains "$GITHUB_SHA" --format='%(refname:short)' | grep -qE '^origin/[0-9.]+-main$' \
+            || { echo "::error::the tagged commit is not on a <minecraft version>-main branch"; exit 1; }
+          awk -v v="$version" '/^## /{f=($2==v);next} f' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          [ -s "$RUNNER_TEMP/notes.md" ] || { echo "::error::CHANGELOG.md has no section ## $version"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: check out every minecraft version
+        run: |
+          for branch in $(git branch -r --format='%(refname:short)' | grep -E '^origin/[0-9.]+-main$'); do
+            minecraft="${branch#origin/}"
+            git worktree add --detach "minecraft/${minecraft%-main}" "$branch"
+          done
+      - name: validate gradle wrappers
         uses: gradle/actions/wrapper-validation@v6
       - name: setup jdk
         uses: actions/setup-java@v5
         with:
           java-version: '25'
           distribution: 'microsoft'
-      - name: make gradle wrapper executable
-        run: chmod +x ./gradlew
-      - name: build
-        run: ./gradlew build
+      - name: build every minecraft version
+        run: |
+          mkdir -p "$RUNNER_TEMP/jars"
+          for dir in minecraft/*/; do
+            (cd "$dir" && chmod +x gradlew && ./gradlew build)
+            find "$dir/mods" -path '*/build/libs/*.jar' ! -name '*-sources.jar' -exec cp {} "$RUNNER_TEMP/jars/" \;
+          done
       - name: create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          jars=$(find "mods/$MOD" -path '*/build/libs/*.jar' ! -name '*-sources.jar')
-          gh release create "$GITHUB_REF_NAME" $jars --title "$TITLE" --notes-file notes.md --verify-tag
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/jars/*.jar --title "Obsidia $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
