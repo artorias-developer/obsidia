@@ -27,13 +27,8 @@ jobs:
         run: ./gradlew build
       - name: collect mod jars
         run: |
-          for dir in mods/*/*/; do
-            name=$(basename "$(dirname "$dir")")
-            if [ -d "$dir/build/libs" ]; then
-              mkdir -p "artifacts/$name"
-              cp "$dir"/build/libs/*.jar "artifacts/$name/"
-            fi
-          done
+          mkdir -p artifacts
+          find mods -path '*/build/libs/*.jar' ! -name '*-sources.jar' -exec cp {} artifacts/ \;
       - name: capture build artifacts
         uses: actions/upload-artifact@v7
         with:
