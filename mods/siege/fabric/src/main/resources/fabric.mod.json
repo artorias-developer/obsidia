@@ -45,7 +45,7 @@
     "java": ">=21",
     "fabric-api": "*",
     "azurelib": ">=3.2.8",
-    "obsidia_core": "${version}"
+    "obsidia_core": ">=${core_version}"
   },
   "suggests": {
     "modmenu": "*",
