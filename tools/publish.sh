@@ -6,7 +6,8 @@
 # A mod mods/<name> is published to a site only when its gradle.properties has modrinth_id or curseforge_id
 # (curseforge_slug names it in the relations of the mods that depend on it); the version's changelog is the section
 # "## <mod_version>" of mods/<name>/CHANGELOG.md. Dependencies come from the depends (required) and suggests
-# (optional) of the jar's fabric.mod.json, mapped to site projects by SLUGS. Every jar is checked before the first
+# (optional) of the jar's fabric.mod.json, mapped to site projects by SLUGS; its environment (* for client and
+# server, client, server) becomes the environment both sites require. Every jar is checked before the first
 # upload, so a missing changelog section or an unknown dependency uploads nothing; a run that failed halfway can be
 # repeated and uploads only what is still missing.
 #
@@ -29,6 +30,8 @@ declare -A SLUGS=(
 declare -A IGNORED=([minecraft]=1 [fabricloader]=1 [java]=1)
 declare -A CF_LOADER_TYPES=([fabric]=4)
 declare -A CF_LOADER_NAMES=([fabric]=Fabric)
+declare -A MODRINTH_ENVIRONMENTS=([*]=client_and_server [client]=client_only [server]=server_only)
+declare -A CF_ENVIRONMENTS=([*]="Client Server" [client]=Client [server]=Server)
 
 MODRINTH_API=https://api.modrinth.com/v2
 CURSEFORGE_UPLOAD_API=https://minecraft.curseforge.com/api
@@ -87,7 +90,7 @@ curseforge_has() {
 
 CURSEFORGE_VERSIONS=""
 curseforge_version_ids() {
-  local minecraft="$1" loader="$2"
+  local minecraft="$1" loader="$2" environment="$3"
   if [ -z "$CURSEFORGE_VERSIONS" ]; then
     local types versions
     types="$(curl -sSf -A "$USER_AGENT" -H "X-Api-Token: $CURSEFORGE_TOKEN" "$CURSEFORGE_UPLOAD_API/game/version-types")"
@@ -96,10 +99,14 @@ curseforge_version_ids() {
       '[.[] | . as $v | ($types[] | select(.id == $v.gameVersionTypeID) | .slug) as $t | {id, name, type: $t}]' \
       <<< "$versions")"
   fi
-  jq -c --arg m "$minecraft" --arg l "${CF_LOADER_NAMES[$loader]}" '
+  jq -c --arg m "$minecraft" --arg l "${CF_LOADER_NAMES[$loader]}" --arg e "${CF_ENVIRONMENTS[$environment]}" '
     [.[] | select((.type | startswith("minecraft-")) and .name == $m)] as $mc
     | [.[] | select(.type == "modloader" and .name == $l)] as $ld
-    | if ($mc | length) == 1 and ($ld | length) == 1 then [$mc[0].id, $ld[0].id] else error("no CurseForge game version \($m) or \($l)") end
+    | ($e | split(" ")) as $names
+    | [.[] | select(.type == "environment" and (.name | IN($names[])))] as $env
+    | if ($mc | length) == 1 and ($ld | length) == 1 and ($env | length) == ($names | length)
+      then [$mc[0].id, $ld[0].id] + [$env[].id]
+      else error("no CurseForge game version \($m), \($l) or \($e)") end
   ' <<< "$CURSEFORGE_VERSIONS"
 }
 
@@ -133,6 +140,8 @@ for checkout in "$@"; do
     version="$(jq -r .version <<< "$metadata")"
     mod_version="$(property "$mod/gradle.properties" mod_version)"
     minecraft="${version#*+}"
+    environment="$(jq -r '.environment // "*"' <<< "$metadata")"
+    [ -n "${MODRINTH_ENVIRONMENTS[$environment]:-}" ] || fail "$jar: unknown environment $environment"
 
     changelog="$(awk -v v="$mod_version" '/^## /{f=($2==v);next} f' "$mod/CHANGELOG.md" 2>/dev/null || true)"
     [ -n "$changelog" ] || fail "$mod/CHANGELOG.md has no section ## $mod_version"
@@ -181,9 +190,10 @@ for checkout in "$@"; do
       count=$((count + 1))
       jq -n --arg site "$site" --arg project "$project" --arg jar "$jar" --arg loader "$loader" \
         --arg minecraft "$minecraft" --arg version "$version" --arg changelog "$changelog" \
+        --arg environment "$environment" \
         --arg name "$(jq -r .name <<< "$metadata") $mod_version (${CF_LOADER_NAMES[$loader]} $minecraft)" \
         --argjson dependencies "$resolved" \
-        '{$site, $project, $jar, $loader, $minecraft, $version, $changelog, $name, $dependencies}' \
+        '{$site, $project, $jar, $loader, $minecraft, $version, $changelog, $environment, $name, $dependencies}' \
         > "$plan/$count.json"
       echo "$(basename "$jar"): not on $site yet"
     done
@@ -195,11 +205,13 @@ for entry in $(ls "$plan" | sort -n); do
   site="$(jq -r .site "$entry")"
   jar="$(jq -r .jar "$entry")"
   if [ "$site" = modrinth ]; then
-    jq '{name, version_number: .version, changelog, dependencies, game_versions: [.minecraft], version_type: "release",
-      loaders: [.loader], featured: true, project_id: .project, file_parts: ["file"], primary_file: "file"}' \
-      "$entry" > "$entry.data"
+    jq --arg environment "${MODRINTH_ENVIRONMENTS[$(jq -r .environment "$entry")]}" \
+      '{name, version_number: .version, changelog, dependencies, game_versions: [.minecraft], version_type: "release",
+      loaders: [.loader], featured: true, project_id: .project, file_parts: ["file"], primary_file: "file",
+      $environment}' "$entry" > "$entry.data"
   else
-    jq --argjson versions "$(curseforge_version_ids "$(jq -r .minecraft "$entry")" "$(jq -r .loader "$entry")")" \
+    jq --argjson versions "$(curseforge_version_ids "$(jq -r .minecraft "$entry")" "$(jq -r .loader "$entry")" \
+      "$(jq -r .environment "$entry")")" \
       '{changelog, changelogType: "markdown", displayName: .name, gameVersions: $versions, releaseType: "release",
       relations: {projects: .dependencies}} | if .relations.projects == [] then del(.relations) else . end' "$entry" > "$entry.data"
   fi
