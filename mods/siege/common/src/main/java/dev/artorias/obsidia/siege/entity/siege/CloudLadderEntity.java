@@ -7,6 +7,7 @@ import dev.artorias.obsidia.siege.config.CloudLadderConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.entity.projectile.base.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.entity.siege.base.AdjustableWeapon;
+import dev.artorias.obsidia.siege.entity.siege.base.ReloadSounds;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponProperties;
 import dev.artorias.obsidia.siege.registry.ModItems;
@@ -17,6 +18,8 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerEntity;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
@@ -72,6 +75,11 @@ public class CloudLadderEntity extends SiegeWeaponEntity implements AdjustableWe
      * Ticks a ladder on autopilot without a gunner rests at either end before it starts sliding the other way.
      */
     public static final int AUTOPILOT_HOLD_TICKS = 20;
+    /**
+     * Distance between two rungs of the ladder, in pixels: every time the upper part slides this far, clients play the
+     * sounds of a rung passing ({@link #playSlideSounds()}).
+     */
+    public static final double RUNG_SPACING_PIXELS = 8.0;
 
     private static final EntityDataAccessor<Float> DATA_EXTENSION =
             SynchedEntityData.defineId(CloudLadderEntity.class, EntityDataSerializers.FLOAT);
@@ -79,6 +87,11 @@ public class CloudLadderEntity extends SiegeWeaponEntity implements AdjustableWe
             SynchedEntityData.defineId(CloudLadderEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Float> DATA_LENGTH_CHANGE_STEP =
             SynchedEntityData.defineId(CloudLadderEntity.class, EntityDataSerializers.FLOAT);
+    private static final float RATCHET_SOUND_VOLUME = 0.6F;
+    private static final float RATCHET_OUT_SOUND_PITCH = 0.9F;
+    private static final float RATCHET_IN_SOUND_PITCH = 0.7F;
+    private static final float STOP_SOUND_VOLUME = 1.0F;
+    private static final float STOP_SOUND_PITCH = 0.7F;
 
     @Nullable
     private final ModelAnimation extendAnimation;
@@ -90,6 +103,7 @@ public class CloudLadderEntity extends SiegeWeaponEntity implements AdjustableWe
     private int autopilotHoldTicks;
     private float clientExtension;
     private float clientExtensionO;
+    private boolean clientSliding;
 
     /**
      * Creates a cloud ladder with {@link #PROPERTIES}, folded. On the server the speed of the length change is taken
@@ -189,7 +203,7 @@ public class CloudLadderEntity extends SiegeWeaponEntity implements AdjustableWe
      * Runs the base tick, then changes the length: on the server while the gunner who started the change still rides
      * in the gunner seat (for a change of the autopilot: while nobody does) and the ladder is alive, stopping at the
      * limits, and slides a resting ladder on autopilot ({@link #tickAutopilotLength()}); on a client by the synced direction and
-     * speed alone, stopping at the limits too. A changed speed in the settings is applied on the server once it
+     * speed alone, stopping at the limits too, and playing the sliding sounds ({@link #playSlideSounds()}). A changed speed in the settings is applied on the server once it
      * changes, comparing one number per tick.
      */
     @Override
@@ -202,6 +216,7 @@ public class CloudLadderEntity extends SiegeWeaponEntity implements AdjustableWe
         if (level().isClientSide) {
             this.clientExtensionO = this.clientExtension;
             this.clientExtension = step(this.clientExtension, this.entityData.get(DATA_LENGTH_CHANGE));
+            playSlideSounds();
             return;
         }
 
@@ -225,6 +240,39 @@ public class CloudLadderEntity extends SiegeWeaponEntity implements AdjustableWe
             this.adjustingPlayer = null;
             setLengthChange(0);
         }
+    }
+
+    /**
+     * Plays the sounds of the upper part sliding on this client, derived from its own extension, so the server sends
+     * nothing for them and every player hears them at the same rungs: on the first tick the upper part slides and each
+     * time the extension of this tick passes a rung ({@link #RUNG_SPACING_PIXELS}), a ratchet click, higher when
+     * sliding out than when sliding in, so the sound starts with the movement; when it
+     * reaches either end, the thud of scaffolding set down. A synced extension taken in
+     * between ({@link #onSyncedDataUpdated}) is never heard, because only the change made by the tick counts.
+     */
+    private void playSlideSounds() {
+        boolean started = !this.clientSliding;
+
+        this.clientSliding = this.clientExtension != this.clientExtensionO;
+
+        if (!this.clientSliding)
+            return;
+
+        if (this.clientExtension <= 0.0F || this.clientExtension >= 1.0F) {
+            level().playLocalSound(getX(), getY(), getZ(), SoundEvents.SCAFFOLDING_PLACE, SoundSource.NEUTRAL, STOP_SOUND_VOLUME,
+                    STOP_SOUND_PITCH, false);
+            return;
+        }
+
+        double rungs = EXTENSION_PIXELS / RUNG_SPACING_PIXELS;
+
+        if (!started && Mth.floor(this.clientExtension * rungs) == Mth.floor(this.clientExtensionO * rungs))
+            return;
+
+        float ratchetPitch = this.clientExtension > this.clientExtensionO ? RATCHET_OUT_SOUND_PITCH : RATCHET_IN_SOUND_PITCH;
+
+        level().playLocalSound(getX(), getY(), getZ(), SoundEvents.CROSSBOW_LOADING_MIDDLE.value(), SoundSource.NEUTRAL,
+                RATCHET_SOUND_VOLUME, ratchetPitch, false);
     }
 
     /**
@@ -434,13 +482,14 @@ public class CloudLadderEntity extends SiegeWeaponEntity implements AdjustableWe
     }
 
     /**
-     * The cloud ladder is never drawn.
+     * The cloud ladder is never drawn, so it has no reload sounds.
      *
-     * @return always {@code false}
+     * @return always null
      */
+    @Nullable
     @Override
-    protected boolean playsDrawSounds() {
-        return false;
+    protected ReloadSounds getReloadSounds() {
+        return null;
     }
 
     /**

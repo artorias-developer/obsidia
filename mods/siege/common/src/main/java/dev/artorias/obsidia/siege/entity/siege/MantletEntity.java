@@ -5,6 +5,7 @@ import dev.artorias.obsidia.core.model.ShapedEntities;
 import dev.artorias.obsidia.siege.config.MantletConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.entity.projectile.base.SiegeProjectileEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.ReloadSounds;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponProperties;
 import dev.artorias.obsidia.siege.registry.ModItems;
@@ -170,13 +171,14 @@ public class MantletEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * The mantlet is never drawn.
+     * The mantlet is never drawn, so it has no reload sounds.
      *
-     * @return always {@code false}
+     * @return always null
      */
+    @Nullable
     @Override
-    protected boolean playsDrawSounds() {
-        return false;
+    protected ReloadSounds getReloadSounds() {
+        return null;
     }
 
     /**
