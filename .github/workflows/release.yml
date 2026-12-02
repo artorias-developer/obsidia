@@ -1,7 +1,8 @@
-# Publishes one GitHub release "Obsidia <version>" with every mod for every Minecraft version and loader when a tag
-# v<version> (v1.2.0) is pushed. The tagged commit must be on a <minecraft version>-main branch and its CHANGELOG.md
-# must have a section "## <version>", which becomes the release notes. Every <minecraft version>-main branch is built
-# as it is now, each in its own worktree under minecraft/.
+# Publishes one GitHub release "Obsidia <version>" with one archive Obsidia-<loader>-<version>+<minecraft version>.zip
+# per Minecraft version and loader, holding every mod jar of that version and loader, when a tag v<version> (v1.2.0) is
+# pushed. The tagged commit must be on a <minecraft version>-main branch and its CHANGELOG.md must have a section
+# "## <version>", which becomes the release notes. Every <minecraft version>-main branch is built as it is now, each in
+# its own worktree under minecraft/.
 
 name: release
 on:
@@ -42,14 +43,18 @@ jobs:
           distribution: 'microsoft'
       - name: build every minecraft version
         run: |
-          mkdir -p "$RUNNER_TEMP/jars"
+          mkdir -p "$RUNNER_TEMP/archives"
           for dir in minecraft/*/; do
+            minecraft="$(basename "$dir")"
             (cd "$dir" && chmod +x gradlew && ./gradlew build)
-            find "$dir/mods" -path '*/build/libs/*.jar' ! -name '*-sources.jar' -exec cp {} "$RUNNER_TEMP/jars/" \;
+            for jar in $(find "$dir/mods" -path '*/build/libs/*.jar' ! -name '*-sources.jar'); do
+              loader="$(basename "$(dirname "$(dirname "$(dirname "$jar")")")")"
+              zip -j "$RUNNER_TEMP/archives/Obsidia-$loader-$VERSION+$minecraft.zip" "$jar"
+            done
           done
       - name: create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/jars/*.jar --title "Obsidia $VERSION" \
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/archives/*.zip --title "Obsidia $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
