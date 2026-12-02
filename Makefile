@@ -8,7 +8,7 @@ GRADLE = JAVA_HOME=$(GRADLE_JAVA_HOME) ./gradlew
 	run-server r\:s
 
 branches-local-delete:
-	git branch | grep -v "dev\|main" | xargs git branch -D
+	git branch --format="%(refname:short)" | grep -vE "^[0-9]+(\.[0-9]+)+$$" | xargs -r git branch -D
 b\:l\:d: branches-local-delete
 
 gradle-build:
