@@ -9,7 +9,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -122,25 +121,16 @@ public class CatapultStoneFragmentEntity extends SiegeProjectileEntity {
     }
 
     /**
-     * Deals the arrow damage to the entity, then vanishes. Vanilla counts a hit living entity's stuck arrows up; a stone
-     * leaves none, so the count is set back.
+     * Deals the arrow damage to the entity, then vanishes.
      *
      * @param result the entity that was hit
      */
     @Override
     protected void onHitEntity(EntityHitResult result) {
-        Entity target = result.getEntity();
-        int arrows = target instanceof LivingEntity living ? living.getArrowCount() : 0;
-
         super.onHitEntity(result);
 
-        if (level().isClientSide)
-            return;
-
-        if (target instanceof LivingEntity living && living.getArrowCount() != arrows)
-            living.setArrowCount(arrows);
-
-        discard();
+        if (!level().isClientSide)
+            discard();
     }
 
     /**

@@ -1531,10 +1531,13 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         if (isRemoved())
             return;
 
+        byte autopilot = this.entityData.get(DATA_AUTOPILOT);
+        boolean onAutopilot = autopilot != AUTOPILOT_OFF;
+
         if (gunner != null) {
             this.turretYaw = followYaw(this.turretYaw, gunner);
             this.bodyPitch = followPitch(this.bodyPitch, gunner);
-        } else if (isAutopilot()) {
+        } else if (onAutopilot) {
             tickAutopilotAim();
         }
 
@@ -1547,14 +1550,14 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
         byte state = getState();
 
-        if (state != STATE_RELOADING || gunner != null || isAutopilot())
+        if (state != STATE_RELOADING || gunner != null || onAutopilot)
             this.stateTicks++;
 
         switch (state) {
             case STATE_UNLOADED -> {
                 if (this.autoReload && gunner instanceof Player player)
                     tryReload(player);
-                else if (gunner == null && isAutopilot() && this.properties.armed())
+                else if (gunner == null && onAutopilot && this.properties.armed())
                     setState(STATE_RELOADING);
             }
             case STATE_RELOADING -> {
@@ -1569,17 +1572,19 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
                 if (loadsAmmoWhenDrawn() && (getLoadedAmmo().isEmpty() || !isPropellantLoaded()) && gunner instanceof Player player
                         && this.tickCount % AMMO_REFILL_INTERVAL == 0)
                     loadMissing(player);
-                else if (gunner == null && isAutopilot())
+                else if (gunner == null && onAutopilot)
                     tickAutopilotLoaded();
             }
             case STATE_FIRING -> {
-                if (this.launchPending && this.stateTicks >= this.properties.launchTicks()
+                int launchTicks = this.properties.launchTicks();
+
+                if (this.launchPending && this.stateTicks >= launchTicks
                         && (!getLoadedAmmo().isEmpty() || getAmmoSeatPassenger() != null))
                     launchLoadedAmmo();
-                else if (this.stateTicks == this.properties.launchTicks() && !this.properties.usesAmmo()
-                        && (!isAutopilot() || isLiveAutopilot()))
+                else if (this.stateTicks == launchTicks && !this.properties.usesAmmo()
+                        && (!onAutopilot || autopilot == AUTOPILOT_LIVE))
                     strike(getPresentFiringGunner());
-                else if (this.launchPending && this.stateTicks == this.properties.launchTicks() && this.properties.usesAmmo())
+                else if (this.launchPending && this.stateTicks == launchTicks && this.properties.usesAmmo())
                     launchEmpty();
 
                 if (this.stateTicks >= this.properties.fireTicks()) {
@@ -1952,8 +1957,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     }
 
     /**
-     * Returns how far the reload has come, as counted by this client (see {@link #tickClientState()}).
-     * Only meaningful on clients.
+     * Returns how far the reload has come, as counted by this client (see {@link #tickClientState()} and
+     * {@link #getClientDrawTicks()}). Only meaningful on clients.
      *
      * @param partialTick fraction of the current tick, so the progress moves smoothly between ticks
      * @return 1 when drawn, the drawn fraction from 0 to 1 while reloading, 0 when unloaded or firing
@@ -1962,12 +1967,24 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         return switch (getState()) {
             case STATE_LOADED -> 1.0F;
             case STATE_RELOADING -> {
-                float ticks = this.clientReloadTicks + (isDrawingPaused() ? 0.0F : partialTick);
+                float ticks = getClientDrawTicks() + (isDrawingPaused() ? 0.0F : partialTick);
 
                 yield Mth.clamp(ticks / getReloadTicks(), 0.0F, 1.0F);
             }
             default -> 0.0F;
         };
+    }
+
+    /**
+     * Returns the ticks drawn as this client counts them while the weapon is drawing. The synced state arrives between
+     * client ticks, so until this client has ticked the weapon in the drawing state its own count still holds the end
+     * of the previous reload; the synced ticks are used then, so the reload ring and the animation do not show the
+     * weapon drawn for a frame before drawing starts.
+     *
+     * @return ticks drawn by this client, or the server's synced count before the client's first tick of drawing
+     */
+    private int getClientDrawTicks() {
+        return this.lastClientState == STATE_RELOADING ? this.clientReloadTicks : this.entityData.get(DATA_DRAW_TICKS);
     }
 
     /**
@@ -1985,7 +2002,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         if (getState() != STATE_RELOADING)
             return -1.0;
 
-        int ticks = this.lastClientState == STATE_RELOADING ? this.clientReloadTicks : this.entityData.get(DATA_DRAW_TICKS);
+        int ticks = getClientDrawTicks();
 
         if (isDrawingPaused())
             return ticks;

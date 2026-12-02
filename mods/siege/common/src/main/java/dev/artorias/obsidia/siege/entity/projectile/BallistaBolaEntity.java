@@ -168,9 +168,7 @@ public class BallistaBolaEntity extends SiegeProjectileEntity {
      * {@link #canWrap}; anything else that cannot be entangled, {@link #canEntangle}; a vehicle or other entity that is
      * not living), nothing is hurt: the bola plays its hit sound and falls to the ground as an item
      * ({@link #dropAsItem}). Otherwise the entity is hit like by an arrow, and {@link #doPostHurtEffects} ties it and
-     * throws it off what it rides. Vanilla counts a hit living
-     * entity's stuck arrows up; a bola leaves none, so the count is set back. A client runs the vanilla hit, the server
-     * decides.
+     * throws it off what it rides. A client runs the vanilla hit, the server decides.
      *
      * @param result the entity that was hit
      */
@@ -191,13 +189,8 @@ public class BallistaBolaEntity extends SiegeProjectileEntity {
             return;
         }
 
-        int arrows = target.getArrowCount();
-
         this.riderToBind = rider;
         super.onHitEntity(result);
-
-        if (target.getArrowCount() != arrows)
-            target.setArrowCount(arrows);
     }
 
     /**
@@ -218,6 +211,16 @@ public class BallistaBolaEntity extends SiegeProjectileEntity {
 
         dropAsItem();
         discard();
+    }
+
+    /**
+     * A bola that hits nothing it can tie falls to the ground as an item, see {@link #dropAsItem}.
+     *
+     * @return always {@code true}
+     */
+    @Override
+    protected boolean canBePickedUp() {
+        return true;
     }
 
     /**

@@ -294,8 +294,9 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
             this.scaledRopeBones = scaled.stream().map(rope -> model.getBoneOrNull(rope.bone())).toArray(AzBone[]::new);
             this.scaledRopesHeldAtPivot = new boolean[scaled.size()];
 
-            for (int i = 0; i < scaled.size(); i++)
+            for (int i = 0; i < scaled.size(); i++) {
                 this.scaledRopesHeldAtPivot[i] = scaled.get(i).heldAtPivot();
+            }
 
             List<RunningRope> found = this.runningRopes.stream()
                     .filter(rope -> model.getBoneOrNull(rope.bone()) != null && model.getBoneOrNull(rope.drum()) != null).toList();

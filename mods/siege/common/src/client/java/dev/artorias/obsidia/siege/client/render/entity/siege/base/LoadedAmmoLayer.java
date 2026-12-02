@@ -36,31 +36,7 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> implements AzRenderLay
      */
     public static final int MAX_DUMMIES_PER_WEAPON = 32;
 
-    private static final Hash.Strategy<ItemStack> SAME_ITEM_SAME_COMPONENTS = new Hash.Strategy<>() {
-        /**
-         * Hashes a stack by its item and components, ignoring the count, matching {@link #equals}.
-         *
-         * @param stack stack to hash, may be null
-         * @return the hash of the item and components, 0 for null
-         */
-        @Override
-        public int hashCode(@Nullable ItemStack stack) {
-            return stack == null ? 0 : ItemStack.hashItemAndComponents(stack);
-        }
-
-        /**
-         * Compares two stacks by item and components, ignoring the count, so every stack of the same ammo shares one
-         * dummy projectile.
-         *
-         * @param first  first stack, may be null
-         * @param second second stack, may be null
-         * @return whether both are the same stack, or both are not null with the same item and components
-         */
-        @Override
-        public boolean equals(@Nullable ItemStack first, @Nullable ItemStack second) {
-            return first == second || first != null && second != null && ItemStack.isSameItemSameComponents(first, second);
-        }
-    };
+    private static final Hash.Strategy<ItemStack> SAME_ITEM_SAME_COMPONENTS = new SameItemSameComponents();
 
     private static final Map<EntityType<?>, Map<ItemStack, SiegeProjectileEntity>> DUMMIES = new HashMap<>();
     @Nullable
@@ -200,5 +176,40 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> implements AzRenderLay
     public static void clearDummies() {
         DUMMIES.clear();
         dummyLevel = null;
+    }
+
+    /**
+     * Hash strategy that tells stacks apart by item and components only, ignoring the count.
+     */
+    private static final class SameItemSameComponents implements Hash.Strategy<ItemStack> {
+        /**
+         * Creates the strategy; one instance serves every dummy map.
+         */
+        private SameItemSameComponents() {
+        }
+
+        /**
+         * Hashes a stack by its item and components, ignoring the count, matching {@link #equals}.
+         *
+         * @param stack stack to hash, may be null
+         * @return the hash of the item and components, 0 for null
+         */
+        @Override
+        public int hashCode(@Nullable ItemStack stack) {
+            return stack == null ? 0 : ItemStack.hashItemAndComponents(stack);
+        }
+
+        /**
+         * Compares two stacks by item and components, ignoring the count, so every stack of the same ammo shares one
+         * dummy projectile.
+         *
+         * @param first  first stack, may be null
+         * @param second second stack, may be null
+         * @return whether both are the same stack, or both are not null with the same item and components
+         */
+        @Override
+        public boolean equals(@Nullable ItemStack first, @Nullable ItemStack second) {
+            return first == second || first != null && second != null && ItemStack.isSameItemSameComponents(first, second);
+        }
     }
 }

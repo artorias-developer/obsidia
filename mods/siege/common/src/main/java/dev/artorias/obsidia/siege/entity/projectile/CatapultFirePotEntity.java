@@ -13,7 +13,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
@@ -134,15 +133,13 @@ public class CatapultFirePotEntity extends SiegeProjectileEntity {
     /**
      * Deals the arrow damage to the entity, then shatters
      * where it meets the entity's hitbox, see {@link #shatter}. The point is found before the arrow logic runs, because
-     * it may bounce the pot off and change its velocity. Vanilla counts a hit living entity's stuck arrows up; a pot
-     * leaves none, so the count is set back.
+     * it may bounce the pot off and change its velocity.
      *
      * @param result the entity that was hit
      */
     @Override
     protected void onHitEntity(EntityHitResult result) {
         Entity target = result.getEntity();
-        int arrows = target instanceof LivingEntity living ? living.getArrowCount() : 0;
         Vec3 from = position();
         Vec3 impact = ShapedEntities.hitBox(target).clip(from, from.add(getDeltaMovement())).orElse(from);
 
@@ -150,9 +147,6 @@ public class CatapultFirePotEntity extends SiegeProjectileEntity {
 
         if (level().isClientSide)
             return;
-
-        if (target instanceof LivingEntity living && living.getArrowCount() != arrows)
-            living.setArrowCount(arrows);
 
         shatter(BlockPos.containing(impact));
     }

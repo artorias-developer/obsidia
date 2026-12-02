@@ -27,7 +27,8 @@ public abstract class ExplosionMixin {
     }
 
     /**
-     * Spares an entity a mantlet shields from the explosion's damage.
+     * Spares an entity a mantlet shields from the explosion's damage. The vanilla check runs first, so mantlets are
+     * looked for only around entities the explosion would damage.
      *
      * @param calculator damage calculator of the explosion
      * @param explosion  this explosion
@@ -39,7 +40,7 @@ public abstract class ExplosionMixin {
             target = "Lnet/minecraft/world/level/ExplosionDamageCalculator;shouldDamageEntity(Lnet/minecraft/world/level/Explosion;Lnet/minecraft/world/entity/Entity;)Z"))
     private boolean obsidia$skipShieldedDamage(ExplosionDamageCalculator calculator, Explosion explosion, Entity entity,
             Operation<Boolean> original) {
-        return !MantletEntity.shieldsFrom(explosion, entity) && original.call(calculator, explosion, entity);
+        return original.call(calculator, explosion, entity) && !MantletEntity.shieldsFrom(explosion, entity);
     }
 
     /**
