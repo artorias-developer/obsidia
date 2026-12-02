@@ -209,12 +209,16 @@ for entry in $(ls "$plan" | sort -n); do
     continue
   fi
   if [ "$site" = modrinth ]; then
-    modrinth -X POST "$MODRINTH_API/version" -F "data=<$entry.data;type=application/json" \
-      -F "file=@$jar;type=application/java-archive" > /dev/null
+    uploaded=true
+    curl -sS --fail-with-body -A "$USER_AGENT" -H "Authorization: $MODRINTH_TOKEN" -o "$entry.response" \
+      -X POST "$MODRINTH_API/version" -F "data=<$entry.data;type=application/json" \
+      -F "file=@$jar;type=application/java-archive" || uploaded=false
   else
-    curl -sSf -A "$USER_AGENT" -H "X-Api-Token: $CURSEFORGE_TOKEN" -X POST \
+    uploaded=true
+    curl -sS --fail-with-body -A "$USER_AGENT" -H "X-Api-Token: $CURSEFORGE_TOKEN" -o "$entry.response" -X POST \
       "$CURSEFORGE_UPLOAD_API/projects/$(jq -r .project "$entry")/upload-file" \
-      -F "metadata=<$entry.data;type=application/json" -F "file=@$jar;type=application/java-archive" > /dev/null
+      -F "metadata=<$entry.data;type=application/json" -F "file=@$jar;type=application/java-archive" || uploaded=false
   fi
+  [ "$uploaded" = true ] || fail "$(basename "$jar"): $site refused the upload: $(cat "$entry.response" 2>/dev/null)"
   echo "$(basename "$jar"): published to $site"
 done
