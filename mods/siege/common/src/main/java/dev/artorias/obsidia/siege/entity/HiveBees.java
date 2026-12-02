@@ -16,15 +16,19 @@ import net.minecraft.world.entity.player.Player;
  * spectator), like a vanilla bee under universal anger; vanilla then makes that player the target of its anger.
  * Otherwise it stays a vanilla bee: it stings once, calms down like a vanilla bee, attacks no more and dies some time
  * later. A bee that never stings dies the configured lifetime
- * ({@link dev.artorias.obsidia.siege.config.CatapultConfig#beeLifetimeSeconds}) after it was loaded, so the bees of many
- * beehives never pile up in the world. The age is not saved, so a bee read from disk gets its full lifetime again; it
- * still never lives longer than that while loaded.
+ * ({@link dev.artorias.obsidia.siege.config.CatapultConfig#beeLifetimeSeconds}) after it was released, so the bees of
+ * many beehives never pile up in the world. Its age is saved with it ({@link HiveBee}), so unloading and loading its
+ * chunk does not give it a new lifetime.
  */
 public final class HiveBees {
     /**
      * Entity tag of a bee released by a beehive.
      */
     public static final String TAG = "obsidia_siege.hive_bee";
+    /**
+     * Key of the saved age of a bee released by a beehive, see {@link HiveBee}.
+     */
+    public static final String AGE_TAG = "obsidia_siege.hive_bee_age";
     /**
      * Priority of the extra target goal: after the bee's own reaction to being hurt (1), with its own anger target goal
      * (2), so neither is interrupted.
@@ -74,7 +78,7 @@ public final class HiveBees {
     /**
      * Keeps a bee angry until it stings: starts its vanilla anger time again whenever less than
      * {@link #ANGER_REFRESH_TICKS} is left; after its sting the bee calms down as in vanilla and is left alone. Kills
-     * the bee once it has been loaded for its configured lifetime, which is cached and read again only when the
+     * the bee once its age ({@link HiveBee}) reaches its configured lifetime, which is cached and read again only when the
      * settings change. A few checks on the ticks the bee's goals are updated; no flags, so it never blocks another
      * goal.
      */
@@ -115,7 +119,7 @@ public final class HiveBees {
                 this.lifetimeTicks = SiegeConfig.get().catapult.beeLifetimeSeconds * SharedConstants.TICKS_PER_SECOND;
             }
 
-            if (this.bee.tickCount >= this.lifetimeTicks) {
+            if (((HiveBee) this.bee).obsidia$getHiveAge() >= this.lifetimeTicks) {
                 this.bee.kill();
                 return;
             }

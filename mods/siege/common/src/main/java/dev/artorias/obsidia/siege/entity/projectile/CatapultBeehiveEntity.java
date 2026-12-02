@@ -14,7 +14,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Bee;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -118,16 +117,14 @@ public class CatapultBeehiveEntity extends SiegeProjectileEntity {
 
     /**
      * Deals the arrow damage to the entity, then breaks where the path entered its hitbox, so the bees start on the
-     * entity ({@link #breakOpen}). The point is taken before the vanilla hit, which may turn the beehive back. The stuck
-     * arrow count the vanilla hit raises is set back, since nothing stays stuck in the entity. A client stops the
-     * beehive like a vanilla arrow, so it does not fly on until the server removes it.
+     * entity ({@link #breakOpen}). The point is taken before the vanilla hit, which may turn the beehive back. A client
+     * stops the beehive like a vanilla arrow, so it does not fly on until the server removes it.
      *
      * @param result the entity that was hit
      */
     @Override
     protected void onHitEntity(EntityHitResult result) {
         Entity target = result.getEntity();
-        int arrows = target instanceof LivingEntity living ? living.getArrowCount() : 0;
         Vec3 from = position();
         Vec3 impact = ShapedEntities.hitBox(target).clip(from, from.add(getDeltaMovement())).orElse(from);
 
@@ -135,9 +132,6 @@ public class CatapultBeehiveEntity extends SiegeProjectileEntity {
 
         if (level().isClientSide)
             return;
-
-        if (target instanceof LivingEntity living && living.getArrowCount() != arrows)
-            living.setArrowCount(arrows);
 
         breakOpen(impact);
     }
