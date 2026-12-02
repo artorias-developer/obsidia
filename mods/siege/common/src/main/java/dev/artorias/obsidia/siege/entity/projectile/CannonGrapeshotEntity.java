@@ -8,7 +8,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
@@ -119,15 +118,13 @@ public class CannonGrapeshotEntity extends SiegeProjectileEntity {
 
     /**
      * Deals the arrow damage to the entity, then vanishes. The pellets of one shot reach a target together, so its
-     * damage cooldown is cleared first and every pellet counts. Vanilla counts a hit living entity's stuck arrows up; a
-     * pellet leaves none, so the count is set back.
+     * damage cooldown is cleared first and every pellet counts.
      *
      * @param result the entity that was hit
      */
     @Override
     protected void onHitEntity(EntityHitResult result) {
         Entity target = result.getEntity();
-        int arrows = target instanceof LivingEntity living ? living.getArrowCount() : 0;
 
         if (!level().isClientSide)
             target.invulnerableTime = 0;
@@ -136,9 +133,6 @@ public class CannonGrapeshotEntity extends SiegeProjectileEntity {
 
         if (level().isClientSide)
             return;
-
-        if (target instanceof LivingEntity living && living.getArrowCount() != arrows)
-            living.setArrowCount(arrows);
 
         discard();
     }

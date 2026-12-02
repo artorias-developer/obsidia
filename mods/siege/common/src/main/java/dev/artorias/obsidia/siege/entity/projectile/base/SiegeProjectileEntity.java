@@ -6,12 +6,16 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 /**
@@ -194,6 +198,58 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
      */
     public boolean isModAmmo() {
         return true;
+    }
+
+    /**
+     * Tells whether the projectile can come back as an item: picked up from the ground or dropped when it stops.
+     * Projectiles that explode, shatter or vanish on their first hit return {@code false}, so vanilla never drops their
+     * ammo when a target refuses the hit and the projectile stops dead, which would give the ammo back besides its
+     * effect.
+     *
+     * @return {@code false} unless a subclass can be picked up
+     */
+    protected boolean canBePickedUp() {
+        return false;
+    }
+
+    /**
+     * Tells whether a hit on a living entity leaves an arrow stuck in it, as vanilla arrows do.
+     *
+     * @return {@code false} unless a subclass is an arrow that sticks
+     */
+    protected boolean leavesStuckArrow() {
+        return false;
+    }
+
+    /**
+     * Sets the owner like vanilla, which lets players pick up the projectiles they shot, and forbids picking up a
+     * projectile that cannot be picked up ({@link #canBePickedUp()}).
+     *
+     * @param owner the new owner, or null
+     */
+    @Override
+    public void setOwner(@Nullable Entity owner) {
+        super.setOwner(owner);
+
+        if (!canBePickedUp())
+            this.pickup = Pickup.DISALLOWED;
+    }
+
+    /**
+     * Hits an entity like vanilla and, unless the projectile {@link #leavesStuckArrow()}, takes back the arrow vanilla
+     * sticks into every living entity a projectile hits, so balls, boulders and pots leave nothing in their targets.
+     *
+     * @param result the entity hit
+     */
+    @Override
+    protected void onHitEntity(EntityHitResult result) {
+        Entity target = result.getEntity();
+        int arrows = target instanceof LivingEntity living ? living.getArrowCount() : 0;
+
+        super.onHitEntity(result);
+
+        if (!level().isClientSide && !leavesStuckArrow() && target instanceof LivingEntity living && living.getArrowCount() != arrows)
+            living.setArrowCount(arrows);
     }
 
     /**
