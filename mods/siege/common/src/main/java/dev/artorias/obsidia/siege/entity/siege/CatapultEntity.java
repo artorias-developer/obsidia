@@ -339,6 +339,26 @@ public class CatapultEntity extends SiegeWeaponEntity {
     }
 
     /**
+     * The dry shot of the catapult sounds like a throw, so nothing plays when the gunner fires; the thump of the arm
+     * plays when it swings, see {@link #launchEmpty()}.
+     */
+    @Override
+    protected void playDryShotSound() {
+    }
+
+    /**
+     * Plays the thump of the arm at the cup when the arm of a dry shot swings, as loud and as deep as a throw with ammo,
+     * sent once by the server.
+     */
+    @Override
+    protected void launchEmpty() {
+        Vec3 slot = getAmmoSlotPosition();
+
+        level().playSound(null, slot.x, slot.y, slot.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, THROW_SOUND_VOLUME,
+                THROW_SOUND_PITCH);
+    }
+
+    /**
      * Turns a throw from {@code start} towards the point under the crosshair ({@link #getThrowTarget}) and picks the
      * speed that lands there ({@link #throwSpeedFor}). When the point is out of reach of the throw speeds
      * (or less than {@link #MIN_CONVERGENCE_AHEAD} in front of the start), it is thrown at the weakest or the strongest

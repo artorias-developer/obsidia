@@ -247,9 +247,9 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     private static final int POSE_KEY_SIZE = 3;
     private static final Map<String, WeaponShape> SHAPES = new HashMap<>();
     private static final float DRAW_SOUND_VOLUME = 1.0F;
-    private static final float DRAW_START_SOUND_PITCH = 0.6F;
-    private static final float DRAW_MIDDLE_SOUND_PITCH = 0.8F;
-    private static final float DRAW_END_SOUND_PITCH = 0.6F;
+    private static final float WHEEL_SOUND_VOLUME = 0.2F;
+    private static final float WHEEL_SOUND_PITCH = 0.5F;
+    private static final int WHEEL_SOUND_INTERVAL = 12;
     private static final float BREAK_SOUND_VOLUME = 0.5F;
     private static final float BREAK_SOUND_PITCH = 0.6F;
     private static final double BREAK_PARTICLE_SPREAD = 0.25;
@@ -348,6 +348,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     private float wheelAngle;
     private float wheelAngleO;
     private boolean clientWheelsStarted;
+    private int wheelSoundTicks = WHEEL_SOUND_INTERVAL;
     private int lerpSteps;
     @Nullable
     private AABB fluidCheckedBox;
@@ -514,12 +515,13 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     }
 
     /**
-     * Tells whether clients play the drawing sounds of a string weapon while it reloads, see {@link #tickClientState()}.
+     * Returns the sounds clients play while the weapon reloads, see {@link #tickClientState()}.
      *
-     * @return {@code true} unless a subclass has no drawing to hear
+     * @return {@link ReloadSounds#STRING} unless a subclass is drawn differently, or null for no reload sounds
      */
-    protected boolean playsDrawSounds() {
-        return true;
+    @Nullable
+    protected ReloadSounds getReloadSounds() {
+        return ReloadSounds.STRING;
     }
 
     /**
@@ -752,8 +754,9 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * Moves a passenger to another seat, when the player presses a seat key. Ignored unless the player rides the
      * weapon, the seat is free ({@link #isSeatFree}) and no other switch happened this tick, so spammed packets
      * switch at most once per tick. Taking the ammo seat sends the ammo lying there back, see {@link #takeAmmoSeat};
-     * asking for the empty ammo seat of an undrawn weapon is reported, see {@link #reportAmmoSeatNotReady}. Called on
-     * the server.
+     * asking for the empty ammo seat of an undrawn weapon is reported, see {@link #reportAmmoSeatNotReady}. A switch
+     * plays the sound of ammo put on the weapon, heard by everyone nearby; it happens at most once per tick, so it
+     * cannot be spammed. Called on the server.
      *
      * @param player passenger who wants to switch
      * @param seat   seat to move to, validated here
@@ -778,6 +781,9 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         } else {
             takeAmmoSeat(player);
         }
+
+        level().playSound(null, getX(), getY(), getZ(), SoundEvents.CHISELED_BOOKSHELF_INSERT, SoundSource.PLAYERS, AMMO_PLACE_SOUND_VOLUME,
+                AMMO_PLACE_SOUND_PITCH);
     }
 
     /**
@@ -1464,7 +1470,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      *     {@link #AMMO_REFILL_INTERVAL} ticks, e.g. after the gunner picks up arrows or comes back.</li>
      *     <li>Firing launches the projectile, or the passenger of the ammo seat, at
      *     {@link SiegeWeaponProperties#launchTicks()}, the moment the fire animation releases it (a weapon without ammo
-     *     strikes then, see {@link #strike}), and after {@link SiegeWeaponProperties#fireTicks()} leaves the weapon drawn while charges are left (see
+     *     strikes then, see {@link #strike}; a dry shot launches nothing, see {@link #launchEmpty()}), and after {@link SiegeWeaponProperties#fireTicks()} leaves the weapon drawn while charges are left (see
      *     {@link #getChargeCapacity()}), otherwise unloaded until the gunner
      *     loads it again, or starts drawing at once when the gunner pressed reload while it was firing. The fire animation itself is triggered in {@link #tryFire}.</li>
      * </ul>
@@ -1477,6 +1483,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
             tickLerp();
             tickClientAim();
             tickWheels();
+            tickWheelSound();
             tickClientState();
             tickClientBreaking();
             return;
@@ -1572,6 +1579,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
                 else if (this.stateTicks == this.properties.launchTicks() && !this.properties.usesAmmo()
                         && (!isAutopilot() || isLiveAutopilot()))
                     strike(getPresentFiringGunner());
+                else if (this.launchPending && this.stateTicks == this.properties.launchTicks() && this.properties.usesAmmo())
+                    launchEmpty();
 
                 if (this.stateTicks >= this.properties.fireTicks()) {
                     this.firingGunner = null;
@@ -1844,6 +1853,32 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     }
 
     /**
+     * Plays the rolling sound of a weapon with a {@link SiegeWeaponProperties#wheelRadius()} for this client only, from
+     * the positions it already receives, so it costs no packets: while the weapon moves on the ground, the low sound
+     * of a boat's paddles on land, wood rubbing and scraping over the ground, every {@link #WHEEL_SOUND_INTERVAL} ticks at the same volume
+     * and pitch, whatever the weapon, its speed or the ground. It sounds from the gunner seat ({@link #getSeatOffset}),
+     * so the gunner hears it equally loud on every weapon, however far the seat is from the weapon's position. The
+     * first sound comes as soon as it starts moving; a stop shorter than the interval does not bring the next one
+     * forward.
+     */
+    private void tickWheelSound() {
+        if (this.properties.wheelRadius() <= 0.0)
+            return;
+
+        if (this.wheelSoundTicks < WHEEL_SOUND_INTERVAL)
+            this.wheelSoundTicks++;
+
+        if (this.wheelSoundTicks < WHEEL_SOUND_INTERVAL || !onGround() || getX() == this.xo && getZ() == this.zo)
+            return;
+
+        Vec3 seat = position().add(getSeatOffset(getYRot() + getTurretYaw()));
+
+        this.wheelSoundTicks = 0;
+        level().playLocalSound(seat.x, seat.y, seat.z, SoundEvents.BOAT_PADDLE_LAND, SoundSource.NEUTRAL, WHEEL_SOUND_VOLUME,
+                WHEEL_SOUND_PITCH, false);
+    }
+
+    /**
      * Publishes the server's wheel angle for a client that starts tracking the weapon, see {@link #tickWheels()}.
      * Clients that already track it keep counting their own angle and ignore the value, so it is set only from
      * {@link #getAddEntityPacket} and sent only when it changed since the last time.
@@ -1867,9 +1902,9 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     /**
      * Client side reload progress and drawing sounds, derived from the synced state so the server sends no packets for
      * them. The reload is counted in ticks from the moment drawing starts (see {@link #getReloadProgress}).
-     * If the weapon {@link #playsDrawSounds()}, the drawing sound repeats every {@link #DRAW_SOUND_INTERVAL} ticks
-     * while drawing, the ratchet sound plays {@link #DRAW_END_SOUND_TICKS} ticks before the end and the closing sound
-     * plays when the state switches from drawing to drawn. Drawing seen from its middle (the weapon came into view)
+     * If the weapon has {@link #getReloadSounds()}, their repeated sound plays every {@link ReloadSounds#interval()}
+     * ticks while drawing, the finishing sound {@link #DRAW_END_SOUND_TICKS} ticks before the end and the closing
+     * sound when the state switches from drawing to drawn. Drawing seen from its middle (the weapon came into view)
      * continues from the ticks the server has already drawn ({@link #syncDrawTicks()}), so it looks and sounds the same
      * as for everyone else; only the network delay may shift it. While drawing is paused (see
      * {@link #isDrawingPaused()}) the counter stands still and no sound plays. When the client sees drawing start it
@@ -1888,8 +1923,10 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         if (state == STATE_RELOADING)
             this.clientReloadTicks = this.lastClientState == STATE_RELOADING ? this.clientReloadTicks + 1 : this.entityData.get(DATA_DRAW_TICKS);
 
-        if (playsDrawSounds())
-            playDrawSounds(state);
+        ReloadSounds sounds = getReloadSounds();
+
+        if (sounds != null)
+            playDrawSounds(state, sounds);
 
         this.lastClientState = state;
     }
@@ -1897,18 +1934,20 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     /**
      * Plays the drawing sounds for the current client state, see {@link #tickClientState()}.
      *
-     * @param state current synced state; the previous one is still in {@code lastClientState}
+     * @param state  current synced state; the previous one is still in {@code lastClientState}
+     * @param sounds sounds of this weapon's reload
      */
-    private void playDrawSounds(byte state) {
+    private void playDrawSounds(byte state, ReloadSounds sounds) {
         if (state == STATE_RELOADING) {
             int endSoundTick = getReloadTicks() - DRAW_END_SOUND_TICKS;
+            int interval = sounds.interval();
 
             if (this.clientReloadTicks == endSoundTick)
-                playLocalSound(SoundEvents.CROSSBOW_LOADING_MIDDLE.value(), DRAW_MIDDLE_SOUND_PITCH);
-            else if (this.clientReloadTicks % DRAW_SOUND_INTERVAL == 0 && this.clientReloadTicks + DRAW_SOUND_INTERVAL <= endSoundTick)
-                playLocalSound(SoundEvents.CROSSBOW_LOADING_START.value(), DRAW_START_SOUND_PITCH);
+                playLocalSound(sounds.finish(), sounds.finishPitch());
+            else if (this.clientReloadTicks % interval == 0 && this.clientReloadTicks + interval <= endSoundTick)
+                playLocalSound(sounds.repeat(), sounds.repeatPitch());
         } else if (state == STATE_LOADED && this.lastClientState == STATE_RELOADING) {
-            playLocalSound(SoundEvents.CROSSBOW_LOADING_END.value(), DRAW_END_SOUND_PITCH);
+            playLocalSound(sounds.closing(), sounds.closingPitch());
         }
     }
 
@@ -1977,13 +2016,14 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     }
 
     /**
-     * Plays a drawing sound at the weapon position for this client only.
+     * Plays a reload sound at the weapon position for this client only.
      *
-     * @param sound sound to play
+     * @param sound sound to play, or null to play nothing
      * @param pitch pitch of the sound
      */
-    private void playLocalSound(SoundEvent sound, float pitch) {
-        level().playLocalSound(getX(), getY(), getZ(), sound, SoundSource.PLAYERS, DRAW_SOUND_VOLUME, pitch, false);
+    private void playLocalSound(@Nullable SoundEvent sound, float pitch) {
+        if (sound != null)
+            level().playLocalSound(getX(), getY(), getZ(), sound, SoundSource.PLAYERS, DRAW_SOUND_VOLUME, pitch, false);
     }
 
     /**
@@ -2438,8 +2478,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * Makes the ammo ready right before a shot of a drawn weapon. A drawn weapon without ammo first takes it from the
      * selected cell (and a missing propellant from the inventory, see {@link #loadMissing}), so firing between two
      * refill attempts ({@link #AMMO_REFILL_INTERVAL}) still launches it. A passenger in the ammo seat is launched instead
-     * of ammo. If there is still neither, firing is a dry shot: the animation plays, the weapon ends up undrawn and the gunner sees what is
-     * missing above the hotbar ({@link #reportMissing}). Weapons that take their ammo at the shot override this to take
+     * of ammo. If there is still neither, firing is a dry shot: the animation plays, the weapon ends up undrawn, the gunner sees what is
+     * missing above the hotbar ({@link #reportMissing}) and the dry shot sound plays ({@link #playDryShotSound()}). Weapons that take their ammo at the shot override this to take
      * it and put it on the weapon with {@link #setLoadedAmmo}, or to refuse the shot.
      *
      * @param gunner player who pressed the fire key, riding this weapon
@@ -2450,11 +2490,27 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
         if (getLoadedAmmo().isEmpty() && getAmmoSeatPassenger() == null) {
             reportMissing(gunner, true, false);
-            level().playSound(null, getX(), getY(), getZ(), SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, DRY_FIRE_SOUND_VOLUME,
-                    DRY_FIRE_SOUND_PITCH);
+            playDryShotSound();
         }
 
         return true;
+    }
+
+    /**
+     * Plays the sound of a dry shot when the gunner fires a weapon without ammo, see {@link #prepareShot}: a high
+     * crossbow click sent once by the server.
+     */
+    protected void playDryShotSound() {
+        level().playSound(null, getX(), getY(), getZ(), SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, DRY_FIRE_SOUND_VOLUME,
+                DRY_FIRE_SOUND_PITCH);
+    }
+
+    /**
+     * Called once instead of a launch when a dry shot of a weapon that uses ammo reaches
+     * {@link SiegeWeaponProperties#launchTicks()}: the fire animation releases, but there is neither ammo nor a
+     * passenger to launch. Called on the server.
+     */
+    protected void launchEmpty() {
     }
 
     /**
