@@ -205,6 +205,26 @@ public class BallistaBoltEntity extends SiegeProjectileEntity {
     }
 
     /**
+     * A bolt stuck in the ground can be picked up like the arrow it was made from.
+     *
+     * @return always {@code true}
+     */
+    @Override
+    protected boolean canBePickedUp() {
+        return true;
+    }
+
+    /**
+     * A bolt is an arrow and stays stuck in the living entity it hits, as vanilla arrows do.
+     *
+     * @return always {@code true}
+     */
+    @Override
+    protected boolean leavesStuckArrow() {
+        return true;
+    }
+
+    /**
      * A vanilla arrow fired from the ballista deals exactly its base damage like every siege projectile, but shields
      * block it like a vanilla arrow.
      *
