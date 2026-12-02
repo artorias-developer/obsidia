@@ -2,7 +2,8 @@
 # per Minecraft version and loader, holding every mod jar of that version and loader, when a tag v<version> (v1.2.0) is
 # pushed. The tagged commit must be on a <minecraft version> branch and its CHANGELOG.md must have a section
 # "## <version>", which becomes the release notes. Every <minecraft version> branch is built as it is now, each in
-# its own worktree under minecraft/.
+# its own worktree under minecraft/. Before the release, tools/publish.sh uploads to Modrinth and CurseForge every mod
+# jar whose version is not on that site yet.
 
 name: release
 on:
@@ -51,6 +52,12 @@ jobs:
               zip -j "$RUNNER_TEMP/archives/Obsidia-$loader-$VERSION+$minecraft.zip" "$jar"
             done
           done
+      - name: publish new mod versions to modrinth and curseforge
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+        run: bash tools/publish.sh minecraft/*/
       - name: create release
         env:
           GH_TOKEN: ${{ github.token }}
