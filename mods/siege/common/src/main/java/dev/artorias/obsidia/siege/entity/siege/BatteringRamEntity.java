@@ -6,6 +6,7 @@ import dev.artorias.obsidia.core.mixin.DamageSourcesAccessor;
 import dev.artorias.obsidia.siege.config.BatteringRamConfig;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
 import dev.artorias.obsidia.siege.entity.projectile.base.SiegeProjectileEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.ReloadSounds;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponProperties;
 import dev.artorias.obsidia.siege.registry.ModDamageTypes;
@@ -107,6 +108,8 @@ public class BatteringRamEntity extends SiegeWeaponEntity {
     private static final double FEET_EPSILON = 1.0E-4;
     private static final float STRIKE_SOUND_VOLUME = 1.5F;
     private static final float STRIKE_SOUND_PITCH = 0.6F;
+    private static final float SWING_SOUND_VOLUME = 1.0F;
+    private static final float SWING_SOUND_PITCH = 0.5F;
     private static final int STRIKE_PARTICLES = 20;
     private static final double STRIKE_PARTICLE_SPREAD = 0.5;
     private static final double STRIKE_PARTICLE_SPEED = 0.1;
@@ -196,13 +199,13 @@ public class BatteringRamEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * The beam is pulled back by hand, without a string or ratchet to hear.
+     * The beam is pulled back on its ropes by hand, so it creaks deeply while it reloads.
      *
-     * @return always {@code false}
+     * @return {@link ReloadSounds#ROPE}
      */
     @Override
-    protected boolean playsDrawSounds() {
-        return false;
+    protected ReloadSounds getReloadSounds() {
+        return ReloadSounds.ROPE;
     }
 
     /**
@@ -241,7 +244,7 @@ public class BatteringRamEntity extends SiegeWeaponEntity {
      * ({@link #strikeEntities}) and damages the blocks in front of it ({@link #findStruckBlocks}). Blocks are damaged
      * only for a gunner who may build (not in adventure mode); mobs and players are hurt for any gunner. A strike that
      * hits anything plays the thud of a zombie hitting a wooden door, and one that touches a block also sends one burst
-     * of that block's particles; a strike that hits nothing swings in the air silently.
+     * of that block's particles; a strike that hits nothing swings in the air with a deep whoosh of a sweeping attack.
      *
      * A ram on the live autopilot of a load test ({@link #isLiveAutopilot()}) strikes without a gunner: nobody is
      * credited with the damage and the blocks are damaged without a player's build checks.
@@ -262,8 +265,11 @@ public class BatteringRamEntity extends SiegeWeaponEntity {
         boolean hitEntity = strikeEntities(level, gunner, slot.subtract(forward.scale(HEAD_LENGTH)), point, forward, config.strikeDamage);
         BlockState struck = findStruckBlocks(level, gunner, forward, point, config.hitsToBreak);
 
-        if (!hitEntity && struck == null)
+        if (!hitEntity && struck == null) {
+            level.playSound(null, point.x, point.y, point.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.BLOCKS, SWING_SOUND_VOLUME,
+                    SWING_SOUND_PITCH);
             return;
+        }
 
         level.playSound(null, point.x, point.y, point.z, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.BLOCKS, STRIKE_SOUND_VOLUME,
                 STRIKE_SOUND_PITCH);
