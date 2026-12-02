@@ -6,6 +6,7 @@ import dev.artorias.obsidia.siege.entity.projectile.CannonBallEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CannonGrapeshotEntity;
 import dev.artorias.obsidia.siege.entity.projectile.CannonSmokeShellEntity;
 import dev.artorias.obsidia.siege.entity.projectile.base.SiegeProjectileEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.ReloadSounds;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponProperties;
 import dev.artorias.obsidia.siege.registry.ModEntities;
@@ -155,13 +156,13 @@ public class CannonEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * The cannon has no string to draw, so it makes no drawing sounds.
+     * The cannon is swabbed and rammed, so it sounds of iron while it reloads.
      *
-     * @return always {@code false}
+     * @return {@link ReloadSounds#IRON}
      */
     @Override
-    protected boolean playsDrawSounds() {
-        return false;
+    protected ReloadSounds getReloadSounds() {
+        return ReloadSounds.IRON;
     }
 
     /**

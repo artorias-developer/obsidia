@@ -1,7 +1,7 @@
 # Publishes one GitHub release "Obsidia <version>" with one archive Obsidia-<loader>-<version>+<minecraft version>.zip
 # per Minecraft version and loader, holding every mod jar of that version and loader, when a tag v<version> (v1.2.0) is
-# pushed. The tagged commit must be on a <minecraft version>-main branch and its CHANGELOG.md must have a section
-# "## <version>", which becomes the release notes. Every <minecraft version>-main branch is built as it is now, each in
+# pushed. The tagged commit must be on a <minecraft version> branch and its CHANGELOG.md must have a section
+# "## <version>", which becomes the release notes. Every <minecraft version> branch is built as it is now, each in
 # its own worktree under minecraft/.
 
 name: release
@@ -23,16 +23,15 @@ jobs:
       - name: check the tag
         run: |
           version="${GITHUB_REF_NAME#v}"
-          git branch -r --contains "$GITHUB_SHA" --format='%(refname:short)' | grep -qE '^origin/[0-9.]+-main$' \
-            || { echo "::error::the tagged commit is not on a <minecraft version>-main branch"; exit 1; }
+          git branch -r --contains "$GITHUB_SHA" --format='%(refname:short)' | grep -qE '^origin/[0-9.]+$' \
+            || { echo "::error::the tagged commit is not on a <minecraft version> branch"; exit 1; }
           awk -v v="$version" '/^## /{f=($2==v);next} f' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           [ -s "$RUNNER_TEMP/notes.md" ] || { echo "::error::CHANGELOG.md has no section ## $version"; exit 1; }
           echo "VERSION=$version" >> "$GITHUB_ENV"
       - name: check out every minecraft version
         run: |
-          for branch in $(git branch -r --format='%(refname:short)' | grep -E '^origin/[0-9.]+-main$'); do
-            minecraft="${branch#origin/}"
-            git worktree add --detach "minecraft/${minecraft%-main}" "$branch"
+          for branch in $(git branch -r --format='%(refname:short)' | grep -E '^origin/[0-9.]+$'); do
+            git worktree add --detach "minecraft/${branch#origin/}" "$branch"
           done
       - name: validate gradle wrappers
         uses: gradle/actions/wrapper-validation@v6
