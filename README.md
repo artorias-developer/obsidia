@@ -26,7 +26,7 @@ Download the latest version to start playing, and let us know if something doesn
 
 ### Obsidia Core
 
-Shared library behind every Obsidia mod. It does nothing on its own: install it together with the Obsidia mods you want to play with.
+Shared library behind every Obsidia mod. It holds the code, items and features that the Obsidia mods share, so each of them stays small and they all work the same way. It does nothing on its own, so install it together with the Obsidia mods you want to play with.
 
 Download:
   - [CurseForge](https://www.curseforge.com/minecraft/mc-mods/obsidia-core)
@@ -36,7 +36,7 @@ Download:
 
 ### Obsidia Siege
 
-Adds siege weapons for attacking and defending castles. Place a weapon, take the gunner seat, aim, reload and fire.
+Adds various siege weapons for attacking and defending castles. Each weapon has its own unique mechanics, and almost all of them have several types of ammo for different tactics.
 
 Download:
   - [CurseForge](https://www.curseforge.com/minecraft/mc-mods/obsidia-siege)

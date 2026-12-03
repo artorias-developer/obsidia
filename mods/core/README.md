@@ -1,17 +1,17 @@
 # Obsidia Core
 
-**Obsidia Core** is the shared library behind every Obsidia mod. It does nothing on its own: install it together with the Obsidia mods you want to play with.
+Shared library behind every Obsidia mod. It holds the code, items and features that the Obsidia mods share, so each of them stays small and they all work the same way. It does nothing on its own, so install it together with the Obsidia mods you want to play with.
 
 ## What it provides
 
-- **Obsidia creative tab** with the items of all installed Obsidia mods in one place.
-- **Shared crafting materials** used by several Obsidia mods: Wooden Beam, Iron Ring, Wheel and Rope.
-- **In-game settings screen** for every Obsidia mod, available through Mod Menu. On a server the server's settings are used.
-- **Precise model hitboxes.** Large models are hit, aimed at, walked on and collided with by their real shape instead of a single box. The hitboxes are computed the same way on the server and on every client, so no extra network traffic is needed.
-- **Block damage.** Blocks can take several hits before breaking and show vanilla cracks that every nearby player sees.
-- **Recipes with item counts.** Recipes can ask for several items in one slot, and the recipe book, EMI and JEI all show and fill them.
-- **And much more** used by the other Obsidia mods.
+- One creative tab that gathers the items of all installed Obsidia mods.
+- Shared items that several Obsidia mods use in their recipes.
+- An in-game settings screen for every Obsidia mod in Mod Menu, which follows the server's settings when you play on a server.
+- Precise hitboxes that let you hit, aim at, walk on and bump into large models by their real shape instead of one big box.
+- Block damage that lets blocks take several hits before breaking and shows the cracks to every nearby player.
+- Recipes that can ask for several items in one slot and show and fill them correctly in the recipe book, EMI and JEI.
+- Many other shared features that the Obsidia mods rely on.
 
 ## Obsidia mods
 
-- **Obsidia Siege**: siege weapons for attacking and defending castles.
+- Obsidia Siege - siege weapons for attacking and defending castles.
