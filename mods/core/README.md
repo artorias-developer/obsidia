@@ -11,3 +11,7 @@
 - **Block damage.** Blocks can take several hits before breaking and show vanilla cracks that every nearby player sees.
 - **Recipes with item counts.** Recipes can ask for several items in one slot, and the recipe book, EMI and JEI all show and fill them.
 - **And much more** used by the other Obsidia mods.
+
+## Obsidia mods
+
+- **Obsidia Siege**: siege weapons for attacking and defending castles.
