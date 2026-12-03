@@ -1,5 +1,5 @@
 # Builds the project for every push to the version branch, merged pull requests included; update branches and
-# pull requests themselves are not built.
+# pull requests themselves are not built. The same push submits the Gradle dependency graph for Dependabot alerts.
 
 name: build
 on:
@@ -35,3 +35,18 @@ jobs:
         with:
           name: Obsidia
           path: artifacts/
+
+  dependencies:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+      - name: setup jdk
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: submit gradle dependency graph
+        uses: gradle/actions/dependency-submission@v6
