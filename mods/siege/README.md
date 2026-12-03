@@ -1,8 +1,10 @@
 # Obsidia Siege
 
-**Obsidia Siege** adds siege weapons for attacking and defending castles. Place a weapon, take the gunner seat, aim, reload and fire.
+Adds various siege weapons for attacking and defending castles. Each weapon has its own unique mechanics, and almost all of them have several types of ammo for different tactics.
 
 ## Siege weapons
+
+There are currently 7 siege weapons available.
 
 | Weapon | Description |
 |---|---|
@@ -16,6 +18,8 @@
 
 ## Ammo
 
+There are currently 11 types of ammo available for 4 weapons.
+
 | Weapon | Ammo |
 |---|---|
 | Ballista | Ballista Arrow, Bola, regular arrows |
@@ -25,19 +29,19 @@
 
 ## Features
 
-- **Real hitboxes.** Arrows, cannon balls and your aim hit the actual parts of each weapon, not a box around it. You can walk on the weapons, and they carry you when they turn or roll.
-- **Ride and operate.** Mount the gunner seat, aim with your view, reload and fire with your own keys. Weapons with wheels can be rolled. Some weapons have a second seat for a loader.
-- **Ammo selection.** Choose the loaded ammo from your inventory in an ammo bar that replaces the hotbar while you ride.
-- **Health and repair.** Weapons take damage and can be destroyed. Fix them with the **Repair Hammer**.
-- **Same for everyone.** Animations, sounds and effects look the same for every player, including players who arrive in the middle of a shot.
-- **Fully configurable.** Health, reload time, damage, spread, crater size, smoke radius, bee count and much more, per weapon, in an in-game settings screen.
+- Real hitboxes that let arrows, cannon balls and your aim hit the actual parts of each weapon, and let you walk on weapons that carry you when they turn or roll.
+- A gunner seat to aim with your view and reload and fire with your own keys, with wheels on some weapons to roll them and an extra seat on some.
+- An ammo bar that replaces the hotbar while you ride and lets you choose the loaded ammo from your inventory.
+- Weapon health, so weapons take damage, can be destroyed and can be fixed with the Repair Hammer.
+- Animations, sounds and effects that look the same for every player, including players who arrive in the middle of a shot.
+- Settings for health, reload time, damage, spread, crater size, smoke radius, bee count and much more for each weapon in an in-game settings screen.
 
 ## Compatibility
 
-- **Mod Menu**: settings screen.
-- **Jade**: shows the health of a siege weapon you look at.
-- **EMI** and **JEI**: recipes, including the item counts per slot.
+- Mod Menu - settings screen.
+- Jade - shows the health of a siege weapon you look at.
+- EMI and JEI - recipes, including the item counts per slot.
 
 ## Controls
 
-All keys are in the **Obsidia** category of the controls menu: reload, fire, adjust up and down, and switch seats.
+All keys are in the Obsidia category of the controls menu: reload, fire, adjust up and down, and switch seats.
