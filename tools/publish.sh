@@ -3,11 +3,11 @@
 # whose version is not on that site yet; every other jar is skipped. Usage: tools/publish.sh [--dry-run] <checkout>...
 # With --dry-run everything is checked and the metadata of every upload is printed, but nothing is uploaded.
 #
-# A mod mods/<name> is published to a site only when its gradle.properties has modrinth_id or curseforge_id
-# (curseforge_slug names it in the relations of the mods that depend on it); the version's changelog is the section
-# "## <mod_version>" of mods/<name>/CHANGELOG.md. Dependencies come from the depends (required) and suggests
-# (optional) of the jar's fabric.mod.json, mapped to site projects by SLUGS; its environment (* for client and
-# server, client, server) becomes the environment both sites require. Every jar is checked before the first
+# A mod mods/<name> is published only when its gradle.properties has publish_enabled=true, and to a site only when
+# it also has modrinth_id or curseforge_id (curseforge_slug names it in the relations of the mods that depend on
+# it); the version's changelog is the section "## <mod_version>" of mods/<name>/CHANGELOG.md. Dependencies come
+# from the depends (required) and suggests (optional) of the jar's fabric.mod.json, mapped to site projects by
+# SLUGS; its environment (* for client and server, client, server) becomes the environment both sites require. Every jar is checked before the first
 # upload, so a missing changelog section or an unknown dependency uploads nothing; a run that failed halfway can be
 # repeated and uploads only what is still missing.
 #
@@ -136,6 +136,10 @@ for checkout in "$@"; do
     loader="$(basename "$part")"
     mod="$(dirname "$part")"
     [ -n "${CF_LOADER_TYPES[$loader]:-}" ] || fail "$jar: unknown loader $loader"
+    if [ "$(property "$mod/gradle.properties" publish_enabled)" != true ]; then
+      echo "::notice::$(basename "$jar"): $mod has no publish_enabled=true, not published"
+      continue
+    fi
     metadata="$(unzip -p "$jar" fabric.mod.json)"
     version="$(jq -r .version <<< "$metadata")"
     mod_version="$(property "$mod/gradle.properties" mod_version)"

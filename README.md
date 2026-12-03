@@ -26,35 +26,31 @@ Download the latest version to start playing, and let us know if something doesn
 
 ### Obsidia Core
 
-The base of the Obsidia collection, required by every other Obsidia mod. It contains the shared content and features used across the collection: crafting materials, recipes, settings, controls and the Obsidia creative tab.
+Shared library behind every Obsidia mod. It does nothing on its own: install it together with the Obsidia mods you want to play with.
 
-Dependencies:
-  - [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) - provides the hooks the mod is built on.
-  - [AzureLib](https://www.curseforge.com/minecraft/mc-mods/azurelib) - renders and animates the models.
-
-Integrations:
-  - [EMI](https://www.curseforge.com/minecraft/mc-mods/emi) - shows Obsidia recipes and fills the crafting grid from them.
-  - [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) - shows Obsidia recipes and fills the crafting grid from them.
+Download:
+  - [CurseForge](https://www.curseforge.com/minecraft/mc-mods/obsidia-core)
+  - [Modrinth](https://modrinth.com/mod/obsidia-core)
 
 ---
 
 ### Obsidia Siege
 
-Adds siege weapons and their ammo for attacking and defending castles. Weapons are mounted, aimed and fired by the player, and their behavior can be adjusted in the settings.
+Adds siege weapons for attacking and defending castles. Place a weapon, take the gunner seat, aim, reload and fire.
 
-Dependencies:
-  - Obsidia Core - provides the shared content and features of the collection.
-
-Integrations:
-  - [Mod Menu](https://www.curseforge.com/minecraft/mc-mods/modmenu) - opens the mod settings from the mods list.
-  - [Jade](https://www.curseforge.com/minecraft/mc-mods/jade) - shows the health of the siege weapon you look at.
+Download:
+  - [CurseForge](https://www.curseforge.com/minecraft/mc-mods/obsidia-siege)
+  - [Modrinth](https://modrinth.com/mod/obsidia-siege)
 
 ## FAQ
 
 <details>
 <summary>Which Minecraft versions are supported?</summary>
 
-Obsidia currently supports Minecraft 1.21.1 on the Fabric loader.
+| Minecraft | Fabric |
+|---|---|
+| 1.21.1 | ✅ |
+| 1.20.1 | ✅ |
 
 </details>
 
