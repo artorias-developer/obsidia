@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "quilt_loader": {
+    "group": "dev.artorias.obsidia",
+    "id": "obsidia_core",
+    "version": "${version}",
+    "metadata": {
+      "name": "Obsidia Core",
+      "description": "The base of the Obsidia collection, required by every other Obsidia mod.",
+      "contributors": {
+        "artorias-developer": "Owner"
+      },
+      "contact": {
+        "homepage": "https://github.com/artorias-developer/obsidia",
+        "sources": "https://github.com/artorias-developer/obsidia",
+        "issues": "https://github.com/artorias-developer/obsidia/issues"
+      },
+      "license": "AGPL-3.0",
+      "icon": "assets/obsidia_core/icon.png"
+    },
+    "intermediate_mappings": "net.fabricmc:intermediary",
+    "entrypoints": {
+      "main": "dev.artorias.obsidia.core.quilt.ObsidiaCoreQuilt",
+      "client": "dev.artorias.obsidia.core.quilt.client.ObsidiaCoreQuiltClient",
+      "emi": "dev.artorias.obsidia.core.client.compat.emi.ObsidiaEmiPlugin",
+      "jei_mod_plugin": "dev.artorias.obsidia.core.client.compat.jei.ObsidiaJeiPlugin"
+    },
+    "depends": [
+      {
+        "id": "quilt_loader",
+        "versions": ">=0.30.2"
+      },
+      {
+        "id": "minecraft",
+        "versions": "~1.21.1"
+      },
+      {
+        "id": "java",
+        "versions": ">=21"
+      },
+      {
+        "id": "fabric-api",
+        "versions": "*"
+      },
+      {
+        "id": "azurelib",
+        "versions": ">=3.2.8"
+      },
+      {
+        "id": "emi",
+        "optional": true
+      },
+      {
+        "id": "jei",
+        "optional": true
+      }
+    ]
+  },
+  "mixin": [
+    "obsidia_core.mixins.json",
+    "obsidia_core.client.mixins.json"
+  ],
+  "minecraft": {
+    "environment": "*"
+  }
+}

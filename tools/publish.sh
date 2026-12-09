@@ -6,8 +6,9 @@
 # A mod mods/<name> is published only when its gradle.properties has publish_enabled=true, and to a site only when
 # it also has modrinth_id or curseforge_id (curseforge_slug names it in the relations of the mods that depend on
 # it); the version's changelog is the section "## <mod_version>" of mods/<name>/CHANGELOG.md. Dependencies come
-# from the depends (required) and suggests (optional) of the jar's fabric.mod.json, mapped to site projects by
-# SLUGS; its environment (* for client and server, client, server) becomes the environment both sites require. Every jar is checked before the first
+# from the depends (required) and suggests (optional) of the jar's fabric.mod.json, or from the depends of a Quilt
+# jar's quilt.mod.json (required, optional when marked so), mapped to site projects by SLUGS; its environment (* for
+# client and server, client, server) becomes the environment both sites require. Every jar is checked before the first
 # upload, so a missing changelog section or an unknown dependency uploads nothing; a run that failed halfway can be
 # repeated and uploads only what is still missing.
 #
@@ -27,9 +28,9 @@ declare -A SLUGS=(
   [emi]=emi
   [jei]=jei
 )
-declare -A IGNORED=([minecraft]=1 [fabricloader]=1 [java]=1)
-declare -A CF_LOADER_TYPES=([fabric]=4)
-declare -A CF_LOADER_NAMES=([fabric]=Fabric)
+declare -A IGNORED=([minecraft]=1 [fabricloader]=1 [quilt_loader]=1 [java]=1)
+declare -A CF_LOADER_TYPES=([fabric]=4 [quilt]=5)
+declare -A CF_LOADER_NAMES=([fabric]=Fabric [quilt]=Quilt)
 declare -A MODRINTH_ENVIRONMENTS=([*]=client_and_server [client]=client_only [server]=server_only)
 declare -A CF_ENVIRONMENTS=([*]="Client Server" [client]=Client [server]=Server)
 
@@ -45,6 +46,21 @@ fail() {
 
 property() {
   sed -n "s/^$2=//p" "$1" | tr -d '\r'
+}
+
+# Prints the metadata of a mod jar in the shape of fabric.mod.json (version, name, environment, depends, suggests),
+# read from quilt.mod.json for the Quilt loader
+jar_metadata() {
+  local jar="$1" loader="$2"
+  if [ "$loader" = quilt ]; then
+    unzip -p "$jar" quilt.mod.json | jq '.quilt_loader as $q
+      | [$q.depends[]? | if type == "string" then {id: .} else . end] as $deps
+      | {version: $q.version, name: $q.metadata.name, environment: (.minecraft.environment // "*"),
+        depends: ([$deps[] | select(.optional != true) | {(.id): "*"}] | add // {}),
+        suggests: ([$deps[] | select(.optional == true) | {(.id): "*"}] | add // {})}'
+  else
+    unzip -p "$jar" fabric.mod.json
+  fi
 }
 
 modrinth() {
@@ -140,7 +156,7 @@ for checkout in "$@"; do
       echo "::notice::$(basename "$jar"): $mod has no publish_enabled=true, not published"
       continue
     fi
-    metadata="$(unzip -p "$jar" fabric.mod.json)"
+    metadata="$(jar_metadata "$jar" "$loader")"
     version="$(jq -r .version <<< "$metadata")"
     mod_version="$(property "$mod/gradle.properties" mod_version)"
     minecraft="${version#*+}"

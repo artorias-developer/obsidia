@@ -1,4 +1,4 @@
-package dev.artorias.obsidia.siege.fabric.client.compat;
+package dev.artorias.obsidia.siege.client.compat;
 
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
@@ -21,7 +21,8 @@ import snownee.jade.impl.ui.HealthElement;
 @WailaPlugin
 public class JadeIntegration implements IWailaPlugin {
     /**
-     * Creates the integration. Jade instantiates it through the {@code jade} entrypoint.
+     * Creates the integration. Jade instantiates it through the {@code jade} entrypoint in the mod metadata of every
+     * loader part.
      */
     public JadeIntegration() {
     }
