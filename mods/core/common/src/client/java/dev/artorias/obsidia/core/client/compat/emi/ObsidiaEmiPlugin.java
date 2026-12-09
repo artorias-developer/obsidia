@@ -1,4 +1,4 @@
-package dev.artorias.obsidia.core.fabric.client.compat.emi;
+package dev.artorias.obsidia.core.client.compat.emi;
 
 import dev.artorias.obsidia.core.recipe.CountedShapedRecipe;
 import dev.emi.emi.api.EmiPlugin;
@@ -25,7 +25,8 @@ public class ObsidiaEmiPlugin implements EmiPlugin {
     private static final int GRID_SIZE = 3;
 
     /**
-     * Creates the plugin. EMI instantiates it through the {@code emi} entrypoint in {@code fabric.mod.json}.
+     * Creates the plugin. EMI instantiates it through the {@code emi} entrypoint in the mod metadata of every loader
+     * part.
      */
     public ObsidiaEmiPlugin() {
     }
