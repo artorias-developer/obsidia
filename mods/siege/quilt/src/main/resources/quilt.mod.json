@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "quilt_loader": {
+    "group": "dev.artorias.obsidia",
+    "id": "obsidia_siege",
+    "version": "${version}",
+    "metadata": {
+      "name": "Obsidia Siege",
+      "description": "Adds siege weapons for attacking and defending castles.",
+      "contributors": {
+        "artorias-developer": "Owner"
+      },
+      "contact": {
+        "homepage": "https://github.com/artorias-developer/obsidia",
+        "sources": "https://github.com/artorias-developer/obsidia",
+        "issues": "https://github.com/artorias-developer/obsidia/issues"
+      },
+      "license": "AGPL-3.0",
+      "icon": "assets/obsidia_siege/icon.png"
+    },
+    "intermediate_mappings": "net.fabricmc:intermediary",
+    "entrypoints": {
+      "main": "dev.artorias.obsidia.siege.quilt.ObsidiaSiegeQuilt",
+      "client": "dev.artorias.obsidia.siege.quilt.client.ObsidiaSiegeQuiltClient",
+      "modmenu": "dev.artorias.obsidia.siege.quilt.client.compat.ModMenuIntegration",
+      "jade": "dev.artorias.obsidia.siege.client.compat.JadeIntegration"
+    },
+    "depends": [
+      {
+        "id": "quilt_loader",
+        "versions": ">=0.30.2"
+      },
+      {
+        "id": "minecraft",
+        "versions": "~1.21.1"
+      },
+      {
+        "id": "java",
+        "versions": ">=21"
+      },
+      {
+        "id": "fabric-api",
+        "versions": "*"
+      },
+      {
+        "id": "azurelib",
+        "versions": ">=3.2.8"
+      },
+      {
+        "id": "obsidia_core",
+        "versions": ">=${core_version}"
+      },
+      {
+        "id": "modmenu",
+        "optional": true
+      },
+      {
+        "id": "jade",
+        "optional": true
+      }
+    ]
+  },
+  "mixin": [
+    "obsidia_siege.mixins.json",
+    "obsidia_siege.client.mixins.json"
+  ],
+  "minecraft": {
+    "environment": "*"
+  },
+  "modmenu": {
+    "parent": "obsidia_core"
+  }
+}

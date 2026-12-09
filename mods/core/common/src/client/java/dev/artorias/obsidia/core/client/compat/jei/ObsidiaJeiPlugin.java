@@ -1,4 +1,4 @@
-package dev.artorias.obsidia.core.fabric.client.compat.jei;
+package dev.artorias.obsidia.core.client.compat.jei;
 
 import dev.artorias.obsidia.core.ObsidiaCore;
 import dev.artorias.obsidia.core.recipe.CountedShapedRecipe;
@@ -27,7 +27,8 @@ public class ObsidiaJeiPlugin implements IModPlugin {
     private static final ResourceLocation UID = ObsidiaCore.REGISTRAR.id("jei_plugin");
 
     /**
-     * Creates the plugin. JEI instantiates it through the {@code jei_mod_plugin} entrypoint in {@code fabric.mod.json}.
+     * Creates the plugin. JEI instantiates it through the {@code jei_mod_plugin} entrypoint in the mod metadata of
+     * every loader part.
      */
     public ObsidiaJeiPlugin() {
     }
