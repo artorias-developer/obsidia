@@ -29,7 +29,7 @@
       "dev.artorias.obsidia.siege.fabric.client.compat.ModMenuIntegration"
     ],
     "jade": [
-      "dev.artorias.obsidia.siege.fabric.client.compat.JadeIntegration"
+      "dev.artorias.obsidia.siege.client.compat.JadeIntegration"
     ]
   },
   "mixins": [

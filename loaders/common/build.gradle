@@ -1,0 +1,106 @@
+// Common: sets up the common part of every mod (mods/<name>/common), which holds the code shared by all loaders,
+// compiles against vanilla only and is never run or shipped on its own: its sources are compiled into every loader
+// jar. Versions live in gradle.properties next to this file.
+
+def loader = project
+def commonProjects = rootProject.subprojects.findAll { it.parent?.parent?.path == ':mods' && it.name == 'common' }
+
+// Sets up a project built with Loom: Mojang mappings, the client classes apart from the server ones and Java 17
+def setUpLoom = { Project target ->
+	configure(target) {
+		apply plugin: 'net.fabricmc.fabric-loom-remap'
+
+		loom {
+			splitEnvironmentSourceSets()
+		}
+
+		dependencies {
+			minecraft "com.mojang:minecraft:${loader.minecraft_version}"
+			mappings loom.officialMojangMappings()
+		}
+
+		tasks.withType(JavaCompile).configureEach {
+			it.options.release = 17
+		}
+
+		java {
+			sourceCompatibility = JavaVersion.VERSION_17
+			targetCompatibility = JavaVersion.VERSION_17
+		}
+	}
+}
+
+// Makes the common part of another mod (and its client classes) available to a common part
+def dependOnCommon = { Project target, String path ->
+	def dependency = project(path)
+
+	target.evaluationDependsOn(path)
+	target.dependencies {
+		implementation dependency.sourceSets.main.output
+		clientImplementation dependency.sourceSets.client.output
+	}
+}
+
+commonProjects.each { setUpLoom(it) }
+
+configure(commonProjects) {
+	// A mod's version is its own mod_version plus the Minecraft version of the branch: 1.2.0+1.21.1
+	version = "${project.mod_version}+${loader.minecraft_version}"
+	// Parts of different mods share their names (common, fabric, quilt), so each mod gets its own group to keep their
+	// project dependencies apart
+	group = "${loader.group}.${project.parent.name}"
+
+	repositories {
+		maven {
+			name = "AzureLib"
+			url = "https://maven.azuredoom.com/mods"
+			content {
+				includeGroupAndSubgroups("mod.azure")
+			}
+		}
+		maven {
+			name = "TerraformersMC"
+			url = "https://maven.terraformersmc.com/releases/"
+			content {
+				includeGroup("dev.emi")
+			}
+		}
+		maven {
+			name = "Modrinth"
+			url = "https://api.modrinth.com/maven"
+			content {
+				includeGroup("maven.modrinth")
+			}
+		}
+		maven {
+			name = "BlameJared"
+			url = "https://maven.blamejared.com/"
+			content {
+				includeGroup("mezz.jei")
+			}
+		}
+	}
+
+	sourceSets.main.resources.srcDir 'src/main/generated'
+
+	dependencies {
+		compileOnly "net.fabricmc:sponge-mixin:${loader.mixin_version}"
+		compileOnly "io.github.llamalad7:mixinextras-common:${loader.mixinextras_version}"
+		// AzureLib publishes its 1.20.1 common artifact with Forge (SRG) names, so the common part compiles against the
+		// Fabric artifact, which holds the same common classes and is remapped to Mojang names by Loom
+		modCompileOnly "mod.azure.azurelib:azurelib-fabric-${loader.minecraft_version}:${loader.azurelib_version}"
+
+		// Integrations with optional mods, compiled against their APIs shared by all loaders; Jade has none, so the
+		// classes of one of its loader jars are used, which Loom maps to Mojang names
+		clientCompileOnly "mezz.jei:jei-${loader.minecraft_version}-common-api:${loader.jei_version}"
+		clientCompileOnly "dev.emi:emi-xplat-mojmap:${loader.emi_version}:api"
+		modClientCompileOnly "maven.modrinth:jade:${loader.jade_version}"
+	}
+
+	loom.runs.clear()
+	tasks.named("jar") { enabled = false }
+	tasks.named("remapJar") { enabled = false }
+}
+
+// Every mod depends on the core and on no other mod
+commonProjects.findAll { it.path != ':mods:core:common' }.each { dependOnCommon(it, ':mods:core:common') }

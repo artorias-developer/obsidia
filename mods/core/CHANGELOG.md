@@ -3,6 +3,10 @@
 One section per version of the mod (`## <mod_version>`); it becomes the changelog of that version on Modrinth and
 CurseForge.
 
+## 1.1.0
+
+- Quilt support.
+
 ## 1.0.0
 
 - First release.
