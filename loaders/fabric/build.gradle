@@ -103,7 +103,6 @@ configure([project] + fabricProjects) {
 
 		// Jade: optional, shows what the player looks at; siege weapons add their health to it
 		modCompileOnly "maven.modrinth:jade:${loader.jade_version}"
-		modLocalRuntime "maven.modrinth:jade:${loader.jade_version}"
 
 		// EMI and JEI: optional recipe viewers; the game runs with the one named by recipe_viewer (emi, jei or none)
 		modCompileOnly "dev.emi:emi-fabric:${loader.emi_version}:api"
@@ -212,6 +211,11 @@ configure(fabricProjects) {
 fabricProjects.findAll { it.path != ':mods:core:fabric' }.each { dependOnMod(it, ':mods:core:fabric') }
 
 fabricProjects.each { dependOnMod(project, it.path) }
+
+// Jade runs with the client only: it loads the jade entrypoints on the server too, and the siege one is a client class
+dependencies {
+	modClientRuntimeOnly "maven.modrinth:jade:${loader.jade_version}"
+}
 
 // The game runs in run/ next to this file, apart from the Quilt run
 loom {
