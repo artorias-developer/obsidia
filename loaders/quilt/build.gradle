@@ -148,9 +148,16 @@ configure(quiltProjects) {
 
 	tasks.named("compileJava", JavaCompile) { source(common.sourceSets.main.java) }
 	tasks.named("compileClientJava", JavaCompile) { source(common.sourceSets.client.java) }
-	// The cache of the data generator stays out of the jar
-	tasks.named("processResources", ProcessResources) { from(common.sourceSets.main.resources) { exclude '.cache/**' } }
-	tasks.named("processClientResources", ProcessResources) { from(common.sourceSets.client.resources) }
+	// The cache of the data generator stays out of the jar. quilt.mod.json cannot limit a mixin config to the client,
+	// so the client config goes with the main resources, where the dedicated server finds it too; its mixins are all
+	// in its client list, which Mixin applies only on the client
+	tasks.named("processResources", ProcessResources) {
+		from(common.sourceSets.main.resources) { exclude '.cache/**' }
+		from(common.sourceSets.client.resources) { include "${modId}.client.mixins.json" }
+	}
+	tasks.named("processClientResources", ProcessResources) {
+		from(common.sourceSets.client.resources) { exclude "${modId}.client.mixins.json" }
+	}
 
 	// The jar name carries the loader: obsidia_siege-quilt-1.2.0+1.21.1.jar
 	base {
