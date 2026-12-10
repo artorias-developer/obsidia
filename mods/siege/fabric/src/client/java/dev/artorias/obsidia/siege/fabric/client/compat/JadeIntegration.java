@@ -1,4 +1,4 @@
-package dev.artorias.obsidia.siege.client.compat;
+package dev.artorias.obsidia.siege.fabric.client.compat;
 
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
@@ -14,15 +14,14 @@ import snownee.jade.impl.ui.HealthElement;
 
 /**
  * Jade integration: shows the health of the siege weapon the player looks at with the same hearts Jade draws for mobs,
- * whose built-in health line covers only living entities. Registered through the {@code jade} entrypoint, which is only
- * read when Jade is installed, so Jade stays an optional dependency. Client only: the health and maximum health are
- * already synced to clients, so the server sends nothing for it.
+ * whose built-in health line covers only living entities. Registered through the {@code jade} entrypoint, which is
+ * only read when Jade is installed, so Jade stays an optional dependency. Client only: the health and maximum health
+ * are already synced to clients, so the server sends nothing for it.
  */
 @WailaPlugin
 public class JadeIntegration implements IWailaPlugin {
     /**
-     * Creates the integration. Jade instantiates it through the {@code jade} entrypoint in the mod metadata of every
-     * loader part.
+     * Creates the integration. Jade instantiates it through the {@code jade} entrypoint.
      */
     public JadeIntegration() {
     }
