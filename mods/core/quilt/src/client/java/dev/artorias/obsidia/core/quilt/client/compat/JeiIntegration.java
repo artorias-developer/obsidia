@@ -1,4 +1,4 @@
-package dev.artorias.obsidia.core.client.compat.jei;
+package dev.artorias.obsidia.core.quilt.client.compat;
 
 import dev.artorias.obsidia.core.ObsidiaCore;
 import dev.artorias.obsidia.core.recipe.CountedShapedRecipe;
@@ -18,19 +18,18 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * JEI integration (optional {@code jei_mod_plugin} entrypoint, loaded only with JEI): shows every
- * {@link CountedShapedRecipe} in the crafting category with its required counts. JEI picks the extension registered
- * for the exact recipe class over its generic crafting one; the counts also make JEI's transfer button move the right
- * number of items.
+ * JEI integration: shows every {@link CountedShapedRecipe} in the crafting category with its required counts. JEI
+ * picks the extension registered for the exact recipe class over its generic crafting one; the counts also make JEI's
+ * transfer button move the right number of items. Registered through the {@code jei_mod_plugin} entrypoint, which is
+ * only read when JEI is installed, so JEI stays an optional dependency.
  */
-public class ObsidiaJeiPlugin implements IModPlugin {
+public class JeiIntegration implements IModPlugin {
     private static final ResourceLocation UID = ObsidiaCore.REGISTRAR.id("jei_plugin");
 
     /**
-     * Creates the plugin. JEI instantiates it through the {@code jei_mod_plugin} entrypoint in the mod metadata of
-     * every loader part.
+     * Creates the integration. JEI instantiates it through the {@code jei_mod_plugin} entrypoint.
      */
-    public ObsidiaJeiPlugin() {
+    public JeiIntegration() {
     }
 
     /**

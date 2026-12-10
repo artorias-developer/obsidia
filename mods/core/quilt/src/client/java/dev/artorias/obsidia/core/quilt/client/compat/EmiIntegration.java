@@ -1,4 +1,4 @@
-package dev.artorias.obsidia.core.client.compat.emi;
+package dev.artorias.obsidia.core.quilt.client.compat;
 
 import dev.artorias.obsidia.core.recipe.CountedShapedRecipe;
 import dev.emi.emi.api.EmiPlugin;
@@ -18,18 +18,18 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * EMI integration (optional {@code emi} entrypoint, loaded only with EMI): shows every {@link CountedShapedRecipe}
- * with its required counts. EMI lists it as a plain shaped recipe on its own, with one item per cell, so that entry
- * is replaced; the counts also make EMI's fill button move the right number of items.
+ * EMI integration: shows every {@link CountedShapedRecipe} with its required counts. EMI lists it as a plain shaped
+ * recipe on its own, with one item per cell, so that entry is replaced; the counts also make EMI's fill button move the
+ * right number of items. Registered through the {@code emi} entrypoint, which is only read when EMI is installed, so
+ * EMI stays an optional dependency.
  */
-public class ObsidiaEmiPlugin implements EmiPlugin {
+public class EmiIntegration implements EmiPlugin {
     private static final int GRID_SIZE = 3;
 
     /**
-     * Creates the plugin. EMI instantiates it through the {@code emi} entrypoint in the mod metadata of every loader
-     * part.
+     * Creates the integration. EMI instantiates it through the {@code emi} entrypoint.
      */
-    public ObsidiaEmiPlugin() {
+    public EmiIntegration() {
     }
 
     /**
