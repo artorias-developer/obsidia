@@ -2,66 +2,162 @@
 # per Minecraft version and loader, holding every mod jar of that version and loader, when a tag v<version> (v1.2.0) is
 # pushed. The tagged commit must be on a <minecraft version> branch and its CHANGELOG.md must have a section
 # "## <version>", which becomes the release notes. Every <minecraft version> branch is built as it is now, each in
-# its own worktree under minecraft/. Before the release, tools/publish.sh uploads to Modrinth and CurseForge every mod
-# jar whose version is not on that site yet.
+# its own worktree under minecraft/. Before the release, tools/publish.py uploads every mod jar whose version is not
+# on the site yet, in the environments Modrinth and CurseForge, which keep a ledger of the uploads in the cache.
 
-name: release
+name: Release
 on:
   push:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
+  build:
+    name: Build
     runs-on: ubuntu-24.04
-    environment: release
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
     steps:
-      - name: checkout repository
+      - name: Checkout repository
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - name: check the tag
+      - name: Check the tag
+        id: tag
         run: |
           version="${GITHUB_REF_NAME#v}"
           git branch -r --contains "$GITHUB_SHA" --format='%(refname:short)' | grep -qE '^origin/[0-9.]+$' \
             || { echo "::error::the tagged commit is not on a <minecraft version> branch"; exit 1; }
-          awk -v v="$version" '/^## /{f=($2==v);next} f' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          [ -s "$RUNNER_TEMP/notes.md" ] || { echo "::error::CHANGELOG.md has no section ## $version"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/release/archives"
+          awk -v v="$version" '/^## /{f=($2==v);next} f' CHANGELOG.md > "$RUNNER_TEMP/release/notes.md"
+          [ -s "$RUNNER_TEMP/release/notes.md" ] || { echo "::error::CHANGELOG.md has no section ## $version"; exit 1; }
           echo "VERSION=$version" >> "$GITHUB_ENV"
-      - name: check out every minecraft version
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Check out every Minecraft version
         run: |
           for branch in $(git branch -r --format='%(refname:short)' | grep -E '^origin/[0-9.]+$'); do
             git worktree add --detach "minecraft/${branch#origin/}" "$branch"
           done
-      - name: validate gradle wrappers
+      - name: Validate Gradle wrappers
         uses: gradle/actions/wrapper-validation@v6
-      - name: setup jdk
+      - name: Set up JDK
         uses: actions/setup-java@v5
         with:
           java-version: '25'
           distribution: 'microsoft'
-      - name: build every minecraft version
+      - name: Build every Minecraft version
         run: |
-          mkdir -p "$RUNNER_TEMP/archives"
           for dir in minecraft/*/; do
             minecraft="$(basename "$dir")"
             (cd "$dir" && chmod +x gradlew && ./gradlew build)
             for jar in $(find "$dir/mods" -path '*/build/libs/*.jar' ! -name '*-sources.jar'); do
               loader="$(basename "$(dirname "$(dirname "$(dirname "$jar")")")")"
-              zip -j "$RUNNER_TEMP/archives/Obsidia-$loader-$VERSION+$minecraft.zip" "$jar"
+              zip -j "$RUNNER_TEMP/release/archives/Obsidia-$loader-$VERSION+$minecraft.zip" "$jar"
             done
           done
-      - name: publish new mod versions to modrinth and curseforge
+      - name: Upload the mods
+        uses: actions/upload-artifact@v7
+        with:
+          name: mods
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            minecraft/*/mods/*/gradle.properties
+            minecraft/*/mods/*/CHANGELOG.md
+            minecraft/*/mods/*/*/build/libs/*.jar
+            !minecraft/*/mods/*/*/build/libs/*-sources.jar
+      - name: Upload the release
+        uses: actions/upload-artifact@v7
+        with:
+          name: release
+          retention-days: 7
+          if-no-files-found: error
+          path: ${{ runner.temp }}/release/
+
+  modrinth:
+    name: Modrinth
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: Modrinth
+      url: https://modrinth.com/mod/9WPZMYs8
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Download the mods
+        uses: actions/download-artifact@v8
+        with:
+          name: mods
+          path: minecraft
+      - name: Restore the ledger
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/ledger
+          key: modrinth-ledger-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: modrinth-ledger-
+      - name: Publish new mod versions
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: python3 tools/publish.py --site modrinth --ledger "$RUNNER_TEMP/ledger" minecraft/*/
+      - name: Save the ledger
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/ledger
+          key: modrinth-ledger-${{ github.run_id }}-${{ github.run_attempt }}
+
+  curseforge:
+    name: CurseForge
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: CurseForge
+      url: https://www.curseforge.com/minecraft/mc-mods/obsidia-core
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Download the mods
+        uses: actions/download-artifact@v8
+        with:
+          name: mods
+          path: minecraft
+      - name: Restore the ledger
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/ledger
+          key: curseforge-ledger-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: curseforge-ledger-
+      - name: Publish new mod versions
+        env:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
           CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
-        run: bash tools/publish.sh minecraft/*/
-      - name: create release
+        run: python3 tools/publish.py --site curseforge --ledger "$RUNNER_TEMP/ledger" minecraft/*/
+      - name: Save the ledger
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/ledger
+          key: curseforge-ledger-${{ github.run_id }}-${{ github.run_attempt }}
+
+  release:
+    name: Release
+    needs: [build, modrinth, curseforge]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download the release
+        uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/archives/*.zip --title "Obsidia $VERSION" \
-            --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
+          gh release create "$GITHUB_REF_NAME" release/archives/*.zip --title "Obsidia $VERSION" \
+            --notes-file release/notes.md --verify-tag
