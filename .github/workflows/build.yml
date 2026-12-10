@@ -1,7 +1,7 @@
 # Builds the project for every push to the version branch, merged pull requests included; update branches and
 # pull requests themselves are not built. The same push submits the Gradle dependency graph for Dependabot alerts.
 
-name: build
+name: Build
 on:
   push:
     branches: ['1.20.1']
@@ -11,42 +11,44 @@ permissions:
 
 jobs:
   build:
+    name: Build
     runs-on: ubuntu-24.04
     steps:
-      - name: checkout repository
+      - name: Checkout repository
         uses: actions/checkout@v6
-      - name: validate gradle wrapper
+      - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@v6
-      - name: setup jdk
+      - name: Set up JDK
         uses: actions/setup-java@v5
         with:
           java-version: '25'
           distribution: 'microsoft'
-      - name: make gradle wrapper executable
+      - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
-      - name: build
+      - name: Build
         run: ./gradlew build
-      - name: collect mod jars
+      - name: Collect mod jars
         run: |
           mkdir -p artifacts
           find mods -path '*/build/libs/*.jar' ! -name '*-sources.jar' -exec cp {} artifacts/ \;
-      - name: capture build artifacts
+      - name: Upload the mods
         uses: actions/upload-artifact@v7
         with:
           name: Obsidia
           path: artifacts/
 
   dependencies:
+    name: Dependencies
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
-      - name: checkout repository
+      - name: Checkout repository
         uses: actions/checkout@v6
-      - name: setup jdk
+      - name: Set up JDK
         uses: actions/setup-java@v5
         with:
           java-version: '25'
           distribution: 'microsoft'
-      - name: submit gradle dependency graph
+      - name: Submit Gradle dependency graph
         uses: gradle/actions/dependency-submission@v6
