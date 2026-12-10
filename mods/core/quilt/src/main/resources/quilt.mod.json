@@ -22,8 +22,8 @@
     "entrypoints": {
       "main": "dev.artorias.obsidia.core.quilt.ObsidiaCoreQuilt",
       "client": "dev.artorias.obsidia.core.quilt.client.ObsidiaCoreQuiltClient",
-      "emi": "dev.artorias.obsidia.core.client.compat.emi.ObsidiaEmiPlugin",
-      "jei_mod_plugin": "dev.artorias.obsidia.core.client.compat.jei.ObsidiaJeiPlugin"
+      "emi": "dev.artorias.obsidia.core.quilt.client.compat.EmiIntegration",
+      "jei_mod_plugin": "dev.artorias.obsidia.core.quilt.client.compat.JeiIntegration"
     },
     "depends": [
       {

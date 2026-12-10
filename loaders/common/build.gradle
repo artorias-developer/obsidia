@@ -58,27 +58,6 @@ configure(commonProjects) {
 				includeGroupAndSubgroups("mod.azure")
 			}
 		}
-		maven {
-			name = "TerraformersMC"
-			url = "https://maven.terraformersmc.com/releases/"
-			content {
-				includeGroup("dev.emi")
-			}
-		}
-		maven {
-			name = "Modrinth"
-			url = "https://api.modrinth.com/maven"
-			content {
-				includeGroup("maven.modrinth")
-			}
-		}
-		maven {
-			name = "BlameJared"
-			url = "https://maven.blamejared.com/"
-			content {
-				includeGroup("mezz.jei")
-			}
-		}
 	}
 
 	sourceSets.main.resources.srcDir 'src/main/generated'
@@ -89,12 +68,6 @@ configure(commonProjects) {
 		// AzureLib publishes its 1.20.1 common artifact with Forge (SRG) names, so the common part compiles against the
 		// Fabric artifact, which holds the same common classes and is remapped to Mojang names by Loom
 		modCompileOnly "mod.azure.azurelib:azurelib-fabric-${loader.minecraft_version}:${loader.azurelib_version}"
-
-		// Integrations with optional mods, compiled against their APIs shared by all loaders; Jade has none, so the
-		// classes of one of its loader jars are used, which Loom maps to Mojang names
-		clientCompileOnly "mezz.jei:jei-${loader.minecraft_version}-common-api:${loader.jei_version}"
-		clientCompileOnly "dev.emi:emi-xplat-mojmap:${loader.emi_version}:api"
-		modClientCompileOnly "maven.modrinth:jade:${loader.jade_version}"
 	}
 
 	loom.runs.clear()

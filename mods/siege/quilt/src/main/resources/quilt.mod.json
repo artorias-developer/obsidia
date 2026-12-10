@@ -23,7 +23,7 @@
       "main": "dev.artorias.obsidia.siege.quilt.ObsidiaSiegeQuilt",
       "client": "dev.artorias.obsidia.siege.quilt.client.ObsidiaSiegeQuiltClient",
       "modmenu": "dev.artorias.obsidia.siege.quilt.client.compat.ModMenuIntegration",
-      "jade": "dev.artorias.obsidia.siege.client.compat.JadeIntegration"
+      "jade": "dev.artorias.obsidia.siege.quilt.client.compat.JadeIntegration"
     },
     "depends": [
       {

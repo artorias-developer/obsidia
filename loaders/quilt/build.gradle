@@ -242,9 +242,10 @@ configurations.named('localRuntime') {
 }
 
 dependencies {
-	// Mod Menu and Jade run with the game
+	// Mod Menu runs with the game; Jade runs with the client only: it loads the jade entrypoints on the server too, and
+	// the siege one is a client class
 	modLocalRuntime "com.terraformersmc:modmenu:${loader.modmenu_version}"
-	modLocalRuntime "maven.modrinth:jade:${loader.jade_version}"
+	modClientRuntimeOnly "maven.modrinth:jade:${loader.jade_version}"
 
 	// The game runs with the recipe viewer named by recipe_viewer (emi, jei or none)
 	if (loader.recipe_viewer == 'emi') {
