@@ -14,7 +14,8 @@ version is the section ``## <mod_version>`` of ``mods/<name>/CHANGELOG.md``. Dep
 ``client``, ``server``) becomes the environment the site requires.
 
 A jar is skipped when the site already has it (Modrinth: a version with its version number, loader and Minecraft
-version; CurseForge: a file with its name) or when the ledger lists it. The ledger records every upload as soon as
+version; CurseForge: a file with its name, in which CurseForge stores every ``+`` as ``-``, or with its display name) or
+when the ledger lists it. The ledger records every upload as soon as
 it succeeds, because the CurseForge Core API does not list files still under moderation and the upload API cannot
 list files at all; the release workflow keeps it between runs. Every jar is checked before the first upload, so an
 error uploads nothing, and a run that failed halfway uploads only what is still missing when repeated. With
@@ -359,6 +360,7 @@ class CurseForge(Site):
         self.game_versions = None
 
     def has(self, upload):
+        names = {upload.jar.name, upload.jar.name.replace("+", "-")}
         index = 0
         while True:
             page = request("GET", f"{CURSEFORGE_CORE_API}/mods/{upload.project}/files", self.core_headers, {
@@ -369,7 +371,7 @@ class CurseForge(Site):
             }, allow_404=True)
             if page is None:
                 return False
-            if any(file["fileName"] == upload.jar.name for file in page["data"]):
+            if any(file["fileName"] in names or file.get("displayName") == upload.name for file in page["data"]):
                 return True
             if len(page["data"]) < 50:
                 return False
