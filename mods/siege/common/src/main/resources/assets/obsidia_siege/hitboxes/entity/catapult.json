@@ -9,14 +9,15 @@
 		{"name": "brace_left", "bone": "catapult", "center": [18.0, 4.49232, -13.7444], "size": [4.0, 4.0, 40.8669], "rotation": [-55, 0, 0], "origin": [17, 4.49232, -34.17785], "solid": true},
 		{"name": "brace_right", "bone": "catapult", "center": [-18.0, 4.49232, -13.7444], "size": [4.0, 4.0, 40.8669], "rotation": [-55, 0, 0], "origin": [-19, 4.49232, -34.17785], "solid": true},
 		{"name": "front_beam", "bone": "catapult", "center": [0.0, 6.11364, -36.5], "size": [30, 4.0, 4.0], "solid": true},
-		{"name": "floor", "bone": "catapult", "center": [0.0, 6.61364, 30.5], "size": [30, 5.0, 13.5], "solid": true},
+		{"name": "back_beam", "bone": "catapult", "center": [0.0, 6.11364, 29.5], "size": [30, 4.0, 4.0], "solid": true},
+		{"name": "back_bar", "bone": "catapult", "center": [0.0, 6.11364, 39.0], "size": [38, 2.0, 3.0], "solid": true},
 		{"name": "winch", "bone": "catapult", "center": [0.0, 6.11364, 17.0], "size": [54, 7.2801, 7.2801], "solid": true},
 		{"name": "arm", "bone": "arm", "center": [0.0, 31.11364, -11.75], "size": [4.0, 48.0, 4.0], "rotation": [9, 0, 0], "origin": [0, 6.11364, -14.75], "solid": true},
 		{"name": "cup", "bone": "arm", "center": [0.0, 61.11364, -10.75], "size": [12.0, 12.0, 6.0], "rotation": [9, 0, 0], "origin": [0, 6.11364, -14.75], "solid": true},
 		{"name": "arm_axle", "bone": "arm", "center": [0.0, 6.19943, -11.5], "size": [30, 4.82842, 6.0], "solid": true},
 		{"name": "wheels_front_left", "bone": "wheels_front", "center": [23.5, 6.0781, -36.5], "size": [3.05, 12.07107, 12.07107], "solid": true},
 		{"name": "wheels_front_right", "bone": "wheels_front", "center": [-23.5, 6.0781, -36.5], "size": [3.05, 12.07107, 12.07107], "solid": true},
-		{"name": "wheels_back_left", "bone": "wheels_back", "center": [23.5, 6.0781, 30.5], "size": [3.05, 12.07107, 12.07107], "solid": true},
-		{"name": "wheels_back_right", "bone": "wheels_back", "center": [-23.5, 6.0781, 30.5], "size": [3.05, 12.07107, 12.07107], "solid": true}
+		{"name": "wheels_back_left", "bone": "wheels_back", "center": [23.5, 6.0781, 29.5], "size": [3.05, 12.07107, 12.07107], "solid": true},
+		{"name": "wheels_back_right", "bone": "wheels_back", "center": [-23.5, 6.0781, 29.5], "size": [3.05, 12.07107, 12.07107], "solid": true}
 	]
 }
