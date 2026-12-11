@@ -3,6 +3,10 @@
 One section per version of the mod (`## <mod_version>`); it becomes the changelog of that version on Modrinth and
 CurseForge.
 
+## 1.1.1
+
+- Reworked the back of the catapult: no deck and inner rings, back wheels moved forward, a push bar added.
+
 ## 1.1.0
 
 - Quilt support.
