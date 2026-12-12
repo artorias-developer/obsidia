@@ -4,6 +4,8 @@ import com.mojang.serialization.MapCodec;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -11,6 +13,10 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Services of the mod loader that the common code of Obsidia mods needs on both sides. Each loader part of the core
@@ -63,6 +69,16 @@ public interface ObsidiaPlatform {
      */
     <T extends ParticleOptions> ParticleType<T> particleType(boolean alwaysShow, MapCodec<T> codec,
                                                              StreamCodec<? super RegistryFriendlyByteBuf, T> streamCodec);
+
+    /**
+     * Creates a block entity type, still to be registered; vanilla keeps the factory interface of its builder private.
+     *
+     * @param factory creates the block entity of a block at a position in a state
+     * @param blocks  blocks that have this block entity
+     * @param <T>     block entity class
+     * @return the block entity type
+     */
+    <T extends BlockEntity> BlockEntityType<T> blockEntityType(BiFunction<BlockPos, BlockState, T> factory, Block... blocks);
 
     /**
      * Registers a client-to-server play payload: its codec and the handler the server runs when it arrives. The

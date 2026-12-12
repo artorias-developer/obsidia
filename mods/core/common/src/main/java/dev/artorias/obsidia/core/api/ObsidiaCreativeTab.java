@@ -66,7 +66,11 @@ public final class ObsidiaCreativeTab {
         /**
          * Ammo and other projectiles.
          */
-        AMMO
+        AMMO,
+        /**
+         * Blocks, such as torture devices.
+         */
+        BLOCKS
     }
 
     /**
