@@ -24,8 +24,9 @@ jobs:
           java-version: '25'
           distribution: 'microsoft'
       - name: Make Gradle wrapper executable
-        run: chmod +x ./gradlew
+        run: chmod +x build/gradlew
       - name: Build
+        working-directory: build
         run: ./gradlew build
       - name: Collect mod jars
         run: |
@@ -52,3 +53,5 @@ jobs:
           distribution: 'microsoft'
       - name: Submit Gradle dependency graph
         uses: gradle/actions/dependency-submission@v6
+        with:
+          build-root-directory: build
