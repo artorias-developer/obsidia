@@ -1,6 +1,7 @@
-# gradle
+# gradle (build/ holds the build itself; only its output folders are ignored)
 .gradle/
 build/
+!/build/
 out/
 classes/
 

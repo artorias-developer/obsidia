@@ -2,7 +2,7 @@
 # per Minecraft version and loader, holding every mod jar of that version and loader, when a tag v<version> (v1.2.0) is
 # pushed. The tagged commit must be on a <minecraft version> branch and its CHANGELOG.md must have a section
 # "## <version>", which becomes the release notes. Every <minecraft version> branch is built as it is now, each in
-# its own worktree under minecraft/. Before the release, tools/publish.py uploads every mod jar whose version is not
+# its own worktree under minecraft/. Before the release, build/scripts/publish.py uploads every mod jar whose version is not
 # on the site yet, in the environments Modrinth and CurseForge, which keep a ledger of the uploads in the cache.
 
 name: Release
@@ -51,7 +51,9 @@ jobs:
         run: |
           for dir in minecraft/*/; do
             minecraft="$(basename "$dir")"
-            (cd "$dir" && chmod +x gradlew && ./gradlew build)
+            root="$dir"
+            [ -f "$dir/build/gradlew" ] && root="$dir/build"
+            (cd "$root" && chmod +x gradlew && ./gradlew build)
             for jar in $(find "$dir/mods" -path '*/build/libs/*.jar' ! -name '*-sources.jar'); do
               loader="$(basename "$(dirname "$(dirname "$(dirname "$jar")")")")"
               zip -j "$RUNNER_TEMP/release/archives/Obsidia-$loader-$VERSION+$minecraft.zip" "$jar"
@@ -100,7 +102,7 @@ jobs:
       - name: Publish new mod versions
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-        run: python3 tools/publish.py --site modrinth --ledger "$RUNNER_TEMP/ledger" minecraft/*/
+        run: python3 build/scripts/publish.py --site modrinth --ledger "$RUNNER_TEMP/ledger" minecraft/*/
       - name: Save the ledger
         if: always()
         uses: actions/cache/save@v6
@@ -133,7 +135,7 @@ jobs:
         env:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
           CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
-        run: python3 tools/publish.py --site curseforge --ledger "$RUNNER_TEMP/ledger" minecraft/*/
+        run: python3 build/scripts/publish.py --site curseforge --ledger "$RUNNER_TEMP/ledger" minecraft/*/
       - name: Save the ledger
         if: always()
         uses: actions/cache/save@v6

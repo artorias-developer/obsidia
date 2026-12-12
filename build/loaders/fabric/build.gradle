@@ -1,0 +1,236 @@
+// Fabric: sets up the Fabric part of every mod (mods/<name>/fabric) and runs the game on Fabric with every mod
+// (gradlew runClient). Versions live in gradle.properties next to this file.
+
+def loader = project
+def fabricProjects = rootProject.subprojects.findAll { it.parent?.parent?.path == ':mods' && it.name == 'fabric' }
+
+// The common parts are set up before the Fabric parts read them
+evaluationDependsOn(':loaders:common')
+
+// Sets up a project built with Loom: Mojang mappings, the client classes apart from the server ones and Java 21
+def setUpLoom = { Project target ->
+	configure(target) {
+		apply plugin: 'net.fabricmc.fabric-loom-remap'
+
+		loom {
+			splitEnvironmentSourceSets()
+		}
+
+		dependencies {
+			minecraft "com.mojang:minecraft:${loader.minecraft_version}"
+			mappings loom.officialMojangMappings()
+		}
+
+		tasks.withType(JavaCompile).configureEach {
+			it.options.release = 21
+		}
+
+		java {
+			sourceCompatibility = JavaVersion.VERSION_21
+			targetCompatibility = JavaVersion.VERSION_21
+		}
+	}
+}
+
+// Makes another mod (and its client classes) available to a part of this loader or to this project and loads it in its
+// runs; the classes of its common part are also compile-only, so the IDE resolves them
+def dependOnMod = { Project target, String path ->
+	def dependency = project(path)
+
+	def dependencyCommon = project(dependency.parent.path + ':common')
+
+	target.evaluationDependsOn(path)
+	target.evaluationDependsOn(dependencyCommon.path)
+	target.dependencies {
+		implementation project(path: path, configuration: 'namedElements')
+		clientImplementation dependency.sourceSets.client.output
+		compileOnly dependencyCommon.sourceSets.main.output
+		clientCompileOnly dependencyCommon.sourceSets.client.output
+	}
+	target.loom.mods.register(dependency.mod_id) {
+		sourceSet("main", path)
+		sourceSet("client", path)
+	}
+}
+
+setUpLoom(project)
+fabricProjects.each { setUpLoom(it) }
+
+configure([project] + fabricProjects) {
+	repositories {
+		maven {
+			name = "AzureLib"
+			url = "https://maven.azuredoom.com/mods"
+			content {
+				includeGroupAndSubgroups("mod.azure")
+			}
+		}
+		maven {
+			name = "TerraformersMC"
+			url = "https://maven.terraformersmc.com/releases/"
+			content {
+				includeGroup("com.terraformersmc")
+				includeGroup("dev.emi")
+			}
+		}
+		maven {
+			name = "Modrinth"
+			url = "https://api.modrinth.com/maven"
+			content {
+				includeGroup("maven.modrinth")
+			}
+		}
+		maven {
+			name = "BlameJared"
+			url = "https://maven.blamejared.com/"
+			content {
+				includeGroup("mezz.jei")
+				includeGroupAndSubgroups("net.mezzdev")
+			}
+		}
+	}
+
+	dependencies {
+		modImplementation "net.fabricmc:fabric-loader:${loader.fabric_loader_version}"
+		modImplementation "net.fabricmc.fabric-api:fabric-api:${loader.fabric_api_version}"
+
+		// AzureLib: animated entity/block/item models (Blockbench .geo.json + .animation.json)
+		modImplementation "mod.azure.azurelib:azurelib-fabric-${loader.minecraft_version}:${loader.azurelib_version}"
+
+		// Mod Menu: optional, opens the settings screens from the mod list
+		modCompileOnly "com.terraformersmc:modmenu:${loader.modmenu_version}"
+		modLocalRuntime "com.terraformersmc:modmenu:${loader.modmenu_version}"
+
+		// Jade: optional, shows what the player looks at; siege weapons add their health to it
+		modCompileOnly "maven.modrinth:jade:${loader.jade_version}"
+
+		// EMI and JEI: optional recipe viewers; the game runs with the one named by recipe_viewer (emi, jei or none)
+		modCompileOnly "dev.emi:emi-fabric:${loader.emi_version}:api"
+		modCompileOnly "mezz.jei:jei-${loader.minecraft_version}-common-api:${loader.jei_version}"
+		if (loader.recipe_viewer == 'emi') {
+			modLocalRuntime "dev.emi:emi-fabric:${loader.emi_version}"
+		} else if (loader.recipe_viewer == 'jei') {
+			modLocalRuntime("mezz.jei:jei-${loader.minecraft_version}-fabric:${loader.jei_version}") { transitive = false }
+			modLocalRuntime "net.mezzdev.config:mezz_config-${loader.minecraft_version}-fabric:${loader.mezz_config_version}"
+		}
+	}
+}
+
+configure(fabricProjects) {
+	apply plugin: 'maven-publish'
+
+	// A mod's version is its own mod_version plus the Minecraft version of the branch: 1.2.0+1.21.1
+	version = "${project.mod_version}+${loader.minecraft_version}"
+	// Parts of different mods share their names (common, fabric, quilt), so each mod gets its own group to keep their
+	// project dependencies apart
+	group = "${loader.group}.${project.parent.name}"
+
+	def modId = project.mod_id
+	def common = project(project.parent.path + ':common')
+
+	evaluationDependsOn(common.path)
+
+	// The IDE does not see sources added to the compile tasks, so the common classes are also on the compile classpath
+	dependencies {
+		compileOnly common.sourceSets.main.output
+		clientCompileOnly common.sourceSets.client.output
+	}
+
+	tasks.named("compileJava", JavaCompile) { source(common.sourceSets.main.java) }
+	tasks.named("compileClientJava", JavaCompile) { source(common.sourceSets.client.java) }
+	tasks.named("processResources", ProcessResources) { from(common.sourceSets.main.resources) }
+	tasks.named("processClientResources", ProcessResources) { from(common.sourceSets.client.resources) }
+
+	// The jar name carries the loader: obsidia_siege-fabric-1.2.0+1.21.1.jar
+	base {
+		archivesName = "${modId}-fabric"
+	}
+
+	loom {
+		mods {
+			register(modId) {
+				sourceSet sourceSets.main
+				sourceSet sourceSets.client
+			}
+		}
+	}
+
+	fabricApi {
+		configureDataGeneration {
+			client = true
+			it.modId = project.mod_id
+			outputDirectory = common.file('src/main/generated')
+			addToResources = false
+		}
+	}
+
+	// The game is run from this project with every mod; a mod project keeps only its data generation run
+	loom.runs.removeIf { it.name in ['client', 'server'] }
+
+	// fabric.mod.json gets the mod's version and the core version it depends on at least
+	processResources {
+		def version = project.version
+		def coreVersion = project(':mods:core').property('mod_version')
+		inputs.property "version", version
+		inputs.property "coreVersion", coreVersion
+
+		filesMatching("fabric.mod.json") {
+			expand "version": version, "core_version": coreVersion
+		}
+	}
+
+	java {
+		withSourcesJar()
+	}
+
+	tasks.named("sourcesJar", Jar) {
+		from(common.sourceSets.main.allSource)
+		from(common.sourceSets.client.allSource)
+	}
+
+	jar {
+		inputs.property "modId", modId
+
+		from(rootProject.file("../LICENSE")) {
+			rename { "${it}_${modId}" }
+		}
+	}
+
+	publishing {
+		publications {
+			create("mavenJava", MavenPublication) {
+				groupId = loader.group
+				artifactId = modId
+				from components.java
+			}
+		}
+	}
+}
+
+// Every mod depends on the core and on no other mod
+fabricProjects.findAll { it.path != ':mods:core:fabric' }.each { dependOnMod(it, ':mods:core:fabric') }
+
+fabricProjects.each { dependOnMod(project, it.path) }
+
+// Jade runs with the client only: it loads the jade entrypoints on the server too, and the siege one is a client class
+dependencies {
+	modClientRuntimeOnly "maven.modrinth:jade:${loader.jade_version}"
+}
+
+// The game runs in run/ next to this file, apart from the Quilt run
+loom {
+	runs {
+		configureEach {
+			runDir = "run"
+		}
+		client {
+			programArgs "--username", "ArtoriasDev"
+			// Lets Java Flight Recorder attribute samples to inlined methods precisely
+			vmArgs "-XX:+UnlockDiagnosticVMOptions", "-XX:+DebugNonSafepoints"
+		}
+	}
+}
+
+// This project has no sources of its own, so it builds no jar
+tasks.named("jar") { enabled = false }
+tasks.named("remapJar") { enabled = false }

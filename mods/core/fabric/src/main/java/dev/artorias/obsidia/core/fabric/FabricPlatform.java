@@ -5,11 +5,13 @@ import dev.artorias.obsidia.core.platform.ObsidiaPlatform;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -17,6 +19,10 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Fabric implementation of {@link ObsidiaPlatform}, made of Fabric Loader and Fabric API facilities.
@@ -83,6 +89,20 @@ public final class FabricPlatform implements ObsidiaPlatform {
     public <T extends ParticleOptions> ParticleType<T> particleType(boolean alwaysShow, MapCodec<T> codec,
                                                                     StreamCodec<? super RegistryFriendlyByteBuf, T> streamCodec) {
         return FabricParticleTypes.complex(alwaysShow, codec, streamCodec);
+    }
+
+    /**
+     * Creates the block entity type with vanilla's builder, whose factory interface Fabric API opens to mods. The
+     * data fixer type is null: vanilla has none for the blocks of mods.
+     *
+     * @param factory creates the block entity of a block at a position in a state
+     * @param blocks  blocks that have this block entity
+     * @param <T>     block entity class
+     * @return the block entity type
+     */
+    @Override
+    public <T extends BlockEntity> BlockEntityType<T> blockEntityType(BiFunction<BlockPos, BlockState, T> factory, Block... blocks) {
+        return BlockEntityType.Builder.of(factory::apply, blocks).build(null);
     }
 
     /**

@@ -1,5 +1,7 @@
 package dev.artorias.obsidia.core.api;
 
+import dev.artorias.obsidia.core.platform.ObsidiaPlatform;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -11,6 +13,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.function.BiFunction;
 
 /**
  * Registration helper bound to the namespace of one Obsidia mod. Each mod keeps one instance in a constant of its
@@ -65,6 +72,20 @@ public record ModRegistrar(String namespace) {
      */
     public <T extends Entity> EntityType<T> entityType(String path, EntityType.Builder<T> builder) {
         return register(BuiltInRegistries.ENTITY_TYPE, path, builder.build(path));
+    }
+
+    /**
+     * Creates and registers a block entity type under the mod namespace.
+     *
+     * @param <T>     block entity class
+     * @param path    id path of the block entity type
+     * @param factory creates the block entity of a block at a position in a state
+     * @param blocks  blocks that have this block entity
+     * @return the registered block entity type
+     */
+    public <T extends BlockEntity> BlockEntityType<T> blockEntityType(String path, BiFunction<BlockPos, BlockState, T> factory,
+                                                                     Block... blocks) {
+        return register(BuiltInRegistries.BLOCK_ENTITY_TYPE, path, ObsidiaPlatform.INSTANCE.blockEntityType(factory, blocks));
     }
 
     /**

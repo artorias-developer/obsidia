@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "quilt_loader": {
+    "group": "dev.artorias.obsidia",
+    "id": "obsidia_torture",
+    "version": "${version}",
+    "metadata": {
+      "name": "Obsidia Torture",
+      "description": "Adds medieval torture devices for holding and punishing prisoners.",
+      "contributors": {
+        "artorias-developer": "Owner"
+      },
+      "contact": {
+        "homepage": "https://github.com/artorias-developer/obsidia",
+        "sources": "https://github.com/artorias-developer/obsidia",
+        "issues": "https://github.com/artorias-developer/obsidia/issues"
+      },
+      "license": "AGPL-3.0",
+      "icon": "assets/obsidia_torture/icon.png"
+    },
+    "intermediate_mappings": "net.fabricmc:intermediary",
+    "entrypoints": {
+      "main": "dev.artorias.obsidia.torture.quilt.ObsidiaTortureQuilt",
+      "client": "dev.artorias.obsidia.torture.quilt.client.ObsidiaTortureQuiltClient"
+    },
+    "depends": [
+      {
+        "id": "quilt_loader",
+        "versions": ">=0.30.2"
+      },
+      {
+        "id": "minecraft",
+        "versions": "~1.21.1"
+      },
+      {
+        "id": "java",
+        "versions": ">=21"
+      },
+      {
+        "id": "fabric-api",
+        "versions": "*"
+      },
+      {
+        "id": "azurelib",
+        "versions": ">=3.2.8"
+      },
+      {
+        "id": "obsidia_core",
+        "versions": ">=${core_version}"
+      }
+    ]
+  },
+  "minecraft": {
+    "environment": "*"
+  },
+  "modmenu": {
+    "parent": "obsidia_core"
+  }
+}
