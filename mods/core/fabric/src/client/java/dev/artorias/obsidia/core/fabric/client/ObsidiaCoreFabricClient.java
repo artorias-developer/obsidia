@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.core.fabric.client;
 
 import dev.artorias.obsidia.core.ObsidiaCore;
+import dev.artorias.obsidia.core.client.render.BlockOutlines;
 import dev.artorias.obsidia.core.client.tooltip.ItemDescriptions;
 import dev.artorias.obsidia.core.model.ShapedEntities;
 import java.util.Collection;
@@ -8,6 +9,7 @@ import java.util.Set;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.ResourceReloadListenerKeys;
@@ -40,6 +42,7 @@ public class ObsidiaCoreFabricClient implements ClientModInitializer {
         CommonLifecycleEvents.TAGS_LOADED.register((registries, client) -> ItemDescriptions.clearCache());
         ClientEntityEvents.ENTITY_LOAD.register(ShapedEntities::onLoad);
         ClientEntityEvents.ENTITY_UNLOAD.register(ShapedEntities::onUnload);
+        WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, hit) -> BlockOutlines.shouldDraw(context.world(), hit));
     }
 
     /**

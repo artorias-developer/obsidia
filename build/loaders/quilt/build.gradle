@@ -1,0 +1,303 @@
+// Quilt: sets up the Quilt part of every mod (mods/<name>/quilt) and runs the game on Quilt with every mod
+// (gradlew runQuiltClient). Versions live in gradle.properties next to this file.
+
+def loader = project
+def quiltProjects = rootProject.subprojects.findAll { it.parent?.parent?.path == ':mods' && it.name == 'quilt' }
+
+// The common parts are set up before the Quilt parts read them
+evaluationDependsOn(':loaders:common')
+
+// Sets up a project built with Loom: Mojang mappings, the client classes apart from the server ones and Java 17
+def setUpLoom = { Project target ->
+	configure(target) {
+		apply plugin: 'net.fabricmc.fabric-loom-remap'
+
+		loom {
+			splitEnvironmentSourceSets()
+		}
+
+		dependencies {
+			minecraft "com.mojang:minecraft:${loader.minecraft_version}"
+			mappings loom.officialMojangMappings()
+		}
+
+		tasks.withType(JavaCompile).configureEach {
+			it.options.release = 17
+		}
+
+		java {
+			sourceCompatibility = JavaVersion.VERSION_17
+			targetCompatibility = JavaVersion.VERSION_17
+		}
+	}
+}
+
+// Makes another mod (and its client classes) available to a part of this loader or to this project and loads it in its
+// runs; the classes of its common part are also compile-only, so the IDE resolves them. The mod comes as its class and
+// resource folders, not as its jar: Quilt Loader joins the parts of a mod into one only when they are folders
+def dependOnMod = { Project target, String path ->
+	def dependency = project(path)
+
+	def dependencyCommon = project(dependency.parent.path + ':common')
+
+	target.evaluationDependsOn(path)
+	target.evaluationDependsOn(dependencyCommon.path)
+	target.dependencies {
+		implementation dependency.sourceSets.main.output
+		clientImplementation dependency.sourceSets.client.output
+		compileOnly dependencyCommon.sourceSets.main.output
+		clientCompileOnly dependencyCommon.sourceSets.client.output
+	}
+	target.loom.mods.register(dependency.mod_id) {
+		sourceSet("main", path)
+		sourceSet("client", path)
+	}
+}
+
+setUpLoom(project)
+quiltProjects.each { setUpLoom(it) }
+
+configure([project] + quiltProjects) {
+	// Mods bring Fabric Loader along as their dependency; Quilt Loader replaces it and provides its API
+	configurations.configureEach {
+		exclude group: 'net.fabricmc', module: 'fabric-loader'
+	}
+
+	repositories {
+		maven {
+			name = "Quilt"
+			url = "https://maven.quiltmc.org/repository/release/"
+			content {
+				includeGroup("org.quiltmc")
+			}
+		}
+		maven {
+			name = "AzureLib"
+			url = "https://maven.azuredoom.com/mods"
+			content {
+				includeGroupAndSubgroups("mod.azure")
+			}
+		}
+		maven {
+			name = "TerraformersMC"
+			url = "https://maven.terraformersmc.com/releases/"
+			content {
+				includeGroup("com.terraformersmc")
+				includeGroup("dev.emi")
+			}
+		}
+		maven {
+			name = "Modrinth"
+			url = "https://api.modrinth.com/maven"
+			content {
+				includeGroup("maven.modrinth")
+			}
+		}
+		maven {
+			name = "BlameJared"
+			url = "https://maven.blamejared.com/"
+			content {
+				includeGroup("mezz.jei")
+				includeGroupAndSubgroups("net.mezzdev")
+			}
+		}
+	}
+
+	dependencies {
+		modImplementation "org.quiltmc:quilt-loader:${loader.quilt_loader_version}"
+
+		// Registries, events and the network: Quilt runs mods on this API, which Quilted Fabric API provides as well
+		modImplementation "net.fabricmc.fabric-api:fabric-api:${loader.fabric_api_version}"
+
+		// AzureLib: animated entity/block/item models (Blockbench .geo.json + .animation.json)
+		modImplementation "mod.azure.azurelib:azurelib-fabric-${loader.minecraft_version}:${loader.azurelib_version}"
+
+		// Optional integrations: Mod Menu opens the settings screens, Jade shows siege weapon health, EMI and JEI show
+		// counted recipes
+		modCompileOnly "com.terraformersmc:modmenu:${loader.modmenu_version}"
+		modCompileOnly "maven.modrinth:jade:${loader.jade_version}"
+		modCompileOnly "dev.emi:emi-fabric:${loader.emi_version}:api"
+		modCompileOnly "mezz.jei:jei-${loader.minecraft_version}-common-api:${loader.jei_version}"
+	}
+}
+
+configure(quiltProjects) {
+	apply plugin: 'maven-publish'
+
+	// A mod's version is its own mod_version plus the Minecraft version of the branch: 1.2.0+1.21.1
+	version = "${project.mod_version}+${loader.minecraft_version}"
+	// Parts of different mods share their names (common, fabric, quilt), so each mod gets its own group to keep their
+	// project dependencies apart
+	group = "${loader.group}.${project.parent.name}"
+
+	def modId = project.mod_id
+	def common = project(project.parent.path + ':common')
+
+	evaluationDependsOn(common.path)
+
+	dependencies {
+		// Quilt Loader brings Mixin at runtime itself, so Mixin is added for compiling only
+		compileOnly "net.fabricmc:sponge-mixin:${loader.mixin_version}"
+		compileOnly "io.github.llamalad7:mixinextras-common:${loader.mixinextras_version}"
+
+		// The IDE does not see sources added to the compile tasks, so the common classes are also on the compile
+		// classpath
+		compileOnly common.sourceSets.main.output
+		clientCompileOnly common.sourceSets.client.output
+	}
+
+	tasks.named("compileJava", JavaCompile) { source(common.sourceSets.main.java) }
+	tasks.named("compileClientJava", JavaCompile) { source(common.sourceSets.client.java) }
+	// The cache of the data generator stays out of the jar. quilt.mod.json cannot limit a mixin config to the client,
+	// so the client config goes with the main resources, where the dedicated server finds it too; its mixins are all
+	// in its client list, which Mixin applies only on the client
+	tasks.named("processResources", ProcessResources) {
+		from(common.sourceSets.main.resources) { exclude '.cache/**' }
+		from(common.sourceSets.client.resources) { include "${modId}.client.mixins.json" }
+	}
+	tasks.named("processClientResources", ProcessResources) {
+		from(common.sourceSets.client.resources) { exclude "${modId}.client.mixins.json" }
+	}
+
+	// The jar name carries the loader: obsidia_siege-quilt-1.2.0+1.21.1.jar
+	base {
+		archivesName = "${modId}-quilt"
+	}
+
+	loom {
+		mods {
+			register(modId) {
+				sourceSet sourceSets.main
+				sourceSet sourceSets.client
+			}
+		}
+	}
+
+	// The game is run from this project with every mod
+	loom.runs.clear()
+
+	// quilt.mod.json gets the mod's version and the core version it depends on at least
+	processResources {
+		def version = project.version
+		def coreVersion = project(':mods:core').property('mod_version')
+		inputs.property "version", version
+		inputs.property "coreVersion", coreVersion
+
+		filesMatching("quilt.mod.json") {
+			expand "version": version, "core_version": coreVersion
+		}
+	}
+
+	java {
+		withSourcesJar()
+	}
+
+	tasks.named("sourcesJar", Jar) {
+		from(common.sourceSets.main.allSource)
+		from(common.sourceSets.client.allSource)
+	}
+
+	jar {
+		inputs.property "modId", modId
+
+		from(rootProject.file("../LICENSE")) {
+			rename { "${it}_${modId}" }
+		}
+	}
+
+	publishing {
+		publications {
+			create("mavenJava", MavenPublication) {
+				groupId = loader.group
+				artifactId = "${modId}-quilt"
+				from components.java
+			}
+		}
+	}
+}
+
+// Every mod depends on the core and on no other mod
+quiltProjects.findAll { it.path != ':mods:core:quilt' }.each { dependOnMod(it, ':mods:core:quilt') }
+
+quiltProjects.each { dependOnMod(project, it.path) }
+
+// The libraries Quilt Loader needs at runtime (Mixin, ASM, its JSON5 and config libraries) are listed in the
+// quilt_installer.json of its jar, which Loom does not read, so they are added to the run from there. The file is
+// read only when needed, after Loom has set up the project: on 1.20.1 Loom changes the repositories while setting up
+// Minecraft (it moves LWJGL to Maven Central), which fails once a dependency has been resolved from them
+def quiltInstaller = providers.provider {
+	new groovy.json.JsonSlurper().parseText(zipTree(configurations.detachedConfiguration(
+		dependencies.create("org.quiltmc:quilt-loader:${loader.quilt_loader_version}")).singleFile)
+		.matching { include 'quilt_installer.json' }.singleFile.text)
+}
+
+configurations.named('localRuntime') {
+	dependencies.addAllLater(quiltInstaller.map { installer ->
+		['common', 'client', 'development'].collectMany { side ->
+			installer.libraries[side].collect { library ->
+				project.dependencies.create(library.name) { transitive = false }
+			}
+		}
+	})
+}
+
+dependencies {
+	// Mod Menu runs with the game; Jade runs with the client only: it loads the jade entrypoints on the server too, and
+	// the siege one is a client class
+	modLocalRuntime "com.terraformersmc:modmenu:${loader.modmenu_version}"
+	modClientRuntimeOnly "maven.modrinth:jade:${loader.jade_version}"
+
+	// The game runs with the recipe viewer named by recipe_viewer (emi, jei or none)
+	if (loader.recipe_viewer == 'emi') {
+		modLocalRuntime "dev.emi:emi-fabric:${loader.emi_version}"
+	} else if (loader.recipe_viewer == 'jei') {
+		modLocalRuntime("mezz.jei:jei-${loader.minecraft_version}-fabric:${loader.jei_version}") { transitive = false }
+		modLocalRuntime "net.mezzdev.config:mezz_config-${loader.minecraft_version}-fabric:${loader.mezz_config_version}"
+	}
+}
+
+// Quilt Loader cannot join the client and common jars Loom splits mods into, so the mods of the run stay whole
+loom {
+	splitModDependencies = false
+}
+
+// The game runs in run/ next to this file, apart from the Fabric run; the runs are named quiltClient and quiltServer
+// so that gradlew runClient and runServer keep starting only the Fabric ones
+loom {
+	runs {
+		remove(getByName('client'))
+		remove(getByName('server'))
+		quiltClient {
+			client()
+			configName = "Minecraft Client (Quilt)"
+			runDir = "run"
+			mainClass = quiltInstaller.map { installer -> installer.mainClass.client }
+			programArgs "--username", "ArtoriasDev"
+			// Lets Java Flight Recorder attribute samples to inlined methods precisely
+			vmArgs "-XX:+UnlockDiagnosticVMOptions", "-XX:+DebugNonSafepoints"
+			// Loom runs the game with LWJGL 3.3.2 on Java 19+, which Sodium 0.5 refuses without this check disabled
+			vmArg "-Dsodium.checks.issue2561=false"
+		}
+		quiltServer {
+			server()
+			configName = "Minecraft Server (Quilt)"
+			runDir = "run"
+			mainClass = quiltInstaller.map { installer -> installer.mainClass.server }
+		}
+	}
+}
+
+// Loom writes the launch settings for Fabric Loader (fabric.*); Quilt Loader reads the same settings named loader.*,
+// so each one is repeated under that name
+tasks.named("generateDLIConfig") {
+	doLast { task ->
+		def file = task.outputs.files.singleFile
+		file.text = file.readLines().collectMany { line ->
+			line.startsWith("\tfabric.") ? [line, "\tloader." + line.substring("\tfabric.".length())] : [line]
+		}.join("\n") + "\n"
+	}
+}
+
+// This project has no sources of its own, so it builds no jar
+tasks.named("jar") { enabled = false }
+tasks.named("remapJar") { enabled = false }

@@ -1,5 +1,5 @@
 GRADLE_JAVA_HOME ?= $(HOME)/.jdks/openjdk-25.0.2
-GRADLE = JAVA_HOME=$(GRADLE_JAVA_HOME) ./gradlew
+GRADLE = cd build && JAVA_HOME=$(GRADLE_JAVA_HOME) ./gradlew
 
 .PHONY: \
 	branches-local-delete b\:l\:d \
