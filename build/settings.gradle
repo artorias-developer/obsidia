@@ -1,0 +1,39 @@
+// Loom is put on the classpath of the settings, so it is loaded once for the whole build and every project of the
+// loaders/ directory applies the same plugin to its parts
+buildscript {
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		mavenCentral()
+		gradlePluginPortal()
+	}
+	dependencies {
+		classpath 'net.fabricmc.fabric-loom-remap:net.fabricmc.fabric-loom-remap.gradle.plugin:1.19-SNAPSHOT'
+	}
+}
+
+rootProject.name = 'obsidia'
+
+// Everything for building and publishing lives in build/, which is the root of the build; its own output goes to
+// build/build/. Every mod is ../mods/<name> with one directory per part: common (code shared by all loaders) and one
+// per loader (fabric, quilt); each part with sources becomes the project :mods:<name>:<part>, which has no build files
+// of its own: the project :loaders:<part> (build/loaders/<part>) sets it up
+include 'mods'
+project(':mods').projectDir = file('../mods')
+file('../mods').eachDir { mod ->
+	mod.eachDir { part ->
+		if (new File(part, 'src').isDirectory()) {
+			include "mods:${mod.name}:${part.name}"
+			project(":mods:${mod.name}").projectDir = mod
+			project(":mods:${mod.name}:${part.name}").projectDir = part
+		}
+	}
+}
+
+// The common parts and every loader have their own project :loaders:<part> in build/loaders/<part> that sets up those
+// parts with its own build.gradle and gradle.properties
+include 'loaders:common'
+include 'loaders:fabric'
+include 'loaders:quilt'

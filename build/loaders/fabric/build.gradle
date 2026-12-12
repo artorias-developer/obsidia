@@ -191,7 +191,7 @@ configure(fabricProjects) {
 	jar {
 		inputs.property "modId", modId
 
-		from(rootProject.file("LICENSE")) {
+		from(rootProject.file("../LICENSE")) {
 			rename { "${it}_${modId}" }
 		}
 	}

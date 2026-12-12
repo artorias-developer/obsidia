@@ -3,7 +3,7 @@
 
 Usage::
 
-    tools/publish.py --site {modrinth,curseforge} [--dry-run] [--ledger FILE] CHECKOUT...
+    build/scripts/publish.py --site {modrinth,curseforge} [--dry-run] [--ledger FILE] CHECKOUT...
 
 Every checkout (``minecraft/1.21.1`` ...) is a built Minecraft version branch. A mod ``mods/<name>`` is published
 only when its ``gradle.properties`` has ``publish_enabled=true`` and the id of the site (``modrinth_id`` or
@@ -498,7 +498,7 @@ def plan(site, ledger, checkouts):
                 else:
                     target = SLUGS.get(dependency)
                     if not target:
-                        raise PublishError(f"{jar} depends on {dependency}, which has no entry in SLUGS of tools/publish.py")
+                        raise PublishError(f"{jar} depends on {dependency}, which has no entry in SLUGS of build/scripts/publish.py")
                 upload.dependencies.append((site.resolve(target), required))
 
             uploads.append(upload)
