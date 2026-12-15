@@ -2,12 +2,10 @@ package dev.artorias.obsidia.siege.client.render.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 import dev.artorias.obsidia.siege.entity.EntangledEntity;
-import dev.artorias.obsidia.core.client.mixin.AgeableListModelAccessor;
 import dev.artorias.obsidia.core.client.mixin.ModelPartAccessor;
-import net.minecraft.client.model.AgeableListModel;
+import dev.artorias.obsidia.core.client.render.EntityLegs;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -16,7 +14,6 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.List;
@@ -33,7 +30,7 @@ import java.util.List;
  * ({@link EntityLegs}): measured from the cubes of the visible leg parts where they are now, so they fit every
  * humanoid model and follow shifted legs, like a crouching player's; the legs only shuffle while the
  * entity is entangled ({@code LivingEntityRendererMixin}). In boots or leggings the loops stay off the legs by
- * the armor's thickness ({@link #armorGap}); for a baby the layer is scaled like the model's body. A model whose legs
+ * the armor's thickness ({@link EntityLegs#armorGap}); for a baby the layer is scaled like the model's body. A model whose legs
  * cannot be found gets no ropes, nor do entities drawn by other renderers (e.g. GeckoLib ones). The boxes are built in
  * code, since their size follows the entity; the rope and iron come from {@link #TEXTURE}. A not entangled entity costs
  * one synced value read per frame.
@@ -50,17 +47,6 @@ public class EntangledLayer<T extends LivingEntity, M extends EntityModel<T>> ex
      * Thickness of a rope, in model pixels.
      */
     public static final float ROPE_THICKNESS = 0.5F;
-    /**
-     * Gap between the legs of a humanoid and the inside of a loop when it wears boots, in model pixels: the boots stand
-     * out of the leg by as much. Without armor the loops lie right on the legs (a player's trouser layer lies inside the
-     * rope), and right on the hitbox for other models.
-     */
-    public static final float BOOTS_GAP = 1.0F;
-    /**
-     * Gap between the legs of a humanoid and the inside of a loop when it wears leggings but no boots, in model pixels:
-     * the leggings stand out of the leg by as much.
-     */
-    public static final float LEGGINGS_GAP = 0.5F;
     /**
      * Height of the middle of the lower loop above the ground, in model pixels.
      */
@@ -83,7 +69,6 @@ public class EntangledLayer<T extends LivingEntity, M extends EntityModel<T>> ex
      */
     public static final float NUB_THICKNESS = 0.5F;
 
-    private static final float PIXEL = (float) (1.0 / ModelUnits.PIXELS_PER_BLOCK);
     private static final float FRONT_WEIGHT_SHIFT = -0.3F;
     private static final float SIDE_WEIGHT_SHIFT = 0.3F;
     private static final float BACK_WEIGHT_SHIFT = 0.4F;
@@ -160,16 +145,8 @@ public class EntangledLayer<T extends LivingEntity, M extends EntityModel<T>> ex
 
         poseStack.pushPose();
 
-        if (model instanceof AgeableListModel<?> ageable && model.young) {
-            AgeableListModelAccessor baby = (AgeableListModelAccessor) ageable;
-            float scale = 1.0F / baby.obsidia$getBabyBodyScale();
-
-            poseStack.scale(scale, scale, scale);
-            poseStack.translate(0.0F, baby.obsidia$getBodyYOffset() * PIXEL, 0.0F);
-        }
-
-        poseStack.scale(PIXEL, PIXEL, PIXEL);
-        drawAroundLegs(poseStack.last(), buffer, packedLight, overlay, armorGap(entity), legs);
+        EntityLegs.applyBodyPose(poseStack, model);
+        drawAroundLegs(poseStack.last(), buffer, packedLight, overlay, EntityLegs.armorGap(entity), legs);
         poseStack.popPose();
     }
 
@@ -181,7 +158,7 @@ public class EntangledLayer<T extends LivingEntity, M extends EntityModel<T>> ex
      * @param buffer  vertex buffer
      * @param light   packed light
      * @param overlay packed overlay
-     * @param gap     gap between the legs and the loops, see {@link #armorGap}
+     * @param gap     gap between the legs and the loops, see {@link EntityLegs#armorGap}
      * @param legs    the legs the loops tie together
      */
     private static void drawAroundLegs(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay, float gap, List<EntityLegs.Leg> legs) {
@@ -218,19 +195,6 @@ public class EntangledLayer<T extends LivingEntity, M extends EntityModel<T>> ex
 
         draw(pose, buffer, light, overlay, (minX + maxX) / 2.0F, (minZ + maxZ) / 2.0F, (maxX - minX) / 2.0F + gap,
                 (maxZ - minZ) / 2.0F + gap, ground);
-    }
-
-    /**
-     * Returns how far the loops stay off the legs of a humanoid, so armor on the legs does not cover them.
-     *
-     * @param entity the entity
-     * @return {@link #BOOTS_GAP} with boots, {@link #LEGGINGS_GAP} with leggings only, otherwise 0
-     */
-    private static float armorGap(LivingEntity entity) {
-        if (!entity.getItemBySlot(EquipmentSlot.FEET).isEmpty())
-            return BOOTS_GAP;
-
-        return entity.getItemBySlot(EquipmentSlot.LEGS).isEmpty() ? 0.0F : LEGGINGS_GAP;
     }
 
     /**

@@ -39,3 +39,11 @@ mods/*/common/src/main/generated/.cache/
 # python
 __pycache__/
 *.pyc
+
+# agents
+.cce/
+.claude/
+.mcp.json
+tools/
+docs/
+CLAUDE.md

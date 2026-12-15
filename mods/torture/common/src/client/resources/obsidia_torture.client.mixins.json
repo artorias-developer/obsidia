@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "dev.artorias.obsidia.torture.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "HumanoidModelMixin",
+    "LivingEntityMixin",
+    "LivingEntityRendererMixin",
+    "MinecraftMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

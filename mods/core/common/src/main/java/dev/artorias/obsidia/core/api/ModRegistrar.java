@@ -1,6 +1,8 @@
 package dev.artorias.obsidia.core.api;
 
+import com.mojang.serialization.Codec;
 import dev.artorias.obsidia.core.platform.ObsidiaPlatform;
+import java.util.function.BiFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -11,13 +13,14 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-
-import java.util.function.BiFunction;
 
 /**
  * Registration helper bound to the namespace of one Obsidia mod. Each mod keeps one instance in a constant of its
@@ -89,6 +92,19 @@ public record ModRegistrar(String namespace) {
     }
 
     /**
+     * Creates and registers a menu type under the mod namespace. A client screen is given to it with vanilla's
+     * {@code MenuScreens.register}.
+     *
+     * @param <T>     menu class
+     * @param path    id path of the menu type
+     * @param factory creates the client copy of the menu from its id and the player's inventory
+     * @return the registered menu type
+     */
+    public <T extends AbstractContainerMenu> MenuType<T> menuType(String path, BiFunction<Integer, Inventory, T> factory) {
+        return register(BuiltInRegistries.MENU, path, ObsidiaPlatform.INSTANCE.menuType(factory));
+    }
+
+    /**
      * Registers a mob effect under the mod namespace.
      *
      * @param path   id path of the effect
@@ -97,6 +113,18 @@ public record ModRegistrar(String namespace) {
      */
     public Holder<MobEffect> mobEffect(String path, MobEffect effect) {
         return Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, id(path), effect);
+    }
+
+    /**
+     * Registers a kind of value attached to entities under the mod namespace, see {@link EntityAttachment}.
+     *
+     * @param <T>   type of the attached value, immutable
+     * @param path  id path of the attachment, also its key in the saved data
+     * @param codec codec writing and reading the value in the saved data
+     * @return the attachment
+     */
+    public <T> EntityAttachment<T> entityAttachment(String path, Codec<T> codec) {
+        return ObsidiaPlatform.INSTANCE.entityAttachment(id(path), codec);
     }
 
     /**

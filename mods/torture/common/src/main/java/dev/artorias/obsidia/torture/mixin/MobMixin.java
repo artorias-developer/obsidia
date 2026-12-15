@@ -1,0 +1,33 @@
+package dev.artorias.obsidia.torture.mixin;
+
+import dev.artorias.obsidia.torture.capture.Shackles;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Keeps a shackled mob without a target also when vanilla sets one directly, past the attack check (a called
+ * reinforcement, an angered neutral mob), so its ranged and melee goals have nobody to attack.
+ */
+@Mixin(Mob.class)
+public abstract class MobMixin {
+    /**
+     * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
+     */
+    private MobMixin() {
+    }
+
+    /**
+     * Replaces a new target of a shackled mob with none. Only setting a target costs the check.
+     *
+     * @param target the new target
+     * @return {@code null} for a shackled mob, otherwise the target
+     */
+    @ModifyVariable(method = "setTarget", at = @At("HEAD"), argsOnly = true)
+    private @Nullable LivingEntity obsidia$keepShackledUnarmed(@Nullable LivingEntity target) {
+        return target != null && Shackles.isDisarmed((Mob) (Object) this) ? null : target;
+    }
+}

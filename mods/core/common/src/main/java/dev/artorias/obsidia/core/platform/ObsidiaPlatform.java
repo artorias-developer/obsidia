@@ -1,6 +1,8 @@
 package dev.artorias.obsidia.core.platform;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
+import dev.artorias.obsidia.core.api.EntityAttachment;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.function.BiConsumer;
@@ -11,7 +13,11 @@ import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -81,6 +87,25 @@ public interface ObsidiaPlatform {
     <T extends BlockEntity> BlockEntityType<T> blockEntityType(BiFunction<BlockPos, BlockState, T> factory, Block... blocks);
 
     /**
+     * Creates a menu type, whose constructor vanilla keeps private; not registered.
+     *
+     * @param factory creates the client copy of the menu from its id and the player's inventory
+     * @param <T>     menu class
+     * @return the menu type
+     */
+    <T extends AbstractContainerMenu> MenuType<T> menuType(BiFunction<Integer, Inventory, T> factory);
+
+    /**
+     * Registers a kind of value attached to entities and saved with them, see {@link EntityAttachment}.
+     *
+     * @param id    id of the attachment in the mod's namespace, also its key in the saved data
+     * @param codec codec writing and reading the value in the saved data
+     * @param <T>   type of the attached value, immutable
+     * @return the attachment
+     */
+    <T> EntityAttachment<T> entityAttachment(ResourceLocation id, Codec<T> codec);
+
+    /**
      * Registers a client-to-server play payload: its codec and the handler the server runs when it arrives. The
      * handler runs on the server thread and must validate everything the payload carries.
      *
@@ -92,4 +117,23 @@ public interface ObsidiaPlatform {
     <T extends CustomPacketPayload> void registerServerbound(CustomPacketPayload.Type<T> type,
                                                              StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
                                                              BiConsumer<T, ServerPlayer> handler);
+
+    /**
+     * Registers a server-to-client play payload and its codec on both sides; the client registers its handler with
+     * {@code ObsidiaClientPlatform.registerClientReceiver}.
+     *
+     * @param type  type of the payload, with an id in the mod's namespace
+     * @param codec codec reading and writing the payload
+     * @param <T>   payload class
+     */
+    <T extends CustomPacketPayload> void registerClientbound(CustomPacketPayload.Type<T> type,
+                                                             StreamCodec<? super RegistryFriendlyByteBuf, T> codec);
+
+    /**
+     * Sends a server-to-client play payload to one player.
+     *
+     * @param player  the player
+     * @param payload the payload
+     */
+    void sendToPlayer(ServerPlayer player, CustomPacketPayload payload);
 }
