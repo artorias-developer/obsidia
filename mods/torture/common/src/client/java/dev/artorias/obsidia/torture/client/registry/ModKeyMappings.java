@@ -10,10 +10,10 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class ModKeyMappings {
     /**
-     * Turns the lock while held in the lockpicking minigame, D by default (shared with strafing right, which does
+     * Turns the lock while held in the lockpicking minigame, W by default (shared with walking forward, which does
      * nothing while a screen is open).
      */
-    public static final KeyMapping TURN_LOCK = ObsidiaKeyMappings.register(ObsidiaTorture.MOD_ID, "turn_lock", GLFW.GLFW_KEY_D);
+    public static final KeyMapping TURN_LOCK = ObsidiaKeyMappings.register(ObsidiaTorture.MOD_ID, "turn_lock", GLFW.GLFW_KEY_W);
 
     /**
      * Prevents instantiation; the class only holds static key mappings.

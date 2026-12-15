@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.artorias.obsidia.core.client.api.ObsidiaKeyMappings;
 import dev.artorias.obsidia.core.client.platform.ObsidiaClientPlatform;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.capture.Lockpicking;
@@ -12,6 +13,7 @@ import dev.artorias.obsidia.torture.client.registry.ModKeyMappings;
 import dev.artorias.obsidia.torture.network.c2s.LockpickActionPayload;
 import dev.artorias.obsidia.torture.network.s2c.LockpickResultPayload;
 import dev.artorias.obsidia.torture.registry.ModItems;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -81,10 +83,12 @@ public class LockpickScreen extends Screen {
     private Component lockpicksText = Component.empty();
 
     /**
-     * Creates the screen.
+     * Creates the screen. A turn key already held, such as the one walking forward, has to be pressed again, so its
+     * repeats do not start a turn.
      */
     public LockpickScreen() {
         super(TITLE);
+        this.held = ObsidiaKeyMappings.isPhysicallyDown(Minecraft.getInstance(), ModKeyMappings.TURN_LOCK);
     }
 
     /**
