@@ -4,6 +4,7 @@
   "compatibilityLevel": "JAVA_17",
   "client": [
     "AgeableListModelAccessor",
+    "ClientPacketListenerMixin",
     "CreativeModeInventoryScreenMixin",
     "EntityRenderDispatcherMixin",
     "GhostRecipeMixin",

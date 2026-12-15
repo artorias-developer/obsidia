@@ -26,4 +26,15 @@ public final class ObsidiaNetworking {
                                                                       BiConsumer<T, ServerPlayer> handler) {
         ObsidiaPlatform.INSTANCE.registerServerbound(type, handler);
     }
+
+    /**
+     * Sends a server-to-client play payload to one player. The channel needs no registration on the server; the client
+     * handles it through {@code ObsidiaClientPlatform.registerClientReceiver}.
+     *
+     * @param player  the player
+     * @param payload the payload
+     */
+    public static void sendToPlayer(ServerPlayer player, ObsidiaPayload payload) {
+        ObsidiaPlatform.INSTANCE.sendToPlayer(player, payload);
+    }
 }
