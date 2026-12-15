@@ -8,6 +8,7 @@
     "CreativeModeInventoryScreenMixin",
     "EntityRenderDispatcherMixin",
     "GhostRecipeMixin",
+    "KeyMappingAccessor",
     "KeyMappingMixin",
     "LocalPlayerMixin",
     "ModelPartAccessor"

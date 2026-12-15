@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.core.client.api;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.artorias.obsidia.core.client.mixin.KeyMappingAccessor;
 import dev.artorias.obsidia.core.client.platform.ObsidiaClientPlatform;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -8,10 +9,12 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.Set;
 
 /**
- * Key mappings of Obsidia mods, shown in the controls menu in one category per mod.
+ * Key mappings of Obsidia mods, shown in the controls menu in one category per mod, the categories of all
+ * Obsidia mods one after another.
  * <p>
  * Mappings registered here may share a key with a vanilla mapping (fire on F, which is also swap hands). Vanilla keeps
  * one mapping per physical key, so the vanilla mapping keeps that key ({@code KeyMappingMixin}) and an Obsidia
@@ -37,11 +40,34 @@ public final class ObsidiaKeyMappings {
      * @return the registered key mapping
      */
     public static KeyMapping register(String modId, String name, int defaultKey) {
+        String category = "key.categories." + modId;
+
+        placeCategory(category);
+
         KeyMapping mapping = ObsidiaClientPlatform.INSTANCE.registerKeyMapping(
-                new KeyMapping("key." + modId + "." + name, InputConstants.Type.KEYSYM, defaultKey, "key.categories." + modId));
+                new KeyMapping("key." + modId + "." + name, InputConstants.Type.KEYSYM, defaultKey, category));
 
         MAPPINGS.add(mapping);
         return mapping;
+    }
+
+    /**
+     * Places a new category right after the last Obsidia one and moves the categories behind it one position down, so
+     * categories of other mods registered in between do not separate them. The first Obsidia category is left to the
+     * loader, which puts it at the end.
+     *
+     * @param category translation key of the category
+     */
+    private static void placeCategory(String category) {
+        Map<String, Integer> order = KeyMappingAccessor.obsidia$getCategorySortOrder();
+
+        if (MAPPINGS.isEmpty() || order.containsKey(category))
+            return;
+
+        int last = MAPPINGS.stream().mapToInt(mapping -> order.get(mapping.getCategory())).max().getAsInt();
+
+        order.replaceAll((other, position) -> position > last ? position + 1 : position);
+        order.put(category, last + 1);
     }
 
     /**

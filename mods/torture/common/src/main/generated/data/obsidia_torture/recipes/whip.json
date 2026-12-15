@@ -10,9 +10,9 @@
     }
   },
   "pattern": [
-    "  R",
-    " R ",
-    "S  "
+    "R",
+    "R",
+    "S"
   ],
   "result": {
     "item": "obsidia_torture:whip"
