@@ -6,7 +6,7 @@ import net.minecraft.client.KeyMapping;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Client registry of the mod's key mappings (reload, fire, the seat keys and the increase and decrease keys), shown under the Obsidia category of the controls menu.
+ * Client registry of the mod's key mappings (reload, fire, the seat keys and the increase and decrease keys), shown under the mod's category of the controls menu.
  */
 public final class ModKeyMappings {
     /**

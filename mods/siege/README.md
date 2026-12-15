@@ -44,4 +44,4 @@ There are currently 11 types of ammo available for 4 weapons.
 
 ## Controls
 
-All keys are in the Obsidia category of the controls menu: reload, fire, adjust up and down, and switch seats.
+All keys are in the Obsidia Siege category of the controls menu: reload, fire, adjust up and down, and switch seats.
