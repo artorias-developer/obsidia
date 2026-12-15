@@ -1,11 +1,13 @@
 {
-  "itemGroup.obsidia_torture": "Torture",
+  "itemGroup.obsidia_torture": "Obsidia Torture",
   "item.obsidia_torture.shackles": "Shackles",
   "item.obsidia_torture.shackles.desc": "Shackles for prisoners.",
   "item.obsidia_torture.key": "Key",
   "item.obsidia_torture.key.desc": "Opens only its own lock.",
   "item.obsidia_torture.lockpick": "Lockpick",
   "item.obsidia_torture.lockpick.desc": "Picks shackles and cage locks.",
+  "item.obsidia_torture.whip": "Whip",
+  "item.obsidia_torture.whip.desc": "Punishes unruly prisoners.",
   "block.obsidia_torture.cage": "Cage",
   "block.obsidia_torture.cage.desc": "A cage for prisoners.",
   "tooltip.obsidia_torture.lock": "Lock: %s",
@@ -16,6 +18,8 @@
   "screen.obsidia_torture.seat_prisoner": "Put the prisoner in the passenger seat?",
   "screen.obsidia_torture.lockpick": "Lockpicking",
   "screen.obsidia_torture.lockpick.count": "Lockpicks left: %s",
+  "key.categories.obsidia_torture": "Obsidia Torture",
+  "key.obsidia_torture.turn_lock": "Turn Lock While Picking",
   "message.obsidia_torture.too_healthy": "The target is not weakened yet",
   "message.obsidia_torture.cannot_harm": "This player cannot be shackled",
   "message.obsidia_torture.wrong_key": "Wrong key",
@@ -35,5 +39,8 @@
   "config.obsidia_torture.cage": "Cage",
   "config.obsidia_torture.cage.break_hardness": "Break Hardness",
   "config.obsidia_torture.cage.break_hardness.tooltip": "How long it takes to break the cage by hand.",
+  "config.obsidia_torture.whip": "Whip",
+  "config.obsidia_torture.whip.damage": "Damage",
+  "config.obsidia_torture.whip.damage.tooltip": "How much damage the whip deals.",
   "config.jade.plugin_obsidia_torture.cage_lock": "Cage lock"
 }

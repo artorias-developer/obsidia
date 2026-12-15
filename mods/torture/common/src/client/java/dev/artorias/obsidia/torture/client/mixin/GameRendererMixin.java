@@ -3,23 +3,42 @@ package dev.artorias.obsidia.torture.client.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.artorias.obsidia.torture.capture.Shackles;
+import dev.artorias.obsidia.torture.item.WhipItem;
+import dev.artorias.obsidia.torture.registry.ModItems;
 import java.util.function.Predicate;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Keeps the crosshair of a shackled player off entities, so they can neither hit nor use them; this version has no
- * attribute for the reach. The server refuses such clicks anyway ({@link Shackles}).
+ * Keeps the crosshair of a shackled player off entities, so they can neither hit nor use them, and lets a player with the
+ * whip aim at entities as far as it reaches; this version has no attribute for the reach. The server refuses the clicks of
+ * a shackled player anyway ({@link Shackles}).
  */
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
+    /**
+     * Shadow of the game.
+     */
+    @Shadow
+    @Final
+    Minecraft minecraft;
+
     /**
      * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
      */
@@ -44,5 +63,34 @@ public abstract class GameRendererMixin {
                                                             Operation<EntityHitResult> original) {
         return viewer instanceof Player player && Shackles.isShackled(player) ? null
                 : original.call(viewer, start, end, area, filter, distance);
+    }
+
+    /**
+     * Looks farther for an entity when a player with the whip aims at nothing within vanilla's reach. Blocks in the way
+     * hide it. Costs an item check per frame, with the whip in hand and nothing under the crosshair also a second search.
+     *
+     * @param partialTick fraction of the current tick
+     * @param info        callback of the injection, unused
+     */
+    @Inject(method = "pick", at = @At("TAIL"))
+    private void obsidia$reachWithWhip(float partialTick, CallbackInfo info) {
+        if (!(this.minecraft.getCameraEntity() instanceof Player player) || !player.getMainHandItem().is(ModItems.WHIP)
+                || this.minecraft.hitResult == null || this.minecraft.hitResult.getType() != HitResult.Type.MISS || Shackles.isShackled(player))
+            return;
+
+        double reach = WhipItem.getReach(player);
+        Vec3 start = player.getEyePosition(partialTick);
+        Vec3 ray = player.getViewVector(1.0F).scale(reach);
+        double distance = player.pick(reach, partialTick, false).getLocation().distanceToSqr(start);
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(player, start, start.add(ray), player.getBoundingBox().expandTowards(ray).inflate(1.0),
+                entity -> !entity.isSpectator() && entity.isPickable(), distance);
+
+        if (hit == null)
+            return;
+
+        this.minecraft.hitResult = hit;
+
+        if (hit.getEntity() instanceof LivingEntity || hit.getEntity() instanceof ItemFrame)
+            this.minecraft.crosshairPickEntity = hit.getEntity();
     }
 }

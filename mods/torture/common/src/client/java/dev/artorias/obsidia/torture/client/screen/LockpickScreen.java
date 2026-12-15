@@ -8,6 +8,7 @@ import com.mojang.math.Axis;
 import dev.artorias.obsidia.core.client.platform.ObsidiaClientPlatform;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.capture.Lockpicking;
+import dev.artorias.obsidia.torture.client.registry.ModKeyMappings;
 import dev.artorias.obsidia.torture.network.c2s.LockpickActionPayload;
 import dev.artorias.obsidia.torture.network.s2c.LockpickResultPayload;
 import dev.artorias.obsidia.torture.registry.ModItems;
@@ -24,7 +25,7 @@ import org.lwjgl.glfw.GLFW;
  * half the window's height tall in whole window pixels per texture pixel, the tools twice as big as the panel's
  * pixels; below the panel is the number of lockpicks left in the whole inventory, the title is only narrated.
  * The cursor is hidden: moving the mouse sideways tilts the pick over the upper half of the lock, as fast as it turns
- * the view in the game. Holding the left or the right movement key turns the cylinder clockwise as far as the server
+ * the view in the game. Holding the turn key ({@link ModKeyMappings#TURN_LOCK}) turns the cylinder clockwise as far as the server
  * answers for that angle, during which the pick keeps its angle and its tip follows the middle
  * of the keyhole's round part. In a cylinder that stops short the pick trembles and wears; the wear stays between
  * turns, and at {@link Lockpicking#STRAIN_TICKS} the client ends the turn itself, as it does after a full turn. The
@@ -71,8 +72,6 @@ public class LockpickScreen extends Screen {
     private float turn;
     private float previousTurn;
     private int strain;
-    private int heldKey;
-    private int heldScanCode;
     private boolean held;
     private int nextPick;
     private float brokenAngle;
@@ -96,17 +95,6 @@ public class LockpickScreen extends Screen {
      */
     private static ResourceLocation texture(String name) {
         return new ResourceLocation(ObsidiaTorture.MOD_ID, "textures/gui/lockpick/" + name + ".png");
-    }
-
-    /**
-     * Tells whether a key turns the cylinder: the left and the right movement key both do, clockwise.
-     *
-     * @param keyCode  GLFW key code
-     * @param scanCode platform scan code
-     * @return {@code true} for a turn key
-     */
-    private boolean isTurnKey(int keyCode, int scanCode) {
-        return this.minecraft.options.keyLeft.matches(keyCode, scanCode) || this.minecraft.options.keyRight.matches(keyCode, scanCode);
     }
 
     /**
@@ -174,54 +162,96 @@ public class LockpickScreen extends Screen {
     }
 
     /**
-     * Starts a turn with either turn key: sends the angle and waits for the reach. A key still held since the last turn
-     * has to be pressed again.
-     *
-     * @param keyCode   GLFW key code
-     * @param scanCode  platform scan code
-     * @param modifiers held modifier keys
-     * @return {@code true} if the key was handled
+     * Starts a turn: sends the angle and waits for the reach. A key still held since the last turn has to be pressed
+     * again.
      */
-    @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (isTurnKey(keyCode, scanCode)) {
-            boolean stillHeld = this.held && keyCode == this.heldKey && scanCode == this.heldScanCode;
+    private void pressTurnKey() {
+        if (this.turning || this.waiting || this.nextPick > 0 || this.held)
+            return;
 
-            if (!this.turning && !this.waiting && this.nextPick == 0 && !stillHeld) {
-                this.turning = true;
-                this.held = true;
-                this.heldKey = keyCode;
-                this.heldScanCode = scanCode;
-                this.reach = Float.NaN;
-                send(LockpickActionPayload.Action.TURN);
-            }
-
-            return true;
-        }
-
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        this.turning = true;
+        this.held = true;
+        this.reach = Float.NaN;
+        send(LockpickActionPayload.Action.TURN);
     }
 
     /**
-     * Ends a turn when the key that started it is released.
+     * Ends the turn the released key started.
+     */
+    private void releaseTurnKey() {
+        if (!this.held)
+            return;
+
+        this.held = false;
+        endTurn();
+    }
+
+    /**
+     * Starts a turn when the turn key is a key of the keyboard.
      *
      * @param keyCode   GLFW key code
      * @param scanCode  platform scan code
      * @param modifiers held modifier keys
-     * @return {@code true} if the key was handled
+     * @return {@code true} if the input was handled
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (!ModKeyMappings.TURN_LOCK.matches(keyCode, scanCode))
+            return super.keyPressed(keyCode, scanCode, modifiers);
+
+        pressTurnKey();
+        return true;
+    }
+
+    /**
+     * Ends a turn when the turn key is a key of the keyboard.
+     *
+     * @param keyCode   GLFW key code
+     * @param scanCode  platform scan code
+     * @param modifiers held modifier keys
+     * @return {@code true} if the input was handled
      */
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        if (isTurnKey(keyCode, scanCode)) {
-            if (this.held && keyCode == this.heldKey && scanCode == this.heldScanCode) {
-                this.held = false;
-                endTurn();
-            }
+        if (!ModKeyMappings.TURN_LOCK.matches(keyCode, scanCode))
+            return super.keyReleased(keyCode, scanCode, modifiers);
 
-            return true;
-        }
+        releaseTurnKey();
+        return true;
+    }
 
-        return super.keyReleased(keyCode, scanCode, modifiers);
+    /**
+     * Starts a turn when the turn key is a mouse button.
+     *
+     * @param mouseX mouse x in GUI pixels
+     * @param mouseY mouse y in GUI pixels
+     * @param button GLFW mouse button
+     * @return {@code true} if the input was handled
+     */
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (!ModKeyMappings.TURN_LOCK.matchesMouse(button))
+            return super.mouseClicked(mouseX, mouseY, button);
+
+        pressTurnKey();
+        return true;
+    }
+
+    /**
+     * Ends a turn when the turn key is a mouse button.
+     *
+     * @param mouseX mouse x in GUI pixels
+     * @param mouseY mouse y in GUI pixels
+     * @param button GLFW mouse button
+     * @return {@code true} if the input was handled
+     */
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (!ModKeyMappings.TURN_LOCK.matchesMouse(button))
+            return super.mouseReleased(mouseX, mouseY, button);
+
+        releaseTurnKey();
+        return true;
     }
 
     /**

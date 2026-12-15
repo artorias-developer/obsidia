@@ -5,6 +5,7 @@ import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.config.CageConfig;
 import dev.artorias.obsidia.torture.config.ShacklesConfig;
 import dev.artorias.obsidia.torture.config.TortureConfig;
+import dev.artorias.obsidia.torture.config.WhipConfig;
 import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.Nullable;
 
@@ -24,7 +25,8 @@ public class TortureConfigScreen extends ConfigScreen<TortureConfig> {
 
     /**
      * Adds the shackles section with its general subsection (the health limit for capture and the slowdown of a
-     * shackled entity) and the cage section with its general subsection (the break hardness).
+     * shackled entity), the cage section with its general subsection (the break hardness) and the whip section with
+     * its general subsection (the damage).
      */
     @Override
     protected void addSettings() {
@@ -40,5 +42,9 @@ public class TortureConfigScreen extends ConfigScreen<TortureConfig> {
         addSubsection("general");
         addNumber("cage.break_hardness", config -> config.cage.breakHardness, (config, value) -> config.cage.breakHardness = value,
                 CageConfig.MIN_BREAK_HARDNESS, CageConfig.MAX_BREAK_HARDNESS);
+        addSection("whip");
+        addSubsection("general");
+        addNumber("whip.damage", config -> config.whip.damage, (config, value) -> config.whip.damage = value,
+                WhipConfig.MIN_DAMAGE, WhipConfig.MAX_DAMAGE);
     }
 }
