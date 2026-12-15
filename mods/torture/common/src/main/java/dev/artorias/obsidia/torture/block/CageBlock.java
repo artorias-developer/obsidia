@@ -1,6 +1,16 @@
 package dev.artorias.obsidia.torture.block;
 
 import dev.artorias.obsidia.torture.block.entity.CageBlockEntity;
+import dev.artorias.obsidia.torture.capture.Cages;
+import dev.artorias.obsidia.torture.capture.Leading;
+import dev.artorias.obsidia.torture.capture.Lock;
+import dev.artorias.obsidia.torture.capture.Lockpicking;
+import dev.artorias.obsidia.torture.capture.Shackles;
+import dev.artorias.obsidia.torture.item.KeyItem;
+import dev.artorias.obsidia.torture.network.c2s.BindCagePayload;
+import dev.artorias.obsidia.torture.registry.ModItems;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -27,14 +37,13 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Ground cage: a functional block two blocks tall, iron bars on a wooden base with a door in the front, drawn by the
@@ -43,7 +52,9 @@ import java.util.Map;
  * (its loot table). The door faces the player who placed the cage ({@link #FACING}); using the cage opens or closes it
  * ({@link #OPEN}), every client then swings the door and plays its sound from the synced state alone. The shape is the
  * base, the roof and the four walls, the front wall only while the door is closed, so an entity inside is held by the
- * walls; it is the same for the outline and the collision and is built once per state.
+ * walls; it is the same for the outline and the collision and is built once per state. The open door stands outside of
+ * the block, where no shape of the block is found, so a client looks for it on a click ({@link #getOpenDoor}). The cage is also a prison
+ * ({@link Cages}): it can be bound to a key, locked, and given a led prisoner; a locked door does not open.
  */
 public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock {
     /**
@@ -60,6 +71,12 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
     private static final double WALL = 2.0;
     private static final double UPPER_WALL_TOP = 18.0;
     private static final double ROOF_TOP = 20.0;
+    private static final double DOOR_NEAR = 7.75 / 16.0;
+    private static final double DOOR_FAR = 19.65 / 16.0;
+    private static final double DOOR_INNER = 4.5 / 16.0;
+    private static final double DOOR_OUTER = 6.25 / 16.0;
+    private static final double DOOR_BOTTOM = 2.0 / 16.0;
+    private static final double DOOR_TOP = 34.0 / 16.0;
 
     private final Map<BlockState, VoxelShape> shapes = new HashMap<>();
 
@@ -116,6 +133,24 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
             case WEST -> Block.box(0, 0, 0, WALL, wallTop, FULL);
             default -> Block.box(FULL - WALL, 0, 0, FULL, wallTop, FULL);
         };
+    }
+
+    /**
+     * Returns where the door of an open cage stands: turned 90 degrees out of the front around its hinges, which are on
+     * the side clockwise from the front, as the model is drawn. It lies in front of the block and is only clicked,
+     * nothing collides with it.
+     *
+     * @param lower  position of the lower half
+     * @param facing side the front of the cage faces
+     * @return the box of the open door in the world
+     */
+    public static AABB getOpenDoor(BlockPos lower, Direction facing) {
+        Vec3 front = Vec3.atLowerCornerOf(facing.getNormal());
+        Vec3 hinge = Vec3.atLowerCornerOf(facing.getClockWise().getNormal());
+        Vec3 floor = Vec3.atBottomCenterOf(lower);
+
+        return new AABB(floor.add(front.scale(DOOR_NEAR)).add(hinge.scale(DOOR_INNER)).add(0.0, DOOR_BOTTOM, 0.0),
+                floor.add(front.scale(DOOR_FAR)).add(hinge.scale(DOOR_OUTER)).add(0.0, DOOR_TOP, 0.0));
     }
 
     /**
@@ -251,7 +286,89 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
     }
 
     /**
-     * Opens or closes the door. Only the server changes the state; the other half follows through
+     * Handles a right click with something in the hand, or with nothing, before the door. A captor leading a prisoner
+     * starts caging it ({@link Cages#onCageClick}: the client asks whether to take the shackles off); an empty key starts binding an unbound cage (the client opens the screen for
+     * the name and the server waits for it); a lockpick from inside a locked cage starts picking its door
+     * ({@link Lockpicking}); the key of the cage's lock locks or unlocks it, closing an open door; any
+     * other bound key fails with a message. Anything else goes on to the door. Both sides decide the same from synced state; only the server changes it,
+     * and vanilla swings the arm for everyone on success.
+     *
+     * @param state  state of the used half
+     * @param level  level of the cage
+     * @param pos    position of the used half
+     * @param player player using the cage
+     * @param hand   hand of the click
+     * @param hit    unused
+     * @return the result of the click
+     */
+    @Override
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        ItemStack stack = player.getItemInHand(hand);
+        BlockPos lower = Cages.getLowerPos(pos, state);
+        CageBlockEntity cage = level.getBlockEntity(lower) instanceof CageBlockEntity entity ? entity : null;
+
+        if (hand != InteractionHand.MAIN_HAND)
+            return InteractionResult.PASS;
+
+        if (cage == null)
+            return useDoor(state, level, pos, player);
+
+        LivingEntity prisoner = Leading.getPrisoner(player);
+
+        if (prisoner != null) {
+            InteractionResult caged = Cages.onCageClick(player, pos, prisoner);
+
+            if (caged == InteractionResult.FAIL)
+                return InteractionResult.FAIL;
+
+            if (caged != InteractionResult.PASS)
+                return InteractionResult.CONSUME;
+        }
+
+        if (stack.is(ModItems.LOCKPICK) && cage.isLocked() && Cages.isInside(player, lower)) {
+            Lockpicking.start(player, hand, lower);
+            return InteractionResult.CONSUME;
+        }
+
+        if (!stack.is(ModItems.KEY))
+            return useDoor(state, level, pos, player);
+
+        Lock key = Lock.of(stack);
+        Lock lock = cage.getLock();
+
+        if (key == null && lock == null) {
+            if (level.isClientSide)
+                KeyItem.openLockNameScreen(name -> new BindCagePayload(pos, name));
+
+            return InteractionResult.CONSUME;
+        }
+
+        if (key == null)
+            return useDoor(state, level, pos, player);
+
+        if (lock == null || !key.id().equals(lock.id())) {
+            if (!level.isClientSide)
+                Shackles.fail(player, "wrong_key");
+
+            return InteractionResult.FAIL;
+        }
+
+        if (!level.isClientSide) {
+            BlockState lowerState = level.getBlockState(lower);
+
+            if (!cage.isLocked() && lowerState.getValue(OPEN)) {
+                level.setBlock(lower, lowerState.setValue(OPEN, false), Block.UPDATE_ALL);
+                level.gameEvent(player, GameEvent.BLOCK_CLOSE, lower);
+            }
+
+            cage.setLocked(!cage.isLocked());
+        }
+
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * Opens or closes the door, unless the cage is locked. Only the server changes the state; the other half follows through
      * {@link #updateShape}, and every client swings the door and plays its sound when the synced state changes (see
      * {@link CageBlockEntity}), so the server sends nothing else.
      *
@@ -259,13 +376,18 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
      * @param level  level of the cage
      * @param pos    position of the used half
      * @param player player using the cage
-     * @param hand   unused, either hand opens it
-     * @param hit    unused
-     * @return success, so the player's arm swings
+     * @return success, so the player's arm swings, or failure for a locked cage, with a message from the server
      */
-    @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
-                                 BlockHitResult hit) {
+    private static InteractionResult useDoor(BlockState state, Level level, BlockPos pos, Player player) {
+        CageBlockEntity cage = Cages.getCage(level, pos);
+
+        if (cage != null && cage.isLocked()) {
+            if (!level.isClientSide)
+                Shackles.fail(player, "cage_locked");
+
+            return InteractionResult.FAIL;
+        }
+
         if (!level.isClientSide) {
             BlockState toggled = state.cycle(OPEN);
 
@@ -274,6 +396,21 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
         }
 
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * Returns how much of the cage a player breaks per tick: nothing from inside, otherwise the hardness of the
+     * {@code cage.breakHardness} setting ({@link Cages#getDestroyProgress}).
+     *
+     * @param state  state of the broken half
+     * @param player the player
+     * @param level  unused
+     * @param pos    position of the broken half
+     * @return the progress per tick
+     */
+    @Override
+    public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+        return Cages.getDestroyProgress(state, player, pos);
     }
 
     /**

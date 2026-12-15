@@ -21,7 +21,9 @@
     "intermediate_mappings": "net.fabricmc:intermediary",
     "entrypoints": {
       "main": "dev.artorias.obsidia.torture.quilt.ObsidiaTortureQuilt",
-      "client": "dev.artorias.obsidia.torture.quilt.client.ObsidiaTortureQuiltClient"
+      "client": "dev.artorias.obsidia.torture.quilt.client.ObsidiaTortureQuiltClient",
+      "modmenu": "dev.artorias.obsidia.torture.quilt.client.compat.ModMenuIntegration",
+      "jade": "dev.artorias.obsidia.torture.quilt.client.compat.JadeIntegration"
     },
     "depends": [
       {
@@ -47,9 +49,21 @@
       {
         "id": "obsidia_core",
         "versions": ">=${core_version}"
+      },
+      {
+        "id": "modmenu",
+        "optional": true
+      },
+      {
+        "id": "jade",
+        "optional": true
       }
     ]
   },
+  "mixin": [
+    "obsidia_torture.mixins.json",
+    "obsidia_torture.client.mixins.json"
+  ],
   "minecraft": {
     "environment": "*"
   },

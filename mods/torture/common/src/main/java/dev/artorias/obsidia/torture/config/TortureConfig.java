@@ -1,0 +1,55 @@
+package dev.artorias.obsidia.torture.config;
+
+import dev.artorias.obsidia.core.config.ConfigFile;
+import dev.artorias.obsidia.core.config.ModConfig;
+import dev.artorias.obsidia.torture.ObsidiaTorture;
+
+/**
+ * Settings of Obsidia Torture stored in {@code config/obsidia_torture.json}, one section per device. Loading, saving
+ * and the immutable current snapshot come from {@link ConfigFile}.
+ */
+public final class TortureConfig implements ModConfig {
+    /**
+     * File of the settings; its current snapshot is read with {@link #get()}.
+     */
+    public static final ConfigFile<TortureConfig> FILE = new ConfigFile<>(ObsidiaTorture.MOD_ID, TortureConfig.class, TortureConfig::new);
+
+    /**
+     * Shackles settings.
+     */
+    public ShacklesConfig shackles = new ShacklesConfig();
+    /**
+     * Cage settings.
+     */
+    public CageConfig cage = new CageConfig();
+
+    /**
+     * Creates settings with default values. Also used by Gson when reading the file.
+     */
+    public TortureConfig() {
+    }
+
+    /**
+     * Returns the current settings. The returned object must not be modified.
+     *
+     * @return the current settings
+     */
+    public static TortureConfig get() {
+        return FILE.get();
+    }
+
+    /**
+     * Replaces missing sections with defaults and brings every value into its allowed range.
+     */
+    @Override
+    public void validate() {
+        if (this.shackles == null)
+            this.shackles = new ShacklesConfig();
+
+        if (this.cage == null)
+            this.cage = new CageConfig();
+
+        this.shackles.validate();
+        this.cage.validate();
+    }
+}
