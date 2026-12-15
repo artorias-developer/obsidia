@@ -9,9 +9,11 @@
     "LevelEntityGetterAdapterAccessor",
     "LevelMixin",
     "MobAccessor",
+    "PlayerMixin",
     "ProjectileUtilMixin",
     "ResultSlotMixin",
     "ServerEntityAccessor",
+    "ServerEntityMixin",
     "ServerLevelMixin",
     "ServerPlaceRecipeMixin",
     "StackedContentsRecipePickerMixin"

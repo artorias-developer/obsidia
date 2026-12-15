@@ -1,5 +1,6 @@
 {
   "itemGroup.obsidia_core": "Obsidia",
+  "itemGroup.obsidia_core.all": "Все",
   "item.obsidia_core.wooden_beam": "Деревянная балка",
   "item.obsidia_core.wooden_beam.desc": "Материал для крафта.",
   "item.obsidia_core.iron_ring": "Железное кольцо",

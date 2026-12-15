@@ -68,7 +68,7 @@ public final class ObsidiaCreativeTab {
          */
         AMMO,
         /**
-         * Blocks, such as torture devices.
+         * Blocks and torture devices, such as the cage and the shackles.
          */
         BLOCKS
     }

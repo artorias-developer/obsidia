@@ -1,5 +1,6 @@
 {
   "itemGroup.obsidia_core": "Obsidia",
+  "itemGroup.obsidia_core.all": "All",
   "item.obsidia_core.wooden_beam": "Wooden Beam",
   "item.obsidia_core.wooden_beam.desc": "Crafting material.",
   "item.obsidia_core.iron_ring": "Iron Ring",
