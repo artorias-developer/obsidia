@@ -64,7 +64,7 @@ Yes. Install the mod on both the server and every client. All gameplay logic run
 <details>
 <summary>How do I use a siege weapon?</summary>
 
-Place the weapon, right click to mount it, press R to draw it, select ammo with the mouse wheel or keys 1-4 and press F to fire. Both keys can be rebound in the controls menu under the Obsidia category.
+Place the weapon, right click to mount it, press R to draw it, select ammo with the mouse wheel or keys 1-4 and press F to fire. Both keys can be rebound in the controls menu under the Obsidia Siege category.
 
 </details>
 

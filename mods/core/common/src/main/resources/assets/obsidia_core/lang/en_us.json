@@ -9,7 +9,6 @@
   "item.obsidia_core.wheel.desc": "Crafting material.",
   "item.obsidia_core.rope": "Rope",
   "item.obsidia_core.rope.desc": "Crafting material.",
-  "key.categories.obsidia_core": "Obsidia",
   "config.obsidia_core.remote_server": "Changes only apply to your own worlds; this server uses its own settings",
   "config.obsidia_core.reset": "Reset to Defaults",
   "config.obsidia_core.range": "Allowed: %s to %s"
