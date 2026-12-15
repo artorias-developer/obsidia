@@ -6,7 +6,7 @@ CurseForge.
 ## 1.2.0
 
 - Sub-tabs in the Obsidia creative tab: all items or the items of one Obsidia mod, with the name of the mod as the title.
-- A separate category for the keys of each mod in the controls menu.
+- A separate category for the keys of each mod in the controls menu, the categories of all Obsidia mods one after another.
 - Block entities, blocks and their renderers in the API.
 - Entity data saved with the entity in the API.
 - Passengers that cannot get off by sneaking, vehicles with a seat other mods can use, packets from the server, failure messages and menus in the API.
