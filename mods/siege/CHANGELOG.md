@@ -3,6 +3,12 @@
 One section per version of the mod (`## <mod_version>`); it becomes the changelog of that version on Modrinth and
 CurseForge.
 
+## 1.2.0
+
+- Other mods can put players and mobs into the ammo seat of a siege weapon.
+- The seats next to the hotbar also show the faces of mobs.
+- The passenger of the ammo seat can no longer turn its head all the way round.
+
 ## 1.1.1
 
 - Reworked the back of the catapult: no deck and inner rings, back wheels moved forward, a push bar added.
