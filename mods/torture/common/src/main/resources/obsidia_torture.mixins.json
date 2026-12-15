@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "package": "dev.artorias.obsidia.torture.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "ControlledVehicleMixin",
+    "EntityInvoker",
+    "EntityMixin",
+    "LivingEntityMixin",
+    "MobMixin",
+    "PlayerListMixin",
+    "PlayerMixin",
+    "ProjectileUtilMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

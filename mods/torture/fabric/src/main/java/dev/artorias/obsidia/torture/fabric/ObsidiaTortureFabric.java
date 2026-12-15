@@ -1,10 +1,23 @@
 package dev.artorias.obsidia.torture.fabric;
 
+import dev.artorias.obsidia.core.platform.ObsidiaPlatform;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
+import dev.artorias.obsidia.torture.capture.Cages;
+import dev.artorias.obsidia.torture.capture.Shackles;
+import dev.artorias.obsidia.torture.command.TortureTestCommand;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 
 /**
- * Fabric initializer of Obsidia Torture: runs the common initialization.
+ * Fabric initializer of Obsidia Torture: runs the common initialization, then hooks the rules of the shackles
+ * ({@link Shackles}) into the entity interaction, attack, death, mob conversion and player copy events, and sends the
+ * break hardness of cages to every joining player ({@link Cages#onJoin}); in the development environment it adds the
+ * test command ({@link TortureTestCommand}).
  */
 public class ObsidiaTortureFabric implements ModInitializer {
     /**
@@ -14,10 +27,20 @@ public class ObsidiaTortureFabric implements ModInitializer {
     }
 
     /**
-     * Initializes the mod.
+     * Initializes the mod and hooks it into the Fabric API events. The interaction event runs before vanilla's entity
+     * interaction on both sides, so shackles and keys work on villagers too instead of opening their trades.
      */
     @Override
     public void onInitialize() {
         ObsidiaTorture.init();
+        UseEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> Shackles.onUseEntity(player, level, hand, entity));
+        AttackEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> Shackles.onAttackEntity(player, level));
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> Shackles.onDeath(entity));
+        ServerLivingEntityEvents.MOB_CONVERSION.register((previous, converted, keepEquipment) -> Shackles.onConversion(previous, converted));
+        ServerPlayerEvents.COPY_FROM.register(Shackles::onPlayerCopied);
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> Cages.onJoin(handler.player));
+
+        if (ObsidiaPlatform.INSTANCE.isDevelopmentEnvironment())
+            CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> TortureTestCommand.register(dispatcher));
     }
 }

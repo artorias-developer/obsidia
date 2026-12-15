@@ -1,0 +1,331 @@
+package dev.artorias.obsidia.torture.capture;
+
+import dev.artorias.obsidia.core.api.ObsidiaNetworking;
+import dev.artorias.obsidia.torture.block.entity.CageBlockEntity;
+import dev.artorias.obsidia.torture.network.s2c.LockpickResultPayload;
+import dev.artorias.obsidia.torture.registry.ModItems;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Picking a lock with a lockpick: a shackled player picks their own shackles, a player inside a locked cage picks its
+ * door. The minigame runs on the picker's screen, but only the server knows the right angle of the pick, chosen at
+ * random for each attempt to pick: the client sends a turn at an angle, the server answers how far the lock turns there
+ * (fully within {@link #TOLERANCE} degrees of the right angle, less and less up to {@link #FALLOFF} beyond), and the
+ * client's release of the turn is judged by the server's clock: a full turn held for {@link #TURN_TICKS} opens the lock,
+ * a stuck one wears the pick for as long as it is forced. The wear adds up over all turns and breaks the pick at
+ * {@link #STRAIN_TICKS}; the next one is taken from anywhere in the inventory and the right angle stays. Packets flow
+ * only during picking, one per press and release; nothing runs per tick. Everyone near sees the picker's arm swing at each turn and hears the turn, the
+ * broken pick and the opened lock. Sessions live in memory only and end on success, the last broken pick, closing the
+ * screen, leaving the game, or when the lock or the picker is no longer valid.
+ */
+public final class Lockpicking {
+    /**
+     * Range of the pick's angle, in degrees: 0 points right, 180 left.
+     */
+    public static final float MAX_ANGLE = 180.0F;
+    /**
+     * Ticks the lock takes to turn all the way.
+     */
+    public static final int TURN_TICKS = 10;
+    /**
+     * Ticks a pick can force a stuck lock before it breaks, all turns together.
+     */
+    public static final int STRAIN_TICKS = 30;
+    /**
+     * Ticks of network delay the server forgives when judging a release.
+     */
+    public static final int MARGIN_TICKS = 2;
+    /**
+     * Distance from the right angle within which the lock turns fully, in degrees.
+     */
+    public static final float TOLERANCE = 5.0F;
+    /**
+     * Distance beyond {@link #TOLERANCE} at which the lock no longer turns at all, in degrees.
+     */
+    public static final float FALLOFF = 45.0F;
+
+    private static final int MILLIS_PER_TICK = 50;
+    private static final float TURN_VOLUME = 0.6F;
+    private static final float TURN_PITCH = 1.6F;
+    private static final float BREAK_VOLUME = 0.8F;
+    private static final float BREAK_PITCH = 1.4F;
+    private static final float OPEN_VOLUME = 1.0F;
+    private static final float OPEN_PITCH = 1.2F;
+
+    private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+    private static Runnable screen = () -> {
+    };
+
+    /**
+     * Prevents instantiation; the class only holds static rules.
+     */
+    private Lockpicking() {
+    }
+
+    /**
+     * Sets what opens the lockpicking screen. Called by the client initializer, because common code cannot reference
+     * client screens; on a dedicated server nothing is set.
+     *
+     * @param opener opens the screen on the client
+     */
+    public static void setScreen(Runnable opener) {
+        screen = opener;
+    }
+
+    /**
+     * Starts picking on both sides: the client opens the screen, the server starts a session with a new right angle.
+     *
+     * @param player the picker
+     * @param hand   hand holding the lockpick
+     * @param cage   position of the lower half of the picked cage, or {@code null} for the picker's shackles
+     */
+    public static void start(Player player, InteractionHand hand, @Nullable BlockPos cage) {
+        if (player.level().isClientSide) {
+            screen.run();
+            return;
+        }
+
+        SESSIONS.put(player.getUUID(), new Session(hand, cage, player.getRandom().nextFloat() * MAX_ANGLE));
+    }
+
+    /**
+     * Returns how far the lock turns with the pick at an angle.
+     *
+     * @param angle the pick's angle
+     * @param right the right angle
+     * @return 1 for a full turn down to 0
+     */
+    public static float getReach(float angle, float right) {
+        float distance = Math.abs(angle - right);
+
+        return Mth.clamp(1.0F - (distance - TOLERANCE) / FALLOFF, 0.0F, 1.0F);
+    }
+
+    /**
+     * Starts a turn of the lock at an angle and answers how far it turns. Ignored while a turn is held.
+     *
+     * @param player the picker
+     * @param angle  the pick's angle
+     */
+    public static void onTurn(ServerPlayer player, float angle) {
+        Session session = getValidSession(player);
+
+        if (session == null || session.turnStart >= 0 || !Float.isFinite(angle))
+            return;
+
+        session.turnStart = player.level().getGameTime();
+        session.reach = getReach(Mth.clamp(angle, 0.0F, MAX_ANGLE), session.right);
+        send(player, LockpickResultPayload.Result.REACH, session.reach);
+        player.swing(session.hand, true);
+        playSound(player, SoundEvents.CHAIN_STEP, TURN_VOLUME, TURN_PITCH);
+    }
+
+    /**
+     * Ends a turn and judges it by the time held: a full turn held long enough opens the lock, a stuck one wears the
+     * pick and breaks it once worn out, anything else lets the lock spring back. The wear leaves out the player's
+     * latency, because the lock starts to turn on their screen only when the reach arrives.
+     *
+     * @param player the picker
+     */
+    public static void onRelease(ServerPlayer player) {
+        Session session = getValidSession(player);
+
+        if (session == null || session.turnStart < 0)
+            return;
+
+        long held = player.level().getGameTime() - session.turnStart;
+
+        session.turnStart = -1;
+
+        if (session.reach < 1.0F) {
+            long latency = player.latency / MILLIS_PER_TICK;
+
+            session.wear += (int) Mth.clamp(held - latency - Mth.ceil(session.reach * TURN_TICKS), 0L, STRAIN_TICKS);
+        }
+
+        if (session.reach >= 1.0F && held >= TURN_TICKS - MARGIN_TICKS) {
+            open(player, session);
+        } else if (session.wear >= STRAIN_TICKS - MARGIN_TICKS) {
+            breakPick(player, session);
+        } else {
+            send(player, LockpickResultPayload.Result.RESET, session.wear);
+        }
+    }
+
+    /**
+     * Ends the session when the picker closes the screen.
+     *
+     * @param player the picker
+     */
+    public static void onClose(ServerPlayer player) {
+        SESSIONS.remove(player.getUUID());
+    }
+
+    /**
+     * Ends the session of a leaving player. Called by the torture mixin at the head of {@code PlayerList.remove}.
+     *
+     * @param player the leaving player
+     */
+    public static void onLeave(ServerPlayer player) {
+        SESSIONS.remove(player.getUUID());
+    }
+
+    /**
+     * Returns the picker's session if the lock can still be picked: the picker is alive and holds a lockpick in the
+     * session's hand, and is still shackled, or still inside the locked cage. Otherwise ends it and closes the screen.
+     *
+     * @param player the picker
+     * @return the session, or {@code null}
+     */
+    private static @Nullable Session getValidSession(ServerPlayer player) {
+        Session session = SESSIONS.get(player.getUUID());
+
+        if (session == null) {
+            send(player, LockpickResultPayload.Result.CLOSED, 0.0F);
+            return null;
+        }
+
+        boolean valid = player.isAlive() && player.getItemInHand(session.hand).is(ModItems.LOCKPICK);
+
+        if (valid && session.cage == null) {
+            valid = Shackles.isShackled(player);
+        } else if (valid) {
+            CageBlockEntity cage = Cages.getCage(player.level(), session.cage);
+
+            valid = cage != null && cage.isLocked() && Cages.isInside(player, session.cage);
+        }
+
+        if (valid)
+            return session;
+
+        SESSIONS.remove(player.getUUID());
+        send(player, LockpickResultPayload.Result.CLOSED, 0.0F);
+        return null;
+    }
+
+    /**
+     * Opens the picked lock: the shackles come off and go to the picker still bound, or the cage is unlocked.
+     *
+     * @param player  the picker
+     * @param session the session
+     */
+    private static void open(ServerPlayer player, Session session) {
+        SESSIONS.remove(player.getUUID());
+
+        if (session.cage == null) {
+            Shackles.releaseByPick(player);
+        } else {
+            CageBlockEntity cage = Cages.getCage(player.level(), session.cage);
+
+            if (cage != null)
+                cage.setLocked(false);
+        }
+
+        send(player, LockpickResultPayload.Result.OPENED, 1.0F);
+        playSound(player, SoundEvents.CHAIN_BREAK, OPEN_VOLUME, OPEN_PITCH);
+    }
+
+    /**
+     * Breaks the pick in the session's hand; picking goes on with the next one in that stack, or with another stack
+     * of the inventory, which moves to the hand.
+     *
+     * @param player  the picker
+     * @param session the session
+     */
+    private static void breakPick(ServerPlayer player, Session session) {
+        ItemStack stack = player.getItemInHand(session.hand);
+
+        stack.shrink(1);
+        session.wear = 0;
+        playSound(player, SoundEvents.ITEM_BREAK, BREAK_VOLUME, BREAK_PITCH);
+
+        if (stack.is(ModItems.LOCKPICK) || refillHand(player, session.hand)) {
+            send(player, LockpickResultPayload.Result.BROKE, 0.0F);
+        } else {
+            SESSIONS.remove(player.getUUID());
+            send(player, LockpickResultPayload.Result.BROKE_LAST, 0.0F);
+        }
+    }
+
+    /**
+     * Moves the first stack of lockpicks in the inventory to an emptied hand.
+     *
+     * @param player the picker
+     * @param hand   the empty hand
+     * @return {@code false} if no lockpicks are left
+     */
+    private static boolean refillHand(ServerPlayer player, InteractionHand hand) {
+        Inventory inventory = player.getInventory();
+
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            if (inventory.getItem(slot).is(ModItems.LOCKPICK)) {
+                player.setItemInHand(hand, inventory.removeItemNoUpdate(slot));
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Sends a result to the picker.
+     *
+     * @param player the picker
+     * @param result the result
+     * @param value  how far the lock turns for {@link LockpickResultPayload.Result#REACH}, the pick's wear for
+     *               {@link LockpickResultPayload.Result#RESET}
+     */
+    private static void send(ServerPlayer player, LockpickResultPayload.Result result, float value) {
+        ObsidiaNetworking.sendToPlayer(player, new LockpickResultPayload(result, value));
+    }
+
+    /**
+     * Plays a picking sound at the picker for everyone near, the picker included.
+     *
+     * @param player the picker
+     * @param sound  the sound
+     * @param volume its volume
+     * @param pitch  its pitch
+     */
+    private static void playSound(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, volume, pitch);
+    }
+
+    /**
+     * Picking of one player.
+     */
+    private static final class Session {
+        private final InteractionHand hand;
+        private final @Nullable BlockPos cage;
+        private final float right;
+        private long turnStart = -1;
+        private float reach;
+        private int wear;
+
+        /**
+         * Creates a session.
+         *
+         * @param hand  hand holding the lockpick
+         * @param cage  position of the lower half of the picked cage, or {@code null} for the picker's shackles
+         * @param right the right angle of the pick
+         */
+        private Session(InteractionHand hand, @Nullable BlockPos cage, float right) {
+            this.hand = hand;
+            this.cage = cage;
+            this.right = right;
+        }
+    }
+}

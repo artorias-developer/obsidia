@@ -16,6 +16,19 @@
                 "half": "lower"
               }
             }
+          ],
+          "functions": [
+            {
+              "function": "minecraft:copy_nbt",
+              "source": "block_entity",
+              "ops": [
+                {
+                  "source": "lock",
+                  "target": "obsidia_torture:lock",
+                  "op": "replace"
+                }
+              ]
+            }
           ]
         }
       ],

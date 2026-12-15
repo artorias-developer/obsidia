@@ -1,0 +1,44 @@
+package dev.artorias.obsidia.torture.client.config;
+
+import dev.artorias.obsidia.core.client.config.ConfigScreen;
+import dev.artorias.obsidia.torture.ObsidiaTorture;
+import dev.artorias.obsidia.torture.config.CageConfig;
+import dev.artorias.obsidia.torture.config.ShacklesConfig;
+import dev.artorias.obsidia.torture.config.TortureConfig;
+import net.minecraft.client.gui.screens.Screen;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Settings screen of Obsidia Torture, opened from Mod Menu: one section per device on top of the core
+ * {@link ConfigScreen}.
+ */
+public class TortureConfigScreen extends ConfigScreen<TortureConfig> {
+    /**
+     * Creates the screen.
+     *
+     * @param parent screen to return to when this one is closed
+     */
+    public TortureConfigScreen(@Nullable Screen parent) {
+        super(parent, ObsidiaTorture.MOD_ID, TortureConfig.FILE);
+    }
+
+    /**
+     * Adds the shackles section with its general subsection (the health limit for capture and the slowdown of a
+     * shackled entity) and the cage section with its general subsection (the break hardness).
+     */
+    @Override
+    protected void addSettings() {
+        addSection("shackles");
+        addSubsection("general");
+        addInteger("shackles.capture_health_percent", config -> config.shackles.captureHealthPercent,
+                (config, value) -> config.shackles.captureHealthPercent = value, ShacklesConfig.MIN_CAPTURE_HEALTH_PERCENT,
+                ShacklesConfig.MAX_CAPTURE_HEALTH_PERCENT);
+        addInteger("shackles.shackled_slowdown", config -> config.shackles.shackledSlowdown,
+                (config, value) -> config.shackles.shackledSlowdown = value, ShacklesConfig.MIN_SHACKLED_SLOWDOWN,
+                ShacklesConfig.MAX_SHACKLED_SLOWDOWN);
+        addSection("cage");
+        addSubsection("general");
+        addNumber("cage.break_hardness", config -> config.cage.breakHardness, (config, value) -> config.cage.breakHardness = value,
+                CageConfig.MIN_BREAK_HARDNESS, CageConfig.MAX_BREAK_HARDNESS);
+    }
+}

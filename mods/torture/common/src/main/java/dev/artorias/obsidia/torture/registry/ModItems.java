@@ -2,7 +2,10 @@ package dev.artorias.obsidia.torture.registry;
 
 import dev.artorias.obsidia.core.api.ObsidiaCreativeTab;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
-import net.minecraft.world.item.BlockItem;
+import dev.artorias.obsidia.torture.item.CageItem;
+import dev.artorias.obsidia.torture.item.KeyItem;
+import dev.artorias.obsidia.torture.item.LockpickItem;
+import dev.artorias.obsidia.torture.item.ShacklesItem;
 import net.minecraft.world.item.Item;
 
 /**
@@ -10,9 +13,22 @@ import net.minecraft.world.item.Item;
  */
 public final class ModItems {
     /**
+     * Shackles, bound to their own key before they can be put on. They do not stack, so binding never binds several
+     * pairs to one lock.
+     */
+    public static final ShacklesItem SHACKLES = ObsidiaTorture.REGISTRAR.item("shackles", new ShacklesItem(new Item.Properties().stacksTo(1)));
+    /**
+     * Key, empty when crafted and bound to one lock afterwards. It does not stack, so binding never binds several keys.
+     */
+    public static final KeyItem KEY = ObsidiaTorture.REGISTRAR.item("key", new KeyItem(new Item.Properties().stacksTo(1)));
+    /**
+     * Lockpick, used up when it breaks. It stacks up to 16.
+     */
+    public static final LockpickItem LOCKPICK = ObsidiaTorture.REGISTRAR.item("lockpick", new LockpickItem(new Item.Properties().stacksTo(16)));
+    /**
      * Item that places a cage.
      */
-    public static final BlockItem CAGE = ObsidiaTorture.REGISTRAR.item("cage", new BlockItem(ModBlocks.CAGE, new Item.Properties()));
+    public static final CageItem CAGE = ObsidiaTorture.REGISTRAR.item("cage", new CageItem(ModBlocks.CAGE, new Item.Properties()));
 
     /**
      * Prevents instantiation; the class only holds the registered items.
@@ -25,6 +41,7 @@ public final class ModItems {
      * {@code ObsidiaTorture.init()} after the blocks.
      */
     public static void init() {
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.BLOCKS, CAGE);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, KEY, LOCKPICK);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.BLOCKS, SHACKLES, CAGE);
     }
 }

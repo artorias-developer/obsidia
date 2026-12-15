@@ -3,6 +3,13 @@
 One section per version of the mod (`## <mod_version>`); it becomes the changelog of that version on Modrinth and
 CurseForge.
 
+## 1.2.0
+
+- Sub-tabs in the Obsidia creative tab: all items or the items of one Obsidia mod.
+- Block entities, blocks and their renderers in the API.
+- Entity data saved with the entity in the API.
+- Passengers that cannot get off by sneaking, vehicles with a seat other mods can use, packets from the server, failure messages and menus in the API.
+
 ## 1.1.0
 
 - Quilt support.

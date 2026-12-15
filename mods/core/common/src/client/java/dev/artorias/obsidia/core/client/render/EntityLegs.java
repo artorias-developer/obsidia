@@ -1,12 +1,16 @@
-package dev.artorias.obsidia.siege.client.render.entity;
+package dev.artorias.obsidia.core.client.render;
 
 import dev.artorias.obsidia.core.client.mixin.AgeableListModelAccessor;
 import dev.artorias.obsidia.core.client.mixin.ModelPartAccessor;
+import com.mojang.blaze3d.vertex.PoseStack;
+import dev.artorias.obsidia.core.api.ModelUnits;
 import net.minecraft.client.model.AgeableListModel;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,8 +18,8 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Finds the legs of a humanoid model by their shape, so the ropes of a bola can be tied round them and the legs only
- * shuffle ({@link #restrain}). Only humanoids get entangled ({@link dev.artorias.obsidia.siege.registry.ModTags#ENTANGLEABLE}), and their
+ * Finds the legs of a humanoid model by their shape, so something can be drawn on them (the ropes of a bola, shackles)
+ * and their step can be cut ({@link #restrain}). Humanoid
  * models differ ({@code HumanoidModel} for players, zombies, skeletons, piglins and endermen, {@code IllagerModel},
  * {@code VillagerModel} for villagers and witches), so the legs are not taken from one model class: a leg is a part,
  * not turned in the rest pose and not under a turned part, that reaches down to the lowest point of the model
@@ -43,6 +47,16 @@ public final class EntityLegs {
      */
     public static final float STEP_SHARE = 0.3F;
 
+    /**
+     * How far boots stand out of a leg, in model pixels.
+     */
+    public static final float BOOTS_GAP = 1.0F;
+    /**
+     * How far leggings stand out of a leg, in model pixels.
+     */
+    public static final float LEGGINGS_GAP = 0.5F;
+
+    private static final float PIXEL = (float) (1.0 / ModelUnits.PIXELS_PER_BLOCK);
     private static final Map<EntityModel<?>, List<Leg>> LEGS = new WeakHashMap<>();
 
     /**
@@ -112,6 +126,38 @@ public final class EntityLegs {
      */
     public static List<Leg> of(EntityModel<?> model) {
         return LEGS.computeIfAbsent(model, EntityLegs::find);
+    }
+
+    /**
+     * Returns how far something around a lower leg has to stay off it, so armor does not cover it.
+     *
+     * @param entity the entity
+     * @return {@link #BOOTS_GAP} with boots, {@link #LEGGINGS_GAP} with leggings only, otherwise 0
+     */
+    public static float armorGap(LivingEntity entity) {
+        if (!entity.getItemBySlot(EquipmentSlot.FEET).isEmpty())
+            return BOOTS_GAP;
+
+        return entity.getItemBySlot(EquipmentSlot.LEGS).isEmpty() ? 0.0F : LEGGINGS_GAP;
+    }
+
+    /**
+     * Turns the pose of a render layer into the space of the legs, in model pixels: the body of a baby of an
+     * {@link AgeableListModel} is scaled and moved like the model does it.
+     *
+     * @param poseStack pose stack in the model space of the renderer, pushed by the caller
+     * @param model     the model
+     */
+    public static void applyBodyPose(PoseStack poseStack, EntityModel<?> model) {
+        if (model instanceof AgeableListModel<?> ageable && model.young) {
+            AgeableListModelAccessor baby = (AgeableListModelAccessor) ageable;
+            float scale = 1.0F / baby.obsidia$getBabyBodyScale();
+
+            poseStack.scale(scale, scale, scale);
+            poseStack.translate(0.0F, baby.obsidia$getBodyYOffset() * PIXEL, 0.0F);
+        }
+
+        poseStack.scale(PIXEL, PIXEL, PIXEL);
     }
 
     /**
