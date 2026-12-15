@@ -32,7 +32,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * for the icon would leak it into commands and item list mods, so the icon is a GUI sprite drawn in place of the
  * item. The first sub-tab, with the core emblem, shows every item; each next one shows only the items of one
  * Obsidia mod, sorted by mod id whatever order the mods load in, with the {@code <mod id>:creative_tab} sprite as its
- * icon. The sub-tabs only filter the items the client already has, so the server is not involved.
+ * icon. The title of the tab is the name of the selected mod. The sub-tabs only filter the items the client already has, so the server is not involved.
  */
 @Mixin(CreativeModeInventoryScreen.class)
 public abstract class CreativeModeInventoryScreenMixin extends AbstractContainerScreen<CreativeModeInventoryScreen.ItemPickerMenu> {
@@ -101,6 +101,12 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
      */
     @Unique
     private final List<String> obsidia$namespaces = new ArrayList<>();
+
+    /**
+     * Title of the selected sub-tab, renewed together with the sub-tab list instead of on every frame.
+     */
+    @Unique
+    private Component obsidia$title = Component.empty();
 
     /**
      * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
@@ -172,6 +178,21 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
     @ModifyVariable(method = "refreshCurrentTabContents", at = @At("HEAD"), argsOnly = true)
     private Collection<ItemStack> obsidia$filterRefreshedTab(Collection<ItemStack> items) {
         return selectedTab == ObsidiaCreativeTab.TAB ? obsidia$filter(items) : items;
+    }
+
+    /**
+     * Titles the Obsidia tab with the name of the selected sub-tab: the tab's own for every item, else the mod's.
+     *
+     * @param tab      selected tab
+     * @param original vanilla tab name getter
+     * @return title of the selected sub-tab for the Obsidia tab, the name of any other tab
+     */
+    @WrapOperation(
+            method = "renderLabels",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/CreativeModeTab;getDisplayName()Lnet/minecraft/network/chat/Component;")
+    )
+    private Component obsidia$titleSubTab(CreativeModeTab tab, Operation<Component> original) {
+        return tab == ObsidiaCreativeTab.TAB ? obsidia$title : original.call(tab);
     }
 
     /**
@@ -277,7 +298,7 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
     }
 
     /**
-     * Rebuilds the sub-tab list from the items of the Obsidia tab and keeps those of the selected sub-tab. A selected
+     * Rebuilds the sub-tab list from the items of the Obsidia tab, renews the title and keeps those of the selected sub-tab. A selected
      * mod that no longer has items falls back to every item.
      *
      * @param items every display item of the Obsidia tab
@@ -299,6 +320,8 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
 
         if (!obsidia$namespaces.contains(obsidia$selectedNamespace))
             obsidia$selectedNamespace = ObsidiaCore.MOD_ID;
+
+        obsidia$title = Component.translatable("itemGroup." + obsidia$selectedNamespace);
 
         if (obsidia$selectedNamespace.equals(ObsidiaCore.MOD_ID))
             return items;

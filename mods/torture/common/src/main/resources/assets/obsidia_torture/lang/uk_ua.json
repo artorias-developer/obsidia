@@ -1,11 +1,13 @@
 {
-  "itemGroup.obsidia_torture": "Тортури",
+  "itemGroup.obsidia_torture": "Obsidia Torture",
   "item.obsidia_torture.shackles": "Кайдани",
   "item.obsidia_torture.shackles.desc": "Кайдани для полонених.",
   "item.obsidia_torture.key": "Ключ",
   "item.obsidia_torture.key.desc": "Відмикає лише свій замок.",
   "item.obsidia_torture.lockpick": "Відмичка",
   "item.obsidia_torture.lockpick.desc": "Відмикає кайдани та замки кліток.",
+  "item.obsidia_torture.whip": "Батіг",
+  "item.obsidia_torture.whip.desc": "Карає непокірних полонених.",
   "block.obsidia_torture.cage": "Клітка",
   "block.obsidia_torture.cage.desc": "Клітка для полонених.",
   "tooltip.obsidia_torture.lock": "Замок: %s",
@@ -16,6 +18,8 @@
   "screen.obsidia_torture.seat_prisoner": "Посадити бранця на пасажирське місце?",
   "screen.obsidia_torture.lockpick": "Злам замка",
   "screen.obsidia_torture.lockpick.count": "Залишилось відмичок: %s",
+  "key.categories.obsidia_torture": "Obsidia Torture",
+  "key.obsidia_torture.turn_lock": "Повернути замок під час зламу",
   "message.obsidia_torture.too_healthy": "Ціль ще не ослаблена",
   "message.obsidia_torture.cannot_harm": "Цього гравця не можна закувати",
   "message.obsidia_torture.wrong_key": "Не той ключ",
@@ -35,5 +39,8 @@
   "config.obsidia_torture.cage": "Клітка",
   "config.obsidia_torture.cage.break_hardness": "Міцність",
   "config.obsidia_torture.cage.break_hardness.tooltip": "Як довго клітку ламати вручну.",
+  "config.obsidia_torture.whip": "Батіг",
+  "config.obsidia_torture.whip.damage": "Шкода",
+  "config.obsidia_torture.whip.damage.tooltip": "Скільки шкоди завдає батіг.",
   "config.jade.plugin_obsidia_torture.cage_lock": "Замок клітки"
 }

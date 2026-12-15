@@ -1,5 +1,5 @@
 {
-  "itemGroup.obsidia_siege": "Облога",
+  "itemGroup.obsidia_siege": "Obsidia Siege",
   "item.obsidia_siege.ballista": "Баліста",
   "item.obsidia_siege.ballista.desc": "Облогове знаряддя. Стріляє снарядами.",
   "item.obsidia_siege.ballista_arrow": "Стріла балісти",
@@ -60,6 +60,7 @@
   "entity.obsidia_siege.mantlet": "Мантлет",
   "entity.obsidia_siege.cloud_ladder": "Штурмова драбина",
   "entity.obsidia_siege.thrown_passenger": "Кинутий гравець",
+  "key.categories.obsidia_siege": "Obsidia Siege",
   "key.obsidia_siege.reload": "Перезарядити облогову зброю",
   "key.obsidia_siege.fire": "Вистрілити з облогової зброї",
   "key.obsidia_siege.seat_left": "Пересісти на місце ліворуч",

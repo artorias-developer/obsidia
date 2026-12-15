@@ -6,6 +6,7 @@ import dev.artorias.obsidia.torture.item.CageItem;
 import dev.artorias.obsidia.torture.item.KeyItem;
 import dev.artorias.obsidia.torture.item.LockpickItem;
 import dev.artorias.obsidia.torture.item.ShacklesItem;
+import dev.artorias.obsidia.torture.item.WhipItem;
 import net.minecraft.world.item.Item;
 
 /**
@@ -26,6 +27,10 @@ public final class ModItems {
      */
     public static final LockpickItem LOCKPICK = ObsidiaTorture.REGISTRAR.item("lockpick", new LockpickItem(new Item.Properties().stacksTo(16)));
     /**
+     * Whip, a melee weapon. It does not stack, like other weapons, and does not wear out.
+     */
+    public static final WhipItem WHIP = ObsidiaTorture.REGISTRAR.item("whip", new WhipItem(new Item.Properties().stacksTo(1)));
+    /**
      * Item that places a cage.
      */
     public static final CageItem CAGE = ObsidiaTorture.REGISTRAR.item("cage", new CageItem(ModBlocks.CAGE, new Item.Properties()));
@@ -41,7 +46,7 @@ public final class ModItems {
      * {@code ObsidiaTorture.init()} after the blocks.
      */
     public static void init() {
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, KEY, LOCKPICK);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, KEY, LOCKPICK, WHIP);
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.BLOCKS, SHACKLES, CAGE);
     }
 }

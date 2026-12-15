@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "R": {
+      "item": "obsidia_core:rope"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "pattern": [
+    "  R",
+    " R ",
+    "S  "
+  ],
+  "result": {
+    "count": 1,
+    "id": "obsidia_torture:whip"
+  }
+}

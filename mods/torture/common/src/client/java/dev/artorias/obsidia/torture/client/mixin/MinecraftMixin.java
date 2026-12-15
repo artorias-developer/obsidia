@@ -3,6 +3,7 @@ package dev.artorias.obsidia.torture.client.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.artorias.obsidia.torture.capture.Leading;
+import dev.artorias.obsidia.torture.capture.Shackles;
 import dev.artorias.obsidia.torture.client.CageDoorAim;
 import dev.artorias.obsidia.torture.registry.ModItems;
 import net.minecraft.client.Minecraft;
@@ -19,10 +20,11 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Lets a right click hit the open door of a cage ({@link CageDoorAim}) and lets a captor let go of the prisoner they lead
- * without aiming at it.
+ * Lets a right click hit the open door of a cage ({@link CageDoorAim}), lets a captor let go of the prisoner they lead
+ * without aiming at it and keeps a shackled player from swinging at the air.
  */
 @Mixin(Minecraft.class)
 public abstract class MinecraftMixin {
@@ -48,6 +50,18 @@ public abstract class MinecraftMixin {
      * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
      */
     private MinecraftMixin() {
+    }
+
+    /**
+     * Drops the left click of a shackled player that aims at no block: it could hit nothing, so there is no swing
+     * either, here or for others. Blocks can still be broken. Costs a lookup per click.
+     *
+     * @param info callback of the injection, set to not attacked when the click is dropped
+     */
+    @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
+    private void obsidia$holdShackledSwing(CallbackInfoReturnable<Boolean> info) {
+        if (this.player != null && this.hitResult != null && this.hitResult.getType() != HitResult.Type.BLOCK && Shackles.isShackled(this.player))
+            info.setReturnValue(false);
     }
 
     /**

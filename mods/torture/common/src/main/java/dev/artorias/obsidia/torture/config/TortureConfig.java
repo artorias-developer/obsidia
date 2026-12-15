@@ -22,6 +22,10 @@ public final class TortureConfig implements ModConfig {
      * Cage settings.
      */
     public CageConfig cage = new CageConfig();
+    /**
+     * Whip settings.
+     */
+    public WhipConfig whip = new WhipConfig();
 
     /**
      * Creates settings with default values. Also used by Gson when reading the file.
@@ -49,7 +53,11 @@ public final class TortureConfig implements ModConfig {
         if (this.cage == null)
             this.cage = new CageConfig();
 
+        if (this.whip == null)
+            this.whip = new WhipConfig();
+
         this.shackles.validate();
         this.cage.validate();
+        this.whip.validate();
     }
 }

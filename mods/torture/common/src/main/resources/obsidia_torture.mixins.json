@@ -6,9 +6,11 @@
     "ControlledVehicleMixin",
     "EntityInvoker",
     "EntityMixin",
+    "LivingEntityAccessor",
     "LivingEntityMixin",
     "MobMixin",
     "PlayerListMixin",
+    "PlayerMixin",
     "ProjectileUtilMixin"
   ],
   "injectors": {
