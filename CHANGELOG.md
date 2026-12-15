@@ -6,7 +6,7 @@ One section per release (`## <version>`, the tag `v<version>`); it becomes the n
 
 - Torture: new mod with shackles, keys, lockpicks, the whip and the ground cage.
 - Siege: the seats next to the hotbar also show the faces of mobs, the passenger of the ammo seat can no longer turn its head all the way round.
-- Core: sub-tabs in the Obsidia creative tab, a separate category for the keys of each mod in the controls menu.
+- Core: sub-tabs in the Obsidia creative tab, a separate category for the keys of each mod in the controls menu, one after another.
 
 ## 1.1.1
 

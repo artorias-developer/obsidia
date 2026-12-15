@@ -27,10 +27,11 @@ public class ModRecipeProvider extends FabricRecipeProvider {
     }
 
     /**
-     * Generates the recipes and their recipe book unlock advancements. The shackles are two iron rings (a core
-     * crafting part) joined by a chain in one row; the key is an iron ingot as the bow over two iron nuggets as the
-     * shaft and the bit, in a column. Both come out empty, without a lock. The lockpick is an iron nugget as the pick
-     * diagonally above a stick as the grip, the whip two ropes (a core crafting part) as the lash diagonally above a stick.
+     * Generates the recipes and their recipe book unlock advancements. All but the cage are a single column, from top
+     * to bottom: the shackles (a counted recipe) an iron ring (a core crafting part) as the cuff, a chain and two iron
+     * ingots as the ball; the key an iron ingot as the bow and two iron nuggets as the shaft and the bit; the lockpick
+     * an iron nugget as the pick and a stick as the grip; the whip two ropes (a core crafting part) as the lash and a
+     * stick. The shackles and the key come out empty, without a lock.
      * The cage is a counted recipe: a row of iron ingots as the roof, an iron door between two stacks of iron bars and a
      * row of planks as the floor; it comes out without a lock too.
      *
@@ -38,10 +39,13 @@ public class ModRecipeProvider extends FabricRecipeProvider {
      */
     @Override
     public void buildRecipes(Consumer<FinishedRecipe> output) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.SHACKLES)
-                .pattern("RCR")
-                .define('R', CoreItems.IRON_RING)
+        CountedShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.SHACKLES)
+                .pattern("R")
+                .pattern("C")
+                .pattern("I")
+                .define('I', Items.IRON_INGOT, 2)
                 .define('C', Items.CHAIN)
+                .define('R', CoreItems.IRON_RING)
                 .unlockedBy(getHasName(CoreItems.IRON_RING), has(CoreItems.IRON_RING))
                 .save(output);
 
@@ -55,17 +59,17 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.LOCKPICK)
-                .pattern(" N")
-                .pattern("S ")
+                .pattern("N")
+                .pattern("S")
                 .define('N', Items.IRON_NUGGET)
                 .define('S', Items.STICK)
                 .unlockedBy(getHasName(Items.IRON_NUGGET), has(Items.IRON_NUGGET))
                 .save(output);
 
         ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.WHIP)
-                .pattern("  R")
-                .pattern(" R ")
-                .pattern("S  ")
+                .pattern("R")
+                .pattern("R")
+                .pattern("S")
                 .define('R', CoreItems.ROPE)
                 .define('S', Items.STICK)
                 .unlockedBy(getHasName(CoreItems.ROPE), has(CoreItems.ROPE))
