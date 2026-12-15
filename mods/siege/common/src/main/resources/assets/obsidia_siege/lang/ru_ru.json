@@ -1,4 +1,5 @@
 {
+  "itemGroup.obsidia_siege": "Осада",
   "item.obsidia_siege.ballista": "Баллиста",
   "item.obsidia_siege.ballista.desc": "Осадное орудие. Стреляет снарядами.",
   "item.obsidia_siege.ballista_arrow": "Стрела баллисты",

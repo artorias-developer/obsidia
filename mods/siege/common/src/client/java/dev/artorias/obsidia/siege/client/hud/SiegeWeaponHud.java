@@ -7,19 +7,19 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.artorias.obsidia.core.client.render.EntityFaces;
 import dev.artorias.obsidia.siege.client.siege.SiegeWeaponControls;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponProperties;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.PlayerFaceRenderer;
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -188,7 +188,7 @@ public final class SiegeWeaponHud {
     /**
      * Draws the seats of the weapon to the left of the ammo bar, cut from the vanilla hotbar texture like the ammo bar:
      * the gunner seat, then the ammo seat, each with its number in the upper left corner. A taken seat shows the face
-     * of the player in it in its lower right corner, and the seat of the local player has the vanilla selection
+     * of the player or mob in it ({@link EntityFaces}) in its lower right corner, and the seat of the local player has the vanilla selection
      * frame. The empty ammo seat of an undrawn weapon is covered by the vanilla item cooldown overlay, which shrinks
      * downwards as the weapon reloads ({@link SiegeWeaponEntity#getReloadProgress}) and is gone once it can be taken.
      *
@@ -215,8 +215,8 @@ public final class SiegeWeaponHud {
 
             graphics.drawString(font, SEAT_NUMBERS[seat], x + SEAT_NUMBER_INSET, y + SEAT_NUMBER_INSET, COUNT_COLOR, true);
 
-            if (occupant instanceof AbstractClientPlayer occupantPlayer)
-                PlayerFaceRenderer.draw(graphics, occupantPlayer.getSkinTextureLocation(), x + FACE_INSET, y + FACE_INSET, FACE_SIZE);
+            if (occupant instanceof LivingEntity living)
+                EntityFaces.draw(graphics, living, x + FACE_INSET, y + FACE_INSET, FACE_SIZE);
 
             if (seat == SiegeWeaponEntity.SEAT_AMMO && occupant == null && !weapon.isLoaded())
                 renderSeatCooldown(graphics, x, y, 1.0F - weapon.getReloadProgress(partialTick));

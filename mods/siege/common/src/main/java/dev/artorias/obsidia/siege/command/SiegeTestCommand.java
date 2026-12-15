@@ -23,15 +23,15 @@ import java.util.List;
 
 /**
  * Load test of the siege weapons, registered only in the development environment, never in a built jar.
- * {@code /siegetest spawn <weapon|all> [count]} places a square of weapons close to each other in front of the
+ * {@code /obsidia_siege spawn <weapon|all> [count]} places a square of weapons close to each other in front of the
  * player, each on autopilot ({@link SiegeWeaponEntity#setAutopilot}): they sweep their aim, draw and fire dry shots by
  * themselves, so rendering, animations, hitboxes and syncing can be watched and profiled with many weapons at once.
- * {@code /siegetest live <weapon|all> [count]} does the same with real shots: random ammo of each weapon's ammo tag,
+ * {@code /obsidia_siege live <weapon|all> [count]} does the same with real shots: random ammo of each weapon's ammo tag,
  * exploding, burning and breaking blocks around, and a ram that really strikes; the unarmed mantlet only sweeps its
  * aim in both modes, the unarmed cloud ladder also slides its ladder out and in. {@code all} places one square of each kind, packed tightly: in front the
  * ballistas, the cannons with the mantlets behind them, the multi-barrel cannons and the catapults, behind them the rams and the cloud ladders. The placed weapons are invulnerable (the vanilla flag, saved with them), so their own
  * shots never destroy them; a creative player's hit and breaking by hand still remove them.
- * {@code /siegetest clear} removes every weapon on autopilot in the player's level, also ones loaded again after a
+ * {@code /obsidia_siege clear} removes every weapon on autopilot in the player's level, also ones loaded again after a
  * restart. Needs permission level 2.
  */
 public final class SiegeTestCommand {
@@ -58,13 +58,13 @@ public final class SiegeTestCommand {
     }
 
     /**
-     * Adds {@code /siegetest} with its {@code spawn}, {@code live} and {@code clear} subcommands. Called by the
+     * Adds {@code /obsidia_siege} with its {@code spawn}, {@code live} and {@code clear} subcommands. Called by the
      * loader part of the mod when commands are registered, only in the development environment.
      *
      * @param dispatcher command dispatcher of the server
      */
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("siegetest")
+        dispatcher.register(Commands.literal("obsidia_siege")
                 .requires(source -> source.hasPermission(2))
                 .then(placing("spawn", SiegeWeaponEntity.AUTOPILOT_DRY))
                 .then(placing("live", SiegeWeaponEntity.AUTOPILOT_LIVE))
