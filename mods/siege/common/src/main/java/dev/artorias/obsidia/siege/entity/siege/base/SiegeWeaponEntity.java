@@ -1,5 +1,7 @@
 package dev.artorias.obsidia.siege.entity.siege.base;
 
+import dev.artorias.obsidia.core.api.LockedPassengers;
+import dev.artorias.obsidia.core.api.PassengerSeatVehicle;
 import dev.artorias.obsidia.core.config.ConfigFile;
 import dev.artorias.obsidia.core.mixin.ServerEntityAccessor;
 import dev.artorias.obsidia.core.model.ModelAnimation;
@@ -91,7 +93,7 @@ import java.util.function.Predicate;
  * The weapon is a {@link ShapedEntity}: projectiles, the aim and moving entities meet the hitboxes of its model, posed
  * from the synced aim and drawing on the server and on every client alike (see {@link #poseModel}).
  */
-public abstract class SiegeWeaponEntity extends ShapedEntity {
+public abstract class SiegeWeaponEntity extends ShapedEntity implements PassengerSeatVehicle {
     /**
      * State: not drawn; the gunner can start reloading.
      */
@@ -120,6 +122,11 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      * the place of the ammo and is launched by the next shot.
      */
     public static final int SEAT_AMMO = 1;
+    /**
+     * Largest turn of the head of the passenger in the ammo seat away from its body, in degrees, the same as
+     * vanilla's in a boat.
+     */
+    public static final float MAX_HEAD_TURN = 105.0F;
     /**
      * Seat index of an entity that is not in any seat of the weapon.
      */
@@ -376,6 +383,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     private Entity seatedGunner;
     @Nullable
     private Entity seatedAmmoPassenger;
+    @Nullable
+    private Player seatingPlayer;
 
     /**
      * Creates the weapon at full health (from {@link #getConfiguredMaxHealth()}) with the reload length of
@@ -752,7 +761,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
     /**
      * Moves a passenger to another seat, when the player presses a seat key. Ignored unless the player rides the
-     * weapon, the seat is free ({@link #isSeatFree}) and no other switch happened this tick, so spammed packets
+     * weapon, is not locked on it ({@link LockedPassengers}), the seat is free ({@link #isSeatFree}) and no other switch happened this tick, so spammed packets
      * switch at most once per tick. Taking the ammo seat sends the ammo lying there back, see {@link #takeAmmoSeat};
      * asking for the empty ammo seat of an undrawn weapon is reported, see {@link #reportAmmoSeatNotReady}. A switch
      * plays the sound of ammo put on the weapon, heard by everyone nearby; it happens at most once per tick, so it
@@ -763,7 +772,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
      */
     public void switchSeat(Player player, int seat) {
         if (level().isClientSide || isDying() || this.lastSeatSwitchTick == this.tickCount || getSeat(player) == NO_SEAT
-                || getSeat(player) == seat)
+                || getSeat(player) == seat || LockedPassengers.isLocked(player))
             return;
 
         if (!isSeatFree(seat)) {
@@ -779,7 +788,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
             this.entityData.set(DATA_AMMO_SEAT_PASSENGER, NO_SEAT);
             setGunner(player);
         } else {
-            takeAmmoSeat(player);
+            takeAmmoSeat(player, player);
         }
 
         level().playSound(null, getX(), getY(), getZ(), SoundEvents.CHISELED_BOOKSHELF_INSERT, SoundSource.PLAYERS, AMMO_PLACE_SOUND_VOLUME,
@@ -804,18 +813,19 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
     /**
      * Puts a passenger into the ammo seat, leaving the gunner seat if they were in it. The ammo lying on the slot goes
-     * back to the gunner who loaded it, or to the passenger when they were that gunner; nothing more is loaded while
+     * back to the gunner who loaded it, or to the given player when there is no other gunner; nothing more is loaded while
      * someone sits there.
      *
-     * @param passenger player taking the ammo seat
+     * @param passenger entity taking the ammo seat
+     * @param player    the passenger, or the player who puts it there
      */
-    private void takeAmmoSeat(Player passenger) {
+    private void takeAmmoSeat(Entity passenger, Player player) {
         Entity gunner = getGunner();
 
         if (gunner == passenger)
             setGunner(null);
 
-        returnLoadedAmmo(gunner instanceof Player player ? player : passenger);
+        returnLoadedAmmo(gunner instanceof Player gunnerPlayer ? gunnerPlayer : player);
         this.entityData.set(DATA_AMMO_SEAT_PASSENGER, passenger.getId());
     }
 
@@ -2414,7 +2424,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
 
     /**
      * Seats a mounting player on the server: in the gunner seat when it is free, otherwise in the ammo seat
-     * ({@link #canAddPassenger} lets nobody in without a free seat). Clients receive the seat as synced data.
+     * ({@link #canAddPassenger} lets nobody in without a free seat). An entity put there by a player
+     * ({@link #seatPassenger}) always gets the ammo seat. Clients receive the seat as synced data.
      *
      * @param passenger entity that mounts the weapon
      */
@@ -2423,13 +2434,84 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
         super.addPassenger(passenger);
         refreshSeatPassengers();
 
-        if (level().isClientSide || !(passenger instanceof Player player))
+        if (level().isClientSide)
+            return;
+
+        if (this.seatingPlayer != null) {
+            takeAmmoSeat(passenger, this.seatingPlayer);
+            return;
+        }
+
+        if (!(passenger instanceof Player player))
             return;
 
         if (isSeatFree(SEAT_GUNNER))
             setGunner(player);
         else
-            takeAmmoSeat(player);
+            takeAmmoSeat(player, player);
+    }
+
+    /**
+     * The passenger seat of a weapon is its ammo seat.
+     *
+     * @return whether the ammo seat is enabled
+     */
+    @Override
+    public boolean hasPassengerSeat() {
+        return isAmmoSeatEnabled();
+    }
+
+    /**
+     * The ammo seat can be taken only while the weapon is drawn, see {@link #isSeatFree}.
+     *
+     * @return whether the ammo seat is free
+     */
+    @Override
+    public boolean isPassengerSeatFree() {
+        return !isDying() && isSeatFree(SEAT_AMMO);
+    }
+
+    /**
+     * Tells whether an entity sits in the ammo seat.
+     *
+     * @param passenger the entity
+     * @return whether it is the passenger of the ammo seat
+     */
+    @Override
+    public boolean isInPassengerSeat(Entity passenger) {
+        return getSeat(passenger) == SEAT_AMMO;
+    }
+
+    /**
+     * A click with the repair hammer repairs the weapon.
+     *
+     * @param stack the clicking item
+     * @return whether it is a repair hammer
+     */
+    @Override
+    public boolean isUsedWith(ItemStack stack) {
+        return stack.getItem() instanceof RepairHammerItem;
+    }
+
+    /**
+     * Puts an entity, also one that is no player, into the ammo seat, even while the gunner seat is free.
+     *
+     * @param passenger the entity
+     * @param player    player who puts it there, given the ammo lying on the slot when there is no gunner
+     * @return whether it sits there now
+     */
+    @Override
+    public boolean seatPassenger(LivingEntity passenger, Player player) {
+        if (level().isClientSide || !isPassengerSeatFree())
+            return false;
+
+        this.seatingPlayer = player;
+
+        try {
+            return passenger.startRiding(this, true);
+        } finally {
+            this.seatingPlayer = null;
+        }
     }
 
     /**
@@ -3157,18 +3239,42 @@ public abstract class SiegeWeaponEntity extends ShapedEntity {
     }
 
     /**
-     * Clamps the gunner's pitch to the weapon limits. Called on the client when the gunner moves the mouse. The
-     * passenger of the ammo seat looks around freely.
+     * Clamps the view of a passenger. Called on the client when the passenger moves the mouse and on both sides every
+     * tick ({@link #positionRider}). The gunner's pitch stays within the weapon limits. The passenger of the ammo seat,
+     * whose body is held facing where the weapon is aimed, turns at most {@link #MAX_HEAD_TURN} aside, like vanilla
+     * limits it in a boat; only a player and only on clients, the server gets the limited view from the player's client.
      *
-     * @param passenger the passenger whose pitch is clamped
+     * @param passenger the passenger whose view is clamped
      */
     @Override
     public void onPassengerTurned(Entity passenger) {
-        if (getSeat(passenger) == SEAT_AMMO)
+        if (getSeat(passenger) == SEAT_AMMO) {
+            if (level().isClientSide && passenger instanceof Player)
+                limitHeadTurn(passenger);
+
             return;
+        }
 
         passenger.setXRot(clampPitch(passenger.getXRot()));
         passenger.xRotO = clampPitch(passenger.xRotO);
+    }
+
+    /**
+     * Brings the view of the passenger of the ammo seat back within {@link #MAX_HEAD_TURN} of the way the weapon is
+     * aimed, moving the view of the last tick by as much, so the camera does not jump.
+     *
+     * @param passenger the passenger of the ammo seat
+     */
+    private void limitHeadTurn(Entity passenger) {
+        float turn = Mth.wrapDegrees(passenger.getYRot() - getYRot() - getTurretYaw());
+        float excess = Mth.clamp(turn, -MAX_HEAD_TURN, MAX_HEAD_TURN) - turn;
+
+        if (excess == 0.0F)
+            return;
+
+        passenger.yRotO += excess;
+        passenger.setYRot(passenger.getYRot() + excess);
+        passenger.setYHeadRot(passenger.getYRot());
     }
 
     /**

@@ -1,4 +1,5 @@
 {
+  "itemGroup.obsidia_siege": "Siege",
   "item.obsidia_siege.ballista": "Ballista",
   "item.obsidia_siege.ballista.desc": "Siege weapon. Fires projectiles.",
   "item.obsidia_siege.ballista_arrow": "Ballista Arrow",
