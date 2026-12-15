@@ -1,10 +1,16 @@
 package dev.artorias.obsidia.torture.client.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.artorias.obsidia.torture.capture.Leading;
+import dev.artorias.obsidia.torture.item.WhipItem;
+import dev.artorias.obsidia.torture.item.WhipStrikes;
+import dev.artorias.obsidia.torture.mixin.LivingEntityAccessor;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -14,10 +20,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Drives the walk animation of a led prisoner on the client from the way it is moved, since vanilla counts it only for
  * entities moving on their own, never for riders, and keeps its body facing where the captor's body faces, so that only the
- * head turns.
+ * head turns. Also gives the swing of a whip the time its lash needs and plays its crack.
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
+    private static final double CRACK_DISTANCE = 6.0;
+    private static final float CRACK_VOLUME = 0.8F;
+    private static final float CRACK_PITCH = 1.9F;
+
     /**
      * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
      */
@@ -31,6 +41,44 @@ public abstract class LivingEntityMixin {
      */
     @Shadow
     public abstract void calculateEntityAnimation(boolean flying);
+
+    /**
+     * Makes the swing of a whip longer on clients, so the lash can be seen flying out and back; vanilla's swing is over
+     * after 6 ticks. The server keeps vanilla's length, which it uses only to decide when to send the next swing. An
+     * entity that is not swinging costs a field read.
+     *
+     * @param duration vanilla's length of the swing, in ticks
+     * @return the length of the swing, in ticks
+     */
+    @ModifyReturnValue(method = "getCurrentSwingDuration", at = @At("RETURN"))
+    private int obsidia$slowWhipSwing(int duration) {
+        LivingEntity self = (LivingEntity) (Object) this;
+
+        if (!self.swinging || !self.level().isClientSide || !(self.getItemInHand(self.swingingArm).getItem() instanceof WhipItem))
+            return duration;
+
+        return duration + WhipItem.EXTRA_SWING_TICKS;
+    }
+
+    /**
+     * Plays the crack of a whip in the tick its lash reaches the target, for every swing the client draws, in front of
+     * the entity where the tip is. The server lands the hit in the same tick of its own swing ({@link WhipStrikes}) and
+     * sends no sound. An entity that is not swinging costs a field read.
+     *
+     * @param info callback of the injection, unused
+     */
+    @Inject(method = "updateSwingTime", at = @At("TAIL"))
+    private void obsidia$crackWhip(CallbackInfo info) {
+        LivingEntity self = (LivingEntity) (Object) this;
+
+        if (!self.swinging || !self.level().isClientSide || !(self.getItemInHand(self.swingingArm).getItem() instanceof WhipItem)
+                || self.swingTime != WhipStrikes.getCrackTick(((LivingEntityAccessor) self).obsidia$getSwingDuration()))
+            return;
+
+        Vec3 tip = self.getEyePosition().add(self.getLookAngle().scale(CRACK_DISTANCE));
+
+        self.level().playLocalSound(tip.x, tip.y, tip.z, SoundEvents.FIREWORK_ROCKET_BLAST, self.getSoundSource(), CRACK_VOLUME, CRACK_PITCH, false);
+    }
 
     /**
      * Before the own player ticks as a led prisoner, brings its view back within the turn of the head its body allows

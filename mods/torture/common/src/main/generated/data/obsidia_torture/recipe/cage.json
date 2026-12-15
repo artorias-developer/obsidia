@@ -1,0 +1,36 @@
+{
+  "type": "obsidia_core:crafting_shaped_counted",
+  "category": "misc",
+  "key": {
+    "B": {
+      "count": 4,
+      "ingredient": {
+        "item": "minecraft:iron_bars"
+      }
+    },
+    "D": {
+      "ingredient": {
+        "item": "minecraft:iron_door"
+      }
+    },
+    "I": {
+      "ingredient": {
+        "item": "minecraft:iron_ingot"
+      }
+    },
+    "P": {
+      "ingredient": {
+        "tag": "minecraft:planks"
+      }
+    }
+  },
+  "pattern": [
+    "III",
+    "BDB",
+    "PPP"
+  ],
+  "result": {
+    "count": 1,
+    "id": "obsidia_torture:cage"
+  }
+}
