@@ -21,8 +21,24 @@
     ],
     "client": [
       "dev.artorias.obsidia.torture.fabric.client.ObsidiaTortureFabricClient"
+    ],
+    "fabric-datagen": [
+      "dev.artorias.obsidia.torture.fabric.client.datagen.ObsidiaTortureDataGenerator"
+    ],
+    "modmenu": [
+      "dev.artorias.obsidia.torture.fabric.client.compat.ModMenuIntegration"
+    ],
+    "jade": [
+      "dev.artorias.obsidia.torture.fabric.client.compat.JadeIntegration"
     ]
   },
+  "mixins": [
+    "obsidia_torture.mixins.json",
+    {
+      "config": "obsidia_torture.client.mixins.json",
+      "environment": "client"
+    }
+  ],
   "depends": {
     "fabricloader": ">=0.17.2",
     "minecraft": "~1.21.1",
@@ -30,6 +46,10 @@
     "fabric-api": "*",
     "azurelib": ">=3.2.8",
     "obsidia_core": ">=${core_version}"
+  },
+  "suggests": {
+    "modmenu": "*",
+    "jade": "*"
   },
   "custom": {
     "modmenu": {

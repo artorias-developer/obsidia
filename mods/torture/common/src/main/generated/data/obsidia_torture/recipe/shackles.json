@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": {
+      "item": "minecraft:chain"
+    },
+    "R": {
+      "item": "obsidia_core:iron_ring"
+    }
+  },
+  "pattern": [
+    "RCR"
+  ],
+  "result": {
+    "count": 1,
+    "id": "obsidia_torture:shackles"
+  }
+}

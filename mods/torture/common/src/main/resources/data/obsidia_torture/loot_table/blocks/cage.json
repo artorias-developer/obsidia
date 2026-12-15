@@ -16,6 +16,15 @@
                 "half": "lower"
               }
             }
+          ],
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "obsidia_torture:lock"
+              ]
+            }
           ]
         }
       ],

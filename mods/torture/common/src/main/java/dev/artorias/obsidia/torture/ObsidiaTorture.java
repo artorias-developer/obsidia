@@ -1,13 +1,21 @@
 package dev.artorias.obsidia.torture;
 
 import dev.artorias.obsidia.core.api.ModRegistrar;
+import dev.artorias.obsidia.torture.capture.Leading;
+import dev.artorias.obsidia.torture.capture.Seats;
+import dev.artorias.obsidia.torture.config.TortureConfig;
+import dev.artorias.obsidia.torture.registry.ModAttachments;
 import dev.artorias.obsidia.torture.registry.ModBlockEntities;
 import dev.artorias.obsidia.torture.registry.ModBlocks;
+import dev.artorias.obsidia.torture.registry.ModDataComponents;
 import dev.artorias.obsidia.torture.registry.ModItems;
+import dev.artorias.obsidia.torture.registry.ModMenus;
+import dev.artorias.obsidia.torture.registry.ModPayloads;
 
 /**
- * Common initializer of Obsidia Torture: registers the blocks, block entity types and items, and holds the mod id and
- * the registration helper. The loader part of the mod calls it.
+ * Common initializer of Obsidia Torture: loads the settings, registers the item data components, the entity
+ * attachments, the blocks, block entity types, items and network payloads, and holds the mod id and the registration
+ * helper. The loader part of the mod calls it and hooks the capture rules ({@code Shackles}) into the loader's events.
  */
 public final class ObsidiaTorture {
     /**
@@ -26,13 +34,21 @@ public final class ObsidiaTorture {
     }
 
     /**
-     * Registers all content of the mod. Every registry class lives in {@code registry} and exposes an {@code init()}.
-     * Blocks go first, because the block entity types and the items reference them; the items add themselves to the
+     * Loads the settings from {@code config/obsidia_torture.json}, then registers all content. Every registry class
+     * lives in {@code registry} and exposes an {@code init()}. Data components go before the items that use them,
+     * blocks before the block entity types and the items that reference them; the items add themselves to the
      * Obsidia creative tab. Called once by the loader part of the mod.
      */
     public static void init() {
+        TortureConfig.FILE.load();
+        ModDataComponents.init();
+        ModAttachments.init();
         ModBlocks.init();
         ModBlockEntities.init();
         ModItems.init();
+        ModMenus.init();
+        ModPayloads.init();
+        Leading.init();
+        Seats.init();
     }
 }

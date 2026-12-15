@@ -1,0 +1,280 @@
+package dev.artorias.obsidia.torture.client.render.entity;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import dev.artorias.obsidia.core.client.mixin.ModelPartAccessor;
+import dev.artorias.obsidia.core.client.render.EntityLegs;
+import dev.artorias.obsidia.torture.ObsidiaTorture;
+import dev.artorias.obsidia.torture.capture.Shackles;
+import mod.azure.azurelib.common.model.AzBakedModel;
+import mod.azure.azurelib.common.model.cache.AzBakedModelCache;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.List;
+
+/**
+ * Render layer of every living entity renderer that draws the shackles on a shackled entity
+ * ({@link Shackles#isShackled}, known to every client): a cuff with a lock around the right ankle and a ball on a chain.
+ * The shape is the Blockbench model {@link #MODEL}; the layer only places its bones.
+ * <p>
+ * The leg is found by its shape in any humanoid model ({@link EntityLegs}). The cuff turns with it and is as wide as the
+ * leg needs, standing out of boots and leggings. The ball lies on the ground behind the foot at the length of the
+ * chain, so it is dragged along by every step; a sitting entity holds it on its lap, where it does not stick out of a
+ * boat or minecart. Everything follows from the pose of the model in this frame, so every player sees the same. A model
+ * whose legs cannot be found, an invisible entity and entities drawn by other renderers (e.g. GeckoLib ones) show no
+ * shackles. An entity without shackles costs one attribute lookup per frame.
+ *
+ * @param <T> living entity class of the renderer
+ * @param <M> model class of the renderer
+ */
+public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> extends RenderLayer<T, M> {
+    /**
+     * Model of the shackles.
+     */
+    public static final ResourceLocation MODEL = ObsidiaTorture.REGISTRAR.id("geo/entity/shackles.geo.json");
+    /**
+     * Texture of the shackles.
+     */
+    public static final ResourceLocation TEXTURE = ObsidiaTorture.REGISTRAR.id("textures/entity/shackles.png");
+    /**
+     * Height of the middle of the cuff above the sole, in model pixels.
+     */
+    public static final float CUFF_HEIGHT = 2.0F;
+    /**
+     * Half of the width of the cuff in the model, in model pixels.
+     */
+    public static final float CUFF_HALF_WIDTH = 2.75F;
+    /**
+     * How far the cuff stands out of the leg or the armor on it, in model pixels.
+     */
+    public static final float CUFF_THICKNESS = 0.75F;
+    /**
+     * Radius of the ball, in model pixels.
+     */
+    public static final float BALL_RADIUS = 2.5F;
+    /**
+     * Distance from where the chain leaves the cuff to the middle of the ball, in model pixels.
+     */
+    public static final float BALL_DISTANCE = 6.0F;
+    /**
+     * How far outwards from the foot the ball of a standing entity lies, in model pixels, so the other leg steps past it.
+     */
+    public static final float BALL_SIDE = 1.0F;
+
+    private static final float SITTING_LEG_PITCH = -1.0F;
+    private static final Vector3f CHAIN_AXIS = new Vector3f(0.0F, 0.0F, 1.0F);
+    private static final Quaternionf ROTATION = new Quaternionf();
+    private static final Vector3f ANCHOR = new Vector3f();
+    private static final Vector3f BALL = new Vector3f();
+    @Nullable
+    private static Parts parts;
+
+    /**
+     * Creates the layer.
+     *
+     * @param renderer the renderer this layer belongs to
+     */
+    public ShacklesLayer(RenderLayerParent<T, M> renderer) {
+        super(renderer);
+    }
+
+    /**
+     * Creates the layer for one renderer, with the renderer's own entity and model types. The loader part of the mod
+     * adds it to every living entity renderer, players included.
+     *
+     * @param <E>      living entity class of the renderer
+     * @param <N>      model class of the renderer
+     * @param renderer the renderer
+     * @return the layer for the renderer
+     */
+    @SuppressWarnings("unchecked")
+    public static <E extends LivingEntity, N extends EntityModel<E>> ShacklesLayer<E, N> forRenderer(LivingEntityRenderer<?, ?> renderer) {
+        return new ShacklesLayer<>((LivingEntityRenderer<E, N>) renderer);
+    }
+
+    /**
+     * Draws the shackles if the entity wears them and is visible.
+     *
+     * @param poseStack       pose stack in the model space of the renderer
+     * @param bufferSource    render buffers
+     * @param packedLight     packed light of the entity
+     * @param entity          entity being rendered
+     * @param limbSwing       limb swing, unused
+     * @param limbSwingAmount limb swing amount, unused
+     * @param partialTick     fraction of the current tick, unused
+     * @param ageInTicks      entity age in ticks, unused
+     * @param netHeadYaw      head yaw, unused
+     * @param headPitch       head pitch, unused
+     */
+    @Override
+    public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, T entity, float limbSwing, float limbSwingAmount,
+                       float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+        if (!Shackles.isShackled(entity) || entity.isInvisible())
+            return;
+
+        M model = getParentModel();
+        EntityLegs.Leg leg = rightLeg(EntityLegs.of(model));
+        Parts shackles = currentParts();
+
+        if (leg == null || shackles == null)
+            return;
+
+        VertexConsumer buffer = bufferSource.getBuffer(RenderType.entityCutout(TEXTURE));
+
+        poseStack.pushPose();
+        EntityLegs.applyBodyPose(poseStack, model);
+        draw(poseStack, buffer, packedLight, LivingEntityRenderer.getOverlayCoords(entity, 0.0F), shackles, leg, EntityLegs.armorGap(entity));
+        poseStack.popPose();
+    }
+
+    /**
+     * Picks the right leg: the visible one farthest to the entity's right. A player's trouser layer has the same place
+     * and comes after the leg itself.
+     *
+     * @param legs legs of the model
+     * @return the right leg, or {@code null} if the model has no visible leg
+     */
+    @Nullable
+    private static EntityLegs.Leg rightLeg(List<EntityLegs.Leg> legs) {
+        EntityLegs.Leg right = null;
+
+        for (int index = 0; index < legs.size(); index++) {
+            EntityLegs.Leg leg = legs.get(index);
+
+            if (leg.part().visible && (right == null || leg.x() < right.x()))
+                right = leg;
+        }
+
+        return right;
+    }
+
+    /**
+     * Returns the parts of the loaded model, taken from it again after a resource reload.
+     *
+     * @return the parts, or {@code null} if the model is missing
+     */
+    @Nullable
+    private static Parts currentParts() {
+        AzBakedModel model = AzBakedModelCache.getInstance().getNullable(MODEL);
+
+        if (model == null)
+            return null;
+
+        if (parts == null || parts.model() != model)
+            parts = Parts.of(model);
+
+        return parts;
+    }
+
+    /**
+     * Draws the cuff and the lock on the leg, then the chain and the ball from where the chain leaves the cuff. On a
+     * sitting entity, whose leg points forward, the cuff is turned round, so the chain leaves it upwards to the lap.
+     *
+     * @param poseStack pose stack in model pixels
+     * @param buffer    vertex buffer
+     * @param light     packed light
+     * @param overlay   packed overlay
+     * @param shackles  parts of the model
+     * @param leg       the leg
+     * @param gap       how far armor stands out of the leg
+     */
+    private static void draw(PoseStack poseStack, VertexConsumer buffer, int light, int overlay, Parts shackles, EntityLegs.Leg leg, float gap) {
+        ModelPart part = leg.part();
+        ModelPart.Cube cube = ((ModelPartAccessor) (Object) part).obsidia$getCubes().getFirst();
+        boolean sitting = part.xRot < SITTING_LEG_PITCH;
+        float x = leg.x();
+        float y = leg.y();
+        float z = leg.z();
+        float cuffX = (cube.minX + cube.maxX) / 2.0F;
+        float cuffY = cube.maxY - CUFF_HEIGHT;
+        float cuffZ = (cube.minZ + cube.maxZ) / 2.0F;
+        float halfX = (cube.maxX - cube.minX) / 2.0F + gap + CUFF_THICKNESS;
+        float halfZ = (cube.maxZ - cube.minZ) / 2.0F + gap + CUFF_THICKNESS;
+
+        ROTATION.rotationZYX(part.zRot, part.yRot, part.xRot);
+        ANCHOR.set(cuffX, cuffY, sitting ? cuffZ - halfZ : cuffZ + halfZ).rotate(ROTATION).add(x, y, z);
+
+        poseStack.pushPose();
+        poseStack.translate(x, y, z);
+        poseStack.mulPose(ROTATION);
+        poseStack.translate(cuffX, cuffY, cuffZ);
+
+        if (sitting)
+            poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
+
+        poseStack.pushPose();
+        poseStack.scale(halfX / CUFF_HALF_WIDTH, 1.0F, halfZ / CUFF_HALF_WIDTH);
+        shackles.cuff().draw(poseStack.last(), buffer, light, overlay);
+        poseStack.popPose();
+        poseStack.translate(0.0F, 0.0F, CUFF_HALF_WIDTH - halfZ);
+        shackles.lock().draw(poseStack.last(), buffer, light, overlay);
+        poseStack.popPose();
+
+        placeBall(sitting, y + cube.maxY);
+
+        poseStack.pushPose();
+        poseStack.translate(ANCHOR.x, ANCHOR.y, ANCHOR.z);
+        poseStack.pushPose();
+        poseStack.mulPose(ROTATION.rotationTo(CHAIN_AXIS, BALL));
+        shackles.chain().draw(poseStack.last(), buffer, light, overlay);
+        poseStack.popPose();
+        poseStack.translate(BALL.x, BALL.y, BALL.z);
+        shackles.ball().draw(poseStack.last(), buffer, light, overlay);
+        poseStack.popPose();
+    }
+
+    /**
+     * Puts into {@link #BALL} where the middle of the ball lies, measured from {@link #ANCHOR} and always
+     * {@link #BALL_DISTANCE} away from it: at its height above the ground behind the foot, a little
+     * outwards ({@link #BALL_SIDE}), or on the lap, in the
+     * middle between the legs. What is left of the length of the chain goes backwards; if the height or the side
+     * alone are farther than the chain reaches (a leg swung high, very long legs), the ball hangs at its end.
+     *
+     * @param sitting whether the entity sits
+     * @param ground  y of the ground under a standing entity
+     */
+    private static void placeBall(boolean sitting, float ground) {
+        float down = sitting ? -BALL_RADIUS : ground - BALL_RADIUS - ANCHOR.y;
+
+        down = Mth.clamp(down, -BALL_DISTANCE, BALL_DISTANCE);
+
+        float reach = Mth.sqrt(BALL_DISTANCE * BALL_DISTANCE - down * down);
+        float side = Mth.clamp(sitting ? -ANCHOR.x : -BALL_SIDE, -reach, reach);
+
+        BALL.set(side, down, Mth.sqrt(Math.max(0.0F, reach * reach - side * side)));
+    }
+
+    /**
+     * Bones of the model, ready to be drawn in the space of vanilla's entity models.
+     *
+     * @param model the baked model they were taken from
+     * @param cuff  cuff around the leg, around its middle
+     * @param lock  lock on the front of the cuff, around the middle of the cuff
+     * @param chain chain along z from where it leaves the cuff
+     * @param ball  ball around its middle
+     */
+    private record Parts(AzBakedModel model, Part cuff, Part lock, Part chain, Part ball) {
+        /**
+         * Takes the bones out of a baked model.
+         *
+         * @param model the baked model
+         * @return its parts
+         */
+        private static Parts of(AzBakedModel model) {
+            return new Parts(model, Part.of(model, "cuff"), Part.of(model, "lock"), Part.of(model, "chain"), Part.of(model, "ball"));
+        }
+    }
+}
