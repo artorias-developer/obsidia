@@ -6,11 +6,13 @@
     "ControlledVehicleMixin",
     "EntityInvoker",
     "EntityMixin",
+    "LivingEntityAccessor",
     "LivingEntityMixin",
     "MobMixin",
     "PlayerListMixin",
     "PlayerMixin",
-    "ProjectileUtilMixin"
+    "ProjectileUtilMixin",
+    "ServerGamePacketListenerImplMixin"
   ],
   "injectors": {
     "defaultRequire": 1

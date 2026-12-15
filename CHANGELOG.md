@@ -2,6 +2,12 @@
 
 One section per release (`## <version>`, the tag `v<version>`); it becomes the notes of the GitHub release.
 
+## 1.2.0
+
+- Torture: new mod with shackles, keys, lockpicks, the whip and the ground cage.
+- Siege: the seats next to the hotbar also show the faces of mobs, the passenger of the ammo seat can no longer turn its head all the way round.
+- Core: sub-tabs in the Obsidia creative tab, a separate category for the keys of each mod in the controls menu.
+
 ## 1.1.1
 
 - Siege: reworked the back of the catapult.

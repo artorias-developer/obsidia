@@ -1,5 +1,5 @@
 {
-  "itemGroup.obsidia_siege": "Осада",
+  "itemGroup.obsidia_siege": "Obsidia Siege",
   "item.obsidia_siege.ballista": "Баллиста",
   "item.obsidia_siege.ballista.desc": "Осадное орудие. Стреляет снарядами.",
   "item.obsidia_siege.ballista_arrow": "Стрела баллисты",
@@ -60,6 +60,7 @@
   "entity.obsidia_siege.mantlet": "Мантлет",
   "entity.obsidia_siege.cloud_ladder": "Штурмовая лестница",
   "entity.obsidia_siege.thrown_passenger": "Брошенный игрок",
+  "key.categories.obsidia_siege": "Obsidia Siege",
   "key.obsidia_siege.reload": "Перезарядить осадное орудие",
   "key.obsidia_siege.fire": "Выстрелить из осадного орудия",
   "key.obsidia_siege.seat_left": "Пересесть на место слева",

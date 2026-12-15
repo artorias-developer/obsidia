@@ -1,5 +1,5 @@
 {
-  "itemGroup.obsidia_siege": "Siege",
+  "itemGroup.obsidia_siege": "Obsidia Siege",
   "item.obsidia_siege.ballista": "Ballista",
   "item.obsidia_siege.ballista.desc": "Siege weapon. Fires projectiles.",
   "item.obsidia_siege.ballista_arrow": "Ballista Arrow",
@@ -60,6 +60,7 @@
   "entity.obsidia_siege.mantlet": "Mantlet",
   "entity.obsidia_siege.cloud_ladder": "Cloud Ladder",
   "entity.obsidia_siege.thrown_passenger": "Thrown Player",
+  "key.categories.obsidia_siege": "Obsidia Siege",
   "key.obsidia_siege.reload": "Reload Siege Weapon",
   "key.obsidia_siege.fire": "Fire Siege Weapon",
   "key.obsidia_siege.seat_left": "Move to Left Seat",

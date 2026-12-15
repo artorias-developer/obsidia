@@ -5,6 +5,9 @@
   "client": [
     "GameRendererMixin",
     "HumanoidModelMixin",
+    "ItemInHandLayerMixin",
+    "ItemInHandRendererMixin",
+    "ItemStackMixin",
     "LivingEntityMixin",
     "LivingEntityRendererMixin",
     "MinecraftMixin"

@@ -71,6 +71,17 @@ public final class ModelPose {
     }
 
     /**
+     * Returns the current angle of a bone around one axis, not limited to one turn.
+     *
+     * @param bone index of the bone
+     * @param axis 0 for X, 1 for Y, 2 for Z
+     * @return the angle, in radians
+     */
+    public float rotation(int bone, int axis) {
+        return this.rotations[bone * 3 + axis];
+    }
+
+    /**
      * Moves a bone further, on top of its current offset, as animations do.
      *
      * @param bone index of the bone, see {@link ModelSkeleton#indexOf}; a negative index is ignored

@@ -5,10 +5,12 @@ import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.capture.Cages;
 import dev.artorias.obsidia.torture.capture.Shackles;
 import dev.artorias.obsidia.torture.command.TortureTestCommand;
+import dev.artorias.obsidia.torture.item.WhipStrikes;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -16,7 +18,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 /**
  * Quilt initializer of Obsidia Torture: runs the common initialization, then hooks the rules of the shackles
  * ({@link Shackles}) into the entity interaction, attack, death, mob conversion and player copy events, and sends the
- * break hardness of cages to every joining player ({@link Cages#onJoin}); in the development environment it adds the
+ * break hardness of cages to every joining player ({@link Cages#onJoin}), lands the delayed hits of whips ({@link WhipStrikes#tick}); in the development environment it adds the
  * test command ({@link TortureTestCommand}). Quilt Loader runs the {@code main}
  * entrypoints with this interface, and Fabric API, which runs on Quilt, provides the events.
  */
@@ -39,6 +41,7 @@ public class ObsidiaTortureQuilt implements ModInitializer {
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> Shackles.onDeath(entity));
         ServerLivingEntityEvents.MOB_CONVERSION.register((previous, converted, keepEquipment) -> Shackles.onConversion(previous, converted));
         ServerPlayerEvents.COPY_FROM.register(Shackles::onPlayerCopied);
+        ServerTickEvents.END_SERVER_TICK.register(WhipStrikes::tick);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> Cages.onJoin(handler.player));
 
         if (ObsidiaPlatform.INSTANCE.isDevelopmentEnvironment())

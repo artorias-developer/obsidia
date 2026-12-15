@@ -1,7 +1,6 @@
 package dev.artorias.obsidia.core.client.api;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.artorias.obsidia.core.ObsidiaCore;
 import dev.artorias.obsidia.core.client.platform.ObsidiaClientPlatform;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -12,18 +11,13 @@ import java.util.IdentityHashMap;
 import java.util.Set;
 
 /**
- * Key mappings of Obsidia mods, shown in one Obsidia category of the controls menu.
+ * Key mappings of Obsidia mods, shown in the controls menu in one category per mod.
  * <p>
  * Mappings registered here may share a key with a vanilla mapping (fire on F, which is also swap hands). Vanilla keeps
  * one mapping per physical key, so the vanilla mapping keeps that key ({@code KeyMappingMixin}) and an Obsidia
  * mapping is read with {@link #isPhysicallyDown} instead of vanilla click handling.
  */
 public final class ObsidiaKeyMappings {
-    /**
-     * Translation key of the Obsidia category in the controls menu.
-     */
-    public static final String CATEGORY = "key.categories." + ObsidiaCore.MOD_ID;
-
     private static final Set<KeyMapping> MAPPINGS = Collections.newSetFromMap(new IdentityHashMap<>());
 
     /**
@@ -33,17 +27,18 @@ public final class ObsidiaKeyMappings {
     }
 
     /**
-     * Registers a key mapping shown in Options, Controls, Key Binds under the Obsidia category. Called from a client
-     * initializer, before the options are loaded.
+     * Registers a key mapping shown in Options, Controls, Key Binds under the category of its mod. Called from a
+     * client initializer, before the options are loaded.
      *
-     * @param modId      id of the registering mod, the namespace of the translation key {@code key.<modId>.<name>}
+     * @param modId      id of the registering mod, the namespace of the translation key {@code key.<modId>.<name>} and
+     *                   the name of the category {@code key.categories.<modId>}
      * @param name       mapping name
      * @param defaultKey GLFW key code bound by default
      * @return the registered key mapping
      */
     public static KeyMapping register(String modId, String name, int defaultKey) {
         KeyMapping mapping = ObsidiaClientPlatform.INSTANCE.registerKeyMapping(
-                new KeyMapping("key." + modId + "." + name, InputConstants.Type.KEYSYM, defaultKey, CATEGORY));
+                new KeyMapping("key." + modId + "." + name, InputConstants.Type.KEYSYM, defaultKey, "key.categories." + modId));
 
         MAPPINGS.add(mapping);
         return mapping;

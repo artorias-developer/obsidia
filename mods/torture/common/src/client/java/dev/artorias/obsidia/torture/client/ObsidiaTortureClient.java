@@ -4,6 +4,8 @@ import dev.artorias.obsidia.core.client.platform.ObsidiaClientPlatform;
 import dev.artorias.obsidia.torture.capture.Cages;
 import dev.artorias.obsidia.torture.capture.Lockpicking;
 import dev.artorias.obsidia.torture.capture.Seats;
+import dev.artorias.obsidia.torture.client.registry.ModKeyMappings;
+import dev.artorias.obsidia.torture.client.render.item.WhipRenderer;
 import dev.artorias.obsidia.torture.client.screen.LockNameScreen;
 import dev.artorias.obsidia.torture.client.screen.LockpickScreen;
 import dev.artorias.obsidia.torture.client.screen.QuestionScreen;
@@ -32,7 +34,7 @@ public final class ObsidiaTortureClient {
     /**
      * Gives the key what opens {@link LockNameScreen}, the cage and the vehicles what opens {@link QuestionScreen} and lockpicking
      * what opens {@link LockpickScreen} and passes it the server's answers, receives the break hardness of cages from a remote server and
-     * gives the search menus their screen ({@link SearchScreen}).
+     * gives the search menus their screen ({@link SearchScreen}), registers the key mappings and loads the motion of the whip.
      * Called once by the loader part of the mod.
      */
     public static void init() {
@@ -45,6 +47,8 @@ public final class ObsidiaTortureClient {
         ObsidiaClientPlatform.INSTANCE.registerMenuScreen(ModMenus.SEARCH_PLAYER, SearchScreen::new);
         ObsidiaClientPlatform.INSTANCE.registerMenuScreen(ModMenus.SEARCH_MOB, SearchScreen::new);
         ObsidiaClientPlatform.INSTANCE.registerMenuScreen(ModMenus.SEARCH_VILLAGER, SearchScreen::new);
+        ModKeyMappings.init();
+        WhipRenderer.init();
     }
 
     /**
