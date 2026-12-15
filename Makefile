@@ -9,7 +9,8 @@ GRADLE = cd build && JAVA_HOME=$(GRADLE_JAVA_HOME) ./gradlew
 	run-quilt-client r\:q\:c \
 	run-quilt-server r\:q\:s \
 	run-core-datagen r\:c\:d \
-	run-siege-datagen r\:s\:d
+	run-siege-datagen r\:s\:d \
+	run-torture-datagen r\:t\:d
 
 branches-local-delete:
 	git branch --format="%(refname:short)" | grep -vE "^[0-9]+(\.[0-9]+)+$$" | xargs -r git branch -D
@@ -42,3 +43,7 @@ r\:c\:d: run-core-datagen
 run-siege-datagen:
 	$(GRADLE) :mods:siege:fabric:runDatagen
 r\:s\:d: run-siege-datagen
+
+run-torture-datagen:
+	$(GRADLE) :mods:torture:fabric:runDatagen
+r\:t\:d: run-torture-datagen
