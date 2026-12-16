@@ -149,7 +149,7 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
 
     /**
      * Adds the header of a weapon section, the general subsection ({@code general}, shared by every weapon) and the rows
-     * every weapon has: maximum health and break hardness, see {@link SiegeWeaponConfig}. The keys are
+     * every weapon has: maximum health, whether it can be broken and break hardness, see {@link SiegeWeaponConfig}. The keys are
      * {@code <name>.<setting>}.
      *
      * @param name    name of the weapon, the section key and the prefix of its setting keys
@@ -160,6 +160,7 @@ public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
         addSubsection("general");
         addNumber(name + ".max_health", config -> section.apply(config).maxHealth, (config, value) -> section.apply(config).maxHealth = value,
                 SiegeWeaponConfig.MIN_MAX_HEALTH, SiegeWeaponConfig.MAX_MAX_HEALTH);
+        addToggle(name + ".breakable", config -> section.apply(config).breakable, (config, value) -> section.apply(config).breakable = value);
         addNumber(name + ".break_hardness", config -> section.apply(config).breakHardness, (config, value) -> section.apply(config).breakHardness = value,
                 SiegeWeaponConfig.MIN_BREAK_HARDNESS, SiegeWeaponConfig.MAX_BREAK_HARDNESS);
     }

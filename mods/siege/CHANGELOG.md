@@ -9,6 +9,8 @@ CurseForge.
 - The seats next to the hotbar also show the faces of mobs.
 - The passenger of the ammo seat can no longer turn its head all the way round.
 - The keys are in their own Obsidia Siege category of the controls menu.
+- A setting for each siege weapon whether it can be broken by hand.
+- Siege weapons are heavier: explosions no longer throw them into the air.
 
 ## 1.1.1
 
