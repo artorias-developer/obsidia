@@ -1,0 +1,213 @@
+package dev.artorias.obsidia.torture.block.entity;
+
+import dev.artorias.obsidia.torture.capture.Lock;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Block entity of the main part of a block that holds a prisoner ({@code PrisonBlock}). It saves and syncs only the
+ * lock and whether it is locked (both change on a click only, then the server sends them once to everyone who sees the
+ * block); the lock goes into the item when the block drops and comes back when it is placed
+ * ({@code obsidia_torture:lock}). The moving part follows the {@code open} state of the block: a client notes the game
+ * time when that state changes ({@link #setBlockState}) and plays the sounds then, so it moves and sounds the same on
+ * every client that sees the change, while a client that loads the block later shows it where it stands. The server does
+ * nothing for it.
+ */
+public abstract class PrisonBlockEntity extends BlockEntity {
+    /**
+     * Answer of {@link #getMovedTicks} when this client has not seen the block open or close.
+     */
+    public static final float NEVER_MOVED = Float.MAX_VALUE;
+
+    private static final String LOCK_KEY = "lock";
+    private static final String LOCKED_KEY = "locked";
+    private static final float LOCK_SOUND_VOLUME = 1.0F;
+    private static final float LOCK_SOUND_PITCH = 1.4F;
+
+    private long movedAt = Long.MIN_VALUE;
+    private @Nullable Lock lock;
+    private boolean locked;
+    private boolean loaded;
+
+    /**
+     * Creates the block entity.
+     *
+     * @param type  type of the block entity
+     * @param pos   position of the main part
+     * @param state state of the main part
+     */
+    protected PrisonBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
+    }
+
+    /**
+     * Takes the new state of the main part. Vanilla calls it on both sides whenever the block changes; on a client,
+     * when it was opened or closed, it notes the game time for the movement and plays the sounds. Vanilla marks the
+     * method deprecated only to keep other code from calling it; overriding it is the one place a client learns of the
+     * change without an extra packet.
+     *
+     * @param state new state of the main part
+     */
+    @Override
+    public void setBlockState(BlockState state) {
+        boolean wasOpen = isOpen();
+
+        super.setBlockState(state);
+
+        if (this.level == null || !this.level.isClientSide || isOpen() == wasOpen)
+            return;
+
+        this.movedAt = this.level.getGameTime();
+        playMoveSounds(this.level, isOpen());
+    }
+
+    /**
+     * Plays the sounds of opening or closing on a client, with fixed pitches so that they sound the same for everyone.
+     *
+     * @param level level of the block
+     * @param open  whether it opens
+     */
+    protected abstract void playMoveSounds(Level level, boolean open);
+
+    /**
+     * Tells whether the block is open.
+     *
+     * @return {@code true} if its state is open
+     */
+    public boolean isOpen() {
+        return getBlockState().getValue(BlockStateProperties.OPEN);
+    }
+
+    /**
+     * Returns how long ago this client saw the block open or close.
+     *
+     * @param partialTick fraction of the current tick
+     * @return the time in ticks, or {@link #NEVER_MOVED}
+     */
+    public float getMovedTicks(float partialTick) {
+        return this.level == null || this.movedAt == Long.MIN_VALUE ? NEVER_MOVED : this.level.getGameTime() - this.movedAt + partialTick;
+    }
+
+    /**
+     * Returns the lock of the block.
+     *
+     * @return the lock, or {@code null} for a block not bound to a key
+     */
+    public @Nullable Lock getLock() {
+        return this.lock;
+    }
+
+    /**
+     * Binds the block to a lock, saves it and sends it to everyone who sees the block. Called on the server.
+     *
+     * @param lock the new lock
+     */
+    public void setLock(Lock lock) {
+        this.lock = lock;
+        update();
+    }
+
+    /**
+     * Tells whether the block is locked; a locked block cannot be opened.
+     *
+     * @return {@code true} if it is locked
+     */
+    public boolean isLocked() {
+        return this.locked;
+    }
+
+    /**
+     * Locks or unlocks the block, saves it and sends it to everyone who sees the block. Called on the server.
+     *
+     * @param locked whether it is locked
+     */
+    public void setLocked(boolean locked) {
+        this.locked = locked;
+        update();
+    }
+
+    /**
+     * Marks the block to be saved and sends its data to the clients that see it.
+     */
+    private void update() {
+        setChanged();
+
+        if (this.level != null)
+            this.level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    /**
+     * Saves the lock and whether the block is locked.
+     *
+     * @param tag tag to write to
+     */
+    @Override
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+
+        if (this.lock != null)
+            Lock.CODEC.encodeStart(NbtOps.INSTANCE, this.lock)
+                    .result().ifPresent(encoded -> tag.put(LOCK_KEY, encoded));
+
+        if (this.locked)
+            tag.putBoolean(LOCKED_KEY, true);
+    }
+
+    /**
+     * Reads the lock and whether the block is locked, from the save or from the server. A client that already had the
+     * data of this block plays a click when it gets locked or unlocked, so the sound follows the synced state alone and
+     * a block that comes into view stays silent.
+     *
+     * @param tag tag to read from
+     */
+    @Override
+    public void load(CompoundTag tag) {
+        super.load(tag);
+
+        boolean wasLocked = this.locked;
+
+        this.lock = tag.contains(LOCK_KEY)
+                ? Lock.CODEC.parse(NbtOps.INSTANCE, tag.get(LOCK_KEY)).result().orElse(null)
+                : null;
+        this.locked = this.lock != null && tag.getBoolean(LOCKED_KEY);
+
+        if (this.loaded && this.level != null && this.level.isClientSide && this.locked != wasLocked)
+            this.level.playLocalSound(getBlockPos(), this.locked ? SoundEvents.IRON_TRAPDOOR_CLOSE : SoundEvents.IRON_TRAPDOOR_OPEN,
+                    SoundSource.BLOCKS, LOCK_SOUND_VOLUME, LOCK_SOUND_PITCH, false);
+
+        this.loaded = true;
+    }
+
+    /**
+     * Sends the lock and whether the block is locked with the chunk.
+     *
+     * @return the saved data of the block
+     */
+    @Override
+    public CompoundTag getUpdateTag() {
+        return saveWithoutMetadata();
+    }
+
+    /**
+     * Sends the lock and whether the block is locked when they change.
+     *
+     * @return the block entity data packet
+     */
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+}

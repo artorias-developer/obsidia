@@ -2,7 +2,8 @@ package dev.artorias.obsidia.torture.quilt;
 
 import dev.artorias.obsidia.core.platform.ObsidiaPlatform;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
-import dev.artorias.obsidia.torture.capture.Cages;
+import dev.artorias.obsidia.torture.capture.Pillories;
+import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.capture.Shackles;
 import dev.artorias.obsidia.torture.command.TortureTestCommand;
 import dev.artorias.obsidia.torture.item.WhipStrikes;
@@ -11,14 +12,18 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.world.InteractionResultHolder;
 
 /**
  * Quilt initializer of Obsidia Torture: runs the common initialization, then hooks the rules of the shackles
  * ({@link Shackles}) into the entity interaction, attack, death, mob conversion and player copy events, and sends the
- * break hardness of cages to every joining player ({@link Cages#onJoin}), lands the delayed hits of whips ({@link WhipStrikes#tick}); in the development environment it adds the
+ * break hardness of cages and pillories to every joining player ({@link Prisons#onJoin}), lands the delayed hits of whips ({@link WhipStrikes#tick}); in the development environment it adds the
  * test command ({@link TortureTestCommand}). Quilt Loader runs the {@code main}
  * entrypoints with this interface, and Fabric API, which runs on Quilt, provides the events.
  */
@@ -31,18 +36,23 @@ public class ObsidiaTortureQuilt implements ModInitializer {
 
     /**
      * Initializes the mod and hooks it into the Fabric API events. The interaction event runs before vanilla's entity
-     * interaction on both sides, so shackles and keys work on villagers too instead of opening their trades.
+     * interaction on both sides, so shackles and keys work on villagers too instead of opening their trades. Clicks on blocks and items of a player held
+     * by a pillory are refused on both sides.
      */
     @Override
     public void onInitialize() {
         ObsidiaTorture.init();
         UseEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> Shackles.onUseEntity(player, level, hand, entity));
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> Shackles.onAttackEntity(player, level));
+        AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> Pillories.onHandsUsed(player));
+        UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> Pillories.onHandsUsed(player));
+        UseItemCallback.EVENT.register((player, level, hand) ->
+                new InteractionResultHolder<>(Pillories.onHandsUsed(player), player.getItemInHand(hand)));
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> Shackles.onDeath(entity));
         ServerLivingEntityEvents.MOB_CONVERSION.register((previous, converted, keepEquipment) -> Shackles.onConversion(previous, converted));
         ServerPlayerEvents.COPY_FROM.register(Shackles::onPlayerCopied);
         ServerTickEvents.END_SERVER_TICK.register(WhipStrikes::tick);
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> Cages.onJoin(handler.player));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> Prisons.onJoin(handler.player));
 
         if (ObsidiaPlatform.INSTANCE.isDevelopmentEnvironment())
             CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> TortureTestCommand.register(dispatcher));

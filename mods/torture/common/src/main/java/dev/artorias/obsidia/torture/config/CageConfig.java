@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.torture.config;
 
 import dev.artorias.obsidia.core.config.ModConfig;
+import dev.artorias.obsidia.torture.capture.Prisons;
 
 /**
  * Settings of the ground cage.
@@ -15,10 +16,14 @@ public class CageConfig {
      */
     public static final float MAX_BREAK_HARDNESS = 100.0F;
     /**
-     * Default {@link #breakHardness}, the hardness of iron bars.
+     * Default {@link #breakHardness}, a minute by bare hand.
      */
-    public static final float DEFAULT_BREAK_HARDNESS = 5.0F;
+    public static final float DEFAULT_BREAK_HARDNESS = 40.0F;
 
+    /**
+     * Whether a player outside the cage can break it; creative players always can.
+     */
+    public boolean breakable = true;
     /**
      * Block hardness used when a player outside the cage breaks it; a player inside never can.
      */
@@ -28,6 +33,15 @@ public class CageConfig {
      * Creates settings with default values. Also used by Gson when reading the file.
      */
     public CageConfig() {
+    }
+
+    /**
+     * Returns the hardness breaking uses, also sent to clients.
+     *
+     * @return {@link #breakHardness}, or {@link Prisons#UNBREAKABLE} when not {@link #breakable}
+     */
+    public float getHardness() {
+        return this.breakable ? this.breakHardness : Prisons.UNBREAKABLE;
     }
 
     /**

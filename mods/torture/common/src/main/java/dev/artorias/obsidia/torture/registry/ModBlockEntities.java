@@ -2,6 +2,7 @@ package dev.artorias.obsidia.torture.registry;
 
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.block.entity.CageBlockEntity;
+import dev.artorias.obsidia.torture.block.entity.PilloryBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /**
@@ -13,6 +14,12 @@ public final class ModBlockEntities {
      */
     public static final BlockEntityType<CageBlockEntity> CAGE = ObsidiaTorture.REGISTRAR.blockEntityType("cage",
             CageBlockEntity::new, ModBlocks.CAGE);
+
+    /**
+     * Block entity of the main part of a pillory.
+     */
+    public static final BlockEntityType<PilloryBlockEntity> PILLORY = ObsidiaTorture.REGISTRAR.blockEntityType("pillory",
+            PilloryBlockEntity::new, ModBlocks.PILLORY);
 
     /**
      * Prevents instantiation; the class only holds the registered block entity types.

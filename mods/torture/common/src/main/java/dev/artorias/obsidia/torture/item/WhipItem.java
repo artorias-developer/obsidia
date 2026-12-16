@@ -4,15 +4,22 @@ import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import dev.artorias.obsidia.core.api.PlayerReach;
 import dev.artorias.obsidia.torture.config.TortureConfig;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Whip, a melee weapon that reaches farther than others. Its damage is the {@code whip.damage} setting.
+ * Whip, a melee weapon that reaches farther than others. Its damage is the {@code whip.damage} setting. Blocks
+ * it treats like a sword.
  */
 public class WhipItem extends Item {
     /**
@@ -33,6 +40,8 @@ public class WhipItem extends Item {
      * while this much is lost in the rounding of the health, so the hit takes none.
      */
     private static final double HARMLESS_DAMAGE = 1.0E-15;
+    private static final float COBWEB_SPEED = 15.0F;
+    private static final float PLANT_SPEED = 1.5F;
 
     /**
      * Creates the item.
@@ -41,6 +50,46 @@ public class WhipItem extends Item {
      */
     public WhipItem(Properties properties) {
         super(properties);
+    }
+
+    /**
+     * Keeps a creative player from breaking blocks with the whip, like with a sword. Asked on both sides.
+     *
+     * @param state  state of the block
+     * @param level  level of the block
+     * @param pos    position of the block
+     * @param player player hitting the block
+     * @return {@code false} in creative mode
+     */
+    @Override
+    public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
+        return !player.isCreative();
+    }
+
+    /**
+     * Returns how fast the whip breaks a block: as fast as vanilla's swords, which this version keeps in the sword's class.
+     *
+     * @param stack the whip
+     * @param state state of the block
+     * @return the speed
+     */
+    @Override
+    public float getDestroySpeed(ItemStack stack, BlockState state) {
+        if (state.is(Blocks.COBWEB))
+            return COBWEB_SPEED;
+
+        return state.is(BlockTags.SWORD_EFFICIENT) ? PLANT_SPEED : 1.0F;
+    }
+
+    /**
+     * Lets cobwebs broken with the whip drop, like with a sword.
+     *
+     * @param state state of the block
+     * @return {@code true} for a cobweb
+     */
+    @Override
+    public boolean isCorrectToolForDrops(BlockState state) {
+        return state.is(Blocks.COBWEB);
     }
 
     /**

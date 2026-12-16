@@ -4,9 +4,10 @@ import dev.artorias.obsidia.core.api.ObsidiaPayload;
 import dev.artorias.obsidia.core.api.PayloadType;
 import dev.artorias.obsidia.core.api.PlayerReach;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
-import dev.artorias.obsidia.torture.block.entity.CageBlockEntity;
-import dev.artorias.obsidia.torture.capture.Cages;
+import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.Lock;
+import dev.artorias.obsidia.torture.capture.Pillories;
+import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.registry.ModItems;
 import net.minecraft.network.FriendlyByteBuf;
 import java.util.UUID;
@@ -15,17 +16,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Name of a new lock typed for a cage, sent by a client after the player used an empty key on an unbound cage.
+ * Name of a new lock typed for a cage or a pillory, sent by a client after the player used an empty key on an unbound one.
  *
- * @param pos  position of the clicked half of the cage
+ * @param pos  position of the clicked part of the block
  * @param name the typed name
  */
-public record BindCagePayload(BlockPos pos, String name) implements ObsidiaPayload {
+public record BindPrisonPayload(BlockPos pos, String name) implements ObsidiaPayload {
     /**
      * Payload type, registered in {@code ModPayloads}.
      */
-    public static final PayloadType<BindCagePayload> TYPE = new PayloadType<>(ObsidiaTorture.REGISTRAR.id("bind_cage"),
-            buf -> new BindCagePayload(buf.readBlockPos(), buf.readUtf()));
+    public static final PayloadType<BindPrisonPayload> TYPE = new PayloadType<>(ObsidiaTorture.REGISTRAR.id("bind_prison"),
+            buf -> new BindPrisonPayload(buf.readBlockPos(), buf.readUtf()));
 
     private static final double REACH_MARGIN = 1.0;
 
@@ -51,30 +52,30 @@ public record BindCagePayload(BlockPos pos, String name) implements ObsidiaPaylo
     }
 
     /**
-     * Binds the empty key in the sender's main hand and the cage to one new lock with the name. Nothing happens if the
-     * name is empty or too long, the cage is out of reach, gone or already bound, or the main hand no longer holds an
-     * empty key, so repeated packets bind nothing more. Runs on the server thread; vanilla sends the changed key back
-     * to the client, and the cage sends its new lock to everyone who sees it.
+     * Binds the empty key in the sender's main hand and the block to one new lock with the name. Nothing happens if the
+     * name is empty or too long, the sender is held by a pillory, the block is out of reach, gone or already bound, or the
+     * main hand no longer holds an empty key, so repeated packets bind nothing more. Runs on the server thread; vanilla sends the changed key back
+     * to the client, and the block sends its new lock to everyone who sees it.
      *
      * @param payload received payload with the position and the name
      * @param player  player who sent the payload
      */
-    public static void handle(BindCagePayload payload, ServerPlayer player) {
+    public static void handle(BindPrisonPayload payload, ServerPlayer player) {
         String name = Lock.toName(payload.name());
         ItemStack key = player.getMainHandItem();
 
-        if (name == null || player.isSpectator() || !key.is(ModItems.KEY) || Lock.of(key) != null
+        if (name == null || player.isSpectator() || Pillories.isHeld(player) || !key.is(ModItems.KEY) || Lock.of(key) != null
                 || !PlayerReach.canReachBlock(player, payload.pos(), REACH_MARGIN))
             return;
 
-        CageBlockEntity cage = Cages.getCage(player.level(), payload.pos());
+        PrisonBlockEntity prison = Prisons.getPrison(player.level(), payload.pos());
 
-        if (cage == null || cage.getLock() != null)
+        if (prison == null || prison.getLock() != null)
             return;
 
         Lock lock = new Lock(UUID.randomUUID(), name);
 
-        cage.setLock(lock);
+        prison.setLock(lock);
         lock.attach(key);
     }
 }

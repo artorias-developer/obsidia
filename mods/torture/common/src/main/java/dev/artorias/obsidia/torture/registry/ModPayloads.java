@@ -1,13 +1,11 @@
 package dev.artorias.obsidia.torture.registry;
 
 import dev.artorias.obsidia.core.api.ObsidiaNetworking;
-import dev.artorias.obsidia.torture.network.c2s.BindCagePayload;
+import dev.artorias.obsidia.torture.network.c2s.BindPrisonPayload;
 import dev.artorias.obsidia.torture.network.c2s.BindShacklesPayload;
-import dev.artorias.obsidia.torture.network.c2s.CagePrisonerPayload;
+import dev.artorias.obsidia.torture.network.c2s.ImprisonPayload;
 import dev.artorias.obsidia.torture.network.c2s.LockpickActionPayload;
 import dev.artorias.obsidia.torture.network.c2s.SeatPrisonerPayload;
-import dev.artorias.obsidia.torture.network.s2c.CageHardnessPayload;
-import dev.artorias.obsidia.torture.network.s2c.LockpickResultPayload;
 
 /**
  * Registry of the mod's custom network payloads and the server handlers of client-to-server payloads.
@@ -25,8 +23,8 @@ public final class ModPayloads {
      */
     public static void init() {
         ObsidiaNetworking.registerServerbound(BindShacklesPayload.TYPE, BindShacklesPayload::handle);
-        ObsidiaNetworking.registerServerbound(BindCagePayload.TYPE, BindCagePayload::handle);
-        ObsidiaNetworking.registerServerbound(CagePrisonerPayload.TYPE, CagePrisonerPayload::handle);
+        ObsidiaNetworking.registerServerbound(BindPrisonPayload.TYPE, BindPrisonPayload::handle);
+        ObsidiaNetworking.registerServerbound(ImprisonPayload.TYPE, ImprisonPayload::handle);
         ObsidiaNetworking.registerServerbound(SeatPrisonerPayload.TYPE, SeatPrisonerPayload::handle);
         ObsidiaNetworking.registerServerbound(LockpickActionPayload.TYPE, LockpickActionPayload::handle);
     }

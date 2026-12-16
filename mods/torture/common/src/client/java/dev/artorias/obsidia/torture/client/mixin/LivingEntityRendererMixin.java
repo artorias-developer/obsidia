@@ -3,21 +3,35 @@ package dev.artorias.obsidia.torture.client.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.artorias.obsidia.torture.capture.Leading;
+import dev.artorias.obsidia.torture.capture.Pillories;
+import dev.artorias.obsidia.torture.client.render.entity.PilloryPose;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Draws a led prisoner walking instead of sitting: vanilla gives every rider the sitting pose and still legs. Its body
  * keeps facing where the captor's body faces ({@code LivingEntityMixin}) and only the head turns, while vanilla turns the body
- * of a rider after its head.
+ * of a rider after its head. Also bends an entity held by a pillory into its boards ({@link PilloryPose}).
  */
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin {
+    /**
+     * Shadow of the model shared by every entity of the renderer.
+     */
+    @Shadow
+    protected EntityModel<?> model;
+
     /**
      * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
      */
@@ -74,6 +88,64 @@ public abstract class LivingEntityRendererMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isPassenger()Z", ordinal = 2))
     private boolean obsidia$walkLedPrisoner(LivingEntity entity, Operation<Boolean> original) {
         return original.call(entity) && !isLed(entity);
+    }
+
+    /**
+     * Measures the scale the renderer gives the model of an entity held by a pillory, so the pose fits the holes of the
+     * boards. Other entities cost a field read and a type check.
+     *
+     * @param renderer    the renderer
+     * @param entity      the drawn entity
+     * @param poseStack   pose stack
+     * @param partialTick fraction of the current tick
+     * @param original    vanilla's call
+     */
+    @WrapOperation(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;scale(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;F)V"))
+    private void obsidia$measureHeld(LivingEntityRenderer<?, ?> renderer, LivingEntity entity, PoseStack poseStack, float partialTick, Operation<Void> original) {
+        if (!Pillories.isHeld(entity)) {
+            original.call(renderer, entity, poseStack, partialTick);
+            return;
+        }
+
+        float before = PilloryPose.measure(poseStack);
+
+        original.call(renderer, entity, poseStack, partialTick);
+        PilloryPose.setScale(PilloryPose.measure(poseStack) / before * entity.getScale());
+    }
+
+    /**
+     * Bends the model of an entity held by a pillory into the boards after vanilla and the model posed it. Other
+     * entities cost a field read and a type check.
+     *
+     * @param entity       the drawn entity
+     * @param yaw          unused
+     * @param partialTick  unused
+     * @param poseStack    unused
+     * @param bufferSource unused
+     * @param light        unused
+     * @param info         callback of the injection, unused
+     */
+    @Inject(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V", shift = At.Shift.AFTER))
+    private void obsidia$bendHeld(LivingEntity entity, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int light, CallbackInfo info) {
+        PilloryPose.apply(this.model, entity);
+    }
+
+    /**
+     * Gives the model its rest pose back after an entity held by a pillory was drawn with it.
+     *
+     * @param entity       the drawn entity
+     * @param yaw          unused
+     * @param partialTick  unused
+     * @param poseStack    unused
+     * @param bufferSource unused
+     * @param light        unused
+     * @param info         callback of the injection, unused
+     */
+    @Inject(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("TAIL"))
+    private void obsidia$restoreHeld(LivingEntity entity, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int light, CallbackInfo info) {
+        PilloryPose.restore(this.model, entity);
     }
 
     /**

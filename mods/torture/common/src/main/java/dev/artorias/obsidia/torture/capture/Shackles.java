@@ -81,14 +81,14 @@ public final class Shackles {
      * hand on a shackled target is always taken: a bound key of its lock takes the shackles off, another key fails,
      * an empty hand while sneaking opens the search menu ({@link SearchMenu}), anything else starts or stops leading
      * it, whoever clicks ({@link Leading}); a click on the prisoner one leads
-     * with a cage in reach behind it starts caging the prisoner instead ({@link Cages#onCageClick}), since the
-     * prisoner in front would hide the cage from the click. A captor's click on a vehicle with a passenger seat asks
+     * with a cage or a pillory in reach behind it starts putting the prisoner in instead ({@link Prisons#onPrisonClick}), since the
+     * prisoner in front would hide the block from the click. A captor's click on a vehicle with a passenger seat asks
      * whether to seat the prisoner ({@link Seats#onVehicleClick}). A client knows the items, the tags,
      * the game modes and whether the target is shackled, but not the health limit nor the lock of the worn shackles, so
      * it only consumes
      * the click and the server decides; on success the server swings the arm for everyone, the clicking player
      * included. The server also refuses every entity interaction of a shackled player, which a modified client could
-     * still send.
+     * still send; a player held by a pillory ({@link Pillories}) uses nothing on either side.
      *
      * @param player player clicking
      * @param level  level of the player
@@ -100,7 +100,7 @@ public final class Shackles {
         if (player.isSpectator())
             return InteractionResult.PASS;
 
-        if (!level.isClientSide && isShackled(player))
+        if (Pillories.isHeld(player) || !level.isClientSide && isShackled(player))
             return InteractionResult.FAIL;
 
         LivingEntity led = hand == InteractionHand.MAIN_HAND ? Leading.getPrisoner(player) : null;
@@ -126,10 +126,10 @@ public final class Shackles {
 
         if (level.isClientSide) {
             if (target.getVehicle() == player && !stack.is(ModItems.KEY) && !(player.isShiftKeyDown() && stack.isEmpty())) {
-                BlockPos cage = Cages.findCageBehind(player);
+                BlockPos prison = Prisons.findPrisonBehind(player);
 
-                if (cage != null)
-                    Cages.onCageClick(player, cage, target);
+                if (prison != null)
+                    Prisons.onPrisonClick(player, prison, target);
             }
 
             return InteractionResult.CONSUME;
@@ -150,13 +150,13 @@ public final class Shackles {
         if (player.isShiftKeyDown() && stack.isEmpty())
             return openSearch(player, target);
 
-        BlockPos cage = target.getVehicle() == player ? Cages.findCageBehind(player) : null;
+        BlockPos prison = target.getVehicle() == player ? Prisons.findPrisonBehind(player) : null;
 
-        if (cage != null) {
-            InteractionResult caged = Cages.onCageClick(player, cage, target);
+        if (prison != null) {
+            InteractionResult imprisoned = Prisons.onPrisonClick(player, prison, target);
 
-            if (caged != InteractionResult.PASS)
-                return caged;
+            if (imprisoned != InteractionResult.PASS)
+                return imprisoned;
         }
 
         return Leading.toggle(player, hand, target);
@@ -168,10 +168,10 @@ public final class Shackles {
      *
      * @param player attacking player
      * @param level  level of the player
-     * @return failure for a shackled player on the server, otherwise passed
+     * @return failure for a shackled player on the server and for one held by a pillory, otherwise passed
      */
     public static InteractionResult onAttackEntity(Player player, Level level) {
-        return !level.isClientSide && isShackled(player) ? InteractionResult.FAIL : InteractionResult.PASS;
+        return Pillories.isHeld(player) || !level.isClientSide && isShackled(player) ? InteractionResult.FAIL : InteractionResult.PASS;
     }
 
     /**
@@ -403,14 +403,14 @@ public final class Shackles {
     }
 
     /**
-     * Tells whether a mob is shackled and so may not attack: it picks no target and drops the one it has. Called by
-     * the torture mixins on the server when a mob checks or sets a target; costs two map lookups.
+     * Tells whether a mob is shackled or held by a pillory and so may not attack: it picks no target and drops the one it has. Called by
+     * the torture mixins on the server when a mob checks or sets a target; costs two map lookups and a type check.
      *
      * @param mob the mob
-     * @return {@code true} if it is shackled
+     * @return {@code true} if it cannot attack
      */
     public static boolean isDisarmed(LivingEntity mob) {
-        return mob instanceof Mob && isShackled(mob);
+        return mob instanceof Mob && (isShackled(mob) || Pillories.isHeld(mob));
     }
 
     /**
