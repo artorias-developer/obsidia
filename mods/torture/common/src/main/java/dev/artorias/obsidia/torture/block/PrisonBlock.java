@@ -1,0 +1,62 @@
+package dev.artorias.obsidia.torture.block;
+
+import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
+import dev.artorias.obsidia.torture.capture.Prisons;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Block that holds a prisoner and locks with a key (a cage, a pillory). It is made of several blocks with one block
+ * entity ({@link PrisonBlockEntity}) and has vanilla's {@code open} property; the rules shared by all of them are in
+ * {@link Prisons}.
+ */
+public interface PrisonBlock {
+    /**
+     * Returns the position of the part that holds the block entity.
+     *
+     * @param pos   position of any part
+     * @param state state of that part
+     * @return the position of the main part
+     */
+    BlockPos getMainPos(BlockPos pos, BlockState state);
+
+    /**
+     * Returns the name of the message shown when the block is locked.
+     *
+     * @return name of the failure message
+     */
+    String getLockedMessage();
+
+    /**
+     * Tells why an unlocked block cannot take a prisoner now. Both sides decide the same from synced state.
+     *
+     * @param prison   block entity of the block
+     * @param prisoner the led prisoner
+     * @return the name of the failure message, or {@code null} if the prisoner can go in
+     */
+    @Nullable
+    String getFailure(PrisonBlockEntity prison, LivingEntity prisoner);
+
+    /**
+     * Puts a led prisoner in and closes the block. Runs on the server after every check.
+     *
+     * @param level    level of the block
+     * @param prison   block entity of the block
+     * @param captor   the captor
+     * @param prisoner the led prisoner
+     */
+    void imprison(ServerLevel level, PrisonBlockEntity prison, Player captor, LivingEntity prisoner);
+
+    /**
+     * Tells whether a player is where they can pick the lock of the block with a lockpick.
+     *
+     * @param player the player
+     * @param main   position of the main part
+     * @return {@code true} if the lock can be picked
+     */
+    boolean canPick(Player player, BlockPos main);
+}

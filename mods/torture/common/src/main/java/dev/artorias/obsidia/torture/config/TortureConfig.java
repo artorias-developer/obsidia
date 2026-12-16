@@ -23,6 +23,11 @@ public final class TortureConfig implements ModConfig {
      */
     public CageConfig cage = new CageConfig();
     /**
+     * Pillory settings.
+     */
+    public PilloryConfig pillory = new PilloryConfig();
+
+    /**
      * Whip settings.
      */
     public WhipConfig whip = new WhipConfig();
@@ -53,11 +58,15 @@ public final class TortureConfig implements ModConfig {
         if (this.cage == null)
             this.cage = new CageConfig();
 
+        if (this.pillory == null)
+            this.pillory = new PilloryConfig();
+
         if (this.whip == null)
             this.whip = new WhipConfig();
 
         this.shackles.validate();
         this.cage.validate();
+        this.pillory.validate();
         this.whip.validate();
     }
 }

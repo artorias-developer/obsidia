@@ -1,7 +1,7 @@
 package dev.artorias.obsidia.torture.capture;
 
 import dev.artorias.obsidia.core.api.ObsidiaNetworking;
-import dev.artorias.obsidia.torture.block.entity.CageBlockEntity;
+import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.network.s2c.LockpickResultPayload;
 import dev.artorias.obsidia.torture.registry.ModItems;
 import java.util.HashMap;
@@ -184,7 +184,7 @@ public final class Lockpicking {
     }
 
     /**
-     * Returns the picker's session if the lock can still be picked: the picker is alive and holds a lockpick in the
+     * Returns the picker's session if the lock can still be picked: the picker is alive, not held by a pillory and holds a lockpick in the
      * session's hand, and is still shackled, or still inside the locked cage. Otherwise ends it and closes the screen.
      *
      * @param player the picker
@@ -198,12 +198,12 @@ public final class Lockpicking {
             return null;
         }
 
-        boolean valid = player.isAlive() && player.getItemInHand(session.hand).is(ModItems.LOCKPICK);
+        boolean valid = player.isAlive() && !Pillories.isHeld(player) && player.getItemInHand(session.hand).is(ModItems.LOCKPICK);
 
         if (valid && session.cage == null) {
             valid = Shackles.isShackled(player);
         } else if (valid) {
-            CageBlockEntity cage = Cages.getCage(player.level(), session.cage);
+            PrisonBlockEntity cage = Prisons.getPrison(player.level(), session.cage);
 
             valid = cage != null && cage.isLocked() && Cages.isInside(player, session.cage);
         }
@@ -228,7 +228,7 @@ public final class Lockpicking {
         if (session.cage == null) {
             Shackles.releaseByPick(player);
         } else {
-            CageBlockEntity cage = Cages.getCage(player.level(), session.cage);
+            PrisonBlockEntity cage = Prisons.getPrison(player.level(), session.cage);
 
             if (cage != null)
                 cage.setLocked(false);

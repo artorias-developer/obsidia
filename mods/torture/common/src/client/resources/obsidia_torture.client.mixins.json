@@ -3,6 +3,8 @@
   "package": "dev.artorias.obsidia.torture.client.mixin",
   "compatibilityLevel": "JAVA_17",
   "client": [
+    "CapeLayerMixin",
+    "ElytraLayerMixin",
     "GameRendererMixin",
     "HumanoidModelMixin",
     "ItemInHandLayerMixin",
@@ -10,7 +12,9 @@
     "ItemStackMixin",
     "LivingEntityMixin",
     "LivingEntityRendererMixin",
-    "MinecraftMixin"
+    "LocalPlayerMixin",
+    "MinecraftMixin",
+    "RenderLayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

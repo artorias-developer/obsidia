@@ -2,18 +2,20 @@ package dev.artorias.obsidia.torture;
 
 import dev.artorias.obsidia.core.api.ModRegistrar;
 import dev.artorias.obsidia.torture.capture.Leading;
+import dev.artorias.obsidia.torture.capture.Pillories;
 import dev.artorias.obsidia.torture.capture.Seats;
 import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.registry.ModAttachments;
 import dev.artorias.obsidia.torture.registry.ModBlockEntities;
 import dev.artorias.obsidia.torture.registry.ModBlocks;
+import dev.artorias.obsidia.torture.registry.ModEntities;
 import dev.artorias.obsidia.torture.registry.ModItems;
 import dev.artorias.obsidia.torture.registry.ModMenus;
 import dev.artorias.obsidia.torture.registry.ModPayloads;
 
 /**
  * Common initializer of Obsidia Torture: loads the settings, registers the item data components, the entity
- * attachments, the blocks, block entity types, items and network payloads, and holds the mod id and the registration
+ * attachments, the blocks, block entity types, entity types, items and network payloads, and holds the mod id and the registration
  * helper. The loader part of the mod calls it and hooks the capture rules ({@code Shackles}) into the loader's events.
  */
 public final class ObsidiaTorture {
@@ -43,10 +45,12 @@ public final class ObsidiaTorture {
         ModAttachments.init();
         ModBlocks.init();
         ModBlockEntities.init();
+        ModEntities.init();
         ModItems.init();
         ModMenus.init();
         ModPayloads.init();
         Leading.init();
         Seats.init();
+        Pillories.init();
     }
 }

@@ -1,0 +1,326 @@
+package dev.artorias.obsidia.torture.command;
+
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.artorias.obsidia.torture.block.CageBlock;
+import dev.artorias.obsidia.torture.block.PrisonBlock;
+import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
+import dev.artorias.obsidia.torture.capture.Lock;
+import dev.artorias.obsidia.torture.capture.Prisons;
+import dev.artorias.obsidia.torture.capture.Shackles;
+import dev.artorias.obsidia.torture.registry.ModBlocks;
+import dev.artorias.obsidia.torture.registry.ModTags;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.Heightmap;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Subcommands of {@link TortureTestCommand} that show every prison with every mob it takes.
+ * {@code /obsidia_torture spawn <cage|pillory|all>} places one locked prison with a shackled prisoner for each mob
+ * that can be imprisoned in front of the player, {@code all} one kind behind the other, and gives the player one key for all
+ * of them. {@code /obsidia_torture clear} removes the placed mobs in the loaded chunks of the player's level and every
+ * prison around the player, also single parts left of one.
+ */
+final class PrisonTestCommand {
+    private static final String PRISONER_TAG = "obsidia_torture.test_prisoner";
+    private static final int COLUMNS = 6;
+    private static final int SPACING = 3;
+    private static final int START_DISTANCE = 4;
+    private static final int GROUP_GAP = 2;
+    private static final Kind CAGE = new Kind("cage", ModBlocks.CAGE, 1);
+    private static final Kind PILLORY = new Kind("pillory", ModBlocks.PILLORY, 2);
+    private static final List<Kind> KINDS = List.of(CAGE, PILLORY);
+
+    /**
+     * Prevents instantiation; the class only holds the static subcommands.
+     */
+    private PrisonTestCommand() {
+    }
+
+    /**
+     * Builds the {@code spawn} subcommand with one child per kind of prison and {@code all}.
+     *
+     * @return the subcommand
+     */
+    static LiteralArgumentBuilder<CommandSourceStack> spawnCommand() {
+        LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal("spawn");
+
+        for (Kind kind : KINDS) {
+            command.then(Commands.literal(kind.name()).executes(context -> spawn(context, List.of(kind))));
+        }
+
+        return command.then(Commands.literal("all").executes(context -> spawn(context, KINDS)));
+    }
+
+    /**
+     * Builds the {@code clear} subcommand.
+     *
+     * @return the subcommand
+     */
+    static LiteralArgumentBuilder<CommandSourceStack> clearCommand() {
+        return Commands.literal("clear").executes(PrisonTestCommand::clear);
+    }
+
+    /**
+     * Places the prisons of the given kinds with their prisoners, in rows of {@value #COLUMNS} centred in front of the
+     * player and facing them, one kind behind the other, and gives the player the key of their common lock.
+     *
+     * @param context command context
+     * @param kinds   kinds of prisons to place
+     * @return number of prisons placed with a prisoner
+     * @throws CommandSyntaxException when the command is not run by a player
+     */
+    private static int spawn(CommandContext<CommandSourceStack> context, List<Kind> kinds) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        Direction forward = player.getDirection();
+        Lock lock = new Lock(UUID.randomUUID(), TortureTestCommand.DEFAULT_NAME);
+        int ahead = START_DISTANCE;
+        int placed = 0;
+
+        for (Kind kind : kinds) {
+            List<Mob> prisoners = createPrisoners(player.serverLevel());
+
+            for (int i = 0; i < prisoners.size(); i++) {
+                int side = i % COLUMNS * SPACING - (COLUMNS - 1) * SPACING / 2;
+                BlockPos column = player.blockPosition()
+                        .relative(forward, ahead + i / COLUMNS * SPACING)
+                        .relative(forward.getClockWise(), side);
+
+                if (place(player, kind, column, prisoners.get(i), lock))
+                    placed++;
+            }
+
+            ahead += (prisoners.size() + COLUMNS - 1) / COLUMNS * SPACING + GROUP_GAP;
+        }
+
+        if (placed > 0)
+            player.getInventory().placeItemBackInInventory(Shackles.createKey(lock));
+
+        int total = placed;
+
+        context.getSource().sendSuccess(() -> Component.literal("Placed " + total + " prisons with prisoners"), true);
+        return total;
+    }
+
+    /**
+     * Creates one mob of every type that can be imprisoned, not added to the level yet. Types that are no mobs, like
+     * the player, are left out.
+     *
+     * @param level level of the mobs
+     * @return the mobs, in the order of the tag
+     */
+    private static List<Mob> createPrisoners(ServerLevel level) {
+        List<Mob> prisoners = new ArrayList<>();
+
+        for (Holder<EntityType<?>> type : BuiltInRegistries.ENTITY_TYPE.getTagOrEmpty(ModTags.IMPRISONABLE)) {
+            if (type.value().create(level) instanceof Mob mob)
+                prisoners.add(mob);
+        }
+
+        return prisoners;
+    }
+
+    /**
+     * Places a closed prison on the ground and puts a mob into it the way a captor does, then locks it.
+     *
+     * @param player   player running the command, the captor
+     * @param kind     kind of prison
+     * @param column   any position in the column of the main part
+     * @param prisoner the mob, not in the level yet
+     * @param lock     lock of the shackles and the prison
+     * @return {@code true} if the prison stands with the mob in it
+     */
+    private static boolean place(ServerPlayer player, Kind kind, BlockPos column, Mob prisoner, Lock lock) {
+        ServerLevel level = player.serverLevel();
+        Direction facing = player.getDirection().getOpposite();
+        BlockPos pos = findGround(level, kind, column, facing);
+        BlockState state = kind.block().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, facing);
+
+        if (pos.getY() > level.getMaxBuildHeight() - CageBlock.HEIGHT || !level.setBlock(pos, state, Block.UPDATE_ALL))
+            return false;
+
+        kind.block().setPlacedBy(level, pos, state, null, ItemStack.EMPTY);
+
+        PrisonBlockEntity prison = Prisons.getPrison(level, pos);
+
+        if (prison == null)
+            return false;
+
+        prepare(level, prisoner, pos, facing);
+
+        if (!level.addFreshEntity(prisoner))
+            return false;
+
+        Shackles.putOn(prisoner, lock);
+        ((PrisonBlock) kind.block()).imprison(level, prison, player, prisoner);
+        prison.setLock(lock);
+        prison.setLocked(true);
+
+        return true;
+    }
+
+    /**
+     * Returns the position of the main part on the highest ground under the columns of a prison.
+     *
+     * @param level  level of the prison
+     * @param kind   kind of prison
+     * @param column any position in the column of the main part
+     * @param facing side the front faces
+     * @return the position of the main part
+     */
+    private static BlockPos findGround(ServerLevel level, Kind kind, BlockPos column, Direction facing) {
+        int ground = level.getMinBuildHeight();
+
+        for (int i = 0; i < kind.width(); i++) {
+            BlockPos part = column.relative(facing.getClockWise(), i);
+
+            ground = Math.max(ground, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, part.getX(), part.getZ()));
+        }
+
+        return column.atY(ground);
+    }
+
+    /**
+     * Gives a mob its usual equipment and looks as an adult without a mount, marks it for {@code clear} and turns it to
+     * the front. It is invulnerable, so daylight does not kill the undead, and a piglin does not turn into a zombified
+     * one.
+     *
+     * @param level  level of the mob
+     * @param mob    the mob
+     * @param pos    position of the main part of its prison
+     * @param facing side the front faces
+     */
+    private static void prepare(ServerLevel level, Mob mob, BlockPos pos, Direction facing) {
+        float yaw = facing.toYRot();
+
+        mob.moveTo(pos, yaw, 0.0F);
+        mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.COMMAND, createGroupData(mob), null);
+        mob.setBaby(false);
+        mob.setYHeadRot(yaw);
+        mob.setYBodyRot(yaw);
+        mob.setInvulnerable(true);
+        mob.addTag(PRISONER_TAG);
+
+        if (mob instanceof AbstractPiglin piglin)
+            piglin.setImmuneToZombification(true);
+    }
+
+    /**
+     * Returns the spawn data that keeps a zombie from spawning as a baby on a chicken.
+     *
+     * @param mob the mob
+     * @return data of an adult zombie, or {@code null} for any other mob
+     */
+    private static @Nullable SpawnGroupData createGroupData(Mob mob) {
+        return mob instanceof Zombie ? new Zombie.ZombieGroupData(false, false) : null;
+    }
+
+    /**
+     * Removes, without drops, the mobs placed by {@code spawn} in the loaded chunks of the player's level and every
+     * prison in the chunks of these mobs and within the view distance of the player. The prisons are found by their
+     * blocks, so empty ones, ones placed by hand and parts whose main part is gone, which nothing draws, go too.
+     *
+     * @param context command context
+     * @return number of mobs and prisons removed
+     * @throws CommandSyntaxException when the command is not run by a player
+     */
+    private static int clear(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        ServerLevel level = player.serverLevel();
+        List<Entity> prisoners = new ArrayList<>();
+        Set<ChunkPos> chunks = ChunkPos.rangeClosed(player.chunkPosition(), level.getServer().getPlayerList().getViewDistance())
+                .collect(Collectors.toSet());
+
+        for (Entity entity : level.getAllEntities()) {
+            if (entity.getTags().contains(PRISONER_TAG)) {
+                prisoners.add(entity);
+                chunks.add(entity.chunkPosition());
+            }
+        }
+
+        prisoners.forEach(Entity::discard);
+
+        List<BlockPos> parts = new ArrayList<>();
+
+        for (ChunkPos pos : chunks) {
+            LevelChunk chunk = level.getChunkSource().getChunkNow(pos.x, pos.z);
+
+            if (chunk != null)
+                chunk.findBlocks(state -> state.getBlock() instanceof PrisonBlock, (part, state) -> parts.add(part.immutable()));
+        }
+
+        int prisons = 0;
+
+        for (BlockPos part : parts) {
+            if (removePrison(level, part))
+                prisons++;
+        }
+
+        int total = prisons;
+
+        context.getSource().sendSuccess(() -> Component.literal("Removed " + prisoners.size() + " prisoners and " + total + " prisons"), true);
+        return prisoners.size() + total;
+    }
+
+    /**
+     * Removes the prison a part belongs to without a drop: first its main part, the only one with a drop, which takes
+     * the others along, then the part itself in case its main part was already gone.
+     *
+     * @param level level of the prison
+     * @param pos   position of the part
+     * @return {@code false} if the part was already removed with another one
+     */
+    private static boolean removePrison(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+
+        if (!(state.getBlock() instanceof PrisonBlock block))
+            return false;
+
+        BlockPos main = block.getMainPos(pos, state);
+        BlockState mainState = level.getBlockState(main);
+
+        if (mainState.is(state.getBlock()) && block.getMainPos(main, mainState).equals(main))
+            level.setBlock(main, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+        return true;
+    }
+
+    /**
+     * One kind of prison the command places.
+     *
+     * @param name  subcommand name
+     * @param block the block, a {@link PrisonBlock}
+     * @param width blocks it takes side by side, from the main part to the side clockwise from the front
+     */
+    private record Kind(String name, Block block, int width) {
+    }
+}

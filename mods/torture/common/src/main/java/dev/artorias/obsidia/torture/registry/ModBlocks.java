@@ -2,8 +2,12 @@ package dev.artorias.obsidia.torture.registry;
 
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.block.CageBlock;
+import dev.artorias.obsidia.torture.block.PilloryBlock;
+import dev.artorias.obsidia.torture.config.CageConfig;
+import dev.artorias.obsidia.torture.config.PilloryConfig;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -12,13 +16,28 @@ import net.minecraft.world.level.material.PushReaction;
  * Registry of the mod's blocks.
  */
 public final class ModBlocks {
+    private static final float RESISTANCE = 6.0F;
+
     /**
-     * Ground cage, as hard as iron bars and mined like them with a pickaxe; pistons cannot move it, so its halves
-     * stay together.
+     * Cage; a pickaxe only breaks it faster, it drops with any tool. Pistons cannot move
+     * it, so its parts stay together.
      */
     public static final CageBlock CAGE = ObsidiaTorture.REGISTRAR.register(BuiltInRegistries.BLOCK, "cage",
-            new CageBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BARS)
+            new CageBlock(BlockBehaviour.Properties.of()
+                    .strength(CageConfig.DEFAULT_BREAK_HARDNESS, RESISTANCE)
+                    .sound(SoundType.METAL)
+                    .noOcclusion()
                     .mapColor(MapColor.METAL)
+                    .pushReaction(PushReaction.BLOCK)));
+
+    /**
+     * Pillory, a wooden frame mined with an axe, as hard as the cage by default; pistons cannot move it, so its parts
+     * stay together.
+     */
+    public static final PilloryBlock PILLORY = ObsidiaTorture.REGISTRAR.register(BuiltInRegistries.BLOCK, "pillory",
+            new PilloryBlock(BlockBehaviour.Properties.copy(Blocks.OAK_PLANKS)
+                    .strength(PilloryConfig.DEFAULT_BREAK_HARDNESS, RESISTANCE)
+                    .noOcclusion()
                     .pushReaction(PushReaction.BLOCK)));
 
     /**

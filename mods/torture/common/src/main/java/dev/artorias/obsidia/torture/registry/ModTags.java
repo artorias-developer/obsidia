@@ -9,9 +9,9 @@ import net.minecraft.world.entity.EntityType;
  */
 public final class ModTags {
     /**
-     * Entities a captor can put into a cage.
+     * Entities a captor can put into a cage or a pillory: those shackles fit, without endermen, too tall for both.
      */
-    public static final TagKey<EntityType<?>> CAGEABLE = ObsidiaTorture.REGISTRAR.entityTypeTag("cageable");
+    public static final TagKey<EntityType<?>> IMPRISONABLE = ObsidiaTorture.REGISTRAR.entityTypeTag("imprisonable");
     /**
      * Entities shackles can be put on: humanoids (players, zombies, skeletons, piglins, illagers, villagers, witches,
      * endermen) and whatever a data pack adds.
