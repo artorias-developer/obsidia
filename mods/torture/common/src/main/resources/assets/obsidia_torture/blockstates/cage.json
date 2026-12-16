@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "hanging=false": {
       "model": "obsidia_torture:block/cage"
+    },
+    "hanging=true": {
+      "model": "obsidia_torture:block/cage_chain"
     }
   }
 }

@@ -1,0 +1,37 @@
+package dev.artorias.obsidia.torture.registry;
+
+import dev.artorias.obsidia.torture.ObsidiaTorture;
+import dev.artorias.obsidia.torture.entity.PillorySeatEntity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+
+/**
+ * Registry of the mod's entity types.
+ */
+public final class ModEntities {
+    private static final float SEAT_SIZE = 0.1F;
+    private static final int SEAT_TRACKING_RANGE = 10;
+
+    /**
+     * Seat that holds the prisoner of a pillory. It never moves, so after it appears no position is sent for it.
+     */
+    public static final EntityType<PillorySeatEntity> PILLORY_SEAT = ObsidiaTorture.REGISTRAR.entityType("pillory_seat",
+            EntityType.Builder.<PillorySeatEntity>of(PillorySeatEntity::new, MobCategory.MISC)
+                    .sized(SEAT_SIZE, SEAT_SIZE)
+                    .fireImmune()
+                    .noSummon()
+                    .clientTrackingRange(SEAT_TRACKING_RANGE)
+                    .updateInterval(Integer.MAX_VALUE));
+
+    /**
+     * Prevents instantiation; the class only holds the registered entity types.
+     */
+    private ModEntities() {
+    }
+
+    /**
+     * Loads the class, which registers the entity types. Called by {@code ObsidiaTorture.init()}.
+     */
+    public static void init() {
+    }
+}

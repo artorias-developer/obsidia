@@ -1,5 +1,7 @@
 package dev.artorias.obsidia.torture.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import dev.artorias.obsidia.torture.capture.Cages;
 import dev.artorias.obsidia.torture.capture.Shackles;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -10,7 +12,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Keeps a shackled mob without a target also when vanilla sets one directly, past the attack check (a called
- * reinforcement, an angered neutral mob), so its ranged and melee goals have nobody to attack.
+ * reinforcement, an angered neutral mob), so its ranged and melee goals have nobody to attack. Also keeps daylight from
+ * burning a mob in a cage.
  */
 @Mixin(Mob.class)
 public abstract class MobMixin {
@@ -29,5 +32,17 @@ public abstract class MobMixin {
     @ModifyVariable(method = "setTarget", at = @At("HEAD"), argsOnly = true)
     private @Nullable LivingEntity obsidia$keepShackledUnarmed(@Nullable LivingEntity target) {
         return target != null && Shackles.isDisarmed((Mob) (Object) this) ? null : target;
+    }
+
+    /**
+     * Daylight does not set a mob in a cage on fire. The cage is looked for only in the rare ticks vanilla would light
+     * the mob, so other mobs cost nothing.
+     *
+     * @param burns whether vanilla lights the mob in this tick
+     * @return {@code false} for a mob in a cage, otherwise vanilla's answer
+     */
+    @ModifyReturnValue(method = "isSunBurnTick", at = @At("RETURN"))
+    private boolean obsidia$keepCagedFromBurning(boolean burns) {
+        return burns && !Cages.isInCage((Mob) (Object) this);
     }
 }

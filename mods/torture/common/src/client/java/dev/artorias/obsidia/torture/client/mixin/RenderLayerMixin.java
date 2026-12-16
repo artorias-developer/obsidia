@@ -1,0 +1,78 @@
+package dev.artorias.obsidia.torture.client.mixin;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import dev.artorias.obsidia.torture.client.render.entity.PilloryPose;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * Bends the clothes of a mob held by a pillory (strays, drowned) like its body: vanilla poses their separate model
+ * again.
+ */
+@Mixin(RenderLayer.class)
+public abstract class RenderLayerMixin {
+    /**
+     * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
+     */
+    private RenderLayerMixin() {
+    }
+
+    /**
+     * Bends the model of the layer after vanilla posed it. Other entities cost a field read and a type check.
+     *
+     * @param parent          unused
+     * @param model           model of the layer
+     * @param texture         unused
+     * @param poseStack       unused
+     * @param bufferSource    unused
+     * @param light           unused
+     * @param entity          the drawn entity
+     * @param limbSwing       unused
+     * @param limbSwingAmount unused
+     * @param ageInTicks      unused
+     * @param netHeadYaw      unused
+     * @param headPitch       unused
+     * @param partialTick     unused
+     * @param color           unused
+     * @param info            callback of the injection, unused
+     */
+    @Inject(method = "coloredCutoutModelCopyLayerRender", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V", shift = At.Shift.AFTER))
+    private static void obsidia$bendClothes(EntityModel<?> parent, EntityModel<?> model, ResourceLocation texture, PoseStack poseStack,
+                                           MultiBufferSource bufferSource, int light, LivingEntity entity, float limbSwing, float limbSwingAmount,
+                                           float ageInTicks, float netHeadYaw, float headPitch, float partialTick, int color, CallbackInfo info) {
+        PilloryPose.apply(model, entity);
+    }
+
+    /**
+     * Gives the model of the layer its rest pose back.
+     *
+     * @param parent          unused
+     * @param model           model of the layer
+     * @param texture         unused
+     * @param poseStack       unused
+     * @param bufferSource    unused
+     * @param light           unused
+     * @param entity          the drawn entity
+     * @param limbSwing       unused
+     * @param limbSwingAmount unused
+     * @param ageInTicks      unused
+     * @param netHeadYaw      unused
+     * @param headPitch       unused
+     * @param partialTick     unused
+     * @param color           unused
+     * @param info            callback of the injection, unused
+     */
+    @Inject(method = "coloredCutoutModelCopyLayerRender", at = @At("TAIL"))
+    private static void obsidia$restoreClothes(EntityModel<?> parent, EntityModel<?> model, ResourceLocation texture, PoseStack poseStack,
+                                           MultiBufferSource bufferSource, int light, LivingEntity entity, float limbSwing, float limbSwingAmount,
+                                           float ageInTicks, float netHeadYaw, float headPitch, float partialTick, int color, CallbackInfo info) {
+        PilloryPose.restore(model, entity);
+    }
+}

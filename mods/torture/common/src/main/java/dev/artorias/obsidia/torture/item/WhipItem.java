@@ -2,15 +2,22 @@ package dev.artorias.obsidia.torture.item;
 
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.config.TortureConfig;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Whip, a melee weapon that reaches farther than others. Its damage is the {@code whip.damage} setting.
+ * Whip, a melee weapon that reaches farther than others. Its damage is the {@code whip.damage} setting. Blocks
+ * it treats like a sword.
  */
 public class WhipItem extends Item {
     /**
@@ -36,12 +43,27 @@ public class WhipItem extends Item {
     /**
      * Creates the item. Its own attribute component stays empty, so the game asks
      * {@link #getDefaultAttributeModifiers()}, and hides the damage in the tooltip: a client knows only its own
-     * settings, which may differ from those of the server.
+     * settings, which may differ from those of the server. Its tool component is the one of vanilla's swords.
      *
      * @param properties item properties
      */
     public WhipItem(Properties properties) {
-        super(properties.attributes(ItemAttributeModifiers.EMPTY.withTooltip(false)));
+        super(properties.attributes(ItemAttributeModifiers.EMPTY.withTooltip(false))
+                .component(DataComponents.TOOL, Items.WOODEN_SWORD.components().get(DataComponents.TOOL)));
+    }
+
+    /**
+     * Keeps a creative player from breaking blocks with the whip, like with a sword. Asked on both sides.
+     *
+     * @param state  state of the block
+     * @param level  level of the block
+     * @param pos    position of the block
+     * @param player player hitting the block
+     * @return {@code false} in creative mode
+     */
+    @Override
+    public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
+        return !player.isCreative();
     }
 
     /**

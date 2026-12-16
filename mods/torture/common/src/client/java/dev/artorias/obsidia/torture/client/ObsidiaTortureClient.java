@@ -1,8 +1,9 @@
 package dev.artorias.obsidia.torture.client;
 
 import dev.artorias.obsidia.core.client.platform.ObsidiaClientPlatform;
-import dev.artorias.obsidia.torture.capture.Cages;
+import dev.artorias.obsidia.torture.block.entity.PilloryBlockEntity;
 import dev.artorias.obsidia.torture.capture.Lockpicking;
+import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.capture.Seats;
 import dev.artorias.obsidia.torture.client.registry.ModKeyMappings;
 import dev.artorias.obsidia.torture.client.render.item.WhipRenderer;
@@ -11,14 +12,19 @@ import dev.artorias.obsidia.torture.client.screen.LockpickScreen;
 import dev.artorias.obsidia.torture.client.screen.QuestionScreen;
 import dev.artorias.obsidia.torture.client.screen.SearchScreen;
 import dev.artorias.obsidia.torture.item.KeyItem;
-import dev.artorias.obsidia.torture.network.c2s.CagePrisonerPayload;
+import dev.artorias.obsidia.torture.network.c2s.ImprisonPayload;
 import dev.artorias.obsidia.torture.network.c2s.SeatPrisonerPayload;
-import dev.artorias.obsidia.torture.network.s2c.CageHardnessPayload;
+import dev.artorias.obsidia.torture.network.s2c.PrisonHardnessPayload;
 import dev.artorias.obsidia.torture.network.s2c.LockpickResultPayload;
 import dev.artorias.obsidia.torture.registry.ModMenus;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 
 /**
  * Common client initializer of Obsidia Torture: lets the key open the screen for the name of a lock. The loader part
@@ -32,34 +38,35 @@ public final class ObsidiaTortureClient {
     }
 
     /**
-     * Gives the key what opens {@link LockNameScreen}, the cage and the vehicles what opens {@link QuestionScreen} and lockpicking
-     * what opens {@link LockpickScreen} and passes it the server's answers, receives the break hardness of cages from a remote server and
+     * Gives the key what opens {@link LockNameScreen}, the cage, the pillory and the vehicles what opens {@link QuestionScreen} and lockpicking
+     * what opens {@link LockpickScreen} and passes it the server's answers, receives the break hardness of cages and pillories from a remote server and
      * gives the search menus their screen ({@link SearchScreen}), registers the key mappings and loads the motion of the whip.
      * Called once by the loader part of the mod.
      */
     public static void init() {
         KeyItem.setLockNameScreen(payload -> Minecraft.getInstance().setScreen(new LockNameScreen(payload)));
-        Cages.setCageQuestion(ObsidiaTortureClient::askCage);
+        Prisons.setShacklesQuestion(ObsidiaTortureClient::askShackles);
         Seats.setSeatQuestion(ObsidiaTortureClient::askSeat);
         Lockpicking.setScreen(() -> Minecraft.getInstance().setScreen(new LockpickScreen()));
         ObsidiaClientPlatform.INSTANCE.registerClientReceiver(LockpickResultPayload.TYPE, ObsidiaTortureClient::receiveLockpickResult);
-        ObsidiaClientPlatform.INSTANCE.registerClientReceiver(CageHardnessPayload.TYPE, ObsidiaTortureClient::receiveHardness);
+        ObsidiaClientPlatform.INSTANCE.registerClientReceiver(PrisonHardnessPayload.TYPE, ObsidiaTortureClient::receiveHardness);
         ObsidiaClientPlatform.INSTANCE.registerMenuScreen(ModMenus.SEARCH_PLAYER, SearchScreen::new);
         ObsidiaClientPlatform.INSTANCE.registerMenuScreen(ModMenus.SEARCH_MOB, SearchScreen::new);
         ObsidiaClientPlatform.INSTANCE.registerMenuScreen(ModMenus.SEARCH_VILLAGER, SearchScreen::new);
+        PilloryBlockEntity.setDelayedSound(ObsidiaTortureClient::playDelayed);
         ModKeyMappings.init();
         WhipRenderer.init();
     }
 
     /**
-     * Asks whether to take the shackles off before caging; either answer goes to the server, which checks everything
+     * Asks whether to take the shackles off before the prisoner goes into a cage or a pillory; either answer goes to the server, which checks everything
      * again.
      *
-     * @param pos position of the clicked cage
+     * @param pos position of the clicked block
      */
-    private static void askCage(BlockPos pos) {
+    private static void askShackles(BlockPos pos) {
         Minecraft.getInstance().setScreen(new QuestionScreen(Component.translatable("screen.obsidia_torture.remove_shackles"),
-                removeShackles -> ObsidiaClientPlatform.INSTANCE.sendToServer(new CagePrisonerPayload(pos, removeShackles))));
+                removeShackles -> ObsidiaClientPlatform.INSTANCE.sendToServer(new ImprisonPayload(pos, removeShackles))));
     }
 
     /**
@@ -75,15 +82,33 @@ public final class ObsidiaTortureClient {
     }
 
     /**
-     * Keeps the break hardness of cages a remote server uses, so that breaking a cage looks the same here as there. In
+     * Keeps the break hardness of cages and pillories a remote server uses, so that breaking them looks the same here as there. In
      * single player the client and the server share one config, which the screen may change while playing, so the
      * packet of the own server is ignored.
      *
-     * @param payload the received hardness
+     * @param payload the received hardnesses
      */
-    private static void receiveHardness(CageHardnessPayload payload) {
+    private static void receiveHardness(PrisonHardnessPayload payload) {
         if (!Minecraft.getInstance().isLocalServer())
-            Cages.setServerBreakHardness(payload.hardness());
+            Prisons.setServerHardness(payload);
+    }
+
+    /**
+     * Plays a sound of a block now or some ticks later.
+     *
+     * @param pos    position of the block
+     * @param sound  the sound
+     * @param volume its volume
+     * @param pitch  its pitch
+     * @param ticks  ticks to wait, 0 for now
+     */
+    private static void playDelayed(BlockPos pos, SoundEvent sound, float volume, float pitch, int ticks) {
+        SoundInstance instance = new SimpleSoundInstance(sound, SoundSource.BLOCKS, volume, pitch, RandomSource.create(), pos);
+
+        if (ticks > 0)
+            Minecraft.getInstance().getSoundManager().playDelayed(instance, ticks);
+        else
+            Minecraft.getInstance().getSoundManager().play(instance);
     }
 
     /**
