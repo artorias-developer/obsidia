@@ -6,7 +6,7 @@ import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponProperties;
 
 /**
- * Settings every siege weapon section of {@link SiegeConfig} has, armed or not: durability and break hardness. Armed
+ * Settings every siege weapon section of {@link SiegeConfig} has, armed or not: durability and breaking by hand. Armed
  * weapons extend {@link ArmedWeaponConfig} (reload), weapons on wheels implement {@link RollingConfig} (rolling speed).
  * A weapon section extends it with its own settings and validates them after {@link #validateCommon}; the
  * weapon reads these through {@code SiegeWeaponEntity.getConfig()}. Field initializers are the defaults, taken from the
@@ -60,6 +60,11 @@ public abstract class SiegeWeaponConfig implements ModConfig {
      * Health points of the weapon; 2 points are one heart in the HUD.
      */
     public float maxHealth;
+    /**
+     * Whether players can break the weapon by holding the attack key; creative players always can. Damage still
+     * destroys it.
+     */
+    public boolean breakable = true;
     /**
      * Block-like hardness for breaking by holding the attack key (oak planks are 2).
      */

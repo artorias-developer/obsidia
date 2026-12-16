@@ -223,6 +223,11 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      */
     public static final double VERTICAL_DRAG = 0.98;
     /**
+     * Share of a push from outside (explosion, wind charge, fishing rod) the heavy weapon takes, see
+     * {@link #weakenPush()}.
+     */
+    public static final double PUSH_SHARE = 0.1;
+    /**
      * How often the hit sound and wood particles play while players break the weapon by hand, in ticks.
      */
     public static final int BREAK_EFFECT_INTERVAL = 4;
@@ -348,6 +353,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private int lastHurtTick = -HURT_FLASH_TICKS;
     private int lastHurtEffectTick = -HURT_FLASH_TICKS;
     private int deathTicks;
+    @Nullable
+    private Vec3 ownMotion;
     private int recoilTicksLeft;
     private Vec3 recoilDirection = Vec3.ZERO;
     private int lastMissingFeedbackTick = -MISSING_FEEDBACK_COOLDOWN;
@@ -374,6 +381,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private float clientBodyPitch;
     private float clientBodyPitchO;
     private boolean autoReload;
+    private boolean breakable;
     private float breakHardness;
     private float rollSpeed;
     private int settingsVersion;
@@ -411,6 +419,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         this.entityData.set(DATA_RELOAD_TICKS, getConfiguredReloadTicks());
         this.entityData.set(DATA_AMMO_SEAT, isAmmoSeatConfigured());
         this.autoReload = getConfiguredAutoReload();
+        this.breakable = getConfig().breakable;
         this.breakHardness = getConfig().breakHardness;
         this.rollSpeed = getConfiguredRollSpeed();
         this.settingsVersion = SiegeConfig.FILE.getVersion();
@@ -988,7 +997,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
 
     /**
      * Applies the settings again once they changed, that is when {@link ConfigFile#getVersion()} differs from the version
-     * last applied: the maximum health, the reload length, the ammo seat, and auto reload, the break hardness and the
+     * last applied: the maximum health, the reload length, the ammo seat, and auto reload, whether it can be broken, the break hardness and the
      * rolling speed, which are cached on the weapon. Called on the server every tick; while the settings stay the same it only compares the
      * version, so no weapon reads the settings every tick.
      */
@@ -1000,6 +1009,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
 
         this.settingsVersion = version;
         this.autoReload = getConfiguredAutoReload();
+        this.breakable = getConfig().breakable;
         this.breakHardness = getConfig().breakHardness;
         this.rollSpeed = getConfiguredRollSpeed();
         updateMaxHealth();
@@ -1458,6 +1468,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      * breaking by hand are played while the synced break stage shows it ({@link #tickClientBreaking()}).
      * Server side logic:
      * <ul>
+     *     <li>Weakens the pushes received since the last tick, see {@link #weakenPush()}.</li>
      *     <li>Applies a changed maximum health, reload length and ammo seat once the settings change, see
      *     {@link #applyChangedSettings()}.</li>
      *     <li>Simple gravity, so the weapon falls when the block below is removed, and rolling by the gunner's movement
@@ -1487,6 +1498,9 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      */
     @Override
     public void tick() {
+        if (!level().isClientSide)
+            weakenPush();
+
         super.tick();
 
         if (level().isClientSide) {
@@ -1524,6 +1538,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
                 setDeltaMovement(Vec3.ZERO);
         }
 
+        this.ownMotion = getDeltaMovement();
         tickWheels();
 
         if (dying) {
@@ -1610,6 +1625,18 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
             default -> {
             }
         }
+    }
+
+    /**
+     * Keeps only {@link #PUSH_SHARE} of the motion others gave the weapon since its last tick, so explosions hardly
+     * move it. Motion is immutable, so without a push this is one comparison of references. The motion a weapon is
+     * spawned or loaded with is kept whole.
+     */
+    private void weakenPush() {
+        Vec3 motion = getDeltaMovement();
+
+        if (this.ownMotion != null && motion != this.ownMotion)
+            setDeltaMovement(this.ownMotion.lerp(motion, PUSH_SHARE));
     }
 
     /**
@@ -2131,14 +2158,14 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     }
 
     /**
-     * Checks whether a player may go on breaking the weapon: alive, in the weapon's level, allowed to build (not in
+     * Checks whether a player may go on breaking the weapon: breakable by the settings ({@link SiegeWeaponConfig#breakable}), the player alive, in the weapon's level, allowed to build (not in
      * adventure or spectator mode), not riding it and within reach.
      *
      * @param player player breaking the weapon
      * @return whether the player's breaking continues
      */
     private boolean canKeepBreaking(Player player) {
-        return player.isAlive() && !player.isRemoved() && player.level() == level() && !player.isSpectator() && player.mayBuild()
+        return this.breakable && player.isAlive() && !player.isRemoved() && player.level() == level() && !player.isSpectator() && player.mayBuild()
                 && player.getVehicle() != this && player.canInteractWithEntity(this, BREAK_REACH_MARGIN);
     }
 
