@@ -1,0 +1,313 @@
+package dev.artorias.obsidia.torture.capture;
+
+import dev.artorias.obsidia.core.api.ObsidiaNetworking;
+import dev.artorias.obsidia.torture.block.PrisonBlock;
+import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
+import dev.artorias.obsidia.torture.config.TortureConfig;
+import dev.artorias.obsidia.torture.item.KeyItem;
+import dev.artorias.obsidia.torture.network.c2s.BindPrisonPayload;
+import dev.artorias.obsidia.torture.network.s2c.PrisonHardnessPayload;
+import dev.artorias.obsidia.torture.registry.ModDataComponents;
+import dev.artorias.obsidia.torture.registry.ModItems;
+import dev.artorias.obsidia.torture.registry.ModTags;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Rules shared by the blocks that hold a prisoner ({@link PrisonBlock}: the cage, see {@link Cages}, and the pillory,
+ * see {@link Pillories}): a captor leading a prisoner that can be imprisoned ({@link ModTags#IMPRISONABLE}) puts it in with a right click
+ * and is asked about its shackles, an empty key binds an unbound block, the key of its lock locks and unlocks it, a
+ * locked one does not open, and players break it with the hardness of the settings, which every client gets from the
+ * server once when joining.
+ */
+public final class Prisons {
+    /**
+     * Hardness of a prison that the settings do not let players break, like the one of bedrock in vanilla.
+     */
+    public static final float UNBREAKABLE = -1.0F;
+
+    private static final int CORRECT_TOOL_DIVISOR = 30;
+    private static final int WRONG_TOOL_DIVISOR = 100;
+
+    private static Consumer<BlockPos> shacklesQuestion = pos -> {
+    };
+
+    /**
+     * Prevents instantiation; the class only holds static rules.
+     */
+    private Prisons() {
+    }
+
+    /**
+     * Returns the block entity of the prison block at a position.
+     *
+     * @param level level of the block
+     * @param pos   position of any part
+     * @return the block entity of its main part, or {@code null} if there is no such block
+     */
+    public static @Nullable PrisonBlockEntity getPrison(BlockGetter level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+
+        if (!(state.getBlock() instanceof PrisonBlock block))
+            return null;
+
+        return level.getBlockEntity(block.getMainPos(pos, state)) instanceof PrisonBlockEntity prison ? prison : null;
+    }
+
+    /**
+     * Sets what asks the captor whether to take the shackles off before the prisoner goes in. Called by the client
+     * initializer, because common code cannot reference client screens; on a dedicated server nothing is set.
+     *
+     * @param question opens the question on the client, given the position of the clicked block
+     */
+    public static void setShacklesQuestion(Consumer<BlockPos> question) {
+        shacklesQuestion = question;
+    }
+
+    /**
+     * Handles a captor's click that would put the led prisoner into the block at a position. Both sides decide the same
+     * from synced state; when the prisoner can go in, the client asks whether to take the shackles off
+     * ({@code ImprisonPayload} carries the answer) and the server waits for it, otherwise the server tells the captor
+     * why it cannot.
+     *
+     * @param captor   the captor
+     * @param pos      position of any part of the block
+     * @param prisoner the led prisoner
+     * @return passed if there is no such block or the prisoner is not one the block takes, failure
+     * if the block cannot take it now, otherwise consumed
+     */
+    public static InteractionResult onPrisonClick(Player captor, BlockPos pos, LivingEntity prisoner) {
+        InteractionResult check = check(captor, pos, prisoner);
+
+        if (check == InteractionResult.SUCCESS && captor.level().isClientSide)
+            shacklesQuestion.accept(pos.immutable());
+
+        return check == InteractionResult.SUCCESS ? InteractionResult.CONSUME : check;
+    }
+
+    /**
+     * Tells whether the led prisoner can go into the block at a position now, telling the captor why not on the server.
+     *
+     * @param captor   the captor
+     * @param pos      position of any part of the block
+     * @param prisoner the led prisoner
+     * @return passed if there is no such block or the prisoner is not one the block takes, failure
+     * if the block cannot take it now, otherwise success
+     */
+    public static InteractionResult check(Player captor, BlockPos pos, LivingEntity prisoner) {
+        PrisonBlockEntity prison = getPrison(captor.level(), pos);
+
+        if (prison == null || !(prison.getBlockState().getBlock() instanceof PrisonBlock block) || !prisoner.getType().is(ModTags.IMPRISONABLE))
+            return InteractionResult.PASS;
+
+        String failure = prison.isLocked() ? block.getLockedMessage() : block.getFailure(prison, prisoner);
+
+        if (failure != null)
+            return captor.level().isClientSide ? InteractionResult.FAIL : Shackles.fail(captor, failure);
+
+        return InteractionResult.SUCCESS;
+    }
+
+    /**
+     * Returns the prison block a captor's click on the prisoner they lead points at behind the prisoner: the block of
+     * the captor's view within block reach, if it is one. One block ray per click on the own prisoner.
+     *
+     * @param captor the captor
+     * @return position of the block, or {@code null}
+     */
+    public static @Nullable BlockPos findPrisonBehind(Player captor) {
+        if (captor.pick(captor.blockInteractionRange(), 1.0F, false) instanceof BlockHitResult hit
+                && hit.getType() == HitResult.Type.BLOCK && getPrison(captor.level(), hit.getBlockPos()) != null)
+            return hit.getBlockPos();
+
+        return null;
+    }
+
+    /**
+     * Handles a right click on a prison block with something in the hand, or with nothing, before it opens or closes. A
+     * captor leading a prisoner starts putting it in ({@link #onPrisonClick}); a lockpick starts picking the lock where
+     * the block allows it ({@link PrisonBlock#canPick}, {@link Lockpicking}); an empty key starts binding an unbound
+     * block (the client opens the screen for the name and the server waits for it); the key of its lock locks or unlocks
+     * it, closing an open one; any other bound key fails with a message. Both sides decide the same from synced state;
+     * only the server changes it, and vanilla swings the arm for everyone on success.
+     *
+     * @param stack  item in the hand
+     * @param level  level of the block
+     * @param pos    position of the used part
+     * @param player player using the block
+     * @param hand   hand of the click
+     * @return the result of the click, passed on to opening when it is about nothing of this
+     */
+    public static ItemInteractionResult useItem(ItemStack stack, Level level, BlockPos pos, Player player, InteractionHand hand) {
+        PrisonBlockEntity prison = getPrison(level, pos);
+
+        if (prison == null || hand != InteractionHand.MAIN_HAND || !(prison.getBlockState().getBlock() instanceof PrisonBlock block))
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+
+        LivingEntity prisoner = Leading.getPrisoner(player);
+
+        if (prisoner != null) {
+            InteractionResult result = onPrisonClick(player, pos, prisoner);
+
+            if (result == InteractionResult.FAIL)
+                return ItemInteractionResult.FAIL;
+
+            if (result != InteractionResult.PASS)
+                return ItemInteractionResult.CONSUME;
+        }
+
+        BlockPos main = prison.getBlockPos();
+
+        if (stack.is(ModItems.LOCKPICK) && prison.isLocked() && block.canPick(player, main)) {
+            Lockpicking.start(player, hand, main);
+            return ItemInteractionResult.CONSUME;
+        }
+
+        return stack.is(ModItems.KEY) ? useKey(stack, level, pos, prison, player) : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    /**
+     * Handles a right click with a key, see {@link #useItem}.
+     *
+     * @param stack  the key
+     * @param level  level of the block
+     * @param pos    position of the used part
+     * @param prison block entity of the block
+     * @param player player using the key
+     * @return the result of the click
+     */
+    private static ItemInteractionResult useKey(ItemStack stack, Level level, BlockPos pos, PrisonBlockEntity prison, Player player) {
+        Lock key = stack.get(ModDataComponents.LOCK);
+        Lock lock = prison.getLock();
+
+        if (key == null && lock == null) {
+            if (level.isClientSide)
+                KeyItem.openLockNameScreen(name -> new BindPrisonPayload(pos, name));
+
+            return ItemInteractionResult.CONSUME;
+        }
+
+        if (key == null)
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+
+        if (lock == null || !key.id().equals(lock.id())) {
+            if (!level.isClientSide)
+                Shackles.fail(player, "wrong_key");
+
+            return ItemInteractionResult.FAIL;
+        }
+
+        if (!level.isClientSide) {
+            if (!prison.isLocked())
+                setOpen(level, prison, player, false);
+
+            prison.setLocked(!prison.isLocked());
+        }
+
+        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * Opens or closes a prison block for a player who used it, unless it is locked. Only the server changes the state;
+     * the other parts follow through the block's {@code updateShape}, and every client moves it and plays its sounds when
+     * the synced state changes ({@link PrisonBlockEntity}), so the server sends nothing else.
+     *
+     * @param level  level of the block
+     * @param pos    position of the used part
+     * @param player player using the block
+     * @return success, so the player's arm swings, or failure for a locked block, with a message from the server
+     */
+    public static InteractionResult toggle(Level level, BlockPos pos, Player player) {
+        PrisonBlockEntity prison = getPrison(level, pos);
+
+        if (prison == null)
+            return InteractionResult.PASS;
+
+        if (prison.isLocked()) {
+            if (!level.isClientSide && prison.getBlockState().getBlock() instanceof PrisonBlock block)
+                Shackles.fail(player, block.getLockedMessage());
+
+            return InteractionResult.FAIL;
+        }
+
+        if (!level.isClientSide)
+            setOpen(level, prison, player, !prison.isOpen());
+
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * Opens or closes a prison block on the server if it is not so already.
+     *
+     * @param level  level of the block
+     * @param prison block entity of the block
+     * @param player player who did it, or {@code null}
+     * @param open   whether to open it
+     */
+    public static void setOpen(Level level, PrisonBlockEntity prison, @Nullable Player player, boolean open) {
+        if (prison.isOpen() == open)
+            return;
+
+        BlockPos main = prison.getBlockPos();
+
+        level.setBlock(main, prison.getBlockState().setValue(BlockStateProperties.OPEN, open), Block.UPDATE_ALL);
+        level.gameEvent(player, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, main);
+    }
+
+    /**
+     * Returns how much of a block a player breaks per tick: vanilla's formula with the hardness of the setting, nothing
+     * for an {@link #UNBREAKABLE} one; vanilla does not ask for creative players. A client
+     * uses the hardness its server sent, so its prediction matches the server.
+     *
+     * @param state          state of the broken part
+     * @param player         the player
+     * @param serverHardness hardness a remote server sent, or NaN
+     * @param hardness       hardness of the own settings
+     * @return the progress per tick, 1 for a whole block
+     */
+    static float getDestroyProgress(BlockState state, Player player, float serverHardness, float hardness) {
+        float used = player.level().isClientSide && !Float.isNaN(serverHardness) ? serverHardness : hardness;
+
+        if (used == UNBREAKABLE)
+            return 0.0F;
+
+        return player.getDestroySpeed(state) / used / (player.hasCorrectToolForDrops(state) ? CORRECT_TOOL_DIVISOR : WRONG_TOOL_DIVISOR);
+    }
+
+    /**
+     * Keeps the hardnesses a remote server sent. Called by the client.
+     *
+     * @param payload the server's hardnesses
+     */
+    public static void setServerHardness(PrisonHardnessPayload payload) {
+        Cages.setServerBreakHardness(payload.cage());
+        Pillories.setServerBreakHardness(payload.pillory());
+    }
+
+    /**
+     * Sends the hardnesses to a player who joins. Called by the loader part once per join; one small packet.
+     *
+     * @param player the joining player
+     */
+    public static void onJoin(ServerPlayer player) {
+        TortureConfig config = TortureConfig.get();
+
+        ObsidiaNetworking.sendToPlayer(player, new PrisonHardnessPayload(config.cage.getHardness(), config.pillory.getHardness()));
+    }
+}

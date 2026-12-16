@@ -1,23 +1,21 @@
 package dev.artorias.obsidia.torture.item;
 
-import dev.artorias.obsidia.torture.capture.Lock;
-import dev.artorias.obsidia.torture.registry.ModDataComponents;
-import java.util.List;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
+import dev.artorias.obsidia.torture.block.CageBlock;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Item of the ground cage. A cage bound to a key keeps its lock in the item ({@code obsidia_torture:lock}) and shows
- * its name; placing it gives the lock back to the cage.
+ * Item of the cage. Used on the lower end of a vertical chain, from any side but the top, it hangs the cage on it.
  */
-public class CageItem extends BlockItem {
+public class CageItem extends PrisonItem {
     /**
      * Creates the item.
      *
-     * @param block      the cage block
+     * @param block      the cage
      * @param properties item properties
      */
     public CageItem(Block block, Properties properties) {
@@ -25,16 +23,27 @@ public class CageItem extends BlockItem {
     }
 
     /**
-     * Adds the name of the lock of a bound cage.
+     * Moves the placement of a cage used on the lower end of a chain down, so that its top part is right below the chain.
      *
-     * @param stack   the cage
-     * @param context tooltip context
-     * @param lines   tooltip lines to add to
-     * @param flag    tooltip flags
+     * @param context context of the click
+     * @return the context at the lower part of the hanging cage, the same one when no end of a chain was clicked, or
+     * {@code null} when the cage does not fit under the chain
      */
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        super.appendHoverText(stack, context, lines, flag);
-        Lock.addTooltip(stack.get(ModDataComponents.LOCK), lines);
+    public @Nullable BlockPlaceContext updatePlacementContext(BlockPlaceContext context) {
+        Direction face = context.getClickedFace();
+
+        if (face == Direction.UP || context.replacingClickedOnBlock())
+            return context;
+
+        Level level = context.getLevel();
+        BlockPos chain = context.getClickedPos().relative(face.getOpposite());
+
+        if (!CageBlock.isChain(level.getBlockState(chain)) || CageBlock.isChain(level.getBlockState(chain.below())))
+            return context;
+
+        BlockPos lower = chain.below(CageBlock.HEIGHT);
+
+        return level.getBlockState(lower).canBeReplaced(context) ? BlockPlaceContext.at(context, lower, Direction.DOWN) : null;
     }
 }

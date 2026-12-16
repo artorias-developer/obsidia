@@ -76,7 +76,7 @@ public final class Leading {
 
     /**
      * Starts or stops leading a clicked prisoner. Runs on the server; nobody can take a prisoner another player leads,
-     * one in a vehicle is taken out of it ({@link Seats}), and a player who rides or carries something else cannot start.
+     * one in a vehicle is taken out of it ({@link Seats}), also out of a pillory unless that is locked ({@link Pillories}), and a player who rides or carries something else cannot start.
      *
      * @param captor   the captor
      * @param hand     hand of the click
@@ -89,6 +89,9 @@ public final class Leading {
         } else {
             if (prisoner.getVehicle() instanceof Player)
                 return Shackles.fail(captor, "already_led");
+
+            if (Pillories.isLocked(prisoner.getVehicle()))
+                return Shackles.fail(captor, "pillory_locked");
 
             if (captor.isPassenger() || captor.isVehicle() || !prisoner.startRiding(captor, true))
                 return Shackles.fail(captor, "cannot_lead");

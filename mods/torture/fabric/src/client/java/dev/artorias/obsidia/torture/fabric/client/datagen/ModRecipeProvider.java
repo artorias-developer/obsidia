@@ -15,7 +15,7 @@ import net.minecraft.world.item.Items;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Data generator provider of the mod's crafting recipes: the shackles, the key, the lockpick, the whip and the cage.
+ * Data generator provider of the mod's crafting recipes: the shackles, the key, the lockpick, the whip, the cage and the pillory.
  */
 public class ModRecipeProvider extends FabricRecipeProvider {
     /**
@@ -29,13 +29,14 @@ public class ModRecipeProvider extends FabricRecipeProvider {
     }
 
     /**
-     * Generates the recipes and their recipe book unlock advancements. All but the cage are a single column, from top
+     * Generates the recipes and their recipe book unlock advancements. All but the cage and the pillory are a single column, from top
      * to bottom: the shackles (a counted recipe) an iron ring (a core crafting part) as the cuff, a chain and two iron
      * ingots as the ball; the key an iron ingot as the bow and two iron nuggets as the shaft and the bit; the lockpick
      * an iron nugget as the pick and a stick as the grip; the whip two ropes (a core crafting part) as the lash and a
      * stick. The shackles and the key come out empty, without a lock.
      * The cage is a counted recipe: a row of iron ingots as the roof, an iron door between two stacks of iron bars and a
-     * row of planks as the floor; it comes out without a lock too.
+     * row of planks as the floor; the pillory a row of planks as the boards, an iron ingot on each side as the hinge and the
+     * hasp and two logs as the posts. Both come out without a lock too.
      *
      * @param output receiver of the generated recipes and their advancements
      */
@@ -86,6 +87,16 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .define('D', Items.IRON_DOOR)
                 .define('P', ItemTags.PLANKS, 1)
                 .unlockedBy(getHasName(Items.IRON_BARS), has(Items.IRON_BARS))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModItems.PILLORY)
+                .pattern("PPP")
+                .pattern("I I")
+                .pattern("L L")
+                .define('P', ItemTags.PLANKS)
+                .define('I', Items.IRON_INGOT)
+                .define('L', ItemTags.LOGS)
+                .unlockedBy(getHasName(Items.IRON_INGOT), has(Items.IRON_INGOT))
                 .save(output);
     }
 }

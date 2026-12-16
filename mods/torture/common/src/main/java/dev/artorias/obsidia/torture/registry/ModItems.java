@@ -5,6 +5,7 @@ import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.item.CageItem;
 import dev.artorias.obsidia.torture.item.KeyItem;
 import dev.artorias.obsidia.torture.item.LockpickItem;
+import dev.artorias.obsidia.torture.item.PrisonItem;
 import dev.artorias.obsidia.torture.item.ShacklesItem;
 import dev.artorias.obsidia.torture.item.WhipItem;
 import net.minecraft.world.item.Item;
@@ -36,6 +37,11 @@ public final class ModItems {
     public static final CageItem CAGE = ObsidiaTorture.REGISTRAR.item("cage", new CageItem(ModBlocks.CAGE, new Item.Properties()));
 
     /**
+     * Item that places a pillory.
+     */
+    public static final PrisonItem PILLORY = ObsidiaTorture.REGISTRAR.item("pillory", new PrisonItem(ModBlocks.PILLORY, new Item.Properties()));
+
+    /**
      * Prevents instantiation; the class only holds the registered items.
      */
     private ModItems() {
@@ -47,6 +53,6 @@ public final class ModItems {
      */
     public static void init() {
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, KEY, LOCKPICK, WHIP);
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.BLOCKS, SHACKLES, CAGE);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.BLOCKS, SHACKLES, CAGE, PILLORY);
     }
 }
