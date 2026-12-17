@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.torture.mixin;
 
 import dev.artorias.obsidia.torture.capture.Pillories;
+import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.item.WhipStrikes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
@@ -11,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Delays the hit of a whip until its lash cracks and bends a player held by a pillory.
+ * Delays the hit of a whip until its lash cracks and keeps the pose of a player held by a pillory or a guillotine.
  */
 @Mixin(Player.class)
 public abstract class PlayerMixin {
@@ -35,18 +36,19 @@ public abstract class PlayerMixin {
 
     /**
      * Keeps a player held by a pillory in the crouching pose, on every side, so its eyes are at the height of the neck
-     * hole and its hitbox is as high as the bent body. Other players cost a field read and a type check per tick.
+     * hole and its hitbox is as high as the bent body, and one held by a guillotine in the standing pose, so its eyes
+     * stay where its seat puts them, whether it sneaks or not. Other players cost a field read and a type check per tick.
      *
      * @param info callback of the injection, cancelled for a held player
      */
     @Inject(method = "updatePlayerPose", at = @At("HEAD"), cancellable = true)
-    private void obsidia$bendInPillory(CallbackInfo info) {
+    private void obsidia$keepHeldPose(CallbackInfo info) {
         Player self = (Player) (Object) this;
 
-        if (!Pillories.isHeld(self))
+        if (!Prisons.isHeld(self))
             return;
 
-        self.setPose(Pose.CROUCHING);
+        self.setPose(Pillories.isHeld(self) ? Pose.CROUCHING : Pose.STANDING);
         info.cancel();
     }
 }

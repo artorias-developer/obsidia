@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.torture.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.artorias.obsidia.torture.client.render.entity.GuillotinePose;
 import dev.artorias.obsidia.torture.client.render.entity.PilloryPose;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -13,8 +14,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Bends the clothes of a mob held by a pillory (strays, drowned) like its body: vanilla poses their separate model
- * again.
+ * Bends the clothes of a mob held by a pillory or a guillotine (strays, drowned) like its body: vanilla poses their
+ * separate model again.
  */
 @Mixin(RenderLayer.class)
 public abstract class RenderLayerMixin {
@@ -25,7 +26,7 @@ public abstract class RenderLayerMixin {
     }
 
     /**
-     * Bends the model of the layer after vanilla posed it. Other entities cost a field read and a type check.
+     * Bends the model of the layer after vanilla posed it. Other entities cost two field reads and two type checks.
      *
      * @param parent          unused
      * @param model           model of the layer
@@ -48,6 +49,7 @@ public abstract class RenderLayerMixin {
                                            MultiBufferSource bufferSource, int light, LivingEntity entity, float limbSwing, float limbSwingAmount,
                                            float ageInTicks, float netHeadYaw, float headPitch, float partialTick, int color, CallbackInfo info) {
         PilloryPose.apply(model, entity);
+        GuillotinePose.apply(model, entity);
     }
 
     /**
@@ -74,5 +76,6 @@ public abstract class RenderLayerMixin {
                                            MultiBufferSource bufferSource, int light, LivingEntity entity, float limbSwing, float limbSwingAmount,
                                            float ageInTicks, float netHeadYaw, float headPitch, float partialTick, int color, CallbackInfo info) {
         PilloryPose.restore(model, entity);
+        GuillotinePose.restore(model, entity);
     }
 }

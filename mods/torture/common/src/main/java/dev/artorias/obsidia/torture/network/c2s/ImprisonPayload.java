@@ -17,7 +17,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * Answer of a captor asked whether to take the shackles off before putting the led prisoner into a cage or a pillory.
+ * Answer of a captor asked whether to take the shackles off before putting the led prisoner into a cage, a pillory or a guillotine.
  *
  * @param pos            position of the clicked part of the block
  * @param removeShackles whether to take the shackles off

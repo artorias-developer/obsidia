@@ -40,6 +40,10 @@ public final class ModItems {
      * Item that places a pillory.
      */
     public static final PrisonItem PILLORY = ObsidiaTorture.REGISTRAR.item("pillory", new PrisonItem(ModBlocks.PILLORY, new Item.Properties()));
+    /**
+     * Item that places a guillotine.
+     */
+    public static final PrisonItem GUILLOTINE = ObsidiaTorture.REGISTRAR.item("guillotine", new PrisonItem(ModBlocks.GUILLOTINE, new Item.Properties()));
 
     /**
      * Prevents instantiation; the class only holds the registered items.
@@ -53,6 +57,6 @@ public final class ModItems {
      */
     public static void init() {
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, KEY, LOCKPICK, WHIP);
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.BLOCKS, SHACKLES, CAGE, PILLORY);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.BLOCKS, SHACKLES, CAGE, PILLORY, GUILLOTINE);
     }
 }

@@ -1,7 +1,7 @@
 package dev.artorias.obsidia.torture.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.artorias.obsidia.torture.capture.Pillories;
+import dev.artorias.obsidia.torture.capture.Prisons;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.CapeLayer;
@@ -11,7 +11,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Leaves out the cape of an entity held by a pillory: vanilla draws it on an upright back, where the bent body is not.
+ * Leaves out the cape of an entity held by a pillory or a guillotine: vanilla draws it on an upright back, where the bent or
+ * lying body is not.
  */
 @Mixin(CapeLayer.class)
 public abstract class CapeLayerMixin {
@@ -40,7 +41,7 @@ public abstract class CapeLayerMixin {
             at = @At("HEAD"), cancellable = true)
     private void obsidia$skipHeld(PoseStack poseStack, MultiBufferSource bufferSource, int light, AbstractClientPlayer entity, float limbSwing, float limbSwingAmount,
                                   float partialTick, float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo info) {
-        if (Pillories.isHeld(entity))
+        if (Prisons.isHeld(entity))
             info.cancel();
     }
 }

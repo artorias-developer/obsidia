@@ -11,6 +11,8 @@ import dev.artorias.obsidia.siege.client.render.entity.siege.base.SiegeWeaponAni
 import dev.artorias.obsidia.siege.client.render.entity.siege.base.SiegeWeaponRenderer;
 import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.core.client.api.EntityRendererSink;
+import dev.artorias.obsidia.core.client.render.RopeTextures.RunningRope;
+import dev.artorias.obsidia.core.client.render.RopeTextures.ScaledRope;
 import dev.artorias.obsidia.siege.entity.siege.BallistaEntity;
 import dev.artorias.obsidia.siege.entity.siege.CannonEntity;
 import dev.artorias.obsidia.siege.entity.siege.CatapultEntity;
@@ -64,8 +66,8 @@ public final class ModEntityRenderers {
     public static void register(EntityRendererSink sink) {
         sink.register(ModEntities.BALLISTA, context -> new SiegeWeaponRenderer<>(context, BallistaEntity.PROPERTIES, NO_SHADOW, true,
                 () -> new SiegeWeaponAnimator<>(BallistaEntity.PROPERTIES, SiegeWeaponAnimator.WHEELS_BONE),
-                List.of(new SiegeWeaponRenderer.ScaledRope("rope_left", true), new SiegeWeaponRenderer.ScaledRope("rope_right", true),
-                        new SiegeWeaponRenderer.ScaledRope("rope_center", false)), List.of()));
+                List.of(new ScaledRope("rope_left", true), new ScaledRope("rope_right", true),
+                        new ScaledRope("rope_center", false)), List.of()));
         sink.register(ModEntities.BALLISTA_BOLT, BallistaBoltRenderer::new);
         sink.register(ModEntities.BALLISTA_ARROW, BallistaArrowRenderer::new);
         sink.register(ModEntities.BALLISTA_BOLA, context -> new GeoProjectileRenderer<>(context, "ballista_bola",
@@ -84,7 +86,7 @@ public final class ModEntityRenderers {
                 (float) (-MULTI_BARREL_CANNON_BALL_CENTER_PIXELS / ModelUnits.PIXELS_PER_BLOCK), 0.0F));
         sink.register(ModEntities.CATAPULT, context -> new SiegeWeaponRenderer<>(context, CatapultEntity.PROPERTIES, NO_SHADOW, true,
                 () -> new SiegeWeaponAnimator<>(CatapultEntity.PROPERTIES, "wheels_front", "wheels_back"),
-                List.of(new SiegeWeaponRenderer.ScaledRope("left_rope", true), new SiegeWeaponRenderer.ScaledRope("right_rope", true)), List.of()));
+                List.of(new ScaledRope("left_rope", true), new ScaledRope("right_rope", true)), List.of()));
         sink.register(ModEntities.CATAPULT_BOULDER, context -> new ExplosiveProjectileRenderer<>(context, "catapult_boulder",
                 CATAPULT_BOULDER_CENTER_PIXELS));
         sink.register(ModEntities.CATAPULT_STONE_BUNDLE, context -> new GeoProjectileRenderer<>(context, "catapult_stone_bundle",
@@ -100,8 +102,8 @@ public final class ModEntityRenderers {
         sink.register(ModEntities.MANTLET, context -> new SiegeWeaponRenderer<>(context, MantletEntity.PROPERTIES, NO_SHADOW, true,
                 SiegeWeaponAnimator.WHEELS_BONE));
         sink.register(ModEntities.CLOUD_LADDER, context -> new SiegeWeaponRenderer<>(context, CloudLadderEntity.PROPERTIES, NO_SHADOW, true,
-                () -> new CloudLadderAnimator("wheels_front", "wheels_back"), List.of(new SiegeWeaponRenderer.ScaledRope("rope", false)),
-                List.of(new SiegeWeaponRenderer.RunningRope("drum_rope", "winch", CLOUD_LADDER_DRUM_RADIUS_PIXELS, CLOUD_LADDER_ROPE_PERIOD_PIXELS))));
+                () -> new CloudLadderAnimator("wheels_front", "wheels_back"), List.of(new ScaledRope("rope", false)),
+                List.of(new RunningRope("drum_rope", "winch", CLOUD_LADDER_DRUM_RADIUS_PIXELS, CLOUD_LADDER_ROPE_PERIOD_PIXELS))));
         sink.register(ModEntities.THROWN_PASSENGER, NoopRenderer::new);
     }
 }

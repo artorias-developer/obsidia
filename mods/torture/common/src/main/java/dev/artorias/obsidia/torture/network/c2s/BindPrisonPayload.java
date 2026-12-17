@@ -3,7 +3,6 @@ package dev.artorias.obsidia.torture.network.c2s;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.Lock;
-import dev.artorias.obsidia.torture.capture.Pillories;
 import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.registry.ModDataComponents;
 import dev.artorias.obsidia.torture.registry.ModItems;
@@ -17,7 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Name of a new lock typed for a cage or a pillory, sent by a client after the player used an empty key on an unbound one.
+ * Name of a new lock typed for a cage, a pillory or a guillotine, sent by a client after the player used an empty key on an unbound one.
  *
  * @param pos  position of the clicked part of the block
  * @param name the typed name
@@ -50,7 +49,7 @@ public record BindPrisonPayload(BlockPos pos, String name) implements CustomPack
 
     /**
      * Binds the empty key in the sender's main hand and the block to one new lock with the name. Nothing happens if the
-     * name is empty or too long, the sender is held by a pillory, the block is out of reach, gone or already bound, or the
+     * name is empty or too long, the sender is held by a pillory or a guillotine, the block is out of reach, gone or already bound, or the
      * main hand no longer holds an empty key, so repeated packets bind nothing more. Runs on the server thread; vanilla sends the changed key back
      * to the client, and the block sends its new lock to everyone who sees it.
      *
@@ -61,7 +60,7 @@ public record BindPrisonPayload(BlockPos pos, String name) implements CustomPack
         String name = Lock.toName(payload.name());
         ItemStack key = player.getMainHandItem();
 
-        if (name == null || player.isSpectator() || Pillories.isHeld(player) || !key.is(ModItems.KEY) || key.has(ModDataComponents.LOCK)
+        if (name == null || player.isSpectator() || Prisons.isHeld(player) || !key.is(ModItems.KEY) || key.has(ModDataComponents.LOCK)
                 || !player.canInteractWithBlock(payload.pos(), REACH_MARGIN))
             return;
 

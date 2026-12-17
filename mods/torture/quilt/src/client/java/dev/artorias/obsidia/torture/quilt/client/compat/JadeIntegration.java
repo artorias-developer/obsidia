@@ -2,6 +2,7 @@ package dev.artorias.obsidia.torture.quilt.client.compat;
 
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.block.CageBlock;
+import dev.artorias.obsidia.torture.block.GuillotineBlock;
 import dev.artorias.obsidia.torture.block.PilloryBlock;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.Lock;
@@ -19,7 +20,7 @@ import snownee.jade.api.WailaPlugin;
 import snownee.jade.api.config.IPluginConfig;
 
 /**
- * Jade integration: shows the name of the lock of the cage or the pillory the player looks at. Registered through the {@code jade}
+ * Jade integration: shows the name of the lock of the cage, the pillory or the guillotine the player looks at. Registered through the {@code jade}
  * entrypoint, which is only read when Jade is installed, so Jade stays an optional dependency. Client only: the lock
  * is already synced with the block, so the server sends nothing for it.
  */
@@ -32,7 +33,7 @@ public class JadeIntegration implements IWailaPlugin {
     }
 
     /**
-     * Registers the lock line for every part of the cage and the pillory.
+     * Registers the lock line for every part of the cage, the pillory and the guillotine.
      *
      * @param registration Jade client registration
      */
@@ -40,6 +41,7 @@ public class JadeIntegration implements IWailaPlugin {
     public void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(LockProvider.CAGE, CageBlock.class);
         registration.registerBlockComponent(LockProvider.PILLORY, PilloryBlock.class);
+        registration.registerBlockComponent(LockProvider.GUILLOTINE, GuillotineBlock.class);
     }
 
     /**
@@ -54,7 +56,11 @@ public class JadeIntegration implements IWailaPlugin {
         /**
          * Line of the pillory.
          */
-        PILLORY("pillory_lock");
+        PILLORY("pillory_lock"),
+        /**
+         * Line of the guillotine.
+         */
+        GUILLOTINE("guillotine_lock");
 
         private final ResourceLocation uid;
 

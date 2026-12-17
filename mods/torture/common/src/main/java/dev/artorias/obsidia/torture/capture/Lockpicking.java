@@ -184,7 +184,7 @@ public final class Lockpicking {
     }
 
     /**
-     * Returns the picker's session if the lock can still be picked: the picker is alive, not held by a pillory and holds a lockpick in the
+     * Returns the picker's session if the lock can still be picked: the picker is alive, not held by a pillory or a guillotine and holds a lockpick in the
      * session's hand, and is still shackled, or still inside the locked cage. Otherwise ends it and closes the screen.
      *
      * @param player the picker
@@ -198,7 +198,7 @@ public final class Lockpicking {
             return null;
         }
 
-        boolean valid = player.isAlive() && !Pillories.isHeld(player) && player.getItemInHand(session.hand).is(ModItems.LOCKPICK);
+        boolean valid = player.isAlive() && !Prisons.isHeld(player) && player.getItemInHand(session.hand).is(ModItems.LOCKPICK);
 
         if (valid && session.cage == null) {
             valid = Shackles.isShackled(player);

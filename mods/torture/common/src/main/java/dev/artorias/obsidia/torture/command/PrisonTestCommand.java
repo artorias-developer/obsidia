@@ -4,6 +4,8 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.artorias.obsidia.torture.block.CageBlock;
+import dev.artorias.obsidia.torture.block.GuillotineBlade;
+import dev.artorias.obsidia.torture.block.GuillotineBlock;
 import dev.artorias.obsidia.torture.block.PrisonBlock;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.Lock;
@@ -15,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -44,7 +47,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Subcommands of {@link TortureTestCommand} that show every prison with every mob it takes.
- * {@code /obsidia_torture spawn <cage|pillory|all>} places one locked prison with a shackled prisoner for each mob
+ * {@code /obsidia_torture spawn <cage|pillory|guillotine|all>} places one locked prison with a shackled prisoner for each mob
  * that can be imprisoned in front of the player, {@code all} one kind behind the other, and gives the player one key for all
  * of them. {@code /obsidia_torture clear} removes the placed mobs in the loaded chunks of the player's level and every
  * prison around the player, also single parts left of one.
@@ -55,9 +58,11 @@ final class PrisonTestCommand {
     private static final int SPACING = 3;
     private static final int START_DISTANCE = 4;
     private static final int GROUP_GAP = 2;
-    private static final Kind CAGE = new Kind("cage", ModBlocks.CAGE, 1);
-    private static final Kind PILLORY = new Kind("pillory", ModBlocks.PILLORY, 2);
-    private static final List<Kind> KINDS = List.of(CAGE, PILLORY);
+    private static final Kind CAGE = new Kind("cage", ModBlocks.CAGE, 1, UnaryOperator.identity());
+    private static final Kind PILLORY = new Kind("pillory", ModBlocks.PILLORY, 2, UnaryOperator.identity());
+    private static final Kind GUILLOTINE = new Kind("guillotine", ModBlocks.GUILLOTINE, 1,
+            state -> state.setValue(GuillotineBlock.BLADE, GuillotineBlade.UP));
+    private static final List<Kind> KINDS = List.of(CAGE, PILLORY, GUILLOTINE);
 
     /**
      * Prevents instantiation; the class only holds the static subcommands.
@@ -162,7 +167,7 @@ final class PrisonTestCommand {
         ServerLevel level = player.serverLevel();
         Direction facing = player.getDirection().getOpposite();
         BlockPos pos = findGround(level, kind, column, facing);
-        BlockState state = kind.block().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, facing);
+        BlockState state = kind.state().apply(kind.block().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, facing));
 
         if (pos.getY() > level.getMaxBuildHeight() - CageBlock.HEIGHT || !level.setBlock(pos, state, Block.UPDATE_ALL))
             return false;
@@ -210,8 +215,8 @@ final class PrisonTestCommand {
 
     /**
      * Gives a mob its usual equipment and looks as an adult without a mount, marks it for {@code clear} and turns it to
-     * the front. It is invulnerable, so daylight does not kill the undead, and a piglin does not turn into a zombified
-     * one.
+     * the front. It is invulnerable, so daylight does not kill the undead (only the blade of a guillotine does), and a
+     * piglin does not turn into a zombified one.
      *
      * @param level  level of the mob
      * @param mob    the mob
@@ -320,7 +325,8 @@ final class PrisonTestCommand {
      * @param name  subcommand name
      * @param block the block, a {@link PrisonBlock}
      * @param width blocks it takes side by side, from the main part to the side clockwise from the front
+     * @param state turns the placed state into one that takes a prisoner
      */
-    private record Kind(String name, Block block, int width) {
+    private record Kind(String name, Block block, int width, UnaryOperator<BlockState> state) {
     }
 }

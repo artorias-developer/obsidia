@@ -10,6 +10,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
@@ -40,6 +41,9 @@ public abstract class PrisonBlockEntity extends BlockEntity {
     private static final float LOCK_SOUND_VOLUME = 1.0F;
     private static final float LOCK_SOUND_PITCH = 1.4F;
 
+    private static DelayedSound delayedSound = (pos, sound, volume, pitch, ticks) -> {
+    };
+
     private long movedAt = Long.MIN_VALUE;
     private @Nullable Lock lock;
     private boolean locked;
@@ -54,6 +58,28 @@ public abstract class PrisonBlockEntity extends BlockEntity {
      */
     protected PrisonBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
+    }
+
+    /**
+     * Sets what plays a sound some ticks later. Called by the client initializer, because common code cannot reference
+     * the client's sound manager; on a dedicated server nothing is set.
+     *
+     * @param player plays the sounds on the client
+     */
+    public static void setDelayedSound(DelayedSound player) {
+        delayedSound = player;
+    }
+
+    /**
+     * Plays a sound of the block on the client now or some ticks later.
+     *
+     * @param sound  the sound
+     * @param volume its volume
+     * @param pitch  its pitch
+     * @param ticks  ticks to wait, 0 for now
+     */
+    protected void playLater(SoundEvent sound, float volume, float pitch, int ticks) {
+        delayedSound.play(getBlockPos(), sound, volume, pitch, ticks);
     }
 
     /**
@@ -250,5 +276,22 @@ public abstract class PrisonBlockEntity extends BlockEntity {
     public void removeComponentsFromTag(CompoundTag tag) {
         super.removeComponentsFromTag(tag);
         tag.remove(LOCK_KEY);
+    }
+
+    /**
+     * Plays a sound of a block on the client after a delay.
+     */
+    @FunctionalInterface
+    public interface DelayedSound {
+        /**
+         * Plays the sound.
+         *
+         * @param pos    position of the block
+         * @param sound  the sound
+         * @param volume its volume
+         * @param pitch  its pitch
+         * @param ticks  ticks to wait, 0 for now
+         */
+        void play(BlockPos pos, SoundEvent sound, float volume, float pitch, int ticks);
     }
 }
