@@ -3,14 +3,15 @@ package dev.artorias.obsidia.siege.client.render.entity.siege.base;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.artorias.obsidia.core.api.ModelUnits;
+import dev.artorias.obsidia.core.client.render.RopeTextures;
+import dev.artorias.obsidia.core.client.render.RopeTextures.RunningRope;
+import dev.artorias.obsidia.core.client.render.RopeTextures.ScaledRope;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponProperties;
 import mod.azure.azurelib.common.cache.object.GeoCube;
 import mod.azure.azurelib.common.cache.object.GeoQuad;
 import mod.azure.azurelib.common.cache.object.GeoVertex;
-import mod.azure.azurelib.common.model.AzBakedModel;
 import mod.azure.azurelib.common.model.AzBone;
 import mod.azure.azurelib.common.render.AzLayerRenderer;
 import mod.azure.azurelib.common.render.AzRendererPipeline;
@@ -81,7 +82,7 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
     /**
      * AzureLib renderer for a siege weapon like {@link #SiegeWeaponRenderer(EntityRendererProvider.Context,
      * SiegeWeaponProperties, float, boolean, Supplier)}, whose ropes keep the density of their texture while they
-     * move, see {@link ModelRenderer}.
+     * move, see {@link RopeTextures}.
      *
      * @param context         renderer provider context supplied by vanilla
      * @param properties      tuning of the weapon: its asset name
@@ -133,37 +134,6 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
     }
 
     /**
-     * A rope that animations shorten or stretch by scaling its bone on one axis: its side faces keep the density of
-     * their texture, which stays fixed at one point of the rope (the holding point) while the rope's length changes
-     * around it; the rest of the texture is cut off or continued beyond the other end. A rope stretched above its
-     * modelled length reads texture beyond the end of its side faces away from the holding point: the texture of
-     * each such face continues there for the extra length of the longest stretch (texels outside the face's UV). The
-     * rope bone holds only the rope, its cubes not turned within the bone.
-     *
-     * @param bone         name of the bone holding the rope
-     * @param heldAtPivot  whether the texture is held at the bone's pivot (a rope fixed where it pivots, wound or
-     *                     stretched at its other end); otherwise it is held at the end of the rope away from the
-     *                     pivot (a rope running out over its pivot, like over a pulley)
-     */
-    public record ScaledRope(String bone, boolean heldAtPivot) {
-    }
-
-    /**
-     * A rope wound onto or off a drum: while the drum turns, the texture of the rope's side faces runs along the rope
-     * towards the drum or away from it, by the length of rope the drum winds. The texture of each side face must
-     * repeat every {@code periodPixels} along the rope and continue for one more period beyond the drum end of the
-     * face (texels outside the face's UV); the rope bone holds only the rope, its cubes not turned within the bone.
-     *
-     * @param bone            name of the bone holding the rope
-     * @param drum            name of the drum bone, turning around X
-     * @param pixelsPerRadian model pixels the rope runs towards the drum per radian of the drum's turn, the turn
-     *                        counted like the X rotation of Blockbench's keyframes
-     * @param periodPixels    length after which the texture of the rope repeats, in model pixels
-     */
-    public record RunningRope(String bone, String drum, float pixelsPerRadian, float periodPixels) {
-    }
-
-    /**
      * Model renderer of a weapon: AzureLib turns entities that are not living by their yaw of the current tick, so
      * the model would jump between ticks while the weapon turns; the weapon's yaw interpolated between ticks is used
      * instead, so the base turns smoothly to where it was placed.
@@ -182,14 +152,7 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
      * flat array in the order the cubes are drawn, each slot remembering its cube: a slot whose cube differs (another
      * model after a resource reload, a hidden bone shifting the order) is simply computed again.
      * <p>
-     * Ropes keep the density of their texture while they move; only texture coordinates of the corners of their side
-     * faces change, no face is added, and the rope bones are found once per baked model and then recognised by
-     * identity. A scaled rope ({@link ScaledRope}, a bone that an animation scales on one axis) neither squeezes nor
-     * stretches its texture: the side faces show the part of it as long as the rope is now, measured from the
-     * holding point, reading the texture continued beyond the face when the rope is longer than modelled. A running
-     * rope ({@link RunningRope}) shifts the texture of its side faces towards its drum by the
-     * length the drum has wound, modulo the period of the texture. The cubes of a rope bone must not be turned within
-     * the bone.
+     * Ropes keep the density of their texture while they move, see {@link RopeTextures}.
      *
      * @param <T> siege weapon entity class
      */
@@ -200,18 +163,10 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
         private static final int PLANE_FLOATS = 5;
         private static final int CUBE_PLANE_FLOATS = CUBE_QUADS * PLANE_FLOATS;
         private static final int INITIAL_CACHED_CUBES = 64;
-        private static final float PIXELS_PER_BLOCK = (float) ModelUnits.PIXELS_PER_BLOCK;
-        private static final int NO_ROPE = 0;
-        private static final int SCALED_ROPE = 1;
-        private static final int RUNNING_ROPE = 2;
-        private static final AzBone[] NO_BONES = new AzBone[0];
-        private static final int QUAD_CORNERS = 4;
-        private static final float ROPE_END_TOLERANCE = 1.0E-5F;
 
         @Nullable
         private final RenderType culledType;
-        private final List<ScaledRope> scaledRopes;
-        private final List<RunningRope> runningRopes;
+        private final RopeTextures ropes;
         private final Vector3f first = new Vector3f();
         private final Vector3f second = new Vector3f();
         private final Vector3f third = new Vector3f();
@@ -230,19 +185,6 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
         @Nullable
         private GeoQuad[] cubeQuads;
         private int planeOffset;
-        @Nullable
-        private AzBakedModel ropesModel;
-        private AzBone[] scaledRopeBones = NO_BONES;
-        private boolean[] scaledRopesHeldAtPivot = new boolean[0];
-        private AzBone[] runningRopeBones = NO_BONES;
-        private AzBone[] runningRopeDrums = NO_BONES;
-        private RunningRope[] runningRopeTuning = new RunningRope[0];
-        private int ropeMode = NO_ROPE;
-        private int ropeAxis;
-        private float ropeFactor;
-        private float ropeEnd;
-        private boolean ropeHeldAtPivot;
-        private final Vector3f ropeDrumPivot = new Vector3f();
 
         /**
          * Creates the model renderer.
@@ -258,8 +200,7 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
                               List<ScaledRope> scaledRopes, List<RunningRope> runningRopes) {
             super(pipeline, layers);
             this.culledType = culledType;
-            this.scaledRopes = scaledRopes;
-            this.runningRopes = runningRopes;
+            this.ropes = new RopeTextures(scaledRopes, runningRopes);
         }
 
         /**
@@ -274,35 +215,9 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
             this.cullBackFaces = this.culledType != null && context.renderType() == this.culledType
                     && isSeenFromOrigin(context.poseStack().last().pose());
             this.cubeCount = 0;
-            this.ropeMode = NO_ROPE;
-
-            if (context.bakedModel() != this.ropesModel)
-                findRopeBones(context.bakedModel());
+            this.ropes.begin(context.bakedModel());
 
             super.render(context, isReRender);
-        }
-
-        /**
-         * Finds the rope bones and the drums of the running ropes in a baked model, once per model; ropes and drums
-         * the model does not have are left out.
-         *
-         * @param model baked model of the weapon
-         */
-        private void findRopeBones(AzBakedModel model) {
-            this.ropesModel = model;
-            List<ScaledRope> scaled = this.scaledRopes.stream().filter(rope -> model.getBoneOrNull(rope.bone()) != null).toList();
-            this.scaledRopeBones = scaled.stream().map(rope -> model.getBoneOrNull(rope.bone())).toArray(AzBone[]::new);
-            this.scaledRopesHeldAtPivot = new boolean[scaled.size()];
-
-            for (int i = 0; i < scaled.size(); i++) {
-                this.scaledRopesHeldAtPivot[i] = scaled.get(i).heldAtPivot();
-            }
-
-            List<RunningRope> found = this.runningRopes.stream()
-                    .filter(rope -> model.getBoneOrNull(rope.bone()) != null && model.getBoneOrNull(rope.drum()) != null).toList();
-            this.runningRopeTuning = found.toArray(RunningRope[]::new);
-            this.runningRopeBones = found.stream().map(rope -> model.getBoneOrNull(rope.bone())).toArray(AzBone[]::new);
-            this.runningRopeDrums = found.stream().map(rope -> model.getBoneOrNull(rope.drum())).toArray(AzBone[]::new);
         }
 
         /**
@@ -339,77 +254,8 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
         @Override
         public boolean boneRenderOverride(PoseStack poseStack, AzBone bone, MultiBufferSource bufferSource, VertexConsumer buffer,
                                           float partialTick, int packedLight, int packedOverlay, int colour) {
-            this.ropeMode = NO_ROPE;
-
-            for (int i = 0; i < this.scaledRopeBones.length; i++) {
-                if (this.scaledRopeBones[i] == bone) {
-                    prepareScaledRope(bone, this.scaledRopesHeldAtPivot[i]);
-                    return false;
-                }
-            }
-
-            for (int i = 0; i < this.runningRopeBones.length; i++) {
-                if (this.runningRopeBones[i] == bone) {
-                    prepareRunningRope(this.runningRopeTuning[i], this.runningRopeDrums[i]);
-                    return false;
-                }
-            }
-
+            this.ropes.prepareBone(bone);
             return false;
-        }
-
-        /**
-         * Prepares keeping the texture density of a scaled rope: the rope axis is the one whose scale differs most
-         * from 1; a rope not scaled is drawn as usual.
-         *
-         * @param bone        rope bone
-         * @param heldAtPivot whether the texture is held at the bone's pivot rather than at the far end of the rope
-         */
-        private void prepareScaledRope(AzBone bone, boolean heldAtPivot) {
-            float scaleX = bone.getScaleX(), scaleY = bone.getScaleY(), scaleZ = bone.getScaleZ();
-            float offX = Math.abs(scaleX - 1.0F), offY = Math.abs(scaleY - 1.0F), offZ = Math.abs(scaleZ - 1.0F);
-
-            if (offX == 0.0F && offY == 0.0F && offZ == 0.0F)
-                return;
-
-            this.ropeMode = SCALED_ROPE;
-            this.ropeHeldAtPivot = heldAtPivot;
-
-            if (offX >= offY && offX >= offZ) {
-                this.ropeAxis = 0;
-                this.ropeFactor = scaleX;
-                this.ropeEnd = bone.getPivotX() / PIXELS_PER_BLOCK;
-            } else if (offY >= offZ) {
-                this.ropeAxis = 1;
-                this.ropeFactor = scaleY;
-                this.ropeEnd = bone.getPivotY() / PIXELS_PER_BLOCK;
-            } else {
-                this.ropeAxis = 2;
-                this.ropeFactor = scaleZ;
-                this.ropeEnd = bone.getPivotZ() / PIXELS_PER_BLOCK;
-            }
-        }
-
-        /**
-         * Prepares shifting the texture of a running rope: the length wound by the drum's turn from its rest pose,
-         * modulo the period of the texture, gives how far the texture is shifted towards the drum. AzureLib keeps
-         * the X rotation of a bone with the opposite sign of Blockbench's keyframes. The rope axis and the drum end
-         * are taken per cube in {@link #renderCube}.
-         *
-         * @param rope tuning of the rope
-         * @param drum drum bone
-         */
-        private void prepareRunningRope(RunningRope rope, AzBone drum) {
-            float wound = (drum.getInitialAzSnapshot().getRotX() - drum.getRotX()) * rope.pixelsPerRadian();
-            float period = rope.periodPixels();
-            float phase = wound % period;
-
-            if (phase < 0.0F)
-                phase += period;
-
-            this.ropeMode = RUNNING_ROPE;
-            this.ropeFactor = phase == 0.0F ? 0.0F : period - phase;
-            this.ropeDrumPivot.set(drum.getPivotX(), drum.getPivotY(), drum.getPivotZ()).div(PIXELS_PER_BLOCK);
         }
 
         /**
@@ -422,14 +268,13 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
          */
         @Override
         protected void renderChildBones(AzRendererPipelineContext<UUID, T> context, AzBone bone, boolean isReRender) {
-            this.ropeMode = NO_ROPE;
+            this.ropes.endBone();
             super.renderChildBones(context, bone, isReRender);
         }
 
         /**
          * Renders a cube; in a pass that culls back faces the planes of its faces are taken from the cache, and the
-         * camera is placed into the space of the cube when its first quad is tested. A cube of a running rope takes
-         * its longest side as the rope axis and the drum pivot on that axis as the drum end.
+         * camera is placed into the space of the cube when its first quad is tested; the ropes prepare the cube.
          *
          * @param context render context of the weapon
          * @param cube    cube of a bone
@@ -438,11 +283,7 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
         protected void renderCube(AzRendererPipelineContext<UUID, T> context, GeoCube cube) {
             this.cubeCameraReady = false;
 
-            if (this.ropeMode == RUNNING_ROPE) {
-                double x = cube.size().x, y = cube.size().y, z = cube.size().z;
-                this.ropeAxis = x >= y && x >= z ? 0 : y >= z ? 1 : 2;
-                this.ropeEnd = this.ropeDrumPivot.get(this.ropeAxis);
-            }
+            this.ropes.prepareCube(cube);
 
             if (this.cullBackFaces)
                 findCubePlanes(cube);
@@ -530,78 +371,10 @@ public class SiegeWeaponRenderer<T extends SiegeWeaponEntity> extends AzEntityRe
                     return;
             }
 
-            if (this.ropeMode != NO_ROPE && context.getTextureOverride() == null && writeRopeQuad(context, quad, poseState, normal))
+            if (this.ropes.writeQuad(context, quad, poseState, normal))
                 return;
 
             super.createVerticesOfQuad(context, quad, poseState, normal);
-        }
-
-        /**
-         * Writes a side face of a rope with its texture coordinates moved, see the class description. Each corner is
-         * paired with its neighbour at the other end of the rope. A scaled rope gives each corner the texture
-         * coordinates its own place would have if the texture were scaled by the rope's scale around the holding
-         * point: the texture coordinates of the holding point (found between the corner and its pair) plus the
-         * corner's own distance from them times the scale, so a corner at the holding point keeps its own. A running
-         * rope moves every corner towards the drum end by the shift over
-         * the face's length, reading the texture continued beyond that end.
-         *
-         * @param context   render context of the weapon
-         * @param quad      quad of a rope cube
-         * @param poseState pose of the cube
-         * @param normal    normal of the quad in the pose
-         * @return whether the quad was written; an end face of the rope, whose corners all lie at one end, is not
-         */
-        private boolean writeRopeQuad(AzRendererPipelineContext<UUID, T> context, GeoQuad quad, Matrix4f poseState, Vector3f normal) {
-            GeoVertex[] vertices = quad.vertices();
-
-            if (vertices.length != QUAD_CORNERS)
-                return false;
-
-            int axis = this.ropeAxis;
-            float min = vertices[0].position().get(axis), max = min;
-
-            for (int i = 1; i < QUAD_CORNERS; i++) {
-                float along = vertices[i].position().get(axis);
-                min = Math.min(min, along);
-                max = Math.max(max, along);
-            }
-
-            if (max - min < ROPE_END_TOLERANCE)
-                return false;
-
-            float far = Math.abs(max - this.ropeEnd) >= Math.abs(min - this.ropeEnd) ? max : min;
-            boolean scaled = this.ropeMode == SCALED_ROPE;
-            float hold = this.ropeHeldAtPivot ? this.ropeEnd : far;
-            float factor = scaled ? 1.0F - this.ropeFactor : this.ropeFactor / ((max - min) * PIXELS_PER_BLOCK);
-            VertexConsumer buffer = context.vertexConsumer();
-            int color = context.renderColor();
-            int overlay = context.packedOverlay();
-            int light = context.packedLight();
-
-            for (int i = 0; i < QUAD_CORNERS; i++) {
-                GeoVertex vertex = vertices[i];
-                float along = vertex.position().get(axis);
-                GeoVertex next = vertices[(i + 1) % QUAD_CORNERS];
-                GeoVertex pair = Math.abs(next.position().get(axis) - along) >= ROPE_END_TOLERANCE
-                        ? next : vertices[(i + QUAD_CORNERS - 1) % QUAD_CORNERS];
-                float u = vertex.texU(), v = vertex.texV();
-
-                if (scaled) {
-                    float towardsHold = factor * (hold - along) / (pair.position().get(axis) - along);
-                    u += (pair.texU() - u) * towardsHold;
-                    v += (pair.texV() - v) * towardsHold;
-                } else {
-                    boolean atFar = Math.abs(along - far) < ROPE_END_TOLERANCE;
-                    float sign = atFar ? -1.0F : 1.0F;
-                    u += (u - pair.texU()) * sign * factor;
-                    v += (v - pair.texV()) * sign * factor;
-                }
-
-                Vector3f position = poseState.transformPosition(vertex.position(), this.first);
-                buffer.addVertex(position.x, position.y, position.z, color, u, v, overlay, light, normal.x, normal.y, normal.z);
-            }
-
-            return true;
         }
 
         /**
