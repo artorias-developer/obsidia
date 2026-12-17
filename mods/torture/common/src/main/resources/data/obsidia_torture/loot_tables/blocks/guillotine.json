@@ -1,0 +1,43 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "obsidia_torture:guillotine",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "obsidia_torture:guillotine",
+              "properties": {
+                "part": "base"
+              }
+            }
+          ],
+          "functions": [
+            {
+              "function": "minecraft:copy_nbt",
+              "source": "block_entity",
+              "ops": [
+                {
+                  "source": "lock",
+                  "target": "obsidia_torture:lock",
+                  "op": "replace"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "obsidia_torture:blocks/guillotine"
+}

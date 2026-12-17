@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "minecraft:iron_block"
+    },
+    "L": {
+      "tag": "minecraft:logs"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "R": {
+      "item": "obsidia_core:rope"
+    }
+  },
+  "pattern": [
+    "LBL",
+    "LRL",
+    "PPP"
+  ],
+  "result": {
+    "item": "obsidia_torture:guillotine"
+  },
+  "show_notification": true
+}

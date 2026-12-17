@@ -321,7 +321,7 @@ public class PilloryBlock extends HorizontalDirectionalBlock implements EntityBl
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!level.isClientSide && !newState.is(this) && getMainPos(pos, state).equals(pos))
-            Pillories.release(level, pos);
+            Prisons.release(level, pos);
 
         super.onRemove(state, level, pos, newState, moved);
     }
@@ -349,7 +349,7 @@ public class PilloryBlock extends HorizontalDirectionalBlock implements EntityBl
         InteractionResult result = Prisons.toggle(level, pos, player);
 
         if (!level.isClientSide && result.consumesAction() && !state.getValue(OPEN))
-            Pillories.release(level, getMainPos(pos, state));
+            Prisons.release(level, getMainPos(pos, state));
 
         return result;
     }

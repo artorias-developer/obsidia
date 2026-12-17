@@ -14,7 +14,7 @@ import net.minecraft.world.item.Items;
 import java.util.function.Consumer;
 
 /**
- * Data generator provider of the mod's crafting recipes: the shackles, the key, the lockpick, the whip, the cage and the pillory.
+ * Data generator provider of the mod's crafting recipes: the shackles, the key, the lockpick, the whip, the cage, the pillory and the guillotine.
  */
 public class ModRecipeProvider extends FabricRecipeProvider {
     /**
@@ -27,14 +27,15 @@ public class ModRecipeProvider extends FabricRecipeProvider {
     }
 
     /**
-     * Generates the recipes and their recipe book unlock advancements. All but the cage and the pillory are a single column, from top
+     * Generates the recipes and their recipe book unlock advancements. All but the cage, the pillory and the guillotine are a single column, from top
      * to bottom: the shackles (a counted recipe) an iron ring (a core crafting part) as the cuff, a chain and two iron
      * ingots as the ball; the key an iron ingot as the bow and two iron nuggets as the shaft and the bit; the lockpick
      * an iron nugget as the pick and a stick as the grip; the whip two ropes (a core crafting part) as the lash and a
      * stick. The shackles and the key come out empty, without a lock.
      * The cage is a counted recipe: a row of iron ingots as the roof, an iron door between two stacks of iron bars and a
      * row of planks as the floor; the pillory a row of planks as the boards, an iron ingot on each side as the hinge and the
-     * hasp and two logs as the posts. Both come out without a lock too.
+     * hasp and two logs as the posts; the guillotine an iron block as the blade between two columns of logs as the posts, a
+     * rope under it and a row of planks as the bench. All three come out without a lock too.
      *
      * @param output receiver of the generated recipes and their advancements
      */
@@ -95,6 +96,17 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .define('I', Items.IRON_INGOT)
                 .define('L', ItemTags.LOGS)
                 .unlockedBy(getHasName(Items.IRON_INGOT), has(Items.IRON_INGOT))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModItems.GUILLOTINE)
+                .pattern("LBL")
+                .pattern("LRL")
+                .pattern("PPP")
+                .define('L', ItemTags.LOGS)
+                .define('B', Items.IRON_BLOCK)
+                .define('R', CoreItems.ROPE)
+                .define('P', ItemTags.PLANKS)
+                .unlockedBy(getHasName(Items.IRON_BLOCK), has(Items.IRON_BLOCK))
                 .save(output);
     }
 }

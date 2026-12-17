@@ -1,7 +1,11 @@
 package dev.artorias.obsidia.torture.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import dev.artorias.obsidia.torture.capture.Guillotines;
 import dev.artorias.obsidia.torture.capture.Shackles;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -12,6 +16,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Keeps a shackled mob from attacking: vanilla's targeting (goals, brains, revenge) asks whether the mob can attack
  * an entity before picking it and while keeping it, so a shackled mob picks no target and drops the one it has, melee
  * and ranged alike. Shackled players are held by the shackles' own rules.
+ * Also lays the drops of a prisoner dying in a guillotine in front of its basket
+ * ({@link Guillotines#dropBeforeBasket}).
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
@@ -42,5 +48,16 @@ public abstract class LivingEntityMixin {
     private void obsidia$noShackledJump(CallbackInfo info) {
         if (Shackles.isShackled((LivingEntity) (Object) this))
             info.cancel();
+    }
+
+    /**
+     * Lays the loot, equipment, inventory and experience of a prisoner dying in a guillotine in front of its basket.
+     *
+     * @param source   cause of the death
+     * @param original vanilla's drops
+     */
+    @WrapMethod(method = "dropAllDeathLoot")
+    private void obsidia$dropLootBeforeBasket(DamageSource source, Operation<Void> original) {
+        Guillotines.dropBeforeBasket((LivingEntity) (Object) this, () -> original.call(source));
     }
 }

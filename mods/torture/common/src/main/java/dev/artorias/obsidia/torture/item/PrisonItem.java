@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Item of a block that holds a prisoner (the pillory, and the cage, see {@link CageItem}). One bound to a key keeps its lock in the item ({@code obsidia_torture:lock}) and shows
+ * Item of a block that holds a prisoner (the pillory, the guillotine, and the cage, see {@link CageItem}). One bound to a key keeps its lock in the item ({@code obsidia_torture:lock}) and shows
  * its name; placing it gives the lock back to the block.
  */
 public class PrisonItem extends BlockItem {

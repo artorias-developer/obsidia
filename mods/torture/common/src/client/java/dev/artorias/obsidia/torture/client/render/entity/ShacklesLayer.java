@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import dev.artorias.obsidia.core.client.mixin.ModelPartAccessor;
 import dev.artorias.obsidia.core.client.render.EntityLegs;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
+import dev.artorias.obsidia.torture.capture.Guillotines;
 import dev.artorias.obsidia.torture.capture.Shackles;
 import mod.azure.azurelib.model.AzBakedModel;
 import mod.azure.azurelib.model.cache.AzBakedModelCache;
@@ -33,7 +34,7 @@ import java.util.List;
  * The leg is found by its shape in any humanoid model ({@link EntityLegs}). The cuff turns with it and is as wide as the
  * leg needs, standing out of boots and leggings. The ball lies on the ground behind the foot at the length of the
  * chain, so it is dragged along by every step; a sitting entity holds it on its lap, where it does not stick out of a
- * boat or minecart. Everything follows from the pose of the model in this frame, so every player sees the same. A model
+ * boat or minecart, and on an entity lying face down on a guillotine it hangs straight down from the foot. Everything follows from the pose of the model in this frame, so every player sees the same. A model
  * whose legs cannot be found, an invisible entity and entities drawn by other renderers (e.g. GeckoLib ones) show no
  * shackles. An entity without shackles costs one attribute lookup per frame.
  *
@@ -136,7 +137,8 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
 
         poseStack.pushPose();
         EntityLegs.applyBodyPose(poseStack, model);
-        draw(poseStack, buffer, packedLight, LivingEntityRenderer.getOverlayCoords(entity, 0.0F), shackles, leg, EntityLegs.armorGap(entity));
+        draw(poseStack, buffer, packedLight, LivingEntityRenderer.getOverlayCoords(entity, 0.0F), shackles, leg, EntityLegs.armorGap(entity),
+             Guillotines.isHeld(entity));
         poseStack.popPose();
     }
 
@@ -181,7 +183,8 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
 
     /**
      * Draws the cuff and the lock on the leg, then the chain and the ball from where the chain leaves the cuff. On a
-     * sitting entity, whose leg points forward, the cuff is turned round, so the chain leaves it upwards to the lap.
+     * sitting entity, whose leg points forward, the cuff is turned round, so the chain leaves it upwards to the lap; on
+     * an entity lying face down, so the chain leaves it downwards.
      *
      * @param poseStack pose stack in model pixels
      * @param buffer    vertex buffer
@@ -190,11 +193,14 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
      * @param shackles  parts of the model
      * @param leg       the leg
      * @param gap       how far armor stands out of the leg
+     * @param lying     whether the entity lies face down on a guillotine
      */
-    private static void draw(PoseStack poseStack, VertexConsumer buffer, int light, int overlay, Parts shackles, EntityLegs.Leg leg, float gap) {
+    private static void draw(PoseStack poseStack, VertexConsumer buffer, int light, int overlay, Parts shackles, EntityLegs.Leg leg, float gap,
+                             boolean lying) {
         ModelPart part = leg.part();
         ModelPart.Cube cube = ((ModelPartAccessor) (Object) part).obsidia$getCubes().get(0);
-        boolean sitting = part.xRot < SITTING_LEG_PITCH;
+        boolean sitting = !lying && part.xRot < SITTING_LEG_PITCH;
+        boolean turned = sitting || lying;
         float x = leg.x();
         float y = leg.y();
         float z = leg.z();
@@ -205,14 +211,14 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
         float halfZ = (cube.maxZ - cube.minZ) / 2.0F + gap + CUFF_THICKNESS;
 
         ROTATION.rotationZYX(part.zRot, part.yRot, part.xRot);
-        ANCHOR.set(cuffX, cuffY, sitting ? cuffZ - halfZ : cuffZ + halfZ).rotate(ROTATION).add(x, y, z);
+        ANCHOR.set(cuffX, cuffY, turned ? cuffZ - halfZ : cuffZ + halfZ).rotate(ROTATION).add(x, y, z);
 
         poseStack.pushPose();
         poseStack.translate(x, y, z);
         poseStack.mulPose(ROTATION);
         poseStack.translate(cuffX, cuffY, cuffZ);
 
-        if (sitting)
+        if (turned)
             poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
 
         poseStack.pushPose();
@@ -223,7 +229,7 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
         shackles.lock().draw(poseStack.last(), buffer, light, overlay);
         poseStack.popPose();
 
-        placeBall(sitting, y + cube.maxY);
+        placeBall(sitting, lying, y + cube.maxY);
 
         poseStack.pushPose();
         poseStack.translate(ANCHOR.x, ANCHOR.y, ANCHOR.z);
@@ -240,13 +246,19 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
      * Puts into {@link #BALL} where the middle of the ball lies, measured from {@link #ANCHOR} and always
      * {@link #BALL_DISTANCE} away from it: at its height above the ground behind the foot, a little
      * outwards ({@link #BALL_SIDE}), or on the lap, in the
-     * middle between the legs. What is left of the length of the chain goes backwards; if the height or the side
+     * middle between the legs, or straight down from a lying entity, whose front faces the ground. What is left of the length of the chain goes backwards; if the height or the side
      * alone are farther than the chain reaches (a leg swung high, very long legs), the ball hangs at its end.
      *
      * @param sitting whether the entity sits
+     * @param lying   whether the entity lies face down on a guillotine
      * @param ground  y of the ground under a standing entity
      */
-    private static void placeBall(boolean sitting, float ground) {
+    private static void placeBall(boolean sitting, boolean lying, float ground) {
+        if (lying) {
+            BALL.set(0.0F, 0.0F, -BALL_DISTANCE);
+            return;
+        }
+
         float down = sitting ? -BALL_RADIUS : ground - BALL_RADIUS - ANCHOR.y;
 
         down = Mth.clamp(down, -BALL_DISTANCE, BALL_DISTANCE);

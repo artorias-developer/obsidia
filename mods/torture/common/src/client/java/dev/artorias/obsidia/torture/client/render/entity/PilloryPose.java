@@ -1,20 +1,15 @@
 package dev.artorias.obsidia.torture.client.render.entity;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import dev.artorias.obsidia.core.client.mixin.ModelPartAccessor;
 import dev.artorias.obsidia.torture.capture.Leading;
 import dev.artorias.obsidia.torture.capture.Pillories;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.model.HierarchicalModel;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
 
 /**
  * Pose of a prisoner held by a pillory: standing behind the boards, the body bent forward so that the neck lies in the
@@ -42,33 +37,10 @@ public final class PilloryPose {
     private static final float MAX_HEAD_DOWN = 45.0F * Mth.DEG_TO_RAD;
     private static final float MAX_HEAD_TURN = Leading.MAX_HEAD_TURN * Mth.DEG_TO_RAD;
 
-    private static float scale = 1.0F;
-
     /**
      * Prevents instantiation; the class only holds static helpers.
      */
     private PilloryPose() {
-    }
-
-    /**
-     * Returns how much the pose stack enlarges upright lengths, to measure the scale a renderer gives its model.
-     *
-     * @param poseStack the pose stack
-     * @return the scale
-     */
-    public static float measure(PoseStack poseStack) {
-        Matrix4f pose = poseStack.last().pose();
-
-        return Mth.sqrt(pose.m10() * pose.m10() + pose.m11() * pose.m11() + pose.m12() * pose.m12());
-    }
-
-    /**
-     * Notes the scale of the held entity drawn next, also used by the layers of its renderer.
-     *
-     * @param drawn size of a model pixel in world pixels
-     */
-    public static void setScale(float drawn) {
-        scale = drawn;
     }
 
     /**
@@ -81,11 +53,12 @@ public final class PilloryPose {
         if (!Pillories.isHeld(entity))
             return;
 
-        Parts parts = Parts.of(model);
+        PrisonerParts parts = PrisonerParts.of(model);
 
         if (parts == null)
             return;
 
+        float scale = PrisonerParts.getScale();
         float lift = model instanceof PlayerModel<?> && entity.isCrouching() ? CROUCH_DROP / scale * entity.getScale() : 0.0F;
         float ground = GROUND - lift;
         float neck = ground - HOLES_HEIGHT / scale;
@@ -93,42 +66,32 @@ public final class PilloryPose {
         float bend = (float) Math.acos(Mth.clamp((hip - neck) / LIMB_LENGTH, 0.0F, 1.0F));
         float back = (FORWARD + NECK_BEHIND) / scale;
 
-        place(parts.body, 0.0F, neck, back, bend);
-        placeLeg(parts.rightLeg, hip, back + LIMB_LENGTH * Mth.sin(bend));
-        placeLeg(parts.leftLeg, hip, back + LIMB_LENGTH * Mth.sin(bend));
+        place(parts.body(), 0.0F, neck, back, bend);
+        placeLeg(parts.rightLeg(), hip, back + LIMB_LENGTH * Mth.sin(bend));
+        placeLeg(parts.leftLeg(), hip, back + LIMB_LENGTH * Mth.sin(bend));
 
-        if (parts.head != null) {
-            parts.head.y = ground - CHIN_HEIGHT / scale;
-            parts.head.z = (FORWARD - BOARD_FRONT) / scale - HEAD_HALF_DEPTH;
-            parts.head.xRot = Mth.clamp(parts.head.xRot, MAX_HEAD_UP, MAX_HEAD_DOWN);
-            parts.head.yRot = Mth.clamp(wrap(parts.head.yRot), -MAX_HEAD_TURN, MAX_HEAD_TURN);
+        if (parts.head() != null) {
+            parts.head().y = ground - CHIN_HEIGHT / scale;
+            parts.head().z = (FORWARD - BOARD_FRONT) / scale - HEAD_HALF_DEPTH;
+            parts.head().xRot = Mth.clamp(parts.head().xRot, MAX_HEAD_UP, MAX_HEAD_DOWN);
+            parts.head().yRot = Mth.clamp(PrisonerParts.wrap(parts.head().yRot), -MAX_HEAD_TURN, MAX_HEAD_TURN);
         }
 
         float shoulder = (FORWARD + SHOULDER_BEHIND) / scale - SHOULDER_LENGTH;
 
-        placeArm(parts.rightArm, -HOLES_SIDE / scale, neck, shoulder);
-        placeArm(parts.leftArm, HOLES_SIDE / scale, neck, shoulder);
+        placeArm(parts.rightArm(), -HOLES_SIDE / scale, neck, shoulder);
+        placeArm(parts.leftArm(), HOLES_SIDE / scale, neck, shoulder);
 
-        if (parts.crossedArms != null) {
-            float restY = parts.crossedArms.getInitialPose().y;
-            float restZ = parts.crossedArms.getInitialPose().z;
+        if (parts.crossedArms() != null) {
+            float restY = parts.crossedArms().getInitialPose().y;
+            float restZ = parts.crossedArms().getInitialPose().z;
 
-            parts.crossedArms.visible = parts.rightArm == null;
-            place(parts.crossedArms, 0.0F, neck + restY * Mth.cos(bend) - restZ * Mth.sin(bend),
-                    back + restY * Mth.sin(bend) + restZ * Mth.cos(bend), bend + parts.crossedArms.getInitialPose().xRot);
+            parts.crossedArms().visible = parts.rightArm() == null;
+            place(parts.crossedArms(), 0.0F, neck + restY * Mth.cos(bend) - restZ * Mth.sin(bend),
+                    back + restY * Mth.sin(bend) + restZ * Mth.cos(bend), bend + parts.crossedArms().getInitialPose().xRot);
         }
 
-        copyToOuterParts(model);
-    }
-
-    /**
-     * Wraps an angle to half a turn either way: this version passes the turn of the head to the model unwrapped.
-     *
-     * @param angle the angle, in radians
-     * @return the same direction between minus and plus half a turn
-     */
-    private static float wrap(float angle) {
-        return Mth.wrapDegrees(angle * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD;
+        PrisonerParts.copyToOuterParts(model);
     }
 
     /**
@@ -142,17 +105,13 @@ public final class PilloryPose {
         if (!Pillories.isHeld(entity))
             return;
 
-        Parts parts = Parts.of(model);
+        PrisonerParts parts = PrisonerParts.of(model);
 
         if (parts == null)
             return;
 
-        for (ModelPart part : new ModelPart[]{parts.head, parts.body, parts.rightArm, parts.leftArm, parts.rightLeg, parts.leftLeg, parts.crossedArms}) {
-            if (part != null)
-                part.resetPose();
-        }
-
-        copyToOuterParts(model);
+        parts.resetPose();
+        PrisonerParts.copyToOuterParts(model);
     }
 
     /**
@@ -201,60 +160,5 @@ public final class PilloryPose {
 
         arm.visible = true;
         place(arm, x - middle, y, z, -Mth.HALF_PI);
-    }
-
-    /**
-     * Lets the hat and the outer layer of a player's skin follow the parts they cover, as vanilla does after posing.
-     *
-     * @param model the model
-     */
-    private static void copyToOuterParts(EntityModel<?> model) {
-        if (model instanceof HumanoidModel<?> humanoid)
-            humanoid.hat.copyFrom(humanoid.head);
-
-        if (!(model instanceof PlayerModel<?> player))
-            return;
-
-        player.jacket.copyFrom(player.body);
-        player.rightSleeve.copyFrom(player.rightArm);
-        player.leftSleeve.copyFrom(player.leftArm);
-        player.rightPants.copyFrom(player.rightLeg);
-        player.leftPants.copyFrom(player.leftLeg);
-    }
-
-    /**
-     * Parts of a model the pose moves; those the model lacks are {@code null}.
-     *
-     * @param head        the head
-     * @param body        the body
-     * @param rightArm    the right arm
-     * @param leftArm     the left arm
-     * @param rightLeg    the right leg
-     * @param leftLeg     the left leg
-     * @param crossedArms crossed arms of villagers and illagers
-     */
-    private record Parts(@Nullable ModelPart head, @Nullable ModelPart body, @Nullable ModelPart rightArm, @Nullable ModelPart leftArm,
-                         @Nullable ModelPart rightLeg, @Nullable ModelPart leftLeg, @Nullable ModelPart crossedArms) {
-        /**
-         * Takes the parts out of a model.
-         *
-         * @param model the model
-         * @return the parts, or {@code null} for a model of another build
-         */
-        private static @Nullable Parts of(EntityModel<?> model) {
-            if (model instanceof HumanoidModel<?> humanoid)
-                return new Parts(humanoid.head, humanoid.body, humanoid.rightArm, humanoid.leftArm, humanoid.rightLeg, humanoid.leftLeg, null);
-
-            if (!(model instanceof HierarchicalModel<?> hierarchical))
-                return null;
-
-            Map<String, ModelPart> children = ((ModelPartAccessor) (Object) hierarchical.root()).obsidia$getChildren();
-
-            if (!children.containsKey("body") || !children.containsKey("right_leg"))
-                return null;
-
-            return new Parts(children.get("head"), children.get("body"), children.get("right_arm"), children.get("left_arm"),
-                    children.get("right_leg"), children.get("left_leg"), children.get("arms"));
-        }
     }
 }

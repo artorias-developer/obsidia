@@ -4,7 +4,7 @@ One section per release (`## <version>`, the tag `v<version>`); it becomes the n
 
 ## 1.2.0
 
-- Torture: new mod with shackles, keys, lockpicks, the whip, the cage and the pillory.
+- Torture: new mod with shackles, keys, lockpicks, the whip, the cage, the pillory and the guillotine.
 - Siege: the seats next to the hotbar also show the faces of mobs, the passenger of the ammo seat can no longer turn its head all the way round, a setting for each siege weapon whether it can be broken by hand, explosions no longer throw siege weapons into the air.
 - Core: sub-tabs in the Obsidia creative tab, a separate category for the keys of each mod in the controls menu, one after another.
 

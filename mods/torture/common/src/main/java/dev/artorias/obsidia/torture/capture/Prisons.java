@@ -1,20 +1,25 @@
 package dev.artorias.obsidia.torture.capture;
 
+import dev.artorias.obsidia.core.api.LockedPassengers;
 import dev.artorias.obsidia.core.api.ObsidiaNetworking;
 import dev.artorias.obsidia.core.api.PlayerReach;
 import dev.artorias.obsidia.torture.block.PrisonBlock;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.config.TortureConfig;
+import dev.artorias.obsidia.torture.entity.PrisonSeatEntity;
 import dev.artorias.obsidia.torture.item.KeyItem;
 import dev.artorias.obsidia.torture.network.c2s.BindPrisonPayload;
 import dev.artorias.obsidia.torture.network.s2c.PrisonHardnessPayload;
 import dev.artorias.obsidia.torture.registry.ModItems;
 import dev.artorias.obsidia.torture.registry.ModTags;
+import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -24,16 +29,20 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Rules shared by the blocks that hold a prisoner ({@link PrisonBlock}: the cage, see {@link Cages}, and the pillory,
- * see {@link Pillories}): a captor leading a prisoner that can be imprisoned ({@link ModTags#IMPRISONABLE}) puts it in with a right click
- * and is asked about its shackles, an empty key binds an unbound block, the key of its lock locks and unlocks it, a
- * locked one does not open, and players break it with the hardness of the settings, which every client gets from the
- * server once when joining.
+ * Rules shared by the blocks that hold a prisoner ({@link PrisonBlock}: the cage, see {@link Cages}, the pillory,
+ * see {@link Pillories}, and the guillotine, see {@link Guillotines}): a captor leading a prisoner that can be imprisoned
+ * ({@link ModTags#IMPRISONABLE}) puts it in with a right click and is asked about its shackles, an empty key binds an
+ * unbound block, the key of its lock locks and unlocks it, a locked one does not open, and players break it with the
+ * hardness of the settings, which every client gets from the server once when joining. The pillory and the guillotine
+ * hold their prisoner on an invisible seat ({@link PrisonSeatEntity}): its hands are bound, so it uses, hits and breaks
+ * nothing, and it gets out by itself (sneaking) only while the block is not locked and it wears no shackles. Who is held
+ * is told on every side from what it rides, so nothing more is stored or synced.
  */
 public final class Prisons {
     /**
@@ -51,6 +60,139 @@ public final class Prisons {
      * Prevents instantiation; the class only holds static rules.
      */
     private Prisons() {
+    }
+
+    /**
+     * Locks prisoners on seats of prison blocks. Called once by the common initializer.
+     */
+    public static void init() {
+        LockedPassengers.register(Prisons::isLockedIn);
+    }
+
+    /**
+     * Tells whether an entity is held on the seat of a prison block, so its hands are bound. Costs a field read and a
+     * type check.
+     *
+     * @param entity the entity
+     * @return {@code true} if it rides such a seat
+     */
+    public static boolean isHeld(Entity entity) {
+        return entity.getVehicle() instanceof PrisonSeatEntity;
+    }
+
+    /**
+     * Tells whether a passenger is held on a seat it cannot leave by itself: it is shackled or the block is locked.
+     * Told from synced state on every side.
+     *
+     * @param passenger the passenger
+     * @param vehicle   the entity it rides
+     * @return {@code true} if it cannot get out
+     */
+    private static boolean isLockedIn(Entity passenger, Entity vehicle) {
+        return vehicle instanceof PrisonSeatEntity && (passenger instanceof LivingEntity prisoner && Shackles.isShackled(prisoner)
+                || getLockedMessage(vehicle) != null);
+    }
+
+    /**
+     * Tells whether a vehicle is the seat of a locked prison block, so nobody can take its prisoner out without the key.
+     *
+     * @param vehicle the vehicle of a prisoner, or {@code null}
+     * @return the name of the message of the locked block, or {@code null} if it is no such seat
+     */
+    public static @Nullable String getLockedMessage(@Nullable Entity vehicle) {
+        if (!(vehicle instanceof PrisonSeatEntity seat))
+            return null;
+
+        PrisonBlockEntity prison = seat.getPrison();
+
+        if (prison != null && prison.isLocked() && prison.getBlockState().getBlock() instanceof PrisonBlock block)
+            return block.getLockedMessage();
+
+        return null;
+    }
+
+    /**
+     * Refuses a click of a player held on a seat on a block, an item or an entity, on both sides. Called by the loader
+     * part from the interaction events.
+     *
+     * @param player the clicking player
+     * @return failure for a held player, otherwise passed
+     */
+    public static InteractionResult onHandsUsed(Player player) {
+        return isHeld(player) && !player.isSpectator() ? InteractionResult.FAIL : InteractionResult.PASS;
+    }
+
+    /**
+     * Returns the seats in a prison block, at most one except for a moment after a player who left in it comes back.
+     *
+     * @param level level of the block
+     * @param main  position of its main part
+     * @return the seats
+     */
+    public static List<PrisonSeatEntity> getSeats(Level level, BlockPos main) {
+        return level.getEntitiesOfClass(PrisonSeatEntity.class, new AABB(main));
+    }
+
+    /**
+     * Puts a led prisoner onto a new seat on the server, looking to the front, and closes the block, which every client
+     * then moves and sounds from the synced state.
+     *
+     * @param level    level of the block
+     * @param prison   block entity of the block
+     * @param captor   the captor
+     * @param prisoner the led prisoner
+     * @param seat     the seat, not in the level yet
+     */
+    public static void seat(ServerLevel level, PrisonBlockEntity prison, Player captor, LivingEntity prisoner, PrisonSeatEntity seat) {
+        if (!level.addFreshEntity(seat))
+            return;
+
+        prisoner.stopUsingItem();
+        prisoner.setYRot(seat.getYRot());
+        prisoner.setXRot(0.0F);
+        prisoner.setYHeadRot(seat.getYRot());
+        prisoner.startRiding(seat, true);
+        setOpen(level, prison, captor, false);
+    }
+
+    /**
+     * Lets the prisoner of a prison block with a seat out on the server and removes its seat.
+     *
+     * @param level level of the block
+     * @param main  position of its main part
+     */
+    public static void release(Level level, BlockPos main) {
+        for (PrisonSeatEntity seat : getSeats(level, main)) {
+            seat.ejectPassengers();
+            seat.discard();
+        }
+    }
+
+    /**
+     * Tells whether a seat that just appeared or was loaded still belongs to a closed block that can hold its prisoner
+     * and holds nobody else. A player who left the game on a seat comes back with it, while the block may be gone, open
+     * or taken.
+     *
+     * @param seat the seat
+     * @return {@code true} if its prisoner stays
+     */
+    public static boolean isValid(PrisonSeatEntity seat) {
+        PrisonBlockEntity prison = seat.getPrison();
+
+        return prison != null && !prison.isOpen() && seat.canHold(prison) && getSeats(seat.level(), prison.getBlockPos()).size() == 1;
+    }
+
+    /**
+     * Opens the block whose prisoner has left its seat by itself or with a captor, unless it is locked (the prisoner
+     * died or was teleported away) or holds somebody else. Runs on the server once per prisoner.
+     *
+     * @param seat the removed seat
+     */
+    public static void onLeft(PrisonSeatEntity seat) {
+        PrisonBlockEntity prison = seat.getPrison();
+
+        if (prison != null && !prison.isLocked() && getSeats(seat.level(), prison.getBlockPos()).isEmpty())
+            setOpen(seat.level(), prison, null, true);
     }
 
     /**
@@ -297,6 +439,7 @@ public final class Prisons {
     public static void setServerHardness(PrisonHardnessPayload payload) {
         Cages.setServerBreakHardness(payload.cage());
         Pillories.setServerBreakHardness(payload.pillory());
+        Guillotines.setServerBreakHardness(payload.guillotine());
     }
 
     /**
@@ -307,6 +450,7 @@ public final class Prisons {
     public static void onJoin(ServerPlayer player) {
         TortureConfig config = TortureConfig.get();
 
-        ObsidiaNetworking.sendToPlayer(player, new PrisonHardnessPayload(config.cage.getHardness(), config.pillory.getHardness()));
+        ObsidiaNetworking.sendToPlayer(player, new PrisonHardnessPayload(config.cage.getHardness(), config.pillory.getHardness(),
+                config.guillotine.getHardness()));
     }
 }
