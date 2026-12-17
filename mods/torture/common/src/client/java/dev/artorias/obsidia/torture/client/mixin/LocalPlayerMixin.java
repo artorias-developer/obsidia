@@ -1,13 +1,13 @@
 package dev.artorias.obsidia.torture.client.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import dev.artorias.obsidia.torture.capture.Pillories;
+import dev.artorias.obsidia.torture.capture.Prisons;
 import net.minecraft.client.player.LocalPlayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * Keeps the hands of the own player busy while a pillory holds them, like vanilla does while rowing a boat: no clicks, no
+ * Keeps the hands of the own player busy while a pillory or a guillotine holds them, like vanilla does while rowing a boat: no clicks, no
  * swings, and the hands are lowered out of view.
  */
 @Mixin(LocalPlayer.class)
@@ -26,6 +26,6 @@ public abstract class LocalPlayerMixin {
      */
     @ModifyReturnValue(method = "isHandsBusy", at = @At("RETURN"))
     private boolean obsidia$holdHands(boolean busy) {
-        return busy || Pillories.isHeld((LocalPlayer) (Object) this);
+        return busy || Prisons.isHeld((LocalPlayer) (Object) this);
     }
 }

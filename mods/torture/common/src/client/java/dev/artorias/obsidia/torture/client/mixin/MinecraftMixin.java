@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.artorias.obsidia.torture.capture.Leading;
 import dev.artorias.obsidia.torture.capture.Shackles;
+import dev.artorias.obsidia.torture.client.CageAttackAim;
 import dev.artorias.obsidia.torture.client.CageDoorAim;
 import dev.artorias.obsidia.torture.registry.ModItems;
 import net.minecraft.client.Minecraft;
@@ -23,8 +24,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Lets a right click hit the open door of a cage ({@link CageDoorAim}), lets a captor let go of the prisoner they lead
- * without aiming at it and keeps a shackled player from swinging at the air.
+ * Lets a right click hit the open door of a cage ({@link CageDoorAim}), a left click hit the prisoner of a cage through
+ * its bars ({@link CageAttackAim}), lets a captor let go of the prisoner they lead without aiming at it and keeps a
+ * shackled player from swinging at the air.
  */
 @Mixin(Minecraft.class)
 public abstract class MinecraftMixin {
@@ -50,6 +52,32 @@ public abstract class MinecraftMixin {
      * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
      */
     private MinecraftMixin() {
+    }
+
+    /**
+     * Before vanilla attacks what the player aims at, puts the prisoner of the aimed cage there if the ray meets it
+     * behind the bars. Costs a block lookup per click, and an entity query when it aims at a cage.
+     *
+     * @param info callback of the injection, unused
+     */
+    @Inject(method = "startAttack", at = @At("HEAD"))
+    private void obsidia$aimAtCagedPrisoner(CallbackInfoReturnable<Boolean> info) {
+        if (this.player != null)
+            this.hitResult = CageAttackAim.aim(this.player, this.hitResult);
+    }
+
+    /**
+     * Keeps a held left click from breaking a cage while the prisoner is aimed at behind its bars: vanilla then goes on
+     * as if an entity were aimed at and stops breaking. Costs a block lookup per tick only while the attack key is held
+     * on a block, and an entity query when it is a cage.
+     *
+     * @param leftClick whether the attack key is held
+     * @param info      callback of the injection, unused
+     */
+    @Inject(method = "continueAttack", at = @At("HEAD"))
+    private void obsidia$keepAimAtCagedPrisoner(boolean leftClick, CallbackInfo info) {
+        if (leftClick && this.player != null)
+            this.hitResult = CageAttackAim.aim(this.player, this.hitResult);
     }
 
     /**

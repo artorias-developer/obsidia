@@ -15,12 +15,13 @@ public final class ModEntityRenderers {
     }
 
     /**
-     * Passes every entity renderer of the mod to the loader's registration. The seat of a pillory is never drawn. Called
+     * Passes every entity renderer of the mod to the loader's registration. The seats of a pillory and a guillotine are never drawn. Called
      * once by the loader part of the mod.
      *
      * @param sink the loader's registration of entity renderers
      */
     public static void register(EntityRendererSink sink) {
         sink.register(ModEntities.PILLORY_SEAT, NoopRenderer::new);
+        sink.register(ModEntities.GUILLOTINE_SEAT, NoopRenderer::new);
     }
 }

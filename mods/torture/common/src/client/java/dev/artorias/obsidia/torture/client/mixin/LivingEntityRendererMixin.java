@@ -4,9 +4,12 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.artorias.obsidia.torture.capture.Guillotines;
 import dev.artorias.obsidia.torture.capture.Leading;
-import dev.artorias.obsidia.torture.capture.Pillories;
+import dev.artorias.obsidia.torture.capture.Prisons;
+import dev.artorias.obsidia.torture.client.render.entity.GuillotinePose;
 import dev.artorias.obsidia.torture.client.render.entity.PilloryPose;
+import dev.artorias.obsidia.torture.client.render.entity.PrisonerParts;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -21,7 +24,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Draws a led prisoner walking instead of sitting: vanilla gives every rider the sitting pose and still legs. Its body
  * keeps facing where the captor's body faces ({@code LivingEntityMixin}) and only the head turns, while vanilla turns the body
- * of a rider after its head. Also bends an entity held by a pillory into its boards ({@link PilloryPose}).
+ * of a rider after its head. Also bends an entity held by a pillory into its boards ({@link PilloryPose}) and lays one
+ * held by a guillotine on its bench ({@link GuillotinePose}).
  */
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin {
@@ -94,8 +98,8 @@ public abstract class LivingEntityRendererMixin {
     }
 
     /**
-     * Measures the scale the renderer gives the model of an entity held by a pillory, so the pose fits the holes of the
-     * boards. Other entities cost a field read and a type check.
+     * Measures the scale the renderer gives the model of an entity held by a pillory or a guillotine, so the pose fits
+     * the holes of the boards. Other entities cost a field read and a type check.
      *
      * @param renderer    the renderer
      * @param entity      the drawn entity
@@ -106,25 +110,40 @@ public abstract class LivingEntityRendererMixin {
     @WrapOperation(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;scale(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;F)V"))
     private void obsidia$measureHeld(LivingEntityRenderer<?, ?> renderer, LivingEntity entity, PoseStack poseStack, float partialTick, Operation<Void> original) {
-        if (!Pillories.isHeld(entity)) {
+        if (!Prisons.isHeld(entity)) {
             original.call(renderer, entity, poseStack, partialTick);
             return;
         }
 
-        float before = PilloryPose.measure(poseStack);
+        float before = PrisonerParts.measure(poseStack);
 
         original.call(renderer, entity, poseStack, partialTick);
-        PilloryPose.setScale(PilloryPose.measure(poseStack) / before * entity.getScale());
+        PrisonerParts.setScale(PrisonerParts.measure(poseStack) / before * entity.getScale());
     }
 
     /**
-     * Bends the model of an entity held by a pillory into the boards after vanilla and the model posed it. Other
-     * entities cost a field read and a type check.
+     * Keeps an entity held by a guillotine from falling to its side while it dies: it already lies on the bench. Other
+     * entities cost a field read and a type check, only while they die or sleep.
+     *
+     * @param renderer the renderer
+     * @param entity   the drawn entity
+     * @param original vanilla's call
+     * @return 0 for an entity held by a guillotine, otherwise vanilla's angle
+     */
+    @WrapOperation(method = "setupRotations", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;getFlipDegrees(Lnet/minecraft/world/entity/LivingEntity;)F"))
+    private float obsidia$keepHeldLying(LivingEntityRenderer<?, ?> renderer, LivingEntity entity, Operation<Float> original) {
+        return Guillotines.isHeld(entity) ? 0.0F : original.call(renderer, entity);
+    }
+
+    /**
+     * Bends the model of an entity held by a pillory into the boards, or lays the one held by a guillotine on its bench,
+     * after vanilla and the model posed it. Other entities cost a field read and a type check.
      *
      * @param entity       the drawn entity
      * @param yaw          unused
-     * @param partialTick  unused
-     * @param poseStack    unused
+     * @param partialTick  fraction of the current tick
+     * @param poseStack    pose stack in model space
      * @param bufferSource unused
      * @param light        unused
      * @param info         callback of the injection, unused
@@ -132,11 +151,16 @@ public abstract class LivingEntityRendererMixin {
     @Inject(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V", shift = At.Shift.AFTER))
     private void obsidia$bendHeld(LivingEntity entity, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int light, CallbackInfo info) {
+        if (!Prisons.isHeld(entity))
+            return;
+
         PilloryPose.apply(this.model, entity);
+        GuillotinePose.apply(this.model, entity);
+        GuillotinePose.layDown(poseStack, this.model, entity, partialTick);
     }
 
     /**
-     * Gives the model its rest pose back after an entity held by a pillory was drawn with it.
+     * Gives the model its rest pose back after an entity held by a pillory or a guillotine was drawn with it.
      *
      * @param entity       the drawn entity
      * @param yaw          unused
@@ -149,6 +173,7 @@ public abstract class LivingEntityRendererMixin {
     @Inject(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("TAIL"))
     private void obsidia$restoreHeld(LivingEntity entity, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int light, CallbackInfo info) {
         PilloryPose.restore(this.model, entity);
+        GuillotinePose.restore(this.model, entity);
     }
 
     /**

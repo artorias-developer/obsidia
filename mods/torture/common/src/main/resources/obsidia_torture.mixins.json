@@ -11,7 +11,8 @@
     "MobMixin",
     "PlayerListMixin",
     "PlayerMixin",
-    "ProjectileUtilMixin"
+    "ProjectileUtilMixin",
+    "ServerLevelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

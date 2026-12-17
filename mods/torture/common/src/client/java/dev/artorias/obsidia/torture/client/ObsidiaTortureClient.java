@@ -1,7 +1,7 @@
 package dev.artorias.obsidia.torture.client;
 
 import dev.artorias.obsidia.core.client.platform.ObsidiaClientPlatform;
-import dev.artorias.obsidia.torture.block.entity.PilloryBlockEntity;
+import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.Lockpicking;
 import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.capture.Seats;
@@ -38,8 +38,8 @@ public final class ObsidiaTortureClient {
     }
 
     /**
-     * Gives the key what opens {@link LockNameScreen}, the cage, the pillory and the vehicles what opens {@link QuestionScreen} and lockpicking
-     * what opens {@link LockpickScreen} and passes it the server's answers, receives the break hardness of cages and pillories from a remote server and
+     * Gives the key what opens {@link LockNameScreen}, the prison blocks and the vehicles what opens {@link QuestionScreen} and lockpicking
+     * what opens {@link LockpickScreen} and passes it the server's answers, receives the break hardness of the prison blocks from a remote server, gives them what plays their sounds later and
      * gives the search menus their screen ({@link SearchScreen}), registers the key mappings and loads the motion of the whip.
      * Called once by the loader part of the mod.
      */
@@ -53,13 +53,13 @@ public final class ObsidiaTortureClient {
         ObsidiaClientPlatform.INSTANCE.registerMenuScreen(ModMenus.SEARCH_PLAYER, SearchScreen::new);
         ObsidiaClientPlatform.INSTANCE.registerMenuScreen(ModMenus.SEARCH_MOB, SearchScreen::new);
         ObsidiaClientPlatform.INSTANCE.registerMenuScreen(ModMenus.SEARCH_VILLAGER, SearchScreen::new);
-        PilloryBlockEntity.setDelayedSound(ObsidiaTortureClient::playDelayed);
+        PrisonBlockEntity.setDelayedSound(ObsidiaTortureClient::playDelayed);
         ModKeyMappings.init();
         WhipRenderer.init();
     }
 
     /**
-     * Asks whether to take the shackles off before the prisoner goes into a cage or a pillory; either answer goes to the server, which checks everything
+     * Asks whether to take the shackles off before the prisoner goes into a prison block; either answer goes to the server, which checks everything
      * again.
      *
      * @param pos position of the clicked block
@@ -82,7 +82,7 @@ public final class ObsidiaTortureClient {
     }
 
     /**
-     * Keeps the break hardness of cages and pillories a remote server uses, so that breaking them looks the same here as there. In
+     * Keeps the break hardness of the prison blocks a remote server uses, so that breaking them looks the same here as there. In
      * single player the client and the server share one config, which the screen may change while playing, so the
      * packet of the own server is ignored.
      *
