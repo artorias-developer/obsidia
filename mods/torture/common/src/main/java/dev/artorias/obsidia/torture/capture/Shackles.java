@@ -81,14 +81,14 @@ public final class Shackles {
      * hand on a shackled target is always taken: a bound key of its lock takes the shackles off, another key fails,
      * an empty hand while sneaking opens the search menu ({@link SearchMenu}), anything else starts or stops leading
      * it, whoever clicks ({@link Leading}); a click on the prisoner one leads
-     * with a cage or a pillory in reach behind it starts putting the prisoner in instead ({@link Prisons#onPrisonClick}), since the
+     * with a prison block in reach behind it starts putting the prisoner in instead ({@link Prisons#onPrisonClick}), since the
      * prisoner in front would hide the block from the click. A captor's click on a vehicle with a passenger seat asks
      * whether to seat the prisoner ({@link Seats#onVehicleClick}). A client knows the items, the tags,
      * the game modes and whether the target is shackled, but not the health limit nor the lock of the worn shackles, so
      * it only consumes
      * the click and the server decides; on success the server swings the arm for everyone, the clicking player
      * included. The server also refuses every entity interaction of a shackled player, which a modified client could
-     * still send; a player held by a pillory ({@link Pillories}) uses nothing on either side.
+     * still send; a player held by a pillory or a guillotine ({@link Prisons}) uses nothing on either side.
      *
      * @param player player clicking
      * @param level  level of the player
@@ -100,7 +100,7 @@ public final class Shackles {
         if (player.isSpectator())
             return InteractionResult.PASS;
 
-        if (Pillories.isHeld(player) || !level.isClientSide && isShackled(player))
+        if (Prisons.isHeld(player) || !level.isClientSide && isShackled(player))
             return InteractionResult.FAIL;
 
         LivingEntity led = hand == InteractionHand.MAIN_HAND ? Leading.getPrisoner(player) : null;
@@ -168,10 +168,10 @@ public final class Shackles {
      *
      * @param player attacking player
      * @param level  level of the player
-     * @return failure for a shackled player on the server and for one held by a pillory, otherwise passed
+     * @return failure for a shackled player on the server and for one held by a pillory or a guillotine, otherwise passed
      */
     public static InteractionResult onAttackEntity(Player player, Level level) {
-        return Pillories.isHeld(player) || !level.isClientSide && isShackled(player) ? InteractionResult.FAIL : InteractionResult.PASS;
+        return Prisons.isHeld(player) || !level.isClientSide && isShackled(player) ? InteractionResult.FAIL : InteractionResult.PASS;
     }
 
     /**
@@ -403,19 +403,20 @@ public final class Shackles {
     }
 
     /**
-     * Tells whether a mob is shackled or held by a pillory and so may not attack: it picks no target and drops the one it has. Called by
+     * Tells whether a mob is shackled or held by a pillory or a guillotine and so may not attack: it picks no target and drops the one it has. Called by
      * the torture mixins on the server when a mob checks or sets a target; costs two map lookups and a type check.
      *
      * @param mob the mob
      * @return {@code true} if it cannot attack
      */
     public static boolean isDisarmed(LivingEntity mob) {
-        return mob instanceof Mob && (isShackled(mob) || Pillories.isHeld(mob));
+        return mob instanceof Mob && (isShackled(mob) || Prisons.isHeld(mob));
     }
 
     /**
      * Lets go of a led prisoner when its captor or itself dies, then takes the shackles off a shackled entity that dies
-     * and drops them, still bound, where it died. Called by the loader part after every death on the server; an entity
+     * and drops them, still bound, where it died (in front of the basket in a guillotine,
+     * {@link Guillotines#dropBeforeBasket}). Called by the loader part after every death on the server; an entity
      * that neither leads nor is shackled costs a few field reads and one attachment lookup.
      *
      * @param entity the entity that died
@@ -429,7 +430,7 @@ public final class Shackles {
             return;
 
         release(entity);
-        entity.spawnAtLocation(createShackles(state.lock()));
+        Guillotines.dropBeforeBasket(entity, () -> entity.spawnAtLocation(createShackles(state.lock())));
     }
 
     /**

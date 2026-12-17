@@ -26,6 +26,10 @@ public final class TortureConfig implements ModConfig {
      * Pillory settings.
      */
     public PilloryConfig pillory = new PilloryConfig();
+    /**
+     * Guillotine settings.
+     */
+    public GuillotineConfig guillotine = new GuillotineConfig();
 
     /**
      * Whip settings.
@@ -61,12 +65,16 @@ public final class TortureConfig implements ModConfig {
         if (this.pillory == null)
             this.pillory = new PilloryConfig();
 
+        if (this.guillotine == null)
+            this.guillotine = new GuillotineConfig();
+
         if (this.whip == null)
             this.whip = new WhipConfig();
 
         this.shackles.validate();
         this.cage.validate();
         this.pillory.validate();
+        this.guillotine.validate();
         this.whip.validate();
     }
 }

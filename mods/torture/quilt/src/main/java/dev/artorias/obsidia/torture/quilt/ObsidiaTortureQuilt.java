@@ -2,7 +2,6 @@ package dev.artorias.obsidia.torture.quilt;
 
 import dev.artorias.obsidia.core.platform.ObsidiaPlatform;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
-import dev.artorias.obsidia.torture.capture.Pillories;
 import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.capture.Shackles;
 import dev.artorias.obsidia.torture.command.TortureTestCommand;
@@ -23,7 +22,7 @@ import net.minecraft.world.InteractionResultHolder;
 /**
  * Quilt initializer of Obsidia Torture: runs the common initialization, then hooks the rules of the shackles
  * ({@link Shackles}) into the entity interaction, attack, death, mob conversion and player copy events, and sends the
- * break hardness of cages and pillories to every joining player ({@link Prisons#onJoin}), lands the delayed hits of whips ({@link WhipStrikes#tick}); in the development environment it adds the
+ * break hardness of the prison blocks to every joining player ({@link Prisons#onJoin}), lands the delayed hits of whips ({@link WhipStrikes#tick}); in the development environment it adds the
  * test command ({@link TortureTestCommand}). Quilt Loader runs the {@code main}
  * entrypoints with this interface, and Fabric API, which runs on Quilt, provides the events.
  */
@@ -37,17 +36,17 @@ public class ObsidiaTortureQuilt implements ModInitializer {
     /**
      * Initializes the mod and hooks it into the Fabric API events. The interaction event runs before vanilla's entity
      * interaction on both sides, so shackles and keys work on villagers too instead of opening their trades. Clicks on blocks and items of a player held
-     * by a pillory are refused on both sides.
+     * by a pillory or a guillotine are refused on both sides.
      */
     @Override
     public void onInitialize() {
         ObsidiaTorture.init();
         UseEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> Shackles.onUseEntity(player, level, hand, entity));
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> Shackles.onAttackEntity(player, level));
-        AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> Pillories.onHandsUsed(player));
-        UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> Pillories.onHandsUsed(player));
+        AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> Prisons.onHandsUsed(player));
+        UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> Prisons.onHandsUsed(player));
         UseItemCallback.EVENT.register((player, level, hand) ->
-                new InteractionResultHolder<>(Pillories.onHandsUsed(player), player.getItemInHand(hand)));
+                new InteractionResultHolder<>(Prisons.onHandsUsed(player), player.getItemInHand(hand)));
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> Shackles.onDeath(entity));
         ServerLivingEntityEvents.MOB_CONVERSION.register((previous, converted, keepEquipment) -> Shackles.onConversion(previous, converted));
         ServerPlayerEvents.COPY_FROM.register(Shackles::onPlayerCopied);

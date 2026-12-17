@@ -2,8 +2,10 @@ package dev.artorias.obsidia.torture.registry;
 
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.block.CageBlock;
+import dev.artorias.obsidia.torture.block.GuillotineBlock;
 import dev.artorias.obsidia.torture.block.PilloryBlock;
 import dev.artorias.obsidia.torture.config.CageConfig;
+import dev.artorias.obsidia.torture.config.GuillotineConfig;
 import dev.artorias.obsidia.torture.config.PilloryConfig;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Blocks;
@@ -37,6 +39,16 @@ public final class ModBlocks {
     public static final PilloryBlock PILLORY = ObsidiaTorture.REGISTRAR.register(BuiltInRegistries.BLOCK, "pillory",
             new PilloryBlock(BlockBehaviour.Properties.copy(Blocks.OAK_PLANKS)
                     .strength(PilloryConfig.DEFAULT_BREAK_HARDNESS, RESISTANCE)
+                    .noOcclusion()
+                    .pushReaction(PushReaction.BLOCK)));
+
+    /**
+     * Guillotine, a wooden frame mined with an axe, as hard as the cage by default; pistons cannot move it, so its
+     * parts stay together.
+     */
+    public static final GuillotineBlock GUILLOTINE = ObsidiaTorture.REGISTRAR.register(BuiltInRegistries.BLOCK, "guillotine",
+            new GuillotineBlock(BlockBehaviour.Properties.copy(Blocks.OAK_PLANKS)
+                    .strength(GuillotineConfig.DEFAULT_BREAK_HARDNESS, RESISTANCE)
                     .noOcclusion()
                     .pushReaction(PushReaction.BLOCK)));
 

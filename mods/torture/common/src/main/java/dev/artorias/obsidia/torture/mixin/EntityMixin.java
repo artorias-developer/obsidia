@@ -1,13 +1,17 @@
 package dev.artorias.obsidia.torture.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import dev.artorias.obsidia.torture.capture.Leading;
 import dev.artorias.obsidia.torture.capture.Seats;
 import dev.artorias.obsidia.torture.capture.Shackles;
+import dev.artorias.obsidia.torture.entity.PrisonSeatEntity;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,7 +23,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * Places a led prisoner in front of its captor instead of on top of them, while it rides and when it gets off
  * ({@link Leading#getLedPosition}). Every other rider keeps vanilla's placement.
- * Also gives the first place in a vehicle to a free player over a seated prisoner.
+ * Also gives the first place in a vehicle to a free player over a seated prisoner, and lets rain reach a prisoner held by
+ * a pillory or a guillotine.
  */
 @Mixin(Entity.class)
 public abstract class EntityMixin {
@@ -83,5 +88,25 @@ public abstract class EntityMixin {
             return first;
 
         return passenger instanceof LivingEntity boarding && Shackles.isShackled(boarding) ? first : null;
+    }
+
+    /**
+     * Counts a prisoner held by a pillory or a guillotine as in the rain when rain falls on top of its block: vanilla
+     * looks at the blocks of its feet and the top of its hitbox, which lie under the block or inside it, so the rain
+     * would neither keep undead from burning in daylight nor put out a fire. Costs nothing more while vanilla finds rain
+     * or it does not rain in the level, otherwise a field read and a type check.
+     *
+     * @param inRain vanilla's answer
+     * @return {@code true} also for a held prisoner under the rain falling on its block
+     */
+    @ModifyReturnValue(method = "isInRain", at = @At("RETURN"))
+    private boolean obsidia$wetHeldPrisoner(boolean inRain) {
+        Entity self = (Entity) (Object) this;
+        Level level = self.level();
+
+        if (inRain || !level.isRaining() || !(self.getVehicle() instanceof PrisonSeatEntity seat))
+            return inRain;
+
+        return level.isRainingAt(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, seat.blockPosition()));
     }
 }

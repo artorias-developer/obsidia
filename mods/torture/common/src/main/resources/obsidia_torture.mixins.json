@@ -12,7 +12,8 @@
     "PlayerListMixin",
     "PlayerMixin",
     "ProjectileUtilMixin",
-    "ServerGamePacketListenerImplMixin"
+    "ServerGamePacketListenerImplMixin",
+    "ServerLevelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

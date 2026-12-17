@@ -3,6 +3,7 @@ package dev.artorias.obsidia.torture.client.config;
 import dev.artorias.obsidia.core.client.config.ConfigScreen;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.config.CageConfig;
+import dev.artorias.obsidia.torture.config.GuillotineConfig;
 import dev.artorias.obsidia.torture.config.PilloryConfig;
 import dev.artorias.obsidia.torture.config.ShacklesConfig;
 import dev.artorias.obsidia.torture.config.TortureConfig;
@@ -26,7 +27,7 @@ public class TortureConfigScreen extends ConfigScreen<TortureConfig> {
 
     /**
      * Adds the shackles section with its general subsection (the health limit for capture and the slowdown of a
-     * shackled entity), the cage and the pillory sections with their general subsections (whether it can be broken and the break hardness) and the whip section with
+     * shackled entity), the cage, the pillory and the guillotine sections with their general subsections (whether it can be broken and the break hardness) and the whip section with
      * its general subsection (the damage).
      */
     @Override
@@ -49,6 +50,11 @@ public class TortureConfigScreen extends ConfigScreen<TortureConfig> {
         addToggle("pillory.breakable", config -> config.pillory.breakable, (config, value) -> config.pillory.breakable = value);
         addNumber("pillory.break_hardness", config -> config.pillory.breakHardness, (config, value) -> config.pillory.breakHardness = value,
                 PilloryConfig.MIN_BREAK_HARDNESS, PilloryConfig.MAX_BREAK_HARDNESS);
+        addSection("guillotine");
+        addSubsection("general");
+        addToggle("guillotine.breakable", config -> config.guillotine.breakable, (config, value) -> config.guillotine.breakable = value);
+        addNumber("guillotine.break_hardness", config -> config.guillotine.breakHardness, (config, value) -> config.guillotine.breakHardness = value,
+                GuillotineConfig.MIN_BREAK_HARDNESS, GuillotineConfig.MAX_BREAK_HARDNESS);
         addSection("whip");
         addSubsection("general");
         addNumber("whip.damage", config -> config.whip.damage, (config, value) -> config.whip.damage = value,
