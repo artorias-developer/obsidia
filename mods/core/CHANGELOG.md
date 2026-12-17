@@ -10,6 +10,7 @@ CurseForge.
 - Block entities, blocks and their renderers in the API.
 - Entity data saved with the entity in the API.
 - Passengers that cannot get off by sneaking, vehicles with a seat other mods can use, packets from the server, failure messages and menus in the API.
+- Ropes of models that keep the density of their texture while they stretch, shorten or run over a drum, in the API.
 
 ## 1.1.0
 
