@@ -12,6 +12,10 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class PilloryBlockEntity extends PrisonBlockEntity {
     /**
+     * Length of the opening animation, in ticks.
+     */
+    public static final int OPEN_TICKS = 21;
+    /**
      * Length of the closing animation, in ticks.
      */
     public static final int CLOSE_TICKS = 19;
@@ -50,5 +54,16 @@ public class PilloryBlockEntity extends PrisonBlockEntity {
             playLater(SoundEvents.WOODEN_TRAPDOOR_CLOSE, BOARD_VOLUME, BOARD_PITCH, BOARD_HIT_TICK);
             playLater(SoundEvents.IRON_TRAPDOOR_CLOSE, HASP_VOLUME, HASP_PITCH, HASP_HIT_TICK);
         }
+    }
+
+    /**
+     * Returns the length of the opening or closing animation of the board.
+     *
+     * @param open whether it opens
+     * @return {@link #OPEN_TICKS} or {@link #CLOSE_TICKS}
+     */
+    @Override
+    protected int getMoveTicks(boolean open) {
+        return open ? OPEN_TICKS : CLOSE_TICKS;
     }
 }

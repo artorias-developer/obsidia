@@ -73,15 +73,15 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
     private static final double HALF_BLOCK = 8.0;
     private static final double MECHANISM_MARGIN = 0.5;
     private static final double[][] FRAME = {
-            {-8, 0, -8, -5, 3, 24},
-            {5, 0, -8, 8, 3, 24},
-            {-8, 3, 0, -5, 43, 5},
-            {5, 3, 0, 8, 43, 5},
-            {-9.25, 42.75, -0.75, 9.25, 47.25, 5.75},
-            {-5, 3.5, 0.5, 5, 6, 2.5},
-            {-5, 3.5, 2.75, 5, 9, 4.75},
-            {-5, 9, 2.75, -2.5, 11, 4.75},
-            {2.5, 9, 2.75, 5, 11, 4.75},
+            {-10, 0, -8, -7, 3, 24},
+            {7, 0, -8, 10, 3, 24},
+            {-10, 3, 0, -7, 43, 5},
+            {7, 3, 0, 10, 43, 5},
+            {-11, 43, -0.5, 11, 47, 5.5},
+            {-7, 3.5, 0.5, 7, 6, 2.5},
+            {-7, 3.5, 2.75, 7, 9, 4.75},
+            {-7, 9, 2.75, -2.5, 11, 4.75},
+            {2.5, 9, 2.75, 7, 11, 4.75},
             {-5.25, 6.75, 4.75, 5.25, 9.25, 24},
             {-5, 0.5, 20, 5, 7, 22},
             {-4.5, 0, -8, 4.5, 6, -7},
@@ -90,14 +90,14 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
             {-4.5, 0, -7, -3.5, 6, -1},
             {-3.5, 0, -7, 3.5, 1, -1}
     };
-    private static final double[] WINCH = {-8, 17.5, -5.5, -5, 22.5, 0};
-    private static final double[] LEVER = {5.5, 15, -1.5, 7.5, 22.5, 0};
+    private static final double[] WINCH = {-10, 17.5, -5.5, -7, 22.5, 0};
+    private static final double[] LEVER = {7.5, 15, -1.5, 9.5, 22.5, 0};
     private static final double[][] UPPER_BOARD = {
-            {-5, 13, 2.75, 5, 19, 4.75},
-            {-5, 11, 2.75, -2.5, 13, 4.75},
-            {2.5, 11, 2.75, 5, 13, 4.75}
+            {-7, 13, 2.75, 7, 19, 4.75},
+            {-7, 11, 2.75, -2.5, 13, 4.75},
+            {2.5, 11, 2.75, 7, 13, 4.75}
     };
-    private static final double[] BLADE_DOWN = {-5, 8, 0.5, 5, 19, 2.5};
+    private static final double[] BLADE_DOWN = {-7, 8.5, 0.5, 7, 19, 2.5};
     private static final double BLADE_RISE = 22.0;
 
     private final Map<BlockState, VoxelShape> shapes = new HashMap<>();
@@ -488,18 +488,18 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
     }
 
     /**
-     * Returns how much of the guillotine a player breaks per tick, by the {@code guillotine.breakHardness} setting
-     * ({@link Guillotines#getDestroyProgress}).
+     * Returns how much of the guillotine a player breaks per tick, by the {@code guillotine.breakHardness} setting, or by
+     * {@code guillotine.occupiedBreakHardness} while a prisoner is held in it ({@link Guillotines#getDestroyProgress}).
      *
      * @param state  state of the broken part
      * @param player the player
      * @param level  unused
-     * @param pos    unused
+     * @param pos    position of the broken part
      * @return the progress per tick
      */
     @Override
     protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
-        return Guillotines.getDestroyProgress(state, player);
+        return Guillotines.getDestroyProgress(state, player, getMainPos(pos, state));
     }
 
     /**

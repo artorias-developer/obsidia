@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.torture.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.artorias.obsidia.torture.client.render.entity.GallowsPose;
 import dev.artorias.obsidia.torture.client.render.entity.GuillotinePose;
 import dev.artorias.obsidia.torture.client.render.entity.PilloryPose;
 import net.minecraft.client.model.EntityModel;
@@ -14,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Bends the clothes of a mob held by a pillory or a guillotine (strays, drowned) like its body: vanilla poses their
+ * Bends the clothes of a mob held by a pillory, a guillotine or a gallows (strays, drowned) like its body: vanilla poses their
  * separate model again.
  */
 @Mixin(RenderLayer.class)
@@ -26,7 +27,7 @@ public abstract class RenderLayerMixin {
     }
 
     /**
-     * Bends the model of the layer after vanilla posed it. Other entities cost two field reads and two type checks.
+     * Bends the model of the layer after vanilla posed it. Other entities cost three field reads and three type checks.
      *
      * @param parent          unused
      * @param model           model of the layer
@@ -40,7 +41,7 @@ public abstract class RenderLayerMixin {
      * @param ageInTicks      unused
      * @param netHeadYaw      unused
      * @param headPitch       unused
-     * @param partialTick     unused
+     * @param partialTick     fraction of the current tick
      * @param color           unused
      * @param info            callback of the injection, unused
      */
@@ -50,6 +51,7 @@ public abstract class RenderLayerMixin {
                                            float ageInTicks, float netHeadYaw, float headPitch, float partialTick, int color, CallbackInfo info) {
         PilloryPose.apply(model, entity);
         GuillotinePose.apply(model, entity);
+        GallowsPose.apply(model, entity, partialTick);
     }
 
     /**
@@ -77,5 +79,6 @@ public abstract class RenderLayerMixin {
                                            float ageInTicks, float netHeadYaw, float headPitch, float partialTick, int color, CallbackInfo info) {
         PilloryPose.restore(model, entity);
         GuillotinePose.restore(model, entity);
+        GallowsPose.restore(model, entity);
     }
 }

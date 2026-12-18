@@ -3,7 +3,7 @@ package dev.artorias.obsidia.torture.command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import dev.artorias.obsidia.torture.block.CageBlock;
+import dev.artorias.obsidia.torture.block.GallowsBlock;
 import dev.artorias.obsidia.torture.block.GuillotineBlade;
 import dev.artorias.obsidia.torture.block.GuillotineBlock;
 import dev.artorias.obsidia.torture.block.PrisonBlock;
@@ -47,9 +47,9 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Subcommands of {@link TortureTestCommand} that show every prison with every mob it takes.
- * {@code /obsidia_torture spawn <cage|pillory|guillotine|all>} places one locked prison with a shackled prisoner for each mob
- * that can be imprisoned in front of the player, {@code all} one kind behind the other, and gives the player one key for all
- * of them. {@code /obsidia_torture clear} removes the placed mobs in the loaded chunks of the player's level and every
+ * {@code /obsidia_torture spawn <cage|pillory|guillotine|gallows|all>} places one prison, locked if it has a lock, with a
+ * shackled prisoner for each mob that can be imprisoned in front of the player, {@code all} one kind behind the other, and
+ * gives the player one key for all of them. {@code /obsidia_torture clear} removes the placed mobs in the loaded chunks of the player's level and every
  * prison around the player, also single parts left of one.
  */
 final class PrisonTestCommand {
@@ -62,7 +62,8 @@ final class PrisonTestCommand {
     private static final Kind PILLORY = new Kind("pillory", ModBlocks.PILLORY, 2, UnaryOperator.identity());
     private static final Kind GUILLOTINE = new Kind("guillotine", ModBlocks.GUILLOTINE, 1,
             state -> state.setValue(GuillotineBlock.BLADE, GuillotineBlade.UP));
-    private static final List<Kind> KINDS = List.of(CAGE, PILLORY, GUILLOTINE);
+    private static final Kind GALLOWS = new Kind("gallows", ModBlocks.GALLOWS, -2, UnaryOperator.identity());
+    private static final List<Kind> KINDS = List.of(CAGE, PILLORY, GUILLOTINE, GALLOWS);
 
     /**
      * Prevents instantiation; the class only holds the static subcommands.
@@ -154,7 +155,7 @@ final class PrisonTestCommand {
     }
 
     /**
-     * Places a closed prison on the ground and puts a mob into it the way a captor does, then locks it.
+     * Places a closed prison on the ground and puts a mob into it the way a captor does, then locks it if it has a lock.
      *
      * @param player   player running the command, the captor
      * @param kind     kind of prison
@@ -169,7 +170,7 @@ final class PrisonTestCommand {
         BlockPos pos = findGround(level, kind, column, facing);
         BlockState state = kind.state().apply(kind.block().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, facing));
 
-        if (pos.getY() > level.getMaxBuildHeight() - CageBlock.HEIGHT || !level.setBlock(pos, state, Block.UPDATE_ALL))
+        if (pos.getY() > level.getMaxBuildHeight() - GallowsBlock.HEIGHT_BLOCKS || !level.setBlock(pos, state, Block.UPDATE_ALL))
             return false;
 
         kind.block().setPlacedBy(level, pos, state, null, ItemStack.EMPTY);
@@ -185,9 +186,14 @@ final class PrisonTestCommand {
             return false;
 
         Shackles.putOn(prisoner, lock);
-        ((PrisonBlock) kind.block()).imprison(level, prison, player, prisoner);
-        prison.setLock(lock);
-        prison.setLocked(true);
+        PrisonBlock block = (PrisonBlock) kind.block();
+
+        block.imprison(level, prison, player, prisoner);
+
+        if (block.isLockable()) {
+            prison.setLock(lock);
+            prison.setLocked(true);
+        }
 
         return true;
     }
@@ -204,8 +210,8 @@ final class PrisonTestCommand {
     private static BlockPos findGround(ServerLevel level, Kind kind, BlockPos column, Direction facing) {
         int ground = level.getMinBuildHeight();
 
-        for (int i = 0; i < kind.width(); i++) {
-            BlockPos part = column.relative(facing.getClockWise(), i);
+        for (int i = 0; i < Math.abs(kind.width()); i++) {
+            BlockPos part = column.relative(kind.width() > 0 ? facing.getClockWise() : facing.getCounterClockWise(), i);
 
             ground = Math.max(ground, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, part.getX(), part.getZ()));
         }
@@ -324,7 +330,8 @@ final class PrisonTestCommand {
      *
      * @param name  subcommand name
      * @param block the block, a {@link PrisonBlock}
-     * @param width blocks it takes side by side, from the main part to the side clockwise from the front
+     * @param width blocks it takes side by side, from the main part to the side clockwise from the front, negative for
+     *              counterclockwise
      * @param state turns the placed state into one that takes a prisoner
      */
     private record Kind(String name, Block block, int width, UnaryOperator<BlockState> state) {

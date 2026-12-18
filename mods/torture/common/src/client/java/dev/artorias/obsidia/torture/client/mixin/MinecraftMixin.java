@@ -6,6 +6,7 @@ import dev.artorias.obsidia.torture.capture.Leading;
 import dev.artorias.obsidia.torture.capture.Shackles;
 import dev.artorias.obsidia.torture.client.CageAttackAim;
 import dev.artorias.obsidia.torture.client.CageDoorAim;
+import dev.artorias.obsidia.torture.client.GallowsStoolAim;
 import dev.artorias.obsidia.torture.registry.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -24,7 +25,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Lets a right click hit the open door of a cage ({@link CageDoorAim}), a left click hit the prisoner of a cage through
+ * Lets a right click hit the open door of a cage ({@link CageDoorAim}) or the fallen stool of a gallows
+ * ({@link GallowsStoolAim}), a left click hit the prisoner of a cage through
  * its bars ({@link CageAttackAim}), lets a captor let go of the prisoner they lead without aiming at it and keeps a
  * shackled player from swinging at the air.
  */
@@ -93,15 +95,15 @@ public abstract class MinecraftMixin {
     }
 
     /**
-     * Before vanilla uses what the player aims at, puts the cage there if its open door is in front of it. Without an
-     * open door in the way the aim stays vanilla's.
+     * Before vanilla uses what the player aims at, puts the cage there if its open door is in front of it, or the
+     * gallows if its fallen stool is. Without a door or a stool in the way the aim stays vanilla's.
      *
      * @param info callback of the injection, unused
      */
     @Inject(method = "startUseItem", at = @At("HEAD"))
     private void obsidia$aimAtCageDoor(CallbackInfo info) {
         if (this.player != null)
-            this.hitResult = CageDoorAim.aim(this.player, this.hitResult);
+            this.hitResult = GallowsStoolAim.aim(this.player, CageDoorAim.aim(this.player, this.hitResult));
     }
 
     /**

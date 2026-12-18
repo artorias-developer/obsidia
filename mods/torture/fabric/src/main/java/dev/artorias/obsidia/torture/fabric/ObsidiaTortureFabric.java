@@ -2,6 +2,7 @@ package dev.artorias.obsidia.torture.fabric;
 
 import dev.artorias.obsidia.core.platform.ObsidiaPlatform;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
+import dev.artorias.obsidia.torture.capture.Gallows;
 import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.capture.Shackles;
 import dev.artorias.obsidia.torture.command.TortureTestCommand;
@@ -46,7 +47,10 @@ public class ObsidiaTortureFabric implements ModInitializer {
         UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> Prisons.onHandsUsed(player));
         UseItemCallback.EVENT.register((player, level, hand) ->
                 new InteractionResultHolder<>(Prisons.onHandsUsed(player), player.getItemInHand(hand)));
-        ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> Shackles.onDeath(entity));
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
+            Gallows.onDeath(entity);
+            Shackles.onDeath(entity);
+        });
         ServerLivingEntityEvents.MOB_CONVERSION.register((previous, converted, keepEquipment) -> Shackles.onConversion(previous, converted));
         ServerPlayerEvents.COPY_FROM.register(Shackles::onPlayerCopied);
         ServerTickEvents.END_SERVER_TICK.register(WhipStrikes::tick);

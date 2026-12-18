@@ -31,6 +31,10 @@ public abstract class SiegeWeaponConfig implements ModConfig {
      */
     public static final float MAX_BREAK_HARDNESS = 100.0F;
     /**
+     * Default {@link #occupiedBreakHardness} of every weapon, a minute by bare hand.
+     */
+    public static final float DEFAULT_OCCUPIED_BREAK_HARDNESS = 40.0F;
+    /**
      * Lowest allowed projectile spread.
      */
     public static final float MIN_INACCURACY = 0.0F;
@@ -66,9 +70,13 @@ public abstract class SiegeWeaponConfig implements ModConfig {
      */
     public boolean breakable = true;
     /**
-     * Block-like hardness for breaking by holding the attack key (oak planks are 2).
+     * Block-like hardness for breaking by holding the attack key while nobody rides the weapon (oak planks are 2).
      */
     public float breakHardness;
+    /**
+     * Block-like hardness for breaking by holding the attack key while anyone rides the weapon.
+     */
+    public float occupiedBreakHardness = DEFAULT_OCCUPIED_BREAK_HARDNESS;
 
     /**
      * Creates the common settings with the defaults of a weapon.
@@ -89,5 +97,7 @@ public abstract class SiegeWeaponConfig implements ModConfig {
     protected void validateCommon(SiegeWeaponConfig defaults) {
         this.maxHealth = ModConfig.clamp(this.maxHealth, defaults.maxHealth, MIN_MAX_HEALTH, MAX_MAX_HEALTH);
         this.breakHardness = ModConfig.clamp(this.breakHardness, defaults.breakHardness, MIN_BREAK_HARDNESS, MAX_BREAK_HARDNESS);
+        this.occupiedBreakHardness = ModConfig.clamp(this.occupiedBreakHardness, defaults.occupiedBreakHardness, MIN_BREAK_HARDNESS,
+                MAX_BREAK_HARDNESS);
     }
 }

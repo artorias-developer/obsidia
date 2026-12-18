@@ -83,7 +83,6 @@ public class MultiBarrelCannonEntity extends SiegeWeaponEntity {
             .pivotOffsetPixels(0, 3.21207)
             .ammoSlotPixels(6.67409, 12.025, 9.86409)
             .maxHealth(160)
-            .breakHardness(5)
             .build();
 
     /**

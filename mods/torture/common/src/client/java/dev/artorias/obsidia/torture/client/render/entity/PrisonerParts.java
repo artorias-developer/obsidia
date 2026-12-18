@@ -13,7 +13,8 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 /**
- * Parts of a model the poses of held prisoners move ({@link PilloryPose}, {@link GuillotinePose}); those the model lacks
+ * Parts of a model the poses of held prisoners move ({@link PilloryPose}, {@link GuillotinePose},
+ * {@link GallowsPose}); those the model lacks
  * are {@code null}. Humanoid models and hierarchical ones with vanilla's part names (villagers, illagers, witches) have
  * them. Also keeps the scale the renderer gives the model of the held entity drawn now.
  *

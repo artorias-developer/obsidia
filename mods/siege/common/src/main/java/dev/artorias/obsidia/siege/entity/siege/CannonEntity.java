@@ -59,7 +59,6 @@ public class CannonEntity extends SiegeWeaponEntity {
             .pivotOffsetPixels(3.275, 2.2)
             .ammoSlotPixels(16.78, 22, 0)
             .maxHealth(200)
-            .breakHardness(5)
             .build();
     /**
      * Launch speed of the ball, in blocks per tick.

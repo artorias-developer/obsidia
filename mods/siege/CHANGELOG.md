@@ -10,6 +10,7 @@ CurseForge.
 - The passenger of the ammo seat can no longer turn its head all the way round.
 - The keys are in their own Obsidia Siege category of the controls menu.
 - A setting for each siege weapon whether it can be broken by hand.
+- Siege weapons with someone on them take much longer to break by hand; a setting for each weapon.
 - Siege weapons are heavier: explosions no longer throw them into the air.
 
 ## 1.1.1

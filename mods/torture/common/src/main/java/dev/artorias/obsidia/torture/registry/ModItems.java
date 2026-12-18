@@ -8,6 +8,7 @@ import dev.artorias.obsidia.torture.item.LockpickItem;
 import dev.artorias.obsidia.torture.item.PrisonItem;
 import dev.artorias.obsidia.torture.item.ShacklesItem;
 import dev.artorias.obsidia.torture.item.WhipItem;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 
 /**
@@ -44,6 +45,10 @@ public final class ModItems {
      * Item that places a guillotine.
      */
     public static final PrisonItem GUILLOTINE = ObsidiaTorture.REGISTRAR.item("guillotine", new PrisonItem(ModBlocks.GUILLOTINE, new Item.Properties()));
+    /**
+     * Item that places a gallows, which has no lock.
+     */
+    public static final BlockItem GALLOWS = ObsidiaTorture.REGISTRAR.item("gallows", new BlockItem(ModBlocks.GALLOWS, new Item.Properties()));
 
     /**
      * Prevents instantiation; the class only holds the registered items.
@@ -57,6 +62,6 @@ public final class ModItems {
      */
     public static void init() {
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, KEY, LOCKPICK, WHIP);
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.BLOCKS, SHACKLES, CAGE, PILLORY, GUILLOTINE);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.BLOCKS, SHACKLES, CAGE, PILLORY, GUILLOTINE, GALLOWS);
     }
 }

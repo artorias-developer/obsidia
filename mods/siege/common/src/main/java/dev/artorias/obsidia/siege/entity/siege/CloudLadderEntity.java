@@ -59,7 +59,6 @@ public class CloudLadderEntity extends SiegeWeaponEntity implements AdjustableWe
             .rolling(1.0F, 6.0)
             .seat(44.0 / ModelUnits.PIXELS_PER_BLOCK, 0.6, -23.0 / ModelUnits.PIXELS_PER_BLOCK)
             .maxHealth(160)
-            .breakHardness(4)
             .build();
     /**
      * How far the upper part slides out along the ladder at full extension, in pixels: the movement of

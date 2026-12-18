@@ -11,8 +11,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Leaves out the cape of an entity held by a pillory or a guillotine: vanilla draws it on an upright back, where the bent or
- * lying body is not.
+ * Leaves out the cape of an entity held by a pillory, a guillotine or a gallows: vanilla draws it on an upright back, where
+ * the bent or lying body is not, and over the rope and the knot of a hanged one.
  */
 @Mixin(CapeLayer.class)
 public abstract class CapeLayerMixin {

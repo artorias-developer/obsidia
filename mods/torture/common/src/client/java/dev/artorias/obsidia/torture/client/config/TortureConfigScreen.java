@@ -2,12 +2,11 @@ package dev.artorias.obsidia.torture.client.config;
 
 import dev.artorias.obsidia.core.client.config.ConfigScreen;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
-import dev.artorias.obsidia.torture.config.CageConfig;
-import dev.artorias.obsidia.torture.config.GuillotineConfig;
-import dev.artorias.obsidia.torture.config.PilloryConfig;
+import dev.artorias.obsidia.torture.config.PrisonBreakConfig;
 import dev.artorias.obsidia.torture.config.ShacklesConfig;
 import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.config.WhipConfig;
+import java.util.function.Function;
 import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,7 +26,7 @@ public class TortureConfigScreen extends ConfigScreen<TortureConfig> {
 
     /**
      * Adds the shackles section with its general subsection (the health limit for capture and the slowdown of a
-     * shackled entity), the cage, the pillory and the guillotine sections with their general subsections (whether it can be broken and the break hardness) and the whip section with
+     * shackled entity), the cage, the pillory, the guillotine and the gallows sections with their general subsections ({@link #addPrisonSection}) and the whip section with
      * its general subsection (the damage).
      */
     @Override
@@ -40,24 +39,32 @@ public class TortureConfigScreen extends ConfigScreen<TortureConfig> {
         addInteger("shackles.shackled_slowdown", config -> config.shackles.shackledSlowdown,
                 (config, value) -> config.shackles.shackledSlowdown = value, ShacklesConfig.MIN_SHACKLED_SLOWDOWN,
                 ShacklesConfig.MAX_SHACKLED_SLOWDOWN);
-        addSection("cage");
-        addSubsection("general");
-        addToggle("cage.breakable", config -> config.cage.breakable, (config, value) -> config.cage.breakable = value);
-        addNumber("cage.break_hardness", config -> config.cage.breakHardness, (config, value) -> config.cage.breakHardness = value,
-                CageConfig.MIN_BREAK_HARDNESS, CageConfig.MAX_BREAK_HARDNESS);
-        addSection("pillory");
-        addSubsection("general");
-        addToggle("pillory.breakable", config -> config.pillory.breakable, (config, value) -> config.pillory.breakable = value);
-        addNumber("pillory.break_hardness", config -> config.pillory.breakHardness, (config, value) -> config.pillory.breakHardness = value,
-                PilloryConfig.MIN_BREAK_HARDNESS, PilloryConfig.MAX_BREAK_HARDNESS);
-        addSection("guillotine");
-        addSubsection("general");
-        addToggle("guillotine.breakable", config -> config.guillotine.breakable, (config, value) -> config.guillotine.breakable = value);
-        addNumber("guillotine.break_hardness", config -> config.guillotine.breakHardness, (config, value) -> config.guillotine.breakHardness = value,
-                GuillotineConfig.MIN_BREAK_HARDNESS, GuillotineConfig.MAX_BREAK_HARDNESS);
+        addPrisonSection("cage", config -> config.cage);
+        addPrisonSection("pillory", config -> config.pillory);
+        addPrisonSection("guillotine", config -> config.guillotine);
+        addPrisonSection("gallows", config -> config.gallows);
         addSection("whip");
         addSubsection("general");
         addNumber("whip.damage", config -> config.whip.damage, (config, value) -> config.whip.damage = value,
                 WhipConfig.MIN_DAMAGE, WhipConfig.MAX_DAMAGE);
+    }
+
+    /**
+     * Adds the section of a prison block with its general subsection: whether it can be broken and the break hardness
+     * while empty and while occupied, see {@link PrisonBreakConfig}. The keys are {@code <name>.<setting>}.
+     *
+     * @param name    name of the block, the section key and the prefix of its setting keys
+     * @param section reads the block's section from the edited settings
+     */
+    private void addPrisonSection(String name, Function<TortureConfig, PrisonBreakConfig> section) {
+        addSection(name);
+        addSubsection("general");
+        addToggle(name + ".breakable", config -> section.apply(config).breakable, (config, value) -> section.apply(config).breakable = value);
+        addNumber(name + ".break_hardness", config -> section.apply(config).breakHardness,
+                (config, value) -> section.apply(config).breakHardness = value, PrisonBreakConfig.MIN_BREAK_HARDNESS,
+                PrisonBreakConfig.MAX_BREAK_HARDNESS);
+        addNumber(name + ".occupied_break_hardness", config -> section.apply(config).occupiedBreakHardness,
+                (config, value) -> section.apply(config).occupiedBreakHardness = value, PrisonBreakConfig.MIN_BREAK_HARDNESS,
+                PrisonBreakConfig.MAX_BREAK_HARDNESS);
     }
 }

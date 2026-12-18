@@ -2,6 +2,7 @@ package dev.artorias.obsidia.torture.registry;
 
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.block.entity.CageBlockEntity;
+import dev.artorias.obsidia.torture.block.entity.GallowsBlockEntity;
 import dev.artorias.obsidia.torture.block.entity.GuillotineBlockEntity;
 import dev.artorias.obsidia.torture.block.entity.PilloryBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -27,6 +28,12 @@ public final class ModBlockEntities {
      */
     public static final BlockEntityType<GuillotineBlockEntity> GUILLOTINE = ObsidiaTorture.REGISTRAR.blockEntityType("guillotine",
             GuillotineBlockEntity::new, ModBlocks.GUILLOTINE);
+
+    /**
+     * Block entity of the main part of a gallows.
+     */
+    public static final BlockEntityType<GallowsBlockEntity> GALLOWS = ObsidiaTorture.REGISTRAR.blockEntityType("gallows",
+            GallowsBlockEntity::new, ModBlocks.GALLOWS);
 
     /**
      * Prevents instantiation; the class only holds the registered block entity types.

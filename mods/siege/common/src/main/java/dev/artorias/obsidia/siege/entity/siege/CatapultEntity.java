@@ -82,7 +82,6 @@ public class CatapultEntity extends SiegeWeaponEntity {
             .ammoSlotPixels(59.97, 0, 0)
             .maxHealth(240)
             .ammoSeat()
-            .breakHardness(4)
             .build();
     /**
      * Launch speed of the boulder in the weakest throw, in blocks per tick; a target closer than this throw reaches is
