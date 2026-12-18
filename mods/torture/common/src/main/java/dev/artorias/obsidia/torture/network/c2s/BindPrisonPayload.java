@@ -4,6 +4,7 @@ import dev.artorias.obsidia.core.api.ObsidiaPayload;
 import dev.artorias.obsidia.core.api.PayloadType;
 import dev.artorias.obsidia.core.api.PlayerReach;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
+import dev.artorias.obsidia.torture.block.PrisonBlock;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.Lock;
 import dev.artorias.obsidia.torture.capture.Prisons;
@@ -52,7 +53,7 @@ public record BindPrisonPayload(BlockPos pos, String name) implements ObsidiaPay
 
     /**
      * Binds the empty key in the sender's main hand and the block to one new lock with the name. Nothing happens if the
-     * name is empty or too long, the sender is held by a pillory or a guillotine, the block is out of reach, gone or already bound, or the
+     * name is empty or too long, the sender is held by a pillory, a guillotine or a gallows, the block is out of reach, gone, has no lock or is already bound, or the
      * main hand no longer holds an empty key, so repeated packets bind nothing more. Runs on the server thread; vanilla sends the changed key back
      * to the client, and the block sends its new lock to everyone who sees it.
      *
@@ -69,7 +70,7 @@ public record BindPrisonPayload(BlockPos pos, String name) implements ObsidiaPay
 
         PrisonBlockEntity prison = Prisons.getPrison(player.level(), payload.pos());
 
-        if (prison == null || prison.getLock() != null)
+        if (prison == null || prison.getLock() != null || !(prison.getBlockState().getBlock() instanceof PrisonBlock block) || !block.isLockable())
             return;
 
         Lock lock = new Lock(UUID.randomUUID(), name);

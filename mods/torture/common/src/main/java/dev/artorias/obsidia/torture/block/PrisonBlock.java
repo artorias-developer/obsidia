@@ -6,13 +6,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Block that holds a prisoner and locks with a key (a cage, a pillory). It is made of several blocks with one block
- * entity ({@link PrisonBlockEntity}) and has vanilla's {@code open} property; the rules shared by all of them are in
- * {@link Prisons}.
+ * Block that holds a prisoner and, unless it has no lock (the gallows), locks with a key (a cage, a pillory, a
+ * guillotine). It is made of several blocks with one block entity ({@link PrisonBlockEntity}) and has vanilla's
+ * {@code open} property; the rules shared by all of them are in {@link Prisons}.
  */
 public interface PrisonBlock {
     /**
@@ -30,6 +31,15 @@ public interface PrisonBlock {
      * @return name of the failure message
      */
     String getLockedMessage();
+
+    /**
+     * Tells whether the block can be bound to a key and locked.
+     *
+     * @return {@code true} by default
+     */
+    default boolean isLockable() {
+        return true;
+    }
 
     /**
      * Tells why an unlocked block cannot take a prisoner now. Both sides decide the same from synced state.
@@ -59,4 +69,24 @@ public interface PrisonBlock {
      * @return {@code true} if the lock can be picked
      */
     boolean canPick(Player player, BlockPos main);
+
+    /**
+     * Tells whether the open block can close now. Asked on both sides before a click closes it.
+     *
+     * @param level  level of the block
+     * @param prison block entity of the block
+     * @return {@code true} by default
+     */
+    default boolean canClose(Level level, PrisonBlockEntity prison) {
+        return true;
+    }
+
+    /**
+     * Runs on the server right after the block closed.
+     *
+     * @param level  level of the block
+     * @param prison block entity of the block
+     */
+    default void onClosed(ServerLevel level, PrisonBlockEntity prison) {
+    }
 }

@@ -30,6 +30,10 @@ public final class TortureConfig implements ModConfig {
      * Guillotine settings.
      */
     public GuillotineConfig guillotine = new GuillotineConfig();
+    /**
+     * Gallows settings.
+     */
+    public GallowsConfig gallows = new GallowsConfig();
 
     /**
      * Whip settings.
@@ -68,6 +72,9 @@ public final class TortureConfig implements ModConfig {
         if (this.guillotine == null)
             this.guillotine = new GuillotineConfig();
 
+        if (this.gallows == null)
+            this.gallows = new GallowsConfig();
+
         if (this.whip == null)
             this.whip = new WhipConfig();
 
@@ -75,6 +82,7 @@ public final class TortureConfig implements ModConfig {
         this.cage.validate();
         this.pillory.validate();
         this.guillotine.validate();
+        this.gallows.validate();
         this.whip.validate();
     }
 }

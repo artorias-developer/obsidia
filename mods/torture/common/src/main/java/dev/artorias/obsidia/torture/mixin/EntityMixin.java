@@ -94,7 +94,8 @@ public abstract class EntityMixin {
      * Counts a prisoner held by a pillory or a guillotine as in the rain when rain falls on top of its block: vanilla
      * looks at the blocks of its feet and the top of its hitbox, which lie under the block or inside it, so the rain
      * would neither keep undead from burning in daylight nor put out a fire. Costs nothing more while vanilla finds rain
-     * or it does not rain in the level, otherwise a field read and a type check.
+     * or it does not rain in the level, otherwise a field read, a type check and a call. A caged prisoner stays dry
+     * ({@link PrisonSeatEntity#letsRainIn}).
      *
      * @param inRain vanilla's answer
      * @return {@code true} also for a held prisoner under the rain falling on its block
@@ -104,7 +105,7 @@ public abstract class EntityMixin {
         Entity self = (Entity) (Object) this;
         Level level = self.level();
 
-        if (inRain || !level.isRaining() || !(self.getVehicle() instanceof PrisonSeatEntity seat))
+        if (inRain || !level.isRaining() || !(self.getVehicle() instanceof PrisonSeatEntity seat) || !seat.letsRainIn())
             return inRain;
 
         return level.isRainingAt(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, seat.blockPosition()));

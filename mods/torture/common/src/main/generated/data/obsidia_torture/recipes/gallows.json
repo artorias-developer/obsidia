@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": {
+      "tag": "minecraft:logs"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "R": {
+      "item": "obsidia_core:rope"
+    }
+  },
+  "pattern": [
+    "LLL",
+    "LR ",
+    "LP "
+  ],
+  "result": {
+    "item": "obsidia_torture:gallows"
+  },
+  "show_notification": true
+}

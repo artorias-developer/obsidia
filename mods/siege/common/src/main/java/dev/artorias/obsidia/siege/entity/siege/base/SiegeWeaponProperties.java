@@ -55,8 +55,8 @@ import org.jetbrains.annotations.Nullable;
  *                           {@link SiegeWeaponConfig#maxHealth}
  * @param ammoSeat           whether a second player can sit on the {@code projectile_slot} in place of the ammo and be
  *                           launched by the next shot, see {@link SiegeWeaponEntity#SEAT_AMMO}
- * @param breakHardness      block-like hardness for breaking by holding the attack key (oak planks are 2); the default
- *                           of {@link SiegeWeaponConfig#breakHardness}
+ * @param breakHardness      block-like hardness for breaking by holding the attack key while nobody rides the weapon
+ *                           (oak planks are 2); the default of {@link SiegeWeaponConfig#breakHardness}
  * @param yawBone            bone of the model turned around Y by the turret yaw
  * @param pitchBone          bone of the model tilted around X by the body pitch, or null for a model that does not
  *                           tilt (a throwing weapon)
@@ -153,7 +153,7 @@ public record SiegeWeaponProperties(
         private double ammoSlotUp = 0.0;
         private float maxHealth = 40.0F;
         private boolean ammoSeat = false;
-        private float breakHardness = 3.0F;
+        private float breakHardness = 1.5F;
         private boolean armed = true;
         private String yawBone = "turret";
         @Nullable
@@ -392,7 +392,8 @@ public record SiegeWeaponProperties(
         }
 
         /**
-         * Sets the hardness used when a survival player breaks the weapon by holding the attack key.
+         * Sets the hardness used when a survival player breaks the weapon by holding the attack key while nobody rides it;
+         * 1.5 unless set.
          * Breaking takes as long as a wooden block of this hardness: 1.5 * hardness seconds by hand, faster with an axe.
          *
          * @param hardness block-like hardness

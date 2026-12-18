@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Keeps a shackled player on the ground, as this version has no jump strength attribute for players, delays the hit
- * of a whip until its lash cracks and keeps the pose of a player held by a pillory or a guillotine.
+ * of a whip until its lash cracks and keeps the pose of a player held by a pillory, a guillotine or a gallows.
  */
 @Mixin(Player.class)
 public abstract class PlayerMixin {
@@ -51,7 +51,7 @@ public abstract class PlayerMixin {
 
     /**
      * Keeps a player held by a pillory in the crouching pose, on every side, so its eyes are at the height of the neck
-     * hole and its hitbox is as high as the bent body, and one held by a guillotine in the standing pose, so its eyes
+     * hole and its hitbox is as high as the bent body, and one held by a guillotine or a gallows in the standing pose, so its eyes
      * stay where its seat puts them, whether it sneaks or not. Other players cost a field read and a type check per tick.
      *
      * @param info callback of the injection, cancelled for a held player

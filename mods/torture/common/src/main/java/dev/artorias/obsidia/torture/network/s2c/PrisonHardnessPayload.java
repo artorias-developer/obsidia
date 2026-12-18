@@ -6,19 +6,22 @@ import dev.artorias.obsidia.torture.ObsidiaTorture;
 import net.minecraft.network.FriendlyByteBuf;
 
 /**
- * Break hardness of cages, pillories and guillotines on the server, sent once to every player who joins: a client breaking one
- * predicts the progress itself, and the server refuses a block broken faster than its own hardness allows.
+ * Break hardness of cages, pillories, guillotines and gallows on the server, empty and occupied, sent once to every player
+ * who joins: a client breaking one predicts the progress itself, and the server refuses a block broken faster than its
+ * own hardness allows.
  *
- * @param cage       the server's {@code cage.breakHardness}, or -1 when {@code cage.breakable} is off
- * @param pillory    the server's {@code pillory.breakHardness}, or -1 when {@code pillory.breakable} is off
- * @param guillotine the server's {@code guillotine.breakHardness}, or -1 when {@code guillotine.breakable} is off
+ * @param cage       the server's {@code cage} hardnesses
+ * @param pillory    the server's {@code pillory} hardnesses
+ * @param guillotine the server's {@code guillotine} hardnesses
+ * @param gallows    the server's {@code gallows} hardnesses
  */
-public record PrisonHardnessPayload(float cage, float pillory, float guillotine) implements ObsidiaPayload {
+public record PrisonHardnessPayload(BreakHardness cage, BreakHardness pillory, BreakHardness guillotine,
+                                    BreakHardness gallows) implements ObsidiaPayload {
     /**
      * Payload type, registered in {@code ModPayloads}.
      */
     public static final PayloadType<PrisonHardnessPayload> TYPE = new PayloadType<>(ObsidiaTorture.REGISTRAR.id("prison_hardness"),
-            buf -> new PrisonHardnessPayload(buf.readFloat(), buf.readFloat(), buf.readFloat()));
+            buf -> new PrisonHardnessPayload(BreakHardness.read(buf), BreakHardness.read(buf), BreakHardness.read(buf), BreakHardness.read(buf)));
 
     /**
      * Identifies this payload on the network.
@@ -37,8 +40,9 @@ public record PrisonHardnessPayload(float cage, float pillory, float guillotine)
      */
     @Override
     public void write(FriendlyByteBuf buf) {
-        buf.writeFloat(this.cage);
-        buf.writeFloat(this.pillory);
-        buf.writeFloat(this.guillotine);
+        this.cage.write(buf);
+        this.pillory.write(buf);
+        this.guillotine.write(buf);
+        this.gallows.write(buf);
     }
 }

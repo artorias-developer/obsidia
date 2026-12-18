@@ -19,6 +19,10 @@ import org.jetbrains.annotations.Nullable;
  */
 public class GuillotineBlockEntity extends PrisonBlockEntity {
     /**
+     * Length of the opening animation of the board, in ticks.
+     */
+    public static final int OPEN_TICKS = 12;
+    /**
      * Length of the closing animation of the board, in ticks.
      */
     public static final int CLOSE_TICKS = 11;
@@ -67,8 +71,8 @@ public class GuillotineBlockEntity extends PrisonBlockEntity {
     }
 
     /**
-     * Takes the new state of the main part, see {@link PrisonBlockEntity#setBlockState}; on a client, when the blade
-     * starts to rise or falls, it also notes the game time for that movement and plays its sounds.
+     * Takes the new state of the main part, see {@link PrisonBlockEntity#setBlockState}; when the blade starts to rise
+     * or falls, it also notes the game time for that movement, and a client plays its sounds.
      *
      * @param state new state of the main part
      */
@@ -80,11 +84,23 @@ public class GuillotineBlockEntity extends PrisonBlockEntity {
 
         GuillotineBlade blade = getBlade();
 
-        if (this.level == null || !this.level.isClientSide || blade == was || blade == GuillotineBlade.UP)
+        if (this.level == null || blade == was || blade == GuillotineBlade.UP)
             return;
 
         this.bladeMovedAt = this.level.getGameTime();
-        playBladeSounds(blade);
+
+        if (this.level.isClientSide)
+            playBladeSounds(blade);
+    }
+
+    /**
+     * Tells whether the blade is still falling, so the winch waits for the end of the drop.
+     *
+     * @return {@code true} while the dropping animation lasts
+     */
+    public boolean isBladeDropping() {
+        return getBlade() == GuillotineBlade.DOWN && this.level != null && this.bladeMovedAt != Long.MIN_VALUE
+                && this.level.getGameTime() - this.bladeMovedAt < DROP_TICKS;
     }
 
     /**
@@ -97,7 +113,7 @@ public class GuillotineBlockEntity extends PrisonBlockEntity {
     }
 
     /**
-     * Returns how long ago this client saw the blade start to rise or fall.
+     * Returns how long ago this side saw the blade start to rise or fall.
      *
      * @param partialTick fraction of the current tick
      * @return the time in ticks, or {@link #NEVER_MOVED}
@@ -161,5 +177,16 @@ public class GuillotineBlockEntity extends PrisonBlockEntity {
         playLater(SoundEvents.PLAYER_ATTACK_SWEEP, FALL_VOLUME, FALL_PITCH, FALL_TICK);
         playLater(SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, HIT_VOLUME, HIT_PITCH, HIT_TICKS);
         playLater(SoundEvents.WOODEN_TRAPDOOR_CLOSE, BOUNCE_VOLUME, BOARD_PITCH, BOUNCE_TICK);
+    }
+
+    /**
+     * Returns the length of the opening or closing animation of the board.
+     *
+     * @param open whether it opens
+     * @return {@link #OPEN_TICKS} or {@link #CLOSE_TICKS}
+     */
+    @Override
+    protected int getMoveTicks(boolean open) {
+        return open ? OPEN_TICKS : CLOSE_TICKS;
     }
 }

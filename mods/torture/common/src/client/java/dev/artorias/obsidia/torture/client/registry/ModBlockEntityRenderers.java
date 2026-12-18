@@ -2,6 +2,7 @@ package dev.artorias.obsidia.torture.client.registry;
 
 import dev.artorias.obsidia.core.client.api.BlockEntityRendererSink;
 import dev.artorias.obsidia.torture.client.render.block.CageRenderer;
+import dev.artorias.obsidia.torture.client.render.block.GallowsRenderer;
 import dev.artorias.obsidia.torture.client.render.block.GuillotineRenderer;
 import dev.artorias.obsidia.torture.client.render.block.PilloryRenderer;
 import dev.artorias.obsidia.torture.registry.ModBlockEntities;
@@ -26,5 +27,6 @@ public final class ModBlockEntityRenderers {
         sink.register(ModBlockEntities.CAGE, context -> new CageRenderer());
         sink.register(ModBlockEntities.PILLORY, context -> new PilloryRenderer());
         sink.register(ModBlockEntities.GUILLOTINE, context -> new GuillotineRenderer());
+        sink.register(ModBlockEntities.GALLOWS, context -> new GallowsRenderer());
     }
 }

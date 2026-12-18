@@ -22,10 +22,10 @@ import org.jetbrains.annotations.Nullable;
  * Block entity of the main part of a block that holds a prisoner ({@code PrisonBlock}). It saves and syncs only the
  * lock and whether it is locked (both change on a click only, then the server sends them once to everyone who sees the
  * block); the lock goes into the item when the block drops and comes back when it is placed
- * ({@code obsidia_torture:lock}). The moving part follows the {@code open} state of the block: a client notes the game
- * time when that state changes ({@link #setBlockState}) and plays the sounds then, so it moves and sounds the same on
- * every client that sees the change, while a client that loads the block later shows it where it stands. The server does
- * nothing for it.
+ * ({@code obsidia_torture:lock}). The moving part follows the {@code open} state of the block: every side notes the game
+ * time when that state changes ({@link #setBlockState}) and a client plays the sounds then, so it moves and sounds the
+ * same on every client that sees the change, while a client that loads the block later shows it where it stands. No
+ * click interrupts the movement ({@link #isMoving}).
  */
 public abstract class PrisonBlockEntity extends BlockEntity {
     /**
@@ -80,8 +80,8 @@ public abstract class PrisonBlockEntity extends BlockEntity {
     }
 
     /**
-     * Takes the new state of the main part. Vanilla calls it on both sides whenever the block changes; on a client,
-     * when it was opened or closed, it notes the game time for the movement and plays the sounds. Vanilla marks the
+     * Takes the new state of the main part. Vanilla calls it on both sides whenever the block changes; when it was
+     * opened or closed, it notes the game time for the movement, and a client plays the sounds. Vanilla marks the
      * method deprecated only to keep other code from calling it; overriding it is the one place a client learns of the
      * change without an extra packet.
      *
@@ -93,11 +93,32 @@ public abstract class PrisonBlockEntity extends BlockEntity {
 
         super.setBlockState(state);
 
-        if (this.level == null || !this.level.isClientSide || isOpen() == wasOpen)
+        if (this.level == null || isOpen() == wasOpen)
             return;
 
         this.movedAt = this.level.getGameTime();
-        playMoveSounds(this.level, isOpen());
+
+        if (this.level.isClientSide)
+            playMoveSounds(this.level, isOpen());
+    }
+
+    /**
+     * Returns how long the moving part takes to open or close.
+     *
+     * @param open whether it opens
+     * @return the time in ticks, 0 for a block whose part does not move
+     */
+    protected abstract int getMoveTicks(boolean open);
+
+    /**
+     * Tells whether the moving part is still opening or closing, so clicks that would open, close or lock the block
+     * wait. Each side counts from the change it saw, a client a little later than the server, so a click the client
+     * allows is never refused by the server for this.
+     *
+     * @return {@code true} while the movement lasts
+     */
+    public boolean isMoving() {
+        return this.level != null && this.movedAt != Long.MIN_VALUE && this.level.getGameTime() - this.movedAt < getMoveTicks(isOpen());
     }
 
     /**
@@ -118,7 +139,7 @@ public abstract class PrisonBlockEntity extends BlockEntity {
     }
 
     /**
-     * Returns how long ago this client saw the block open or close.
+     * Returns how long ago this side saw the block open or close.
      *
      * @param partialTick fraction of the current tick
      * @return the time in ticks, or {@link #NEVER_MOVED}
@@ -168,7 +189,7 @@ public abstract class PrisonBlockEntity extends BlockEntity {
     /**
      * Marks the block to be saved and sends its data to the clients that see it.
      */
-    private void update() {
+    protected void update() {
         setChanged();
 
         if (this.level != null)
