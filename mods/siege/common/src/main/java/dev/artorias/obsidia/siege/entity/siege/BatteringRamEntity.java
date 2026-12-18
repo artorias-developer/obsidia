@@ -66,7 +66,6 @@ public class BatteringRamEntity extends SiegeWeaponEntity {
             .seat(3.0, 0.5, -9.5 / ModelUnits.PIXELS_PER_BLOCK)
             .ammoSlotPixels(18, 43, 0)
             .maxHealth(300)
-            .breakHardness(5)
             .build();
     /**
      * How far the beam's head swings out beyond {@code projectile_slot} when it strikes, in blocks: the farthest

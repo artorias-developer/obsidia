@@ -390,6 +390,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private boolean autoReload;
     private boolean breakable;
     private float breakHardness;
+    private float occupiedBreakHardness;
     private float rollSpeed;
     private int settingsVersion;
     @Nullable
@@ -428,6 +429,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         this.autoReload = getConfiguredAutoReload();
         this.breakable = getConfig().breakable;
         this.breakHardness = getConfig().breakHardness;
+        this.occupiedBreakHardness = getConfig().occupiedBreakHardness;
         this.rollSpeed = getConfiguredRollSpeed();
         this.settingsVersion = SiegeConfig.FILE.getVersion();
     }
@@ -1002,7 +1004,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
 
     /**
      * Applies the settings again once they changed, that is when {@link ConfigFile#getVersion()} differs from the version
-     * last applied: the maximum health, the reload length, the ammo seat, and auto reload, whether it can be broken, the break hardness and the
+     * last applied: the maximum health, the reload length, the ammo seat, and auto reload, whether it can be broken, the break hardnesses and the
      * rolling speed, which are cached on the weapon. Called on the server every tick; while the settings stay the same it only compares the
      * version, so no weapon reads the settings every tick.
      */
@@ -1016,6 +1018,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         this.autoReload = getConfiguredAutoReload();
         this.breakable = getConfig().breakable;
         this.breakHardness = getConfig().breakHardness;
+        this.occupiedBreakHardness = getConfig().occupiedBreakHardness;
         this.rollSpeed = getConfiguredRollSpeed();
         updateMaxHealth();
         updateReloadTicks();
@@ -2160,7 +2163,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     }
 
     /**
-     * Advances every player's breaking at the speed a block of the cached {@link SiegeWeaponConfig#breakHardness} would break with that
+     * Advances every player's breaking at the speed a block of the cached {@link SiegeWeaponConfig#breakHardness}, or of
+     * {@link SiegeWeaponConfig#occupiedBreakHardness} while anyone rides the weapon, would break with that
      * player's tool, effects and enchantments (the same formula as vanilla blocks). A player's breaking is cancelled
      * when they leave reach, mount the weapon or may no longer build. The cracks show the largest progress, like
      * vanilla blocks broken by several players. The hit sounds and wood particles are not sent from here: every client
@@ -2182,13 +2186,14 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         }
 
         BlockState reference = getBreakingReferenceState();
+        float hardness = isVehicle() ? this.occupiedBreakHardness : this.breakHardness;
         float maxProgress = 0.0F;
 
         for (int i = 0; i < this.breakers.size(); i++) {
             Breaker breaker = this.breakers.get(i);
             Player player = breaker.player;
 
-            breaker.progress += player.getDestroySpeed(reference) / this.breakHardness
+            breaker.progress += player.getDestroySpeed(reference) / hardness
                     / (player.hasCorrectToolForDrops(reference) ? CORRECT_TOOL_BREAK_DIVISOR : WRONG_TOOL_BREAK_DIVISOR);
             maxProgress = Math.max(maxProgress, breaker.progress);
         }
