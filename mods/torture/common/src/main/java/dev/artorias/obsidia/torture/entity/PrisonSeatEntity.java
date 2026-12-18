@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Invisible vehicle in the main part of a prison block (a pillory, a guillotine) that its prisoner rides, so vanilla
+ * Invisible vehicle in the main part of a prison block (a cage, a pillory, a guillotine, a gallows) that its prisoner rides, so vanilla
  * holds the prisoner in place, tells every client and saves it: a mob with the chunk, a player with their own data, so
  * leaving the game does not free them. It faces like its block, places the rider where the block holds it and keeps its
  * body turned to the front. It exists only while somebody rides it; the server does nothing for it per tick but a look at
@@ -77,6 +77,45 @@ public abstract class PrisonSeatEntity extends Entity {
     }
 
     /**
+     * Tells whether the prisoner may get off by itself (sneaking) while the block is not locked and it wears no
+     * shackles.
+     *
+     * @return {@code true} by default
+     */
+    public boolean canLeaveAlone() {
+        return true;
+    }
+
+    /**
+     * Tells whether the prisoner's hands are bound, so it uses, hits and breaks nothing ({@link Prisons#isHeld}).
+     *
+     * @return {@code true} by default
+     */
+    public boolean bindsHands() {
+        return true;
+    }
+
+    /**
+     * Tells whether the prisoner's body is kept facing the front of the block and its head turned within
+     * {@link Leading#MAX_HEAD_TURN} of it; otherwise it turns freely.
+     *
+     * @return {@code true} by default
+     */
+    protected boolean limitsTurn() {
+        return true;
+    }
+
+    /**
+     * Tells whether rain falling on the block wets the prisoner, whose feet and head vanilla finds under the block or
+     * inside it.
+     *
+     * @return {@code true} by default
+     */
+    public boolean letsRainIn() {
+        return true;
+    }
+
+    /**
      * Returns where the feet of the prisoner go.
      *
      * @param passenger the prisoner
@@ -104,7 +143,8 @@ public abstract class PrisonSeatEntity extends Entity {
     }
 
     /**
-     * Places the prisoner where the block holds it and turns it to the front. Called on every side each tick.
+     * Places the prisoner where the block holds it and turns it to the front unless the seat lets it turn
+     * ({@link #limitsTurn}). Called on every side each tick.
      *
      * @param passenger    the prisoner
      * @param moveFunction moves the prisoner
@@ -114,7 +154,9 @@ public abstract class PrisonSeatEntity extends Entity {
         Vec3 place = getRiderPosition(passenger);
 
         moveFunction.accept(passenger, place.x, place.y, place.z);
-        limitTurn(passenger);
+
+        if (limitsTurn())
+            limitTurn(passenger);
     }
 
     /**
@@ -124,7 +166,8 @@ public abstract class PrisonSeatEntity extends Entity {
      */
     @Override
     public void onPassengerTurned(Entity passenger) {
-        limitTurn(passenger);
+        if (limitsTurn())
+            limitTurn(passenger);
     }
 
     /**

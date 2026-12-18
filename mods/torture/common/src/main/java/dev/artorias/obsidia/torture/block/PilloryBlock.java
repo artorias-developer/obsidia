@@ -381,18 +381,18 @@ public class PilloryBlock extends HorizontalDirectionalBlock implements EntityBl
     }
 
     /**
-     * Returns how much of the pillory a player breaks per tick, by the {@code pillory.breakHardness} setting
-     * ({@link Pillories#getDestroyProgress}).
+     * Returns how much of the pillory a player breaks per tick, by the {@code pillory.breakHardness} setting, or by
+     * {@code pillory.occupiedBreakHardness} while a prisoner is held in it ({@link Pillories#getDestroyProgress}).
      *
      * @param state  state of the broken part
      * @param player the player
      * @param level  unused
-     * @param pos    unused
+     * @param pos    position of the broken part
      * @return the progress per tick
      */
     @Override
     protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
-        return Pillories.getDestroyProgress(state, player);
+        return Pillories.getDestroyProgress(state, player, getMainPos(pos, state));
     }
 
     /**

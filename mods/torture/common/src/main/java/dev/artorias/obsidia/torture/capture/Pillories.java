@@ -4,6 +4,7 @@ import dev.artorias.obsidia.torture.block.PilloryBlock;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.entity.PillorySeatEntity;
+import dev.artorias.obsidia.torture.network.s2c.BreakHardness;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -26,7 +27,7 @@ public final class Pillories {
      */
     public static final double HEIGHT = 26.5 / 16.0;
 
-    private static volatile float serverBreakHardness = Float.NaN;
+    private static volatile @Nullable BreakHardness serverBreakHardness;
 
     /**
      * Prevents instantiation; the class only holds static rules.
@@ -76,26 +77,28 @@ public final class Pillories {
 
     /**
      * Returns how much of a pillory a player breaks per tick: nothing for a held one, whose hands are bound, otherwise
-     * vanilla's formula with the hardness of the {@code pillory.breakHardness} setting
-     * ({@link Prisons#getDestroyProgress}).
+     * vanilla's formula with the hardness of the {@code pillory.breakHardness} setting, or of
+     * {@code pillory.occupiedBreakHardness} while a prisoner is held in it ({@link Prisons#getDestroyProgress}).
      *
      * @param state  state of the broken part
      * @param player the player
+     * @param main   position of the main part
      * @return the progress per tick, 1 for a whole block
      */
-    public static float getDestroyProgress(BlockState state, Player player) {
+    public static float getDestroyProgress(BlockState state, Player player, BlockPos main) {
         if (Prisons.isHeld(player))
             return 0.0F;
 
-        return Prisons.getDestroyProgress(state, player, serverBreakHardness, TortureConfig.get().pillory.getHardness());
+        return Prisons.getDestroyProgress(state, player, serverBreakHardness, TortureConfig.get().pillory,
+                Prisons.isOccupied(player.level(), main));
     }
 
     /**
      * Keeps the hardness a remote server sent.
      *
-     * @param hardness the server's hardness
+     * @param hardness the server's hardnesses
      */
-    static void setServerBreakHardness(float hardness) {
+    static void setServerBreakHardness(BreakHardness hardness) {
         serverBreakHardness = hardness;
     }
 }

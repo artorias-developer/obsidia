@@ -4,10 +4,12 @@ import dev.artorias.obsidia.core.api.LockedPassengers;
 import dev.artorias.obsidia.core.api.ObsidiaNetworking;
 import dev.artorias.obsidia.torture.block.PrisonBlock;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
+import dev.artorias.obsidia.torture.config.PrisonBreakConfig;
 import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.entity.PrisonSeatEntity;
 import dev.artorias.obsidia.torture.item.KeyItem;
 import dev.artorias.obsidia.torture.network.c2s.BindPrisonPayload;
+import dev.artorias.obsidia.torture.network.s2c.BreakHardness;
 import dev.artorias.obsidia.torture.network.s2c.PrisonHardnessPayload;
 import dev.artorias.obsidia.torture.registry.ModDataComponents;
 import dev.artorias.obsidia.torture.registry.ModItems;
@@ -37,12 +39,14 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Rules shared by the blocks that hold a prisoner ({@link PrisonBlock}: the cage, see {@link Cages}, the pillory,
- * see {@link Pillories}, and the guillotine, see {@link Guillotines}): a captor leading a prisoner that can be imprisoned
+ * see {@link Pillories}, the guillotine, see {@link Guillotines}, and the gallows, see {@link Gallows}): a captor leading a prisoner that can be imprisoned
  * ({@link ModTags#IMPRISONABLE}) puts it in with a right click and is asked about its shackles, an empty key binds an
- * unbound block, the key of its lock locks and unlocks it, a locked one does not open, and players break it with the
- * hardness of the settings, which every client gets from the server once when joining. The pillory and the guillotine
- * hold their prisoner on an invisible seat ({@link PrisonSeatEntity}): its hands are bound, so it uses, hits and breaks
- * nothing, and it gets out by itself (sneaking) only while the block is not locked and it wears no shackles. Who is held
+ * unbound block with a lock, the key of its lock locks and unlocks it, a locked one does not open, and players break it
+ * with the hardness of the settings for an empty or an occupied block, which every client gets from the server once
+ * when joining. Every block holds its prisoner on an invisible seat ({@link PrisonSeatEntity}): in the pillory, the
+ * guillotine and the gallows its hands are bound, so it uses, hits and breaks nothing, and it gets out by itself
+ * (sneaking) only while the block is not locked, it wears no shackles and the seat lets it (never on the gallows or in
+ * the cage). Who is held
  * is told on every side from what it rides, so nothing more is stored or synced.
  */
 public final class Prisons {
@@ -71,27 +75,28 @@ public final class Prisons {
     }
 
     /**
-     * Tells whether an entity is held on the seat of a prison block, so its hands are bound. Costs a field read and a
-     * type check.
+     * Tells whether an entity is held on the seat of a prison block that binds its hands (all but the cage). Costs a
+     * field read, a type check and a call.
      *
      * @param entity the entity
      * @return {@code true} if it rides such a seat
      */
     public static boolean isHeld(Entity entity) {
-        return entity.getVehicle() instanceof PrisonSeatEntity;
+        return entity.getVehicle() instanceof PrisonSeatEntity seat && seat.bindsHands();
     }
 
     /**
-     * Tells whether a passenger is held on a seat it cannot leave by itself: it is shackled or the block is locked.
-     * Told from synced state on every side.
+     * Tells whether a passenger is held on a seat it cannot leave by itself: the seat never lets it
+     * ({@link PrisonSeatEntity#canLeaveAlone}), it is shackled or the block is locked. Told from synced state on every
+     * side.
      *
      * @param passenger the passenger
      * @param vehicle   the entity it rides
      * @return {@code true} if it cannot get out
      */
     private static boolean isLockedIn(Entity passenger, Entity vehicle) {
-        return vehicle instanceof PrisonSeatEntity && (passenger instanceof LivingEntity prisoner && Shackles.isShackled(prisoner)
-                || getLockedMessage(vehicle) != null);
+        return vehicle instanceof PrisonSeatEntity seat && (!seat.canLeaveAlone()
+                || passenger instanceof LivingEntity prisoner && Shackles.isShackled(prisoner) || getLockedMessage(vehicle) != null);
     }
 
     /**
@@ -141,15 +146,28 @@ public final class Prisons {
      * @param seat     the seat, not in the level yet
      */
     public static void seat(ServerLevel level, PrisonBlockEntity prison, Player captor, LivingEntity prisoner, PrisonSeatEntity seat) {
+        if (putOnSeat(level, prisoner, seat))
+            setOpen(level, prison, captor, false);
+    }
+
+    /**
+     * Adds a new seat to the level on the server and puts a prisoner on it, looking to the front.
+     *
+     * @param level    level of the block
+     * @param prisoner the prisoner
+     * @param seat     the seat, not in the level yet
+     * @return {@code true} if the seat could be added
+     */
+    public static boolean putOnSeat(ServerLevel level, LivingEntity prisoner, PrisonSeatEntity seat) {
         if (!level.addFreshEntity(seat))
-            return;
+            return false;
 
         prisoner.stopUsingItem();
         prisoner.setYRot(seat.getYRot());
         prisoner.setXRot(0.0F);
         prisoner.setYHeadRot(seat.getYRot());
         prisoner.startRiding(seat, true);
-        setOpen(level, prison, captor, false);
+        return true;
     }
 
     /**
@@ -245,14 +263,18 @@ public final class Prisons {
      * @param captor   the captor
      * @param pos      position of any part of the block
      * @param prisoner the led prisoner
-     * @return passed if there is no such block or the prisoner is not one the block takes, failure
-     * if the block cannot take it now, otherwise success
+     * @return passed if there is no such block or the prisoner is not one the block takes, consumed without anything
+     * while the block still opens or closes ({@link PrisonBlockEntity#isMoving}), failure if the block cannot take it
+     * now, otherwise success
      */
     public static InteractionResult check(Player captor, BlockPos pos, LivingEntity prisoner) {
         PrisonBlockEntity prison = getPrison(captor.level(), pos);
 
         if (prison == null || !(prison.getBlockState().getBlock() instanceof PrisonBlock block) || !prisoner.getType().is(ModTags.IMPRISONABLE))
             return InteractionResult.PASS;
+
+        if (prison.isMoving())
+            return InteractionResult.CONSUME;
 
         String failure = prison.isLocked() ? block.getLockedMessage() : block.getFailure(prison, prisoner);
 
@@ -280,9 +302,10 @@ public final class Prisons {
     /**
      * Handles a right click on a prison block with something in the hand, or with nothing, before it opens or closes. A
      * captor leading a prisoner starts putting it in ({@link #onPrisonClick}); a lockpick starts picking the lock where
-     * the block allows it ({@link PrisonBlock#canPick}, {@link Lockpicking}); an empty key starts binding an unbound
-     * block (the client opens the screen for the name and the server waits for it); the key of its lock locks or unlocks
-     * it, closing an open one; any other bound key fails with a message. Both sides decide the same from synced state;
+     * the block allows it ({@link PrisonBlock#canPick}, {@link Lockpicking}); on a block with a lock
+     * ({@link PrisonBlock#isLockable}) an empty key starts binding an unbound block (the client opens the screen for the
+     * name and the server waits for it); the key of its lock locks or unlocks it, closing an open one; any other bound
+     * key fails with a message. Both sides decide the same from synced state;
      * only the server changes it, and vanilla swings the arm for everyone on success.
      *
      * @param stack  item in the hand
@@ -317,7 +340,7 @@ public final class Prisons {
             return ItemInteractionResult.CONSUME;
         }
 
-        return stack.is(ModItems.KEY) ? useKey(stack, level, pos, prison, player) : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return stack.is(ModItems.KEY) && block.isLockable() ? useKey(stack, level, pos, prison, player) : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     /**
@@ -344,12 +367,18 @@ public final class Prisons {
         if (key == null)
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
+        if (prison.isMoving())
+            return ItemInteractionResult.CONSUME;
+
         if (lock == null || !key.id().equals(lock.id())) {
             if (!level.isClientSide)
                 Shackles.fail(player, "wrong_key");
 
             return ItemInteractionResult.FAIL;
         }
+
+        if (!prison.isLocked() && prison.isOpen() && !canClose(level, prison))
+            return ItemInteractionResult.CONSUME;
 
         if (!level.isClientSide) {
             if (!prison.isLocked())
@@ -369,13 +398,17 @@ public final class Prisons {
      * @param level  level of the block
      * @param pos    position of the used part
      * @param player player using the block
-     * @return success, so the player's arm swings, or failure for a locked block, with a message from the server
+     * @return success, so the player's arm swings, consumed without anything while it still opens or closes
+     *         ({@link PrisonBlockEntity#isMoving}) or cannot close now ({@link PrisonBlock#canClose}), or failure for a locked block, with a message from the server
      */
     public static InteractionResult toggle(Level level, BlockPos pos, Player player) {
         PrisonBlockEntity prison = getPrison(level, pos);
 
         if (prison == null)
             return InteractionResult.PASS;
+
+        if (prison.isMoving() || prison.isOpen() && !canClose(level, prison))
+            return InteractionResult.CONSUME;
 
         if (prison.isLocked()) {
             if (!level.isClientSide && prison.getBlockState().getBlock() instanceof PrisonBlock block)
@@ -391,7 +424,8 @@ public final class Prisons {
     }
 
     /**
-     * Opens or closes a prison block on the server if it is not so already.
+     * Opens or closes a prison block on the server if it is not so already; after closing, the block may hold whoever
+     * is still inside ({@link PrisonBlock#onClosed}).
      *
      * @param level  level of the block
      * @param prison block entity of the block
@@ -406,21 +440,54 @@ public final class Prisons {
 
         level.setBlock(main, prison.getBlockState().setValue(BlockStateProperties.OPEN, open), Block.UPDATE_ALL);
         level.gameEvent(player, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, main);
+
+        if (!open && level instanceof ServerLevel server && prison.getBlockState().getBlock() instanceof PrisonBlock block)
+            block.onClosed(server, prison);
     }
 
     /**
-     * Returns how much of a block a player breaks per tick: vanilla's formula with the hardness of the setting, nothing
-     * for an {@link #UNBREAKABLE} one; vanilla does not ask for creative players. A client
-     * uses the hardness its server sent, so its prediction matches the server.
+     * Tells whether a block can close now ({@link PrisonBlock#canClose}).
+     *
+     * @param level  level of the block
+     * @param prison block entity of the block
+     * @return {@code true} if it can
+     */
+    private static boolean canClose(Level level, PrisonBlockEntity prison) {
+        return !(prison.getBlockState().getBlock() instanceof PrisonBlock block) || block.canClose(level, prison);
+    }
+
+    /**
+     * Tells whether someone is held in a prison block with seats: one of its seats has a passenger. One entity search,
+     * made only while a player breaks the block.
+     *
+     * @param level level of the block
+     * @param main  position of its main part
+     * @return {@code true} if a prisoner is held in it
+     */
+    static boolean isOccupied(Level level, BlockPos main) {
+        for (PrisonSeatEntity seat : getSeats(level, main)) {
+            if (seat.isVehicle())
+                return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Returns how much of a block a player breaks per tick: vanilla's formula with the hardness of the setting for an
+     * empty or an occupied block, nothing for an {@link #UNBREAKABLE} one; vanilla does not ask for creative players. A
+     * client uses the hardness its server sent, so its prediction matches the server.
      *
      * @param state          state of the broken part
      * @param player         the player
-     * @param serverHardness hardness a remote server sent, or NaN
-     * @param hardness       hardness of the own settings
+     * @param serverHardness hardnesses a remote server sent, or {@code null}
+     * @param config         breaking settings of the block in the own settings
+     * @param occupied       whether someone is held in the block
      * @return the progress per tick, 1 for a whole block
      */
-    static float getDestroyProgress(BlockState state, Player player, float serverHardness, float hardness) {
-        float used = player.level().isClientSide && !Float.isNaN(serverHardness) ? serverHardness : hardness;
+    static float getDestroyProgress(BlockState state, Player player, @Nullable BreakHardness serverHardness, PrisonBreakConfig config,
+            boolean occupied) {
+        float used = player.level().isClientSide && serverHardness != null ? serverHardness.get(occupied) : config.getHardness(occupied);
 
         if (used == UNBREAKABLE)
             return 0.0F;
@@ -437,6 +504,7 @@ public final class Prisons {
         Cages.setServerBreakHardness(payload.cage());
         Pillories.setServerBreakHardness(payload.pillory());
         Guillotines.setServerBreakHardness(payload.guillotine());
+        Gallows.setServerBreakHardness(payload.gallows());
     }
 
     /**
@@ -448,6 +516,6 @@ public final class Prisons {
         TortureConfig config = TortureConfig.get();
 
         ObsidiaNetworking.sendToPlayer(player, new PrisonHardnessPayload(config.cage.getHardness(), config.pillory.getHardness(),
-                config.guillotine.getHardness()));
+                config.guillotine.getHardness(), config.gallows.getHardness()));
     }
 }

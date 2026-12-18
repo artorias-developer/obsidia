@@ -15,7 +15,7 @@ import net.minecraft.world.item.Items;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Data generator provider of the mod's crafting recipes: the shackles, the key, the lockpick, the whip, the cage, the pillory and the guillotine.
+ * Data generator provider of the mod's crafting recipes: the shackles, the key, the lockpick, the whip, the cage, the pillory, the guillotine and the gallows.
  */
 public class ModRecipeProvider extends FabricRecipeProvider {
     /**
@@ -29,7 +29,7 @@ public class ModRecipeProvider extends FabricRecipeProvider {
     }
 
     /**
-     * Generates the recipes and their recipe book unlock advancements. All but the cage, the pillory and the guillotine are a single column, from top
+     * Generates the recipes and their recipe book unlock advancements. All but the cage, the pillory, the guillotine and the gallows are a single column, from top
      * to bottom: the shackles (a counted recipe) an iron ring (a core crafting part) as the cuff, a chain and two iron
      * ingots as the ball; the key an iron ingot as the bow and two iron nuggets as the shaft and the bit; the lockpick
      * an iron nugget as the pick and a stick as the grip; the whip two ropes (a core crafting part) as the lash and a
@@ -37,7 +37,9 @@ public class ModRecipeProvider extends FabricRecipeProvider {
      * The cage is a counted recipe: a row of iron ingots as the roof, an iron door between two stacks of iron bars and a
      * row of planks as the floor; the pillory a row of planks as the boards, an iron ingot on each side as the hinge and the
      * hasp and two logs as the posts; the guillotine an iron block as the blade between two columns of logs as the posts, a
-     * rope under it and a row of planks as the bench. All three come out without a lock too.
+     * rope under it and a row of planks as the bench; the gallows a row of logs as the beam over a column of logs as the
+     * post, a rope as the noose under the beam and a plank as the stool under it. The cage, the pillory and the
+     * guillotine come out without a lock too.
      *
      * @param output receiver of the generated recipes and their advancements
      */
@@ -109,6 +111,16 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .define('R', CoreItems.ROPE)
                 .define('P', ItemTags.PLANKS)
                 .unlockedBy(getHasName(Items.IRON_BLOCK), has(Items.IRON_BLOCK))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModItems.GALLOWS)
+                .pattern("LLL")
+                .pattern("LR ")
+                .pattern("LP ")
+                .define('L', ItemTags.LOGS)
+                .define('R', CoreItems.ROPE)
+                .define('P', ItemTags.PLANKS)
+                .unlockedBy(getHasName(CoreItems.ROPE), has(CoreItems.ROPE))
                 .save(output);
     }
 }

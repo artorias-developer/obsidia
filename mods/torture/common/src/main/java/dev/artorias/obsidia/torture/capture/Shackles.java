@@ -407,8 +407,8 @@ public final class Shackles {
 
     /**
      * Lets go of a led prisoner when its captor or itself dies, then takes the shackles off a shackled entity that dies
-     * and drops them, still bound, where it died (in front of the basket in a guillotine,
-     * {@link Guillotines#dropBeforeBasket}). Called by the loader part after every death on the server; an entity
+     * and drops them, still bound, where it died (into the basket in a guillotine,
+     * {@link Guillotines#dropIntoBasket}). Called by the loader part after every death on the server; an entity
      * that neither leads nor is shackled costs a few field reads and one attachment lookup.
      *
      * @param entity the entity that died
@@ -422,7 +422,7 @@ public final class Shackles {
             return;
 
         release(entity);
-        Guillotines.dropBeforeBasket(entity, () -> entity.spawnAtLocation(createShackles(state.lock())));
+        Guillotines.dropIntoBasket(entity, () -> entity.spawnAtLocation(createShackles(state.lock())));
     }
 
     /**

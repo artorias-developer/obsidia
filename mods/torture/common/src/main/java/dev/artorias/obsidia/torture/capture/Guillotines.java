@@ -8,6 +8,7 @@ import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.entity.GuillotineSeatEntity;
 import dev.artorias.obsidia.torture.entity.PrisonSeatEntity;
+import dev.artorias.obsidia.torture.network.s2c.BreakHardness;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -55,7 +56,6 @@ public final class Guillotines {
 
     private static final double BASKET_AHEAD = 4.0 / 16.0;
     private static final double BASKET_HEIGHT = 2.0 / 16.0;
-    private static final double DROPS_AHEAD = 12.0 / 16.0;
     private static @Nullable Vec3 dropTarget;
     private static final Map<EntityType<?>, Item> HEADS = Map.of(
             EntityType.ZOMBIE, Items.ZOMBIE_HEAD,
@@ -64,7 +64,7 @@ public final class Guillotines {
             EntityType.PIGLIN, Items.PIGLIN_HEAD,
             EntityType.PLAYER, Items.PLAYER_HEAD);
 
-    private static volatile float serverBreakHardness = Float.NaN;
+    private static volatile @Nullable BreakHardness serverBreakHardness;
 
     /**
      * Prevents instantiation; the class only holds static rules.
@@ -117,16 +117,17 @@ public final class Guillotines {
 
     /**
      * Handles a click on the winch: a fallen blade starts to rise, and the lever holds it when the raising animation
-     * ends. Both sides decide from the synced blade; the server also waits until a falling blade has hit.
+     * ends. Both sides decide from the synced blade and wait until a falling blade has ended its drop.
      *
      * @param level level of the guillotine
      * @param main  position of its main part
-     * @return success, so the arm swings, or consumed without anything when the blade is not down
+     * @return success, so the arm swings, or consumed without anything when the blade is not down or still falls
      */
     public static ItemInteractionResult useWinch(Level level, BlockPos main) {
         BlockState state = level.getBlockState(main);
 
-        if (!(state.getBlock() instanceof GuillotineBlock) || state.getValue(GuillotineBlock.BLADE) != GuillotineBlade.DOWN)
+        if (!(state.getBlock() instanceof GuillotineBlock) || state.getValue(GuillotineBlock.BLADE) != GuillotineBlade.DOWN
+                || level.getBlockEntity(main) instanceof GuillotineBlockEntity guillotine && guillotine.isBladeDropping())
             return ItemInteractionResult.CONSUME;
 
         if (!level.isClientSide && !level.getBlockTicks().hasScheduledTick(main, state.getBlock()))
@@ -206,7 +207,8 @@ public final class Guillotines {
     }
 
     /**
-     * Returns the point a head falls to: in the middle of the basket, just above its bottom.
+     * Returns the point a head and the drops of an executed prisoner fall to: in the middle of the basket, just above its
+     * bottom.
      *
      * @param main  position of the main part
      * @param front side the front of the guillotine faces
@@ -217,9 +219,9 @@ public final class Guillotines {
     }
 
     /**
-     * Runs vanilla's death drops of a prisoner held by a guillotine so they lie on the floor in front of the basket,
-     * {@value #DROPS_AHEAD} blocks ahead of the middle of the guillotine, without the random throw of vanilla: its
-     * items, equipment, inventory, experience and shackles would otherwise fly out of its body, which lies in the frame.
+     * Runs vanilla's death drops of a prisoner held by a guillotine so they lie in the basket with its head
+     * ({@link #getBasket}), without the random throw of vanilla: its items, equipment, inventory, experience and
+     * shackles would otherwise fly out of its body, which lies in the frame.
      * While they run, every item and experience orb added to the level is put there before it is sent to clients
      * ({@link #placeDrop}), so they see it only where it lies. Others drop where they are; the check is one field read
      * and a type check per death.
@@ -227,13 +229,13 @@ public final class Guillotines {
      * @param prisoner the dying entity
      * @param drop     vanilla's drops
      */
-    public static void dropBeforeBasket(LivingEntity prisoner, Runnable drop) {
+    public static void dropIntoBasket(LivingEntity prisoner, Runnable drop) {
         if (!(prisoner.getVehicle() instanceof GuillotineSeatEntity seat)) {
             drop.run();
             return;
         }
 
-        dropTarget = Vec3.atBottomCenterOf(seat.blockPosition()).add(Vec3.atLowerCornerOf(seat.getDirection().getNormal()).scale(DROPS_AHEAD));
+        dropTarget = getBasket(seat.blockPosition(), seat.getDirection());
 
         try {
             drop.run();
@@ -243,8 +245,8 @@ public final class Guillotines {
     }
 
     /**
-     * Puts an item or experience orb added to the level during the drops of {@link #dropBeforeBasket} in front of the
-     * basket, at rest. Called by the torture mixin at the head of {@code ServerLevel.addFreshEntity}; outside those
+     * Puts an item or experience orb added to the level during the drops of {@link #dropIntoBasket} into the basket, at
+     * rest. Called by the torture mixin at the head of {@code ServerLevel.addFreshEntity}; outside those
      * drops it costs one field read.
      *
      * @param entity the entity being added
@@ -325,27 +327,29 @@ public final class Guillotines {
     }
 
     /**
-     * Returns how much of a guillotine a player breaks per tick: nothing for a held one, whose hands are bound,
-     * otherwise vanilla's formula with the hardness of the {@code guillotine.breakHardness} setting
-     * ({@link Prisons#getDestroyProgress}).
+     * Returns how much of a guillotine a player breaks per tick: nothing for a held one, whose hands are bound, otherwise
+     * vanilla's formula with the hardness of the {@code guillotine.breakHardness} setting, or of
+     * {@code guillotine.occupiedBreakHardness} while a prisoner is held in it ({@link Prisons#getDestroyProgress}).
      *
      * @param state  state of the broken part
      * @param player the player
+     * @param main   position of the main part
      * @return the progress per tick, 1 for a whole block
      */
-    public static float getDestroyProgress(BlockState state, Player player) {
+    public static float getDestroyProgress(BlockState state, Player player, BlockPos main) {
         if (Prisons.isHeld(player))
             return 0.0F;
 
-        return Prisons.getDestroyProgress(state, player, serverBreakHardness, TortureConfig.get().guillotine.getHardness());
+        return Prisons.getDestroyProgress(state, player, serverBreakHardness, TortureConfig.get().guillotine,
+                Prisons.isOccupied(player.level(), main));
     }
 
     /**
      * Keeps the hardness a remote server sent.
      *
-     * @param hardness the server's hardness
+     * @param hardness the server's hardnesses
      */
-    static void setServerBreakHardness(float hardness) {
+    static void setServerBreakHardness(BreakHardness hardness) {
         serverBreakHardness = hardness;
     }
 }

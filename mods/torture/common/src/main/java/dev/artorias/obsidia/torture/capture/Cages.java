@@ -4,7 +4,10 @@ import dev.artorias.obsidia.torture.block.CageBlock;
 import dev.artorias.obsidia.torture.block.CagePart;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.config.TortureConfig;
-import java.util.Set;
+import dev.artorias.obsidia.torture.entity.CageSeatEntity;
+import dev.artorias.obsidia.torture.network.s2c.BreakHardness;
+import dev.artorias.obsidia.torture.registry.ModTags;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -16,16 +19,21 @@ import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Rules of the cage as a prison on top of the shared ones ({@link Prisons}): the prisoner stands inside and the
- * door closes behind it, the shackles staying on; daylight does not burn a mob inside; a player inside can never break the cage, and anyone outside breaks
- * it with the hardness of the {@code cage.breakHardness} setting, unless {@code cage.breakable} is off.
+ * Rules of the cage as a prison on top of the shared ones ({@link Prisons}): the prisoner stands in the middle on an
+ * invisible seat ({@link CageSeatEntity}), turning but not walking, with free hands, and the door closes behind it, the
+ * shackles staying on; opening the door lets it out; daylight does not burn a mob inside; a player inside can never break the cage, and anyone outside breaks
+ * it with the hardness of the {@code cage.breakHardness} setting, or of {@code cage.occupiedBreakHardness} while a
+ * prisoner is held in it, unless {@code cage.breakable} is off.
  */
 public final class Cages {
     private static final double INNER_MARGIN = 2.0 / 16.0;
-    private static final double FLOOR = 2.0 / 16.0;
+    /**
+     * Height of the floor of a cage above its lower block, in blocks.
+     */
+    public static final double FLOOR = 2.0 / 16.0;
     private static final double ROOF = 40.5 / 16.0;
 
-    private static volatile float serverBreakHardness = Float.NaN;
+    private static volatile @Nullable BreakHardness serverBreakHardness;
 
     /**
      * Prevents instantiation; the class only holds static rules.
@@ -70,6 +78,16 @@ public final class Cages {
     }
 
     /**
+     * Tells whether an entity is held on the seat of a cage. Costs a field read and a type check.
+     *
+     * @param entity the entity
+     * @return {@code true} if it rides such a seat
+     */
+    public static boolean isCaged(Entity entity) {
+        return entity.getVehicle() instanceof CageSeatEntity;
+    }
+
+    /**
      * Tells whether an entity stands inside any cage. One block lookup.
      *
      * @param entity the entity
@@ -81,7 +99,7 @@ public final class Cages {
 
     /**
      * Returns how much of a cage a player breaks per tick: nothing from inside, otherwise vanilla's formula with the
-     * hardness of the setting ({@link Prisons#getDestroyProgress}).
+     * hardness of the setting for an empty or an occupied cage ({@link Prisons#getDestroyProgress}).
      *
      * @param state  state of the broken part
      * @param player the player
@@ -89,19 +107,84 @@ public final class Cages {
      * @return the progress per tick, 1 for a whole block
      */
     public static float getDestroyProgress(BlockState state, Player player, BlockPos pos) {
-        if (isInside(player, getLowerPos(pos, state)))
+        BlockPos lower = getLowerPos(pos, state);
+
+        if (isInside(player, lower))
             return 0.0F;
 
-        return Prisons.getDestroyProgress(state, player, serverBreakHardness, TortureConfig.get().cage.getHardness());
+        return Prisons.getDestroyProgress(state, player, serverBreakHardness, TortureConfig.get().cage,
+                Prisons.isOccupied(player.level(), lower));
     }
 
     /**
      * Keeps the hardness a remote server sent.
      *
-     * @param hardness the server's hardness
+     * @param hardness the server's hardnesses
      */
-    static void setServerBreakHardness(float hardness) {
+    static void setServerBreakHardness(BreakHardness hardness) {
         serverBreakHardness = hardness;
+    }
+
+    /**
+     * Tells whether an open cage can close: whoever stands in it, also half in the doorway, must be one living entity
+     * the cage can hold ({@link ModTags#IMPRISONABLE}, not led, not a spectator), which then goes back onto the seat
+     * ({@link #onClosed}), and nobody else may be in it while a prisoner is still seated. Otherwise the door would
+     * close through somebody. One entity search per click that would close the door.
+     *
+     * @param level level of the cage
+     * @param lower position of the lower part
+     * @return {@code true} if the door can close
+     */
+    public static boolean canClose(Level level, BlockPos lower) {
+        List<LivingEntity> inside = getStandingInside(level, lower);
+
+        if (inside.isEmpty())
+            return true;
+
+        if (inside.size() > 1 || Prisons.isOccupied(level, lower))
+            return false;
+
+        LivingEntity entity = inside.getFirst();
+
+        return !entity.isPassenger() && entity.getType().is(ModTags.IMPRISONABLE);
+    }
+
+    /**
+     * Puts whoever still stands in a cage that just closed back onto a new seat in the middle, facing the door. Runs on
+     * the server only; {@link #canClose} let the door close, so it is at most one entity the cage can hold.
+     *
+     * @param level level of the cage
+     * @param cage  block entity of the cage
+     */
+    public static void onClosed(ServerLevel level, PrisonBlockEntity cage) {
+        BlockPos lower = cage.getBlockPos();
+        List<LivingEntity> inside = getStandingInside(level, lower);
+
+        if (inside.size() != 1 || Prisons.isOccupied(level, lower))
+            return;
+
+        LivingEntity prisoner = inside.getFirst();
+
+        if (prisoner.isPassenger() || !prisoner.getType().is(ModTags.IMPRISONABLE))
+            return;
+
+        prisoner.clearFire();
+        Prisons.putOnSeat(level, prisoner, new CageSeatEntity(level, lower, cage.getBlockState().getValue(CageBlock.FACING)));
+    }
+
+    /**
+     * Returns the living entities that are not spectators and stand at least partly in a cage, the seated prisoner
+     * left out.
+     *
+     * @param level level of the cage
+     * @param lower position of the lower part
+     * @return the entities
+     */
+    private static List<LivingEntity> getStandingInside(Level level, BlockPos lower) {
+        AABB column = new AABB(lower.getX(), lower.getY(), lower.getZ(), lower.getX() + 1, lower.getY() + CageBlock.HEIGHT,
+                lower.getZ() + 1);
+
+        return level.getEntitiesOfClass(LivingEntity.class, column, entity -> !entity.isSpectator() && !isCaged(entity));
     }
 
     /**
@@ -117,7 +200,7 @@ public final class Cages {
     }
 
     /**
-     * Puts a led prisoner into a cage on the server: lets it go, puts out its fire, moves it to the middle of the floor
+     * Puts a led prisoner into a cage on the server: puts out its fire, puts it on a new seat in the middle of the floor
      * facing the door and closes the door, which every client then swings and sounds from the synced state.
      *
      * @param level    level of the cage
@@ -126,12 +209,8 @@ public final class Cages {
      * @param prisoner the led prisoner
      */
     public static void cage(ServerLevel level, PrisonBlockEntity cage, Player captor, LivingEntity prisoner) {
-        BlockPos lower = cage.getBlockPos();
-
-        prisoner.stopRiding();
         prisoner.clearFire();
-        prisoner.teleportTo(level, lower.getX() + 0.5, lower.getY() + FLOOR, lower.getZ() + 0.5, Set.of(),
-                cage.getBlockState().getValue(CageBlock.FACING).toYRot(), 0.0F);
-        Prisons.setOpen(level, cage, captor, false);
+        Prisons.seat(level, cage, captor, prisoner,
+                new CageSeatEntity(level, cage.getBlockPos(), cage.getBlockState().getValue(CageBlock.FACING)));
     }
 }

@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
  * an entity before picking it and while keeping it, so a shackled mob picks no target and drops the one it has, melee
  * and ranged alike. Shackled players are held by the shackles' own rules.
  * Also lays the drops of a prisoner dying in a guillotine in front of its basket
- * ({@link Guillotines#dropBeforeBasket}).
+ * ({@link Guillotines#dropIntoBasket}).
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
@@ -46,6 +46,6 @@ public abstract class LivingEntityMixin {
      */
     @WrapMethod(method = "dropAllDeathLoot")
     private void obsidia$dropLootBeforeBasket(ServerLevel level, DamageSource source, Operation<Void> original) {
-        Guillotines.dropBeforeBasket((LivingEntity) (Object) this, () -> original.call(level, source));
+        Guillotines.dropIntoBasket((LivingEntity) (Object) this, () -> original.call(level, source));
     }
 }

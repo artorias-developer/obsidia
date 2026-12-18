@@ -10,6 +10,7 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -353,10 +354,28 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
     }
 
     /**
-     * Opens or closes the door, unless the cage is locked ({@link Prisons#toggle}); the other parts follow through
-     * {@link #updateShape}.
+     * Lets the prisoner out when the lower part is gone.
      *
-     * @param state  unused
+     * @param state    old state of the part
+     * @param level    level of the cage
+     * @param pos      position of the part
+     * @param newState new state at the position
+     * @param moved    whether a piston moved it
+     */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+        if (!level.isClientSide && !newState.is(this) && state.getValue(PART) == CagePart.LOWER)
+            Prisons.release(level, pos);
+
+        super.onRemove(state, level, pos, newState, moved);
+    }
+
+    /**
+     * Opens or closes the door, unless the cage is locked ({@link Prisons#toggle}); the other parts follow through
+     * {@link #updateShape}. Opening lets the prisoner out once the door has swung open ({@link #tick}), so it never
+     * walks through the door still swinging.
+     *
+     * @param state  state of the used part
      * @param level  level of the cage
      * @param pos    position of the used part
      * @param player player using the cage
@@ -365,7 +384,49 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
      */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        return Prisons.toggle(level, pos, player);
+        InteractionResult result = Prisons.toggle(level, pos, player);
+
+        if (!level.isClientSide && result.consumesAction() && !state.getValue(OPEN))
+            level.scheduleTick(getMainPos(pos, state), this, CageBlockEntity.DOOR_TICKS);
+
+        return result;
+    }
+
+    /**
+     * Lets the prisoner out at the end of the opening of the door, if the door is still open.
+     *
+     * @param state  state of the lower part
+     * @param level  level of the cage
+     * @param pos    position of the lower part
+     * @param random unused
+     */
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (state.getValue(OPEN))
+            Prisons.release(level, pos);
+    }
+
+    /**
+     * Tells whether the door can close without closing through somebody ({@link Cages#canClose}).
+     *
+     * @param level  level of the cage
+     * @param prison block entity of the cage
+     * @return {@code true} if it can
+     */
+    @Override
+    public boolean canClose(Level level, PrisonBlockEntity prison) {
+        return Cages.canClose(level, prison.getBlockPos());
+    }
+
+    /**
+     * Puts whoever still stands in the cage back onto its seat ({@link Cages#onClosed}).
+     *
+     * @param level  level of the cage
+     * @param prison block entity of the cage
+     */
+    @Override
+    public void onClosed(ServerLevel level, PrisonBlockEntity prison) {
+        Cages.onClosed(level, prison);
     }
 
     /**
@@ -430,7 +491,8 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
 
     /**
      * Returns how much of the cage a player breaks per tick: nothing from inside, otherwise the hardness of the
-     * {@code cage.breakHardness} setting ({@link Cages#getDestroyProgress}).
+     * {@code cage.breakHardness} setting, or of {@code cage.occupiedBreakHardness} while someone is inside
+     * ({@link Cages#getDestroyProgress}).
      *
      * @param state  state of the broken part
      * @param player the player
