@@ -50,7 +50,6 @@ public class MantletEntity extends SiegeWeaponEntity {
             .seat(9.0 / ModelUnits.PIXELS_PER_BLOCK, 0.6, -6.0 / ModelUnits.PIXELS_PER_BLOCK)
             .cameraOffset(6.0 / ModelUnits.PIXELS_PER_BLOCK, 0, 5.0 / ModelUnits.PIXELS_PER_BLOCK)
             .maxHealth(200)
-            .breakHardness(3)
             .build();
 
     /**
