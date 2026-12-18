@@ -6,10 +6,12 @@ import com.mojang.math.Axis;
 import dev.artorias.obsidia.core.client.mixin.ModelPartAccessor;
 import dev.artorias.obsidia.core.client.render.EntityLegs;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
+import dev.artorias.obsidia.torture.capture.Gallows;
 import dev.artorias.obsidia.torture.capture.Guillotines;
 import dev.artorias.obsidia.torture.capture.Shackles;
 import mod.azure.azurelib.model.AzBakedModel;
 import mod.azure.azurelib.model.cache.AzBakedModelCache;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -21,6 +23,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -34,7 +37,9 @@ import java.util.List;
  * The leg is found by its shape in any humanoid model ({@link EntityLegs}). The cuff turns with it and is as wide as the
  * leg needs, standing out of boots and leggings. The ball lies on the ground behind the foot at the length of the
  * chain, so it is dragged along by every step; a sitting entity holds it on its lap, where it does not stick out of a
- * boat or minecart, and on an entity lying face down on a guillotine it hangs straight down from the foot. Everything follows from the pose of the model in this frame, so every player sees the same. A model
+ * boat or minecart, on an entity lying face down on a guillotine it hangs straight down from the foot, and on one hanged
+ * on a gallows it hangs plumb down from the cuff however the body swings; on one standing on the stool of a gallows it
+ * hangs down just behind the back edge of the stool. Everything follows from the pose of the model in this frame, so every player sees the same. A model
  * whose legs cannot be found, an invisible entity and entities drawn by other renderers (e.g. GeckoLib ones) show no
  * shackles. An entity without shackles costs one attribute lookup per frame.
  *
@@ -76,10 +81,12 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
     public static final float BALL_SIDE = 1.0F;
 
     private static final float SITTING_LEG_PITCH = -1.0F;
+    private static final float STOOL_HALF_DEPTH = 3.5F;
     private static final Vector3f CHAIN_AXIS = new Vector3f(0.0F, 0.0F, 1.0F);
     private static final Quaternionf ROTATION = new Quaternionf();
     private static final Vector3f ANCHOR = new Vector3f();
     private static final Vector3f BALL = new Vector3f();
+    private static final Matrix3f TO_MODEL = new Matrix3f();
     @Nullable
     private static Parts parts;
 
@@ -138,7 +145,7 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
         poseStack.pushPose();
         EntityLegs.applyBodyPose(poseStack, model);
         draw(poseStack, buffer, packedLight, LivingEntityRenderer.getOverlayCoords(entity, 0.0F), shackles, leg, EntityLegs.armorGap(entity),
-             Guillotines.isHeld(entity));
+             Guillotines.isHeld(entity), Gallows.isHanged(entity), Gallows.isHeld(entity));
         poseStack.popPose();
     }
 
@@ -184,7 +191,7 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
     /**
      * Draws the cuff and the lock on the leg, then the chain and the ball from where the chain leaves the cuff. On a
      * sitting entity, whose leg points forward, the cuff is turned round, so the chain leaves it upwards to the lap; on
-     * an entity lying face down, so the chain leaves it downwards.
+     * an entity lying face down, so the chain leaves it downwards. On a hanged entity the ball hangs plumb down.
      *
      * @param poseStack pose stack in model pixels
      * @param buffer    vertex buffer
@@ -194,9 +201,11 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
      * @param leg       the leg
      * @param gap       how far armor stands out of the leg
      * @param lying     whether the entity lies face down on a guillotine
+     * @param hanged    whether the entity hangs on a gallows with the stool kicked away
+     * @param onStool   whether the entity is held by a gallows, standing on its stool unless hanged
      */
     private static void draw(PoseStack poseStack, VertexConsumer buffer, int light, int overlay, Parts shackles, EntityLegs.Leg leg, float gap,
-                             boolean lying) {
+                             boolean lying, boolean hanged, boolean onStool) {
         ModelPart part = leg.part();
         ModelPart.Cube cube = ((ModelPartAccessor) (Object) part).obsidia$getCubes().get(0);
         boolean sitting = !lying && part.xRot < SITTING_LEG_PITCH;
@@ -229,7 +238,13 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
         shackles.lock().draw(poseStack.last(), buffer, light, overlay);
         poseStack.popPose();
 
-        placeBall(sitting, lying, y + cube.maxY);
+        if (hanged)
+            BALL.set(0.0F, -1.0F, 0.0F).rotateX(Minecraft.getInstance().gameRenderer.getMainCamera().getXRot() * Mth.DEG_TO_RAD)
+                    .mul(TO_MODEL.set(poseStack.last().normal()).invert()).normalize(BALL_DISTANCE);
+        else if (onStool)
+            hangBehindStool();
+        else
+            placeBall(sitting, lying, y + cube.maxY);
 
         poseStack.pushPose();
         poseStack.translate(ANCHOR.x, ANCHOR.y, ANCHOR.z);
@@ -267,6 +282,17 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
         float side = Mth.clamp(sitting ? -ANCHOR.x : -BALL_SIDE, -reach, reach);
 
         BALL.set(side, down, Mth.sqrt(Math.max(0.0F, reach * reach - side * side)));
+    }
+
+    /**
+     * Puts into {@link #BALL} the ball of an entity standing on the stool of a gallows: hanging down behind the back edge
+     * of the stool, just touching it, measured from {@link #ANCHOR} at the length of the chain. The stool, measured in
+     * the pixels of the world, is brought to the pixels of the model by the scale the renderer draws the entity with.
+     */
+    private static void hangBehindStool() {
+        float back = Mth.clamp(STOOL_HALF_DEPTH / PrisonerParts.getScale() + BALL_RADIUS - ANCHOR.z, 0.0F, BALL_DISTANCE);
+
+        BALL.set(0.0F, Mth.sqrt(BALL_DISTANCE * BALL_DISTANCE - back * back), back);
     }
 
     /**

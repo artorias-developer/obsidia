@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * Keeps the hands of the own player busy while a pillory or a guillotine holds them, like vanilla does while rowing a boat: no clicks, no
+ * Keeps the hands of the own player busy while a pillory, a guillotine or a gallows holds them, like vanilla does while rowing a boat: no clicks, no
  * swings, and the hands are lowered out of view.
  */
 @Mixin(LocalPlayer.class)

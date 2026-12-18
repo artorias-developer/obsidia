@@ -55,4 +55,15 @@ public class CageBlockEntity extends PrisonBlockEntity {
 
         return isOpen() ? moved : 1.0F - moved;
     }
+
+    /**
+     * The door swings over {@link #DOOR_TICKS} both ways.
+     *
+     * @param open unused
+     * @return {@link #DOOR_TICKS}
+     */
+    @Override
+    protected int getMoveTicks(boolean open) {
+        return DOOR_TICKS;
+    }
 }
