@@ -12,7 +12,6 @@ import dev.artorias.obsidia.torture.capture.Lock;
 import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.capture.Shackles;
 import dev.artorias.obsidia.torture.registry.ModBlocks;
-import dev.artorias.obsidia.torture.registry.ModTags;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -28,6 +27,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -48,13 +48,12 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Subcommands of {@link TortureTestCommand} that show every prison with every mob it takes.
  * {@code /obsidia_torture spawn <cage|pillory|guillotine|gallows|all>} places one prison, locked if it has a lock, with a
- * shackled prisoner for each mob that can be imprisoned in front of the player, {@code all} one kind behind the other, and
- * gives the player one key for all of them. {@code /obsidia_torture clear} removes the placed mobs in the loaded chunks of the player's level and every
+ * shackled prisoner for each mob that can be imprisoned in a square in front of the player, {@code all} one square of each
+ * kind, the cages and the pillories side by side, the guillotines and the gallows behind them, and gives the player one key for all of them. {@code /obsidia_torture clear} removes the placed mobs in the loaded chunks of the player's level and every
  * prison around the player, also single parts left of one.
  */
 final class PrisonTestCommand {
     private static final String PRISONER_TAG = "obsidia_torture.test_prisoner";
-    private static final int COLUMNS = 6;
     private static final int SPACING = 3;
     private static final int START_DISTANCE = 4;
     private static final int GROUP_GAP = 2;
@@ -64,6 +63,7 @@ final class PrisonTestCommand {
             state -> state.setValue(GuillotineBlock.BLADE, GuillotineBlade.UP));
     private static final Kind GALLOWS = new Kind("gallows", ModBlocks.GALLOWS, -2, UnaryOperator.identity());
     private static final List<Kind> KINDS = List.of(CAGE, PILLORY, GUILLOTINE, GALLOWS);
+    private static final List<List<Kind>> ALL_LAYOUT = List.of(List.of(CAGE, PILLORY), List.of(GUILLOTINE, GALLOWS));
 
     /**
      * Prevents instantiation; the class only holds the static subcommands.
@@ -80,10 +80,10 @@ final class PrisonTestCommand {
         LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal("spawn");
 
         for (Kind kind : KINDS) {
-            command.then(Commands.literal(kind.name()).executes(context -> spawn(context, List.of(kind))));
+            command.then(Commands.literal(kind.name()).executes(context -> spawn(context, List.of(List.of(kind)))));
         }
 
-        return command.then(Commands.literal("all").executes(context -> spawn(context, KINDS)));
+        return command.then(Commands.literal("all").executes(context -> spawn(context, ALL_LAYOUT)));
     }
 
     /**
@@ -96,35 +96,47 @@ final class PrisonTestCommand {
     }
 
     /**
-     * Places the prisons of the given kinds with their prisoners, in rows of {@value #COLUMNS} centred in front of the
-     * player and facing them, one kind behind the other, and gives the player the key of their common lock.
+     * Places the prisons with their prisoners in squares in front of the player, one square of each kind, facing the
+     * player, and gives the player the key of their common lock. A square has as many columns as rows (the square root
+     * of the number of prisoners, rounded up), {@value #SPACING} blocks apart. The squares follow a layout of rows, each
+     * row of kinds side by side: rows start {@value #START_DISTANCE} blocks in front of the player, each right behind the
+     * deepest square of the row before, squares go to the right, each right after the one before, all
+     * {@value #GROUP_GAP} blocks apart.
      *
      * @param context command context
-     * @param kinds   kinds of prisons to place
+     * @param layout  rows of kinds of prisons to place
      * @return number of prisons placed with a prisoner
      * @throws CommandSyntaxException when the command is not run by a player
      */
-    private static int spawn(CommandContext<CommandSourceStack> context, List<Kind> kinds) throws CommandSyntaxException {
+    private static int spawn(CommandContext<CommandSourceStack> context, List<List<Kind>> layout) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
         Direction forward = player.getDirection();
         Lock lock = new Lock(UUID.randomUUID(), TortureTestCommand.DEFAULT_NAME);
-        int ahead = START_DISTANCE;
+        int rowAhead = START_DISTANCE;
         int placed = 0;
 
-        for (Kind kind : kinds) {
-            List<Mob> prisoners = createPrisoners(player.serverLevel());
+        for (List<Kind> row : layout) {
+            int side = 0;
+            int rowDepth = 0;
 
-            for (int i = 0; i < prisoners.size(); i++) {
-                int side = i % COLUMNS * SPACING - (COLUMNS - 1) * SPACING / 2;
-                BlockPos column = player.blockPosition()
-                        .relative(forward, ahead + i / COLUMNS * SPACING)
-                        .relative(forward.getClockWise(), side);
+            for (Kind kind : row) {
+                List<Mob> prisoners = createPrisoners(player.serverLevel(), kind);
+                int columns = Mth.ceil(Math.sqrt(prisoners.size()));
 
-                if (place(player, kind, column, prisoners.get(i), lock))
-                    placed++;
+                for (int i = 0; i < prisoners.size(); i++) {
+                    BlockPos column = player.blockPosition()
+                            .relative(forward, rowAhead + i / columns * SPACING)
+                            .relative(forward.getClockWise(), side + i % columns * SPACING);
+
+                    if (place(player, kind, column, prisoners.get(i), lock))
+                        placed++;
+                }
+
+                rowDepth = Math.max(rowDepth, Mth.ceil((double) prisoners.size() / Math.max(columns, 1)) * SPACING + GROUP_GAP);
+                side += columns * SPACING + GROUP_GAP;
             }
 
-            ahead += (prisoners.size() + COLUMNS - 1) / COLUMNS * SPACING + GROUP_GAP;
+            rowAhead += rowDepth;
         }
 
         if (placed > 0)
@@ -137,16 +149,17 @@ final class PrisonTestCommand {
     }
 
     /**
-     * Creates one mob of every type that can be imprisoned, not added to the level yet. Types that are no mobs, like
-     * the player, are left out.
+     * Creates one mob of every type the kind of prison can hold ({@link PrisonBlock#getPrisoners}), not added to the
+     * level yet. Types that are no mobs, like the player, are left out.
      *
      * @param level level of the mobs
+     * @param kind  kind of prison
      * @return the mobs, in the order of the tag
      */
-    private static List<Mob> createPrisoners(ServerLevel level) {
+    private static List<Mob> createPrisoners(ServerLevel level, Kind kind) {
         List<Mob> prisoners = new ArrayList<>();
 
-        for (Holder<EntityType<?>> type : BuiltInRegistries.ENTITY_TYPE.getTagOrEmpty(ModTags.IMPRISONABLE)) {
+        for (Holder<EntityType<?>> type : BuiltInRegistries.ENTITY_TYPE.getTagOrEmpty(((PrisonBlock) kind.block()).getPrisoners())) {
             if (type.value().create(level) instanceof Mob mob)
                 prisoners.add(mob);
         }

@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.torture.capture;
 
 import dev.artorias.obsidia.core.api.ObsidiaNetworking;
+import dev.artorias.obsidia.core.api.PlayerReach;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.network.s2c.LockpickResultPayload;
 import dev.artorias.obsidia.torture.registry.ModItems;
@@ -20,8 +21,8 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Picking a lock with a lockpick: a shackled player picks their own shackles, a player inside a locked cage picks its
- * door. The minigame runs on the picker's screen, but only the server knows the right angle of the pick, chosen at
+ * Picking a lock with a lockpick: a shackled player picks their own shackles, any player picks a locked prison block
+ * (a cage, also from inside, a pillory or a guillotine) in reach. The minigame runs on the picker's screen, but only the server knows the right angle of the pick, chosen at
  * random for each attempt to pick: the client sends a turn at an angle, the server answers how far the lock turns there
  * (fully within {@link #TOLERANCE} degrees of the right angle, less and less up to {@link #FALLOFF} beyond), and the
  * client's release of the turn is judged by the server's clock: a full turn held for {@link #TURN_TICKS} opens the lock,
@@ -58,6 +59,7 @@ public final class Lockpicking {
     public static final float FALLOFF = 45.0F;
 
     private static final int MILLIS_PER_TICK = 50;
+    private static final double REACH_MARGIN = 1.0;
     private static final float TURN_VOLUME = 0.6F;
     private static final float TURN_PITCH = 1.6F;
     private static final float BREAK_VOLUME = 0.8F;
@@ -90,15 +92,15 @@ public final class Lockpicking {
      *
      * @param player the picker
      * @param hand   hand holding the lockpick
-     * @param cage   position of the lower half of the picked cage, or {@code null} for the picker's shackles
+     * @param lock   position of the clicked part of the picked prison block, or {@code null} for the picker's shackles
      */
-    public static void start(Player player, InteractionHand hand, @Nullable BlockPos cage) {
+    public static void start(Player player, InteractionHand hand, @Nullable BlockPos lock) {
         if (player.level().isClientSide) {
             screen.run();
             return;
         }
 
-        SESSIONS.put(player.getUUID(), new Session(hand, cage, player.getRandom().nextFloat() * MAX_ANGLE));
+        SESSIONS.put(player.getUUID(), new Session(hand, lock, player.getRandom().nextFloat() * MAX_ANGLE));
     }
 
     /**
@@ -184,8 +186,9 @@ public final class Lockpicking {
     }
 
     /**
-     * Returns the picker's session if the lock can still be picked: the picker is alive, not held by a pillory or a guillotine and holds a lockpick in the
-     * session's hand, and is still shackled, or still inside the locked cage. Otherwise ends it and closes the screen.
+     * Returns the picker's session if the lock can still be picked: the picker is alive, not held by a pillory or a
+     * guillotine and holds a lockpick in the session's hand, and is still shackled, or the prison block is still locked
+     * and in reach. Otherwise ends it and closes the screen.
      *
      * @param player the picker
      * @return the session, or {@code null}
@@ -200,12 +203,12 @@ public final class Lockpicking {
 
         boolean valid = player.isAlive() && !Prisons.isHeld(player) && player.getItemInHand(session.hand).is(ModItems.LOCKPICK);
 
-        if (valid && session.cage == null) {
+        if (valid && session.lock == null) {
             valid = Shackles.isShackled(player);
         } else if (valid) {
-            PrisonBlockEntity cage = Prisons.getPrison(player.level(), session.cage);
+            PrisonBlockEntity prison = Prisons.getPrison(player.level(), session.lock);
 
-            valid = cage != null && cage.isLocked() && Cages.isInside(player, session.cage);
+            valid = prison != null && prison.isLocked() && PlayerReach.canReachBlock(player, session.lock, REACH_MARGIN);
         }
 
         if (valid)
@@ -217,7 +220,7 @@ public final class Lockpicking {
     }
 
     /**
-     * Opens the picked lock: the shackles come off and go to the picker still bound, or the cage is unlocked.
+     * Opens the picked lock: the shackles come off and go to the picker still bound, or the prison block is unlocked.
      *
      * @param player  the picker
      * @param session the session
@@ -225,13 +228,13 @@ public final class Lockpicking {
     private static void open(ServerPlayer player, Session session) {
         SESSIONS.remove(player.getUUID());
 
-        if (session.cage == null) {
+        if (session.lock == null) {
             Shackles.releaseByPick(player);
         } else {
-            PrisonBlockEntity cage = Prisons.getPrison(player.level(), session.cage);
+            PrisonBlockEntity prison = Prisons.getPrison(player.level(), session.lock);
 
-            if (cage != null)
-                cage.setLocked(false);
+            if (prison != null)
+                prison.setLocked(false);
         }
 
         send(player, LockpickResultPayload.Result.OPENED, 1.0F);
@@ -309,7 +312,7 @@ public final class Lockpicking {
      */
     private static final class Session {
         private final InteractionHand hand;
-        private final @Nullable BlockPos cage;
+        private final @Nullable BlockPos lock;
         private final float right;
         private long turnStart = -1;
         private float reach;
@@ -319,12 +322,12 @@ public final class Lockpicking {
          * Creates a session.
          *
          * @param hand  hand holding the lockpick
-         * @param cage  position of the lower half of the picked cage, or {@code null} for the picker's shackles
+         * @param lock  position of the clicked part of the picked prison block, or {@code null} for the picker's shackles
          * @param right the right angle of the pick
          */
-        private Session(InteractionHand hand, @Nullable BlockPos cage, float right) {
+        private Session(InteractionHand hand, @Nullable BlockPos lock, float right) {
             this.hand = hand;
-            this.cage = cage;
+            this.lock = lock;
             this.right = right;
         }
     }

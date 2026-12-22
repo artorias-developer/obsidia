@@ -7,6 +7,7 @@ import java.util.List;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
@@ -17,7 +18,8 @@ import org.jetbrains.annotations.Nullable;
  * model after vanilla posed it, every frame and for every entity the same way, from the sizes of the pillory's model, so
  * every player sees the same; only the head turns, within the room it has. Humanoid models and the villager and illager
  * ones have the needed parts under the names vanilla gives them; crossed arms are opened where the model has separate
- * ones and otherwise bend with the body. All of it costs a held entity only: vanilla's poses are restored after drawing,
+ * ones and otherwise bend with the body. A four-legged model (the creeper, its neck at the bottom of the neck hole
+ * already) stands upright right behind the boards at its own height instead ({@link #standBehind}). All of it costs a held entity only: vanilla's poses are restored after drawing,
  * since the model is shared by every entity of the renderer.
  */
 public final class PilloryPose {
@@ -59,6 +61,12 @@ public final class PilloryPose {
             return;
 
         float scale = PrisonerParts.getScale();
+
+        if (parts.isFourLegged()) {
+            standBehind(parts, scale);
+            return;
+        }
+
         float lift = model instanceof PlayerModel<?> && entity.isCrouching() ? CROUCH_DROP / scale * entity.getScale() : 0.0F;
         float ground = GROUND - lift;
         float neck = ground - HOLES_HEIGHT / scale;
@@ -92,6 +100,34 @@ public final class PilloryPose {
         }
 
         PrisonerParts.copyToOuterParts(model);
+    }
+
+    /**
+     * Poses a four-legged model: at the heights of its rest pose, the body upright with its front against the back of
+     * the boards, the legs under it moved back with it and the front ones further back until they stand behind the
+     * boards and their cross beam, the head in front of the boards over the neck hole; only the head turns, within the
+     * room it has.
+     *
+     * @param parts parts of the model, four-legged, with a body
+     * @param scale size of a model pixel in world pixels
+     */
+    private static void standBehind(PrisonerParts parts, float scale) {
+        ModelPart body = parts.body();
+        float boards = (FORWARD + BOARD_FRONT) / scale;
+        float shift = boards - PrisonerParts.front(body) - body.getInitialPose().z;
+
+        place(body, body.getInitialPose().x, body.getInitialPose().y, body.getInitialPose().z + shift, 0.0F);
+
+        placeLegBehind(parts.rightLeg(), shift, boards);
+        placeLegBehind(parts.leftLeg(), shift, boards);
+        placeLegBehind(parts.rightHindLeg(), shift, boards);
+        placeLegBehind(parts.leftHindLeg(), shift, boards);
+
+        if (parts.head() != null) {
+            parts.head().z = (FORWARD - BOARD_FRONT) / scale - HEAD_HALF_DEPTH;
+            parts.head().xRot = Mth.clamp(parts.head().xRot, MAX_HEAD_UP, MAX_HEAD_DOWN);
+            parts.head().yRot = Mth.clamp(parts.head().yRot, -MAX_HEAD_TURN, MAX_HEAD_TURN);
+        }
     }
 
     /**
@@ -141,6 +177,23 @@ public final class PilloryPose {
     private static void placeLeg(@Nullable ModelPart leg, float y, float z) {
         if (leg != null)
             place(leg, leg.x, y, z, 0.0F);
+    }
+
+    /**
+     * Stands a leg of a four-legged model upright at its rest height, moved back with the body and at least behind the
+     * boards.
+     *
+     * @param leg    the leg, or {@code null}
+     * @param shift  how far the body moved back, in model pixels
+     * @param boards depth of the back of the boards
+     */
+    private static void placeLegBehind(@Nullable ModelPart leg, float shift, float boards) {
+        if (leg == null)
+            return;
+
+        PartPose rest = leg.getInitialPose();
+
+        place(leg, rest.x, rest.y, Math.max(rest.z + shift, boards - PrisonerParts.front(leg)), 0.0F);
     }
 
     /**

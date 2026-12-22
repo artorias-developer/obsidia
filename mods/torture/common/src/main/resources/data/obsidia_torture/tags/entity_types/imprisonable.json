@@ -17,6 +17,7 @@
     "minecraft:illusioner",
     "minecraft:villager",
     "minecraft:wandering_trader",
-    "minecraft:witch"
+    "minecraft:witch",
+    "minecraft:creeper"
   ]
 }

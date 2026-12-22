@@ -16,12 +16,15 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Pose of a prisoner held by a guillotine: lying face down on the bench, the body straight in its rest pose, the arms
  * along it, the neck in the hole of the boards under the blade ({@link GuillotineSeatEntity#getNeck}) and the head over
  * the basket. The whole model is turned forward around its neck, every frame and for every entity the same way, so every
- * player sees the same; only the head turns, within the room the boards leave. When the blade has killed the prisoner,
+ * player sees the same; only the head turns, within the room the boards leave. A four-legged model (the creeper) has its
+ * front legs moved back in line with the body, so they lie on the bench with it instead of reaching into it, and its
+ * hind legs on top of them. When the blade has killed the prisoner,
  * its head is not drawn while it dies. All of it costs a held entity only: vanilla's poses are restored after drawing,
  * since the model is shared by every entity of the renderer.
  */
@@ -62,6 +65,11 @@ public final class GuillotinePose {
 
         if (head != null)
             head.setRotation(nod, turn, 0.0F);
+
+        if (parts.isFourLegged() && parts.body() != null) {
+            alignWithBody(parts.rightLeg(), parts.body());
+            alignWithBody(parts.leftLeg(), parts.body());
+        }
 
         PrisonerParts.copyToOuterParts(model);
 
@@ -122,6 +130,17 @@ public final class GuillotinePose {
 
         if (parts.head() != null && isBeheaded(entity))
             setHeadVisible(model, parts.head(), true);
+    }
+
+    /**
+     * Moves a front leg of a four-legged model in its rest pose so that its front is flush with the front of the body.
+     *
+     * @param leg  the leg, or {@code null}
+     * @param body the body
+     */
+    private static void alignWithBody(@Nullable ModelPart leg, ModelPart body) {
+        if (leg != null)
+            leg.z = body.z + PrisonerParts.front(body) - PrisonerParts.front(leg);
     }
 
     /**

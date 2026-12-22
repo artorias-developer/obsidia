@@ -4,14 +4,17 @@ import dev.artorias.obsidia.torture.block.entity.CageBlockEntity;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.Cages;
 import dev.artorias.obsidia.torture.capture.Prisons;
+import dev.artorias.obsidia.torture.registry.ModTags;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -425,6 +428,16 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
     }
 
     /**
+     * Returns the entities a cage can hold.
+     *
+     * @return {@link ModTags#CAGEABLE}
+     */
+    @Override
+    public TagKey<EntityType<?>> getPrisoners() {
+        return ModTags.CAGEABLE;
+    }
+
+    /**
      * Tells whether someone else is inside ({@link Cages#getFailure}).
      *
      * @param prison   block entity of the cage
@@ -448,18 +461,6 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
     @Override
     public void imprison(ServerLevel level, PrisonBlockEntity prison, Player captor, LivingEntity prisoner) {
         Cages.cage(level, prison, captor, prisoner);
-    }
-
-    /**
-     * The lock is picked from inside only.
-     *
-     * @param player the player
-     * @param main   position of the lower part
-     * @return {@code true} for a player inside
-     */
-    @Override
-    public boolean canPick(Player player, BlockPos main) {
-        return Cages.isInside(player, main);
     }
 
     /**

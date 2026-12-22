@@ -21,7 +21,8 @@ import org.joml.Vector3f;
  * looking ahead, as the noose around its neck holds it. Once the stool is kicked away the whole body swings with the
  * noose around the bottom of the beam ({@link GallowsBlockEntity#getSwing}), every frame and for every entity the same
  * way, so every player sees the same, and a living hanged entity struggles with its legs and arms
- * ({@link #apply}). The size of the head as drawn is noted on the seat
+ * ({@link #apply}); a four-legged model (the creeper) kicks with its hind legs too, and while it stands on the stool
+ * its legs are drawn together under the body, so they stand on it. The size of the head as drawn is noted on the seat
  * ({@link GallowsSeatEntity#setHead}), so the gallows fits its noose to it. All of it costs a held entity only: vanilla's
  * poses are restored after drawing, since the model is shared by every entity of the renderer.
  */
@@ -81,6 +82,13 @@ public final class GallowsPose {
 
         parts.resetPose();
 
+        if (parts.isFourLegged() && !Gallows.isHanged(entity)) {
+            standOnStool(parts.rightLeg(), true);
+            standOnStool(parts.leftLeg(), true);
+            standOnStool(parts.rightHindLeg(), false);
+            standOnStool(parts.leftHindLeg(), false);
+        }
+
         if (seat.getPrison() instanceof GallowsBlockEntity gallows)
             struggle(parts, gallows, entity, partialTick);
 
@@ -88,7 +96,8 @@ public final class GallowsPose {
     }
 
     /**
-     * Moves the legs and the arms of a hanged entity by its struggle, from its rest pose.
+     * Moves the legs and the arms of a hanged entity by its struggle, from its rest pose; the hind legs of a
+     * four-legged model kick crosswise to the front ones.
      *
      * @param parts       parts of its model in their rest pose
      * @param gallows     the gallows it hangs from
@@ -110,11 +119,25 @@ public final class GallowsPose {
         turn(parts.rightLeg(), burst * LEG_KICK * Mth.sin(kick), burst * LEG_SPREAD * wave(seconds, SPREAD_HERTZ, phase));
         turn(parts.leftLeg(), burst * LEG_KICK * Mth.sin(kick + offset),
                 -burst * LEG_SPREAD * wave(seconds, SPREAD_HERTZ, phase + offset));
+        turn(parts.rightHindLeg(), burst * LEG_KICK * Mth.sin(kick + offset), burst * LEG_SPREAD * wave(seconds, SPREAD_HERTZ, phase + offset));
+        turn(parts.leftHindLeg(), burst * LEG_KICK * Mth.sin(kick), -burst * LEG_SPREAD * wave(seconds, SPREAD_HERTZ, phase));
         turn(parts.rightArm(), -burst * ARM_RAISE * wave(seconds, ARM_HERTZ, phase * PHASE_ARMS),
                 burst * ARM_FLAIL * wave(seconds, FLAIL_HERTZ, phase));
         turn(parts.leftArm(), -burst * ARM_RAISE * wave(seconds, ARM_HERTZ, phase * PHASE_ARMS + offset),
                 -burst * ARM_FLAIL * wave(seconds, FLAIL_HERTZ, phase + offset));
         turn(parts.crossedArms(), -burst * CROSSED_ARMS * wave(seconds, ARM_HERTZ, phase), 0.0F);
+    }
+
+    /**
+     * Moves a leg of a four-legged model standing on the stool to the middle of the stool (the origin of the model): a
+     * front leg with its back, a hind leg with its front there, so the legs meet under the body and stand on the stool.
+     *
+     * @param leg   the leg, or {@code null}
+     * @param front whether it is a front leg
+     */
+    private static void standOnStool(@Nullable ModelPart leg, boolean front) {
+        if (leg != null)
+            leg.z = front ? -PrisonerParts.back(leg) : -PrisonerParts.front(leg);
     }
 
     /**

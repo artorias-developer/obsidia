@@ -11,6 +11,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
@@ -22,7 +23,7 @@ import net.minecraft.world.InteractionResultHolder;
 
 /**
  * Fabric initializer of Obsidia Torture: runs the common initialization, then hooks the rules of the shackles
- * ({@link Shackles}) into the entity interaction, attack, death, mob conversion and player copy events, and sends the
+ * ({@link Shackles}) into the entity interaction, attack, death, mob conversion, player copy and entity load events, and sends the
  * break hardness of the prison blocks to every joining player ({@link Prisons#onJoin}), lands the delayed hits of whips ({@link WhipStrikes#tick}); in the development environment it adds the
  * test command ({@link TortureTestCommand}).
  */
@@ -53,6 +54,7 @@ public class ObsidiaTortureFabric implements ModInitializer {
         });
         ServerLivingEntityEvents.MOB_CONVERSION.register((previous, converted, keepEquipment) -> Shackles.onConversion(previous, converted));
         ServerPlayerEvents.COPY_FROM.register(Shackles::onPlayerCopied);
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> Shackles.onLoad(entity));
         ServerTickEvents.END_SERVER_TICK.register(WhipStrikes::tick);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> Prisons.onJoin(handler.player));
 
