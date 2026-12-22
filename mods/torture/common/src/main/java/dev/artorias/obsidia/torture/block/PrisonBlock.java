@@ -2,8 +2,11 @@ package dev.artorias.obsidia.torture.block;
 
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.Prisons;
+import dev.artorias.obsidia.torture.registry.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -33,6 +36,15 @@ public interface PrisonBlock {
     String getLockedMessage();
 
     /**
+     * Returns the entities the block can hold.
+     *
+     * @return {@link ModTags#IMPRISONABLE} by default
+     */
+    default TagKey<EntityType<?>> getPrisoners() {
+        return ModTags.IMPRISONABLE;
+    }
+
+    /**
      * Tells whether the block can be bound to a key and locked.
      *
      * @return {@code true} by default
@@ -60,15 +72,6 @@ public interface PrisonBlock {
      * @param prisoner the led prisoner
      */
     void imprison(ServerLevel level, PrisonBlockEntity prison, Player captor, LivingEntity prisoner);
-
-    /**
-     * Tells whether a player is where they can pick the lock of the block with a lockpick.
-     *
-     * @param player the player
-     * @param main   position of the main part
-     * @return {@code true} if the lock can be picked
-     */
-    boolean canPick(Player player, BlockPos main);
 
     /**
      * Tells whether the open block can close now. Asked on both sides before a click closes it.

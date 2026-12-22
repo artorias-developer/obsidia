@@ -73,11 +73,11 @@ public class PilloryBlock extends HorizontalDirectionalBlock implements EntityBl
             {-13.75, 0, -8, -9.75, 3, 8},
             {9.75, 0, -8, 13.75, 3, 8},
             {-9.75, 0.5, -1, 9.75, 2.5, 1},
-            {-13.5, 3, -1.75, -10, 20, 1.75},
-            {10, 3, -1.75, 13.5, 20, 1.75},
+            {-13.25, 3, -1.5, -10.25, 20, 1.5},
+            {10.25, 3, -1.5, 13.25, 20, 1.5},
             {-10, 14, -1, 10, 20, 1}
     };
-    private static final double[] UPPER_BOARD = {-13.5, 20, -1.75, 13.5, 26.5, 1.75};
+    private static final double[] UPPER_BOARD = {-13.25, 20, -1, 13.25, 26, 1};
 
     private final Map<BlockState, VoxelShape> shapes = new HashMap<>();
 
@@ -443,18 +443,6 @@ public class PilloryBlock extends HorizontalDirectionalBlock implements EntityBl
     @Override
     public void imprison(ServerLevel level, PrisonBlockEntity prison, Player captor, LivingEntity prisoner) {
         Pillories.hold(level, prison, captor, prisoner);
-    }
-
-    /**
-     * Nobody picks the lock: the hands of the prisoner are held by the boards.
-     *
-     * @param player unused
-     * @param main   unused
-     * @return always {@code false}
-     */
-    @Override
-    public boolean canPick(Player player, BlockPos main) {
-        return false;
     }
 
     /**

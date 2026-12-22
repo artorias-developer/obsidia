@@ -1,9 +1,11 @@
 package dev.artorias.obsidia.torture.capture;
 
 import dev.artorias.obsidia.core.api.FailureMessage;
+import dev.artorias.obsidia.core.registry.CoreTags;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.config.ShacklesConfig;
 import dev.artorias.obsidia.torture.config.TortureConfig;
+import dev.artorias.obsidia.torture.entity.PrisonSeatEntity;
 import dev.artorias.obsidia.torture.menu.MobEquipmentContainer;
 import dev.artorias.obsidia.torture.menu.SearchMenu;
 import dev.artorias.obsidia.torture.registry.ModAttachments;
@@ -12,8 +14,11 @@ import dev.artorias.obsidia.torture.registry.ModItems;
 import dev.artorias.obsidia.torture.registry.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
@@ -22,6 +27,7 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -35,7 +41,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Rules of the shackles: putting them on, taking them off with the key, and what happens to them on death, on mob
- * conversion and when a player is recreated alive. Everything runs once per event (a click, a death), nothing per tick.
+ * conversion, when a player is recreated alive, when an entity is loaded and when the slowdown setting changes.
+ * Everything runs once per event (a click, a death, a load), nothing per tick.
  * <p>
  * A shackled entity carries a {@link ShackledState} (server only, saved with it) and permanent attribute modifiers
  * with the fixed id {@link #MODIFIER_ID}, which vanilla saves and sends to every client tracking it: walking speed
@@ -76,7 +83,8 @@ public final class Shackles {
      * trades). Shackles bound to a lock go on a target of {@code obsidia_torture:shackleable}. A click with the main
      * hand on a shackled target is always taken: a bound key of its lock takes the shackles off, another key fails,
      * an empty hand while sneaking opens the search menu ({@link SearchMenu}), anything else starts or stops leading
-     * it, whoever clicks ({@link Leading}); a click on the prisoner one leads
+     * it, whoever clicks ({@link Leading}); a click on an unshackled prisoner held on a seat of a prison block
+     * ({@link PrisonSeatEntity}) is consumed without anything, so vanilla does not trade with it; a click on the prisoner one leads
      * with a prison block in reach behind it starts putting the prisoner in instead ({@link Prisons#onPrisonClick}), since the
      * prisoner in front would hide the block from the click. A captor's click on a vehicle with a passenger seat asks
      * whether to seat the prisoner ({@link Seats#onVehicleClick}). A client knows the items, the tags,
@@ -114,8 +122,12 @@ public final class Shackles {
         ItemStack stack = player.getItemInHand(hand);
         Lock lock = stack.get(ModDataComponents.LOCK);
 
-        if (!isShackled(target))
-            return lock != null && stack.is(ModItems.SHACKLES) ? tryShackle(player, hand, stack, lock, target) : InteractionResult.PASS;
+        if (!isShackled(target)) {
+            if (lock != null && stack.is(ModItems.SHACKLES))
+                return tryShackle(player, hand, stack, lock, target);
+
+            return target.getVehicle() instanceof PrisonSeatEntity ? InteractionResult.CONSUME : InteractionResult.PASS;
+        }
 
         if (hand != InteractionHand.MAIN_HAND)
             return InteractionResult.PASS;
@@ -251,14 +263,18 @@ public final class Shackles {
     }
 
     /**
-     * Puts shackles of a lock on a target with the current slowdown, without any check. Runs on the server.
+     * Puts shackles of a lock on a target with the current slowdown, without any check, and removes the effects that
+     * bind its legs ({@link CoreTags#LEG_BINDINGS}, like the ropes of a siege bola). Runs on the server.
      *
      * @param target the target, not shackled yet
      * @param lock   lock of the shackles
      */
     public static void putOn(LivingEntity target, Lock lock) {
         ModAttachments.SHACKLED.set(target, new ShackledState(lock));
-        addModifiers(target, -TortureConfig.get().shackles.shackledSlowdown / PERCENT);
+        addModifiers(target, getSlowdown());
+
+        for (Holder<MobEffect> binding : BuiltInRegistries.MOB_EFFECT.getTagOrEmpty(CoreTags.LEG_BINDINGS))
+            target.removeEffect(binding);
 
         if (target instanceof Mob mob) {
             mob.setPersistenceRequired();
@@ -441,8 +457,6 @@ public final class Shackles {
         if (state == null)
             return;
 
-        double speed = getSpeedModifier(previous);
-
         release(previous);
 
         if (!converted.getType().is(ModTags.SHACKLEABLE)) {
@@ -451,7 +465,7 @@ public final class Shackles {
         }
 
         ModAttachments.SHACKLED.set(converted, state);
-        addModifiers(converted, speed);
+        addModifiers(converted, getSlowdown());
         converted.setPersistenceRequired();
     }
 
@@ -471,7 +485,48 @@ public final class Shackles {
             return;
 
         ModAttachments.SHACKLED.set(newPlayer, state);
-        addModifiers(newPlayer, getSpeedModifier(oldPlayer));
+        addModifiers(newPlayer, getSlowdown());
+    }
+
+    /**
+     * Brings the walking speed modifier of a shackled entity in line with the current slowdown setting, so a change of
+     * the setting reaches entities shackled before it. Called by the loader part whenever an entity is loaded on the
+     * server: for an entity without the modifier it costs one attribute lookup. A replaced modifier is sent to the
+     * tracking clients by vanilla.
+     *
+     * @param entity the loaded entity
+     */
+    public static void onLoad(Entity entity) {
+        if (!(entity instanceof LivingEntity living))
+            return;
+
+        AttributeInstance speed = living.getAttribute(Attributes.MOVEMENT_SPEED);
+        AttributeModifier modifier = speed != null ? speed.getModifier(MODIFIER_ID) : null;
+        double slowdown = getSlowdown();
+
+        if (modifier != null && modifier.amount() != slowdown)
+            addModifier(living, Attributes.MOVEMENT_SPEED, slowdown);
+    }
+
+    /**
+     * Applies a changed slowdown setting to every entity loaded on the server, once, when the settings are saved;
+     * entities loaded later get it in {@link #onLoad}. Runs on the server thread.
+     *
+     * @param server the server
+     */
+    public static void onSlowdownChanged(MinecraftServer server) {
+        for (ServerLevel level : server.getAllLevels())
+            for (Entity entity : level.getAllEntities())
+                onLoad(entity);
+    }
+
+    /**
+     * Returns the walking speed change of a shackled entity under the current settings.
+     *
+     * @return the share of the speed added, -0.3 for 30 percent slower
+     */
+    private static double getSlowdown() {
+        return -TortureConfig.get().shackles.shackledSlowdown / PERCENT;
     }
 
     /**
@@ -529,20 +584,6 @@ public final class Shackles {
 
         if (instance != null)
             instance.removeModifier(MODIFIER_ID);
-    }
-
-    /**
-     * Reads the walking speed change the shackles gave an entity, so it carries over unchanged to a new entity even
-     * after the settings changed.
-     *
-     * @param entity the shackled entity
-     * @return the share of the speed added, 0 if the entity has no such modifier
-     */
-    private static double getSpeedModifier(LivingEntity entity) {
-        AttributeInstance speed = entity.getAttribute(Attributes.MOVEMENT_SPEED);
-        AttributeModifier modifier = speed != null ? speed.getModifier(MODIFIER_ID) : null;
-
-        return modifier != null ? modifier.amount() : 0.0;
     }
 
     /**

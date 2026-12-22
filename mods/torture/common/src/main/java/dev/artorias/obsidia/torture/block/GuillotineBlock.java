@@ -33,6 +33,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -97,6 +98,9 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
             {-7, 11, 2.75, -2.5, 13, 4.75},
             {2.5, 11, 2.75, 7, 13, 4.75}
     };
+    private static final double[] WINCH_ZONE = {-11, 16, -7, -6, 26, 0};
+    private static final double[] LEVER_DOWN_ZONE = {7, 14, -3.5, 10, 23, 0};
+    private static final double[] LEVER_UP_ZONE = {7, 19.5, -7.5, 10, 27, 0};
     private static final double[] BLADE_DOWN = {-7, 8.5, 0.5, 7, 19, 2.5};
     private static final double BLADE_RISE = 22.0;
 
@@ -421,35 +425,57 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
                                               InteractionHand hand, BlockHitResult hit) {
         BlockPos main = getMainPos(pos, state);
 
-        if (isIn(WINCH, main, state, hit.getLocation()))
+        if (getWinchZone(main, state).contains(hit.getLocation()))
             return hand == InteractionHand.MAIN_HAND ? Guillotines.useWinch(level, main) : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
-        if (isIn(LEVER, main, state, hit.getLocation()))
+        if (getLeverZone(main, state).contains(hit.getLocation()))
             return hand == InteractionHand.MAIN_HAND ? Guillotines.useLever(level, main, player) : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
         return Prisons.useItem(stack, level, pos, player, hand);
     }
 
     /**
-     * Tells whether a point lies in a box of the model, a little enlarged so clicks on its surface count.
+     * Returns where a click uses the winch: around the drum and the crank wherever it stops, larger than the model so
+     * that it is easy to hit.
+     *
+     * @param main  position of the main part
+     * @param state state of any part
+     * @return the box in the level
+     */
+    public static AABB getWinchZone(BlockPos main, BlockState state) {
+        return toZone(WINCH_ZONE, main, state.getValue(FACING));
+    }
+
+    /**
+     * Returns where a click uses the lever: around it where it stands by the blade, hanging down or raised forward
+     * while the blade is up, larger than the model so that it is easy to hit.
+     *
+     * @param main  position of the main part
+     * @param state state of any part
+     * @return the box in the level
+     */
+    public static AABB getLeverZone(BlockPos main, BlockState state) {
+        return toZone(state.getValue(BLADE) == GuillotineBlade.UP ? LEVER_UP_ZONE : LEVER_DOWN_ZONE, main, state.getValue(FACING));
+    }
+
+    /**
+     * Turns a box of the model into the level, grown by {@link #MECHANISM_MARGIN} on each side.
      *
      * @param box   corners of the box in pixels around the middle of the floor of the main part, for a guillotine
      *              facing north, as in {@code guillotine.geo.json}, whose X AzureLib mirrors when it loads the model
      * @param main  position of the main part
-     * @param state state of any part
-     * @param point the point in the level
-     * @return {@code true} if it lies in the box
+     * @param front side the front faces
+     * @return the box in the level
      */
-    private static boolean isIn(double[] box, BlockPos main, BlockState state, Vec3 point) {
-        Direction front = state.getValue(FACING);
+    private static AABB toZone(double[] box, BlockPos main, Direction front) {
         Direction right = front.getClockWise();
-        Vec3 offset = point.subtract(Vec3.atBottomCenterOf(main)).scale(FULL);
-        double x = -(offset.x * right.getStepX() + offset.z * right.getStepZ());
-        double z = -(offset.x * front.getStepX() + offset.z * front.getStepZ());
+        Vec3 bottom = Vec3.atBottomCenterOf(main);
+        Vec3 a = bottom.add(-(box[0] * right.getStepX() + box[2] * front.getStepX()) / FULL, box[1] / FULL,
+                -(box[0] * right.getStepZ() + box[2] * front.getStepZ()) / FULL);
+        Vec3 b = bottom.add(-(box[3] * right.getStepX() + box[5] * front.getStepX()) / FULL, box[4] / FULL,
+                -(box[3] * right.getStepZ() + box[5] * front.getStepZ()) / FULL);
 
-        return x >= box[0] - MECHANISM_MARGIN && x <= box[3] + MECHANISM_MARGIN
-                && offset.y >= box[1] - MECHANISM_MARGIN && offset.y <= box[4] + MECHANISM_MARGIN
-                && z >= box[2] - MECHANISM_MARGIN && z <= box[5] + MECHANISM_MARGIN;
+        return new AABB(a, b).inflate(MECHANISM_MARGIN / FULL);
     }
 
     /**
@@ -550,18 +576,6 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
     @Override
     public void imprison(ServerLevel level, PrisonBlockEntity prison, Player captor, LivingEntity prisoner) {
         Guillotines.hold(level, prison, captor, prisoner);
-    }
-
-    /**
-     * Nobody picks the lock: the hands of the prisoner are bound.
-     *
-     * @param player unused
-     * @param main   unused
-     * @return always {@code false}
-     */
-    @Override
-    public boolean canPick(Player player, BlockPos main) {
-        return false;
     }
 
     /**

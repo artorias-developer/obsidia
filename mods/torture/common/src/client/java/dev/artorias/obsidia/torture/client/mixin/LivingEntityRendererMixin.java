@@ -11,6 +11,7 @@ import dev.artorias.obsidia.torture.capture.Leading;
 import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.client.render.entity.GallowsPose;
 import dev.artorias.obsidia.torture.client.render.entity.GuillotinePose;
+import dev.artorias.obsidia.torture.client.render.entity.HurtPose;
 import dev.artorias.obsidia.torture.client.render.entity.PilloryPose;
 import dev.artorias.obsidia.torture.client.render.entity.PrisonerParts;
 import net.minecraft.client.model.EntityModel;
@@ -30,7 +31,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * keeps facing where the captor's body faces ({@code LivingEntityMixin}) and only the head turns, while vanilla turns the body
  * of a rider after its head. Also bends an entity held by a pillory into its boards ({@link PilloryPose}), lays one
  * held by a guillotine on its bench ({@link GuillotinePose}) and stands one held by a gallows straight, swinging on the
- * rope ({@link GallowsPose}).
+ * rope ({@link GallowsPose}). A hurt prisoner of any of them or of a cage flinches ({@link HurtPose}).
  */
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin {
@@ -162,7 +163,8 @@ public abstract class LivingEntityRendererMixin {
 
     /**
      * Bends the model of an entity held by a pillory into the boards, lays the one held by a guillotine on its bench or
-     * stands the one held by a gallows straight and notes its head for the noose, after vanilla and the model posed it. Other entities cost a field read and a type check.
+     * stands the one held by a gallows straight and notes its head for the noose, after vanilla and the model posed it;
+     * then a hurt one held by any of them or by a cage flinches. Other entities cost two field reads and a type check.
      *
      * @param entity       the drawn entity
      * @param yaw          unused
@@ -175,22 +177,24 @@ public abstract class LivingEntityRendererMixin {
     @Inject(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V", shift = At.Shift.AFTER))
     private void obsidia$bendHeld(LivingEntity entity, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int light, CallbackInfo info) {
-        if (!Prisons.isHeld(entity))
-            return;
+        if (Prisons.isHeld(entity)) {
+            PilloryPose.apply(this.model, entity);
+            GuillotinePose.apply(this.model, entity);
+            GuillotinePose.layDown(poseStack, this.model, entity, partialTick);
+            GallowsPose.apply(this.model, entity, partialTick);
+            GallowsPose.measure(this.model, entity);
+        }
 
-        PilloryPose.apply(this.model, entity);
-        GuillotinePose.apply(this.model, entity);
-        GuillotinePose.layDown(poseStack, this.model, entity, partialTick);
-        GallowsPose.apply(this.model, entity, partialTick);
-        GallowsPose.measure(this.model, entity);
+        HurtPose.apply(this.model, entity, partialTick);
     }
 
     /**
-     * Gives the model its rest pose back after an entity held by a pillory, a guillotine or a gallows was drawn with it.
+     * Gives the model its rest pose back after an entity held by a pillory, a guillotine or a gallows was drawn with it,
+     * and takes the flinch off a hurt caged one.
      *
      * @param entity       the drawn entity
      * @param yaw          unused
-     * @param partialTick  unused
+     * @param partialTick  fraction of the current tick
      * @param poseStack    unused
      * @param bufferSource unused
      * @param light        unused
@@ -201,6 +205,7 @@ public abstract class LivingEntityRendererMixin {
         PilloryPose.restore(this.model, entity);
         GuillotinePose.restore(this.model, entity);
         GallowsPose.restore(this.model, entity);
+        HurtPose.restore(this.model, entity, partialTick);
     }
 
     /**
