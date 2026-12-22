@@ -10,6 +10,7 @@
     "ItemInHandLayerMixin",
     "ItemInHandRendererMixin",
     "ItemStackMixin",
+    "LevelRendererMixin",
     "LivingEntityMixin",
     "LivingEntityRendererMixin",
     "LocalPlayerMixin",

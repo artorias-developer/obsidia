@@ -127,7 +127,7 @@ public final class Cages {
 
     /**
      * Tells whether an open cage can close: whoever stands in it, also half in the doorway, must be one living entity
-     * the cage can hold ({@link ModTags#IMPRISONABLE}, not led, not a spectator), which then goes back onto the seat
+     * the cage can hold ({@link ModTags#CAGEABLE}, not led, not a spectator), which then goes back onto the seat
      * ({@link #onClosed}), and nobody else may be in it while a prisoner is still seated. Otherwise the door would
      * close through somebody. One entity search per click that would close the door.
      *
@@ -146,7 +146,7 @@ public final class Cages {
 
         LivingEntity entity = inside.get(0);
 
-        return !entity.isPassenger() && entity.getType().is(ModTags.IMPRISONABLE);
+        return !entity.isPassenger() && entity.getType().is(ModTags.CAGEABLE);
     }
 
     /**
@@ -165,7 +165,7 @@ public final class Cages {
 
         LivingEntity prisoner = inside.get(0);
 
-        if (prisoner.isPassenger() || !prisoner.getType().is(ModTags.IMPRISONABLE))
+        if (prisoner.isPassenger() || !prisoner.getType().is(ModTags.CAGEABLE))
             return;
 
         prisoner.clearFire();

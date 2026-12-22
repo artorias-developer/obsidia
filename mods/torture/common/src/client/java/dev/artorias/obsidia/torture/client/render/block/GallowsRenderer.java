@@ -219,8 +219,11 @@ public class GallowsRenderer extends AzBlockEntityRenderer<GallowsBlockEntity> {
          * head, the back one at the bottom of the head, the front one lower, under the chin against the chest, the side
          * ones slanting between them, overlapping at the corners (the side ropes a little thicker, so no faces lie in
          * one plane), the knot behind the neck and the rope from the knot straight up behind the head to over its top, from
-         * there into the beam, so it never passes through the head. The rope and the knot are the cubes of the model,
-         * moved, turned and cut to length.
+         * there into the beam, so it never passes through the head. The rope over the head and the one behind it meet
+         * at the bend with their outer edges in one point, each reaching past the bend by half its thickness times the
+         * tangent of half the turn; the one behind is a little wider across, so their overlap shares no face plane. The
+         * rope and the knot are the cubes of the model, moved, turned and cut to length; the ends of the rope keep their
+         * faces, so no slit opens at a joint.
          *
          * @param context render context of the gallows
          * @param rope    the rope cube of the noose
@@ -240,10 +243,12 @@ public class GallowsRenderer extends AzBlockEntityRenderer<GallowsBlockEntity> {
             float backRope = back + ROPE / 2.0F;
             float sideRope = half + ROPE / 2.0F;
 
-            drawRope(context, rope, -outerHalf, chin, frontRope, outerHalf, chin, frontRope, 1.0F);
-            drawRope(context, rope, -outerHalf, middle, backRope, outerHalf, middle, backRope, 1.0F);
-            drawRope(context, rope, -sideRope, chin, frontRope - ROPE / 2.0F, -sideRope, middle, outerBack, 1.0F + 2.0F * GROW / ROPE);
-            drawRope(context, rope, sideRope, chin, frontRope - ROPE / 2.0F, sideRope, middle, outerBack, 1.0F + 2.0F * GROW / ROPE);
+            float grown = 1.0F + 2.0F * GROW / ROPE;
+
+            drawRope(context, rope, -outerHalf, chin, frontRope, outerHalf, chin, frontRope, 1.0F, 1.0F);
+            drawRope(context, rope, -outerHalf, middle, backRope, outerHalf, middle, backRope, 1.0F, 1.0F);
+            drawRope(context, rope, -sideRope, chin, frontRope - ROPE / 2.0F, -sideRope, middle, outerBack, grown, grown);
+            drawRope(context, rope, sideRope, chin, frontRope - ROPE / 2.0F, sideRope, middle, outerBack, grown, grown);
 
             float knotBottom = neck - KNOT_BELOW_COLLAR;
             float knotTop = knotBottom + KNOT_HEIGHT;
@@ -257,9 +262,14 @@ public class GallowsRenderer extends AzBlockEntityRenderer<GallowsBlockEntity> {
             poseStack.popPose();
 
             float bend = Math.max(knotTop, STOOL_TOP + seat.getHeadTop() + CLEARANCE);
+            float top = BEAM_BOTTOM + HIDDEN_END;
+            float fall = top - bend;
+            float slant = (float) Math.sqrt(fall * fall + backRope * backRope);
+            float miter = slant < END_TOLERANCE ? 0.0F : ROPE / 2.0F * (float) Math.tan(Math.acos(fall / slant) / 2.0);
+            float along = slant < END_TOLERANCE ? 0.0F : miter / slant;
 
-            drawRope(context, rope, 0.0F, BEAM_BOTTOM + HIDDEN_END, 0.0F, 0.0F, bend - ROPE / 2.0F, backRope, 1.0F);
-            drawRope(context, rope, 0.0F, bend + ROPE / 2.0F, backRope, 0.0F, knotTop - HIDDEN_END, backRope, 1.0F);
+            drawRope(context, rope, 0.0F, top, 0.0F, 0.0F, bend - fall * along, backRope * (1.0F + along), 1.0F, 1.0F);
+            drawRope(context, rope, 0.0F, bend + miter, backRope, 0.0F, knotTop - HIDDEN_END, backRope, grown, 1.0F);
         }
 
         /**
@@ -276,10 +286,12 @@ public class GallowsRenderer extends AzBlockEntityRenderer<GallowsBlockEntity> {
          * @param x1      X of the end
          * @param y1      Y of the end
          * @param z1      Z of the end
-         * @param thick   how much thicker than modelled the rope is drawn
+         * @param thickX  how much thicker than modelled the rope is drawn along the X of the turned cube, which stays X
+         *                for a rope running in a plane across X
+         * @param thickZ  how much thicker than modelled the rope is drawn along the Z of the turned cube
          */
         private void drawRope(AzRendererPipelineContext<Long, GallowsBlockEntity> context, GeoCube rope, float x0, float y0, float z0,
-                              float x1, float y1, float z1, float thick) {
+                              float x1, float y1, float z1, float thickX, float thickZ) {
             this.direction.set(x1 - x0, y1 - y0, z1 - z0);
 
             float length = this.direction.length();
@@ -298,7 +310,7 @@ public class GallowsRenderer extends AzBlockEntityRenderer<GallowsBlockEntity> {
                 poseStack.pushPose();
                 poseStack.translate(x0 + this.direction.x * done, y0 + this.direction.y * done, z0 + this.direction.z * done);
                 poseStack.mulPose(this.turn);
-                poseStack.scale(thick, piece / ROPE_LENGTH, thick);
+                poseStack.scale(thickX, piece / ROPE_LENGTH, thickZ);
                 poseStack.translate(0.0F, -ROPE_TOP, 0.0F);
                 this.cut = piece / ROPE_LENGTH;
                 super.renderCube(context, rope);

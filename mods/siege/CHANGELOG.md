@@ -10,8 +10,14 @@ CurseForge.
 - The passenger of the ammo seat can no longer turn its head all the way round.
 - The keys are in their own Obsidia Siege category of the controls menu.
 - A setting for each siege weapon whether it can be broken by hand.
+- The ropes of a bola come off when other Obsidia mods bind the legs, like shackles.
 - Siege weapons with someone on them take much longer to break by hand; a setting for each weapon.
 - Siege weapons are heavier: explosions no longer throw them into the air.
+- Thicker twisted ropes on the catapult, battering ram and cloud ladder, one sling rope instead of two on each side of
+  the battering ram; the wound rope on the catapult and cloud ladder drums and on the battering ram stands out as real
+  coils; every rope has the same colours.
+- The ropes of the lowered catapult arm come out of the coils on the winch from above; both ropes leave a wider
+  iron lug on the arm.
 
 ## 1.1.1
 

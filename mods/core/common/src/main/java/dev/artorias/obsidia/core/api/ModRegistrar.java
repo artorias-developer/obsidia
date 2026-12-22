@@ -159,4 +159,15 @@ public record ModRegistrar(String namespace) {
     public TagKey<Block> blockTag(String path) {
         return TagKey.create(Registries.BLOCK, id(path));
     }
+
+    /**
+     * Creates a mob effect tag key under the mod namespace; contents live in
+     * {@code data/<namespace>/tags/mob_effect/<path>.json}.
+     *
+     * @param path id path of the tag
+     * @return the mob effect tag key
+     */
+    public TagKey<MobEffect> mobEffectTag(String path) {
+        return TagKey.create(Registries.MOB_EFFECT, id(path));
+    }
 }

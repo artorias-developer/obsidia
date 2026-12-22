@@ -38,8 +38,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Rules shared by the blocks that hold a prisoner ({@link PrisonBlock}: the cage, see {@link Cages}, the pillory,
- * see {@link Pillories}, the guillotine, see {@link Guillotines}, and the gallows, see {@link Gallows}): a captor leading a prisoner that can be imprisoned
- * ({@link ModTags#IMPRISONABLE}) puts it in with a right click and is asked about its shackles, an empty key binds an
+ * see {@link Pillories}, the guillotine, see {@link Guillotines}, and the gallows, see {@link Gallows}): a captor leading a prisoner the block can hold
+ * ({@link PrisonBlock#getPrisoners}: {@link ModTags#IMPRISONABLE}, for the cage {@link ModTags#CAGEABLE}) puts it in with a right click and is asked about its shackles, an empty key binds an
  * unbound block with a lock, the key of its lock locks and unlocks it, a locked one does not open, and players break it
  * with the hardness of the settings for an empty or an occupied block, which every client gets from the server once
  * when joining. Every block holds its prisoner on an invisible seat ({@link PrisonSeatEntity}): in the pillory, the
@@ -273,7 +273,7 @@ public final class Prisons {
     public static InteractionResult check(Player captor, BlockPos pos, LivingEntity prisoner) {
         PrisonBlockEntity prison = getPrison(captor.level(), pos);
 
-        if (prison == null || !(prison.getBlockState().getBlock() instanceof PrisonBlock block) || !prisoner.getType().is(ModTags.IMPRISONABLE))
+        if (prison == null || !(prison.getBlockState().getBlock() instanceof PrisonBlock block) || !prisoner.getType().is(block.getPrisoners()))
             return InteractionResult.PASS;
 
         if (prison.isMoving())
@@ -304,8 +304,8 @@ public final class Prisons {
 
     /**
      * Handles a right click on a prison block with something in the hand, or with nothing, before it opens or closes. A
-     * captor leading a prisoner starts putting it in ({@link #onPrisonClick}); a lockpick starts picking the lock where
-     * the block allows it ({@link PrisonBlock#canPick}, {@link Lockpicking}); on a block with a lock
+     * captor leading a prisoner starts putting it in ({@link #onPrisonClick}); a lockpick starts picking a locked block
+     * for any player, the one inside a cage too ({@link Lockpicking}); on a block with a lock
      * ({@link PrisonBlock#isLockable}) an empty key starts binding an unbound block (the client opens the screen for the
      * name and the server waits for it); the key of its lock locks or unlocks it, closing an open one; any other bound
      * key fails with a message. Both sides decide the same from synced state;
@@ -336,10 +336,8 @@ public final class Prisons {
                 return InteractionResult.CONSUME;
         }
 
-        BlockPos main = prison.getBlockPos();
-
-        if (stack.is(ModItems.LOCKPICK) && prison.isLocked() && block.canPick(player, main)) {
-            Lockpicking.start(player, hand, main);
+        if (stack.is(ModItems.LOCKPICK) && prison.isLocked()) {
+            Lockpicking.start(player, hand, pos);
             return InteractionResult.CONSUME;
         }
 
@@ -478,7 +476,7 @@ public final class Prisons {
 
     /**
      * Returns how much of a block a player breaks per tick: vanilla's formula with the hardness of the setting for an
-     * empty or an occupied block, nothing for an {@link #UNBREAKABLE} one; vanilla does not ask for creative players. A
+     * empty or an occupied block, nothing for an {@link #UNBREAKABLE} one and a whole block for hardness 0; vanilla does not ask for creative players. A
      * client uses the hardness its server sent, so its prediction matches the server.
      *
      * @param state          state of the broken part
@@ -494,6 +492,9 @@ public final class Prisons {
 
         if (used == UNBREAKABLE)
             return 0.0F;
+
+        if (used == 0.0F)
+            return 1.0F;
 
         return player.getDestroySpeed(state) / used / (player.hasCorrectToolForDrops(state) ? CORRECT_TOOL_DIVISOR : WRONG_TOOL_DIVISOR);
     }

@@ -96,13 +96,6 @@ public class GallowsBlock extends HorizontalDirectionalBlock implements EntityBl
             {12, 0, -8, 16, 3, 8},
             {12, 3, -2, 16, 60, 2}
     };
-    private static final double[][] STOOL = {
-            {-4.5, 7, -3.5, 4.5, 9, 3.5},
-            {-4.25, 0, 1.25, -2.25, 7, 3.25},
-            {-4.25, 0, -3.25, -2.25, 7, -1.25},
-            {2.25, 0, 1.25, 4.25, 7, 3.25},
-            {2.25, 0, -3.25, 4.25, 7, -1.25}
-    };
     private static final double[] STANDING_STOOL = {-4.5, 0, -3.5, 4.5, 9, 3.5};
     private static final double[] FALLEN_STOOL = {-4.5, 0, -20.5, 4.5, 7, -11.5};
     private static final double FRONT_FACE = -8.0;
@@ -173,9 +166,7 @@ public class GallowsBlock extends HorizontalDirectionalBlock implements EntityBl
         }
 
         if (!state.getValue(KICKED)) {
-            for (double[] box : STOOL) {
-                shape = Shapes.or(shape, cut(box, state));
-            }
+            shape = Shapes.or(shape, cut(STANDING_STOOL, state));
         }
 
         return shape.optimize();
@@ -678,18 +669,6 @@ public class GallowsBlock extends HorizontalDirectionalBlock implements EntityBl
     @Override
     public void imprison(ServerLevel level, PrisonBlockEntity prison, Player captor, LivingEntity prisoner) {
         Gallows.hold(level, prison, captor, prisoner);
-    }
-
-    /**
-     * Nobody picks a lock: the gallows has none.
-     *
-     * @param player unused
-     * @param main   unused
-     * @return always {@code false}
-     */
-    @Override
-    public boolean canPick(Player player, BlockPos main) {
-        return false;
     }
 
     /**

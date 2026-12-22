@@ -23,13 +23,13 @@ public abstract class SiegeWeaponConfig implements ModConfig {
      */
     public static final float MAX_MAX_HEALTH = 5000.0F;
     /**
-     * Lowest allowed {@link #breakHardness}; zero would make breaking divide by zero.
+     * Lowest allowed {@link #breakHardness}, that of the weakest vanilla blocks such as torches: broken at once.
      */
-    public static final float MIN_BREAK_HARDNESS = 0.1F;
+    public static final float MIN_BREAK_HARDNESS = 0.0F;
     /**
-     * Highest allowed {@link #breakHardness}.
+     * Highest allowed {@link #breakHardness}, that of the hardest breakable vanilla block, reinforced deepslate.
      */
-    public static final float MAX_BREAK_HARDNESS = 100.0F;
+    public static final float MAX_BREAK_HARDNESS = 55.0F;
     /**
      * Default {@link #occupiedBreakHardness} of every weapon, a minute by bare hand.
      */
