@@ -10,13 +10,13 @@ import dev.artorias.obsidia.torture.network.s2c.BreakHardness;
  */
 public abstract class PrisonBreakConfig {
     /**
-     * Lowest allowed hardness; zero would make breaking divide by zero.
+     * Lowest allowed hardness, that of the weakest vanilla blocks such as torches: broken at once.
      */
-    public static final float MIN_BREAK_HARDNESS = 0.1F;
+    public static final float MIN_BREAK_HARDNESS = 0.0F;
     /**
-     * Highest allowed hardness.
+     * Highest allowed hardness, that of the hardest breakable vanilla block, reinforced deepslate.
      */
-    public static final float MAX_BREAK_HARDNESS = 100.0F;
+    public static final float MAX_BREAK_HARDNESS = 55.0F;
     /**
      * Default {@link #breakHardness}, a few seconds by bare hand.
      */

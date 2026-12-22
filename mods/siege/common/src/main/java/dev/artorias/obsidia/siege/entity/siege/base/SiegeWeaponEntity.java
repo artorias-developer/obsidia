@@ -2183,7 +2183,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     /**
      * Advances every player's breaking at the speed a block of the cached {@link SiegeWeaponConfig#breakHardness}, or of
      * {@link SiegeWeaponConfig#occupiedBreakHardness} while anyone rides the weapon, would break with that
-     * player's tool, effects and enchantments (the same formula as vanilla blocks). A player's breaking is cancelled
+     * player's tool, effects and enchantments (the same formula as vanilla blocks; hardness 0 breaks it at once). A player's breaking is cancelled
      * when they leave reach, mount the weapon or may no longer build. The cracks show the largest progress, like
      * vanilla blocks broken by several players. The hit sounds and wood particles are not sent from here: every client
      * plays them from the synced crack stage, see {@link #tickClientBreaking()}. When any progress completes the weapon
@@ -2211,7 +2211,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
             Breaker breaker = this.breakers.get(i);
             Player player = breaker.player;
 
-            breaker.progress += player.getDestroySpeed(reference) / hardness
+            breaker.progress += hardness == 0.0F ? 1.0F : player.getDestroySpeed(reference) / hardness
                     / (player.hasCorrectToolForDrops(reference) ? CORRECT_TOOL_BREAK_DIVISOR : WRONG_TOOL_BREAK_DIVISOR);
             maxProgress = Math.max(maxProgress, breaker.progress);
         }
