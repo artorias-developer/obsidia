@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -80,7 +81,9 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
     public static final float BALL_SIDE = 1.0F;
 
     private static final float SITTING_LEG_PITCH = -1.0F;
+    private static final float SAME_SIDE = 0.5F;
     private static final float STOOL_HALF_DEPTH = 3.5F;
+    private static final float BENCH_HALF_WIDTH = 5.25F;
     private static final Vector3f CHAIN_AXIS = new Vector3f(0.0F, 0.0F, 1.0F);
     private static final Quaternionf ROTATION = new Quaternionf();
     private static final Vector3f ANCHOR = new Vector3f();
@@ -143,14 +146,19 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
 
         poseStack.pushPose();
         EntityLegs.applyBodyPose(poseStack, model);
-        draw(poseStack, buffer, packedLight, LivingEntityRenderer.getOverlayCoords(entity, 0.0F), shackles, leg, EntityLegs.armorGap(entity),
-             Guillotines.isHeld(entity), Gallows.isHanged(entity), Gallows.isHeld(entity));
+        boolean lying = Guillotines.isHeld(entity);
+        PrisonerParts prisoner = lying ? PrisonerParts.of(model) : null;
+
+        draw(poseStack, buffer, packedLight, OverlayTexture.NO_OVERLAY, shackles, leg, EntityLegs.armorGap(entity),
+             lying, prisoner != null && prisoner.isFourLegged(), Gallows.isHanged(entity), Gallows.isHeld(entity));
         poseStack.popPose();
     }
 
     /**
-     * Picks the right leg: the visible one farthest to the entity's right. A player's trouser layer has the same place
-     * and comes after the leg itself.
+     * Picks the right leg: the visible one farthest to the entity's right, of several there within {@link #SAME_SIDE}
+     * (front and hind legs of a creeper, a wolf or a cat) the one farthest back, so the ball lies behind the body and
+     * not under it. A player's trouser layer has the
+     * same place and comes after the leg itself.
      *
      * @param legs legs of the model
      * @return the right leg, or {@code null} if the model has no visible leg
@@ -162,7 +170,12 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
         for (int index = 0; index < legs.size(); index++) {
             EntityLegs.Leg leg = legs.get(index);
 
-            if (leg.part().visible && (right == null || leg.x() < right.x()))
+            if (!leg.part().visible)
+                continue;
+
+            float aside = right == null ? 0.0F : leg.x() - right.x();
+
+            if (right == null || aside < -SAME_SIDE || aside <= SAME_SIDE && leg.z() > right.z())
                 right = leg;
         }
 
@@ -190,7 +203,9 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
     /**
      * Draws the cuff and the lock on the leg, then the chain and the ball from where the chain leaves the cuff. On a
      * sitting entity, whose leg points forward, the cuff is turned round, so the chain leaves it upwards to the lap; on
-     * an entity lying face down, so the chain leaves it downwards. On a hanged entity the ball hangs plumb down.
+     * an entity lying face down, so the chain leaves it downwards. A four-legged entity lying face down keeps its feet
+     * on the bench, so the chain leaves the outer side of the cuff and the ball hangs beside the bench. On a hanged
+     * entity the ball hangs plumb down.
      *
      * @param poseStack pose stack in model pixels
      * @param buffer    vertex buffer
@@ -200,15 +215,16 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
      * @param leg       the leg
      * @param gap       how far armor stands out of the leg
      * @param lying     whether the entity lies face down on a guillotine
+     * @param beside    whether it lies with its feet on the bench (a four-legged entity), so the ball hangs beside it
      * @param hanged    whether the entity hangs on a gallows with the stool kicked away
      * @param onStool   whether the entity is held by a gallows, standing on its stool unless hanged
      */
     private static void draw(PoseStack poseStack, VertexConsumer buffer, int light, int overlay, Parts shackles, EntityLegs.Leg leg, float gap,
-                             boolean lying, boolean hanged, boolean onStool) {
+                             boolean lying, boolean beside, boolean hanged, boolean onStool) {
         ModelPart part = leg.part();
         ModelPart.Cube cube = ((ModelPartAccessor) (Object) part).obsidia$getCubes().getFirst();
         boolean sitting = !lying && part.xRot < SITTING_LEG_PITCH;
-        boolean turned = sitting || lying;
+        boolean turned = sitting || lying && !beside;
         float x = leg.x();
         float y = leg.y();
         float z = leg.z();
@@ -219,7 +235,12 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
         float halfZ = (cube.maxZ - cube.minZ) / 2.0F + gap + CUFF_THICKNESS;
 
         ROTATION.rotationZYX(part.zRot, part.yRot, part.xRot);
-        ANCHOR.set(cuffX, cuffY, turned ? cuffZ - halfZ : cuffZ + halfZ).rotate(ROTATION).add(x, y, z);
+        if (beside)
+            ANCHOR.set(cuffX - halfX, cuffY, cuffZ);
+        else
+            ANCHOR.set(cuffX, cuffY, turned ? cuffZ - halfZ : cuffZ + halfZ);
+
+        ANCHOR.rotate(ROTATION).add(x, y, z);
 
         poseStack.pushPose();
         poseStack.translate(x, y, z);
@@ -241,6 +262,8 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
             BALL.set(0.0F, -1.0F, 0.0F).mul(TO_MODEL.set(poseStack.last().normal()).invert()).normalize(BALL_DISTANCE);
         else if (onStool)
             hangBehindStool();
+        else if (beside)
+            hangBesideBench();
         else
             placeBall(sitting, lying, y + cube.maxY);
 
@@ -291,6 +314,18 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
         float back = Mth.clamp(STOOL_HALF_DEPTH / PrisonerParts.getScale() + BALL_RADIUS - ANCHOR.z, 0.0F, BALL_DISTANCE);
 
         BALL.set(0.0F, Mth.sqrt(BALL_DISTANCE * BALL_DISTANCE - back * back), back);
+    }
+
+    /**
+     * Puts into {@link #BALL} the ball of a four-legged entity lying face down on a guillotine with its feet on the
+     * bench: out from {@link #ANCHOR} just far enough to pass the side of the bench and its straps, the rest of the
+     * chain down towards the ground, which the front of the lying entity faces. The bench, measured in the pixels of the
+     * world, is brought to the pixels of the model by the scale the renderer draws the entity with.
+     */
+    private static void hangBesideBench() {
+        float side = Mth.clamp(BENCH_HALF_WIDTH / PrisonerParts.getScale() + BALL_RADIUS + ANCHOR.x, 0.0F, BALL_DISTANCE);
+
+        BALL.set(-side, 0.0F, -Mth.sqrt(BALL_DISTANCE * BALL_DISTANCE - side * side));
     }
 
     /**

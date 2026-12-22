@@ -10,12 +10,18 @@ import net.minecraft.world.item.Item;
  */
 public final class ModTags {
     /**
-     * Entities a captor can put into a cage, a pillory or a guillotine: those shackles fit, without endermen, too tall for them.
+     * Entities a captor can put into a pillory, a guillotine or a gallows: the humanoids and creepers shackles fit,
+     * without endermen, too tall for them.
      */
     public static final TagKey<EntityType<?>> IMPRISONABLE = ObsidiaTorture.REGISTRAR.entityTypeTag("imprisonable");
     /**
+     * Entities a captor can put into a cage: everything of {@link #IMPRISONABLE} and the small animals shackles fit
+     * (wolves, foxes, cats, ocelots, chickens), which fit inside and need no pose there, being drawn standing.
+     */
+    public static final TagKey<EntityType<?>> CAGEABLE = ObsidiaTorture.REGISTRAR.entityTypeTag("cageable");
+    /**
      * Entities shackles can be put on: humanoids (players, zombies, skeletons, piglins, illagers, villagers, witches,
-     * endermen) and whatever a data pack adds.
+     * endermen), creepers, small animals (wolves, foxes, cats, ocelots, chickens) and whatever a data pack adds.
      */
     public static final TagKey<EntityType<?>> SHACKLEABLE = ObsidiaTorture.REGISTRAR.entityTypeTag("shackleable");
     /**

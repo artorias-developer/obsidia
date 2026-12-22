@@ -27,9 +27,10 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Rules of the gallows as a prison on top of the shared ones ({@link Prisons}): the prisoner stands on the stool with
  * its neck in the noose by riding an invisible seat ({@link GallowsSeatEntity}) and never gets off by itself; the
- * gallows has no lock. A click on the stool kicks it away or sets it up again. Three seconds after the kick the hanged
- * prisoner starts to choke: {@value #CHOKE_DAMAGE} damage of the type {@code obsidia_torture:gallows} every second,
- * through armour, until it dies or the stool stands again, credited to whoever kicked the stool. The server does it all
+ * gallows has no lock. A click on the stool kicks it away or sets it up again. After the {@code gallows.chokeDelay}
+ * setting the hanged prisoner starts to choke: the {@code gallows.chokeDamagePercent} setting of its maximum health as
+ * damage of the type {@code obsidia_torture:gallows} every second, through armour, until it dies or the stool stands
+ * again, credited to whoever kicked the stool. The server does it all
  * in scheduled ticks of the block, one per second while somebody chokes; clients play the stool, the swing and the
  * sounds from the synced state.
  */
@@ -39,17 +40,17 @@ public final class Gallows {
      */
     public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, ObsidiaTorture.REGISTRAR.id("gallows"));
     /**
-     * Ticks from the kick until the prisoner starts to choke.
-     */
-    public static final int CHOKE_DELAY = 60;
-    /**
      * Ticks between two hits of choking.
      */
     public static final int CHOKE_INTERVAL = 20;
     /**
-     * Damage of one hit of choking, as much as drowning.
+     * Ticks in a second, turning the delay setting into ticks.
      */
-    public static final float CHOKE_DAMAGE = 2.0F;
+    private static final float TICKS_PER_SECOND = 20.0F;
+    /**
+     * Divisor turning a percent setting into a fraction.
+     */
+    private static final float PERCENT = 100.0F;
 
     private static volatile @Nullable BreakHardness serverBreakHardness;
 
@@ -148,7 +149,7 @@ public final class Gallows {
 
             if (kick) {
                 gallows.kick(player.getUUID());
-                level.scheduleTick(main, state.getBlock(), CHOKE_DELAY);
+                level.scheduleTick(main, state.getBlock(), Math.max(1, getChokeDelay()));
             } else {
                 gallows.setBack();
             }
@@ -172,7 +173,7 @@ public final class Gallows {
 
     /**
      * Runs at a scheduled tick of the main part: while the stool lies and somebody hangs, every hanged prisoner chokes
-     * once a second, from {@value #CHOKE_DELAY} ticks after the kick on; a tick scheduled by an earlier kick waits for
+     * once a second, from {@link #getChokeDelay()} ticks after the kick on; a tick scheduled by an earlier kick waits for
      * that moment. Nothing is scheduled any more once the stool stands or nobody hangs.
      *
      * @param level level of the gallows
@@ -184,7 +185,7 @@ public final class Gallows {
             return;
 
         boolean hanged = false;
-        long wait = gallows.getKickedAt() == Long.MIN_VALUE ? 0 : gallows.getKickedAt() + CHOKE_DELAY - level.getGameTime();
+        long wait = gallows.getKickedAt() == Long.MIN_VALUE ? 0 : gallows.getKickedAt() + getChokeDelay() - level.getGameTime();
 
         for (PrisonSeatEntity seat : Prisons.getSeats(level, main)) {
             for (Entity passenger : seat.getPassengers()) {
@@ -203,7 +204,17 @@ public final class Gallows {
     }
 
     /**
-     * Hurts a hanged prisoner by choking. Whoever kicked the stool gets the kill, like a player hitting it: its loot, its
+     * Returns the ticks from the kick until the prisoner starts to choke, from the {@code gallows.chokeDelay} setting.
+     *
+     * @return the delay in ticks
+     */
+    private static int getChokeDelay() {
+        return Math.round(TortureConfig.get().gallows.chokeDelay * TICKS_PER_SECOND);
+    }
+
+    /**
+     * Hurts a hanged prisoner by choking: the {@code gallows.chokeDamagePercent} setting of its maximum health, nothing at
+     * all when the setting is 0. Whoever kicked the stool gets the kill, like a player hitting it: its loot, its
      * experience and the death message name them. Choking also hurts a mob made invulnerable (the flag of commands,
      * also set on the prisoners of the test command), which keeps the flag; creative players do not choke.
      *
@@ -212,6 +223,11 @@ public final class Gallows {
      * @param kicker   id of the player who kicked the stool, or {@code null}
      */
     private static void choke(ServerLevel level, LivingEntity prisoner, @Nullable UUID kicker) {
+        float damage = prisoner.getMaxHealth() * TortureConfig.get().gallows.chokeDamagePercent / PERCENT;
+
+        if (damage <= 0.0F)
+            return;
+
         Player player = kicker == null ? null : level.getPlayerByUUID(kicker);
 
         if (player != null)
@@ -222,7 +238,7 @@ public final class Gallows {
         if (invulnerable)
             prisoner.setInvulnerable(false);
 
-        prisoner.hurt(new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE)), CHOKE_DAMAGE);
+        prisoner.hurt(new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE)), damage);
 
         if (!prisoner.isDeadOrDying())
             prisoner.setInvulnerable(invulnerable || prisoner.isInvulnerable());

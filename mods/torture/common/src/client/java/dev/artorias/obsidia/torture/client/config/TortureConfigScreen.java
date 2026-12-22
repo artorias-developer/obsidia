@@ -2,12 +2,16 @@ package dev.artorias.obsidia.torture.client.config;
 
 import dev.artorias.obsidia.core.client.config.ConfigScreen;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
+import dev.artorias.obsidia.torture.capture.Shackles;
+import dev.artorias.obsidia.torture.config.GallowsConfig;
 import dev.artorias.obsidia.torture.config.PrisonBreakConfig;
 import dev.artorias.obsidia.torture.config.ShacklesConfig;
 import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.config.WhipConfig;
 import java.util.function.Function;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -25,9 +29,24 @@ public class TortureConfigScreen extends ConfigScreen<TortureConfig> {
     }
 
     /**
+     * Applies a changed slowdown of the shackles to the entities already shackled in the world this client hosts
+     * ({@link Shackles#onSlowdownChanged}), on the server thread. A remote server keeps its own settings.
+     *
+     * @param previous the settings in effect before
+     * @param saved    the settings now in effect
+     */
+    @Override
+    protected void onSaved(TortureConfig previous, TortureConfig saved) {
+        MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+
+        if (server != null && previous.shackles.shackledSlowdown != saved.shackles.shackledSlowdown)
+            server.execute(() -> Shackles.onSlowdownChanged(server));
+    }
+
+    /**
      * Adds the shackles section with its general subsection (the health limit for capture and the slowdown of a
-     * shackled entity), the cage, the pillory, the guillotine and the gallows sections with their general subsections ({@link #addPrisonSection}) and the whip section with
-     * its general subsection (the damage).
+     * shackled entity), the cage, the pillory, the guillotine and the gallows sections with their general subsections ({@link #addPrisonSection}), the gallows one also
+     * with the choking damage and delay, and the whip section with its general subsection (the damage).
      */
     @Override
     protected void addSettings() {
@@ -43,6 +62,11 @@ public class TortureConfigScreen extends ConfigScreen<TortureConfig> {
         addPrisonSection("pillory", config -> config.pillory);
         addPrisonSection("guillotine", config -> config.guillotine);
         addPrisonSection("gallows", config -> config.gallows);
+        addNumber("gallows.choke_damage_percent", config -> config.gallows.chokeDamagePercent,
+                (config, value) -> config.gallows.chokeDamagePercent = value, GallowsConfig.MIN_CHOKE_DAMAGE_PERCENT,
+                GallowsConfig.MAX_CHOKE_DAMAGE_PERCENT);
+        addNumber("gallows.choke_delay", config -> config.gallows.chokeDelay, (config, value) -> config.gallows.chokeDelay = value,
+                GallowsConfig.MIN_CHOKE_DELAY, GallowsConfig.MAX_CHOKE_DELAY);
         addSection("whip");
         addSubsection("general");
         addNumber("whip.damage", config -> config.whip.damage, (config, value) -> config.whip.damage = value,

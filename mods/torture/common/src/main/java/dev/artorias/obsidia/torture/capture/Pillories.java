@@ -25,7 +25,7 @@ public final class Pillories {
     /**
      * Height of a closed pillory, in blocks.
      */
-    public static final double HEIGHT = 26.5 / 16.0;
+    public static final double HEIGHT = 26.0 / 16.0;
 
     private static volatile @Nullable BreakHardness serverBreakHardness;
 

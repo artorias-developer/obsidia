@@ -19,6 +19,12 @@
     "minecraft:villager",
     "minecraft:wandering_trader",
     "minecraft:witch",
-    "minecraft:enderman"
+    "minecraft:enderman",
+    "minecraft:creeper",
+    "minecraft:wolf",
+    "minecraft:fox",
+    "minecraft:cat",
+    "minecraft:ocelot",
+    "minecraft:chicken"
   ]
 }

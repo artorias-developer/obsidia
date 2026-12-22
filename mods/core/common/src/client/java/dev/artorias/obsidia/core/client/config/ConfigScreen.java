@@ -318,11 +318,24 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
     }
 
     /**
-     * Applies and saves the edited settings, then closes the screen.
+     * Applies and saves the edited settings, tells the subclass about them ({@link #onSaved}), then closes the screen.
      */
     private void save() {
+        T previous = this.file.get();
+
         this.file.apply(this.config);
+        onSaved(previous, this.config);
         onClose();
+    }
+
+    /**
+     * Called on the client thread right after the edited settings became current and were saved, so a mod can apply
+     * a changed value to objects that already exist. Does nothing by default.
+     *
+     * @param previous the settings in effect before; must not be modified
+     * @param saved    the settings now in effect; must not be modified
+     */
+    protected void onSaved(T previous, T saved) {
     }
 
     /**
