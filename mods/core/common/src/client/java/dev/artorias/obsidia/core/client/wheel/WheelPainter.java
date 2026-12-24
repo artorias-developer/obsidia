@@ -61,6 +61,9 @@ final class WheelPainter {
     private static final float PICKED_SCALE = 1.15F;
     private static final float PICKED = 18.0F;
 
+    private static @Nullable WheelPainter cached;
+    private static boolean cacheFilled;
+
     private final int[] wheel;
     private final int[] wood;
     private final byte[] layers;
@@ -86,19 +89,44 @@ final class WheelPainter {
 
         long sum = 0;
 
-        for (int pixel : plate)
+        for (int pixel : plate) {
             sum += pixel & 0xFF;
+        }
 
         this.plateLevel = Math.max(1.0F, (float) sum / plate.length);
     }
 
     /**
-     * Reads the art of the wheel from the resources, once per opened wheel.
+     * Returns the painter, reading the art of the wheel from the resources the first time a wheel opens after they
+     * were loaded, so opening a wheel again reads and decodes no image.
      *
      * @param resources the client's resources
      * @return the painter, or {@code null} if the art is missing
      */
-    static @Nullable WheelPainter load(ResourceManager resources) {
+    static @Nullable WheelPainter get(ResourceManager resources) {
+        if (!cacheFilled) {
+            cached = load(resources);
+            cacheFilled = true;
+        }
+
+        return cached;
+    }
+
+    /**
+     * Forgets the art read so far, so the next wheel reads it again from the reloaded resources.
+     */
+    static void clearCache() {
+        cached = null;
+        cacheFilled = false;
+    }
+
+    /**
+     * Reads the art of the wheel from the resources.
+     *
+     * @param resources the client's resources
+     * @return the painter, or {@code null} if the art is missing
+     */
+    private static @Nullable WheelPainter load(ResourceManager resources) {
         try (NativeImage wheel = read(resources, WHEEL); NativeImage wood = read(resources, WOOD); NativeImage mask = read(resources, MASK);
              NativeImage plate = read(resources, PLATE)) {
             if (wheel == null || wood == null || mask == null || plate == null || wheel.getWidth() != SIZE || wood.getWidth() != SIZE
@@ -118,15 +146,17 @@ final class WheelPainter {
             byte[] layers = new byte[CELLS * CELLS];
 
             for (int y = 0; y < CELLS; y++) {
-                for (int x = 0; x < CELLS; x++)
+                for (int x = 0; x < CELLS; x++) {
                     layers[y * CELLS + x] = (byte) (mask.getPixelRGBA(x * CELL, y * CELL) & 0xFF);
+                }
             }
 
             int[] platePixels = new int[plate.getWidth() * plate.getHeight()];
 
             for (int y = 0; y < plate.getHeight(); y++) {
-                for (int x = 0; x < plate.getWidth(); x++)
+                for (int x = 0; x < plate.getWidth(); x++) {
                     platePixels[y * plate.getWidth() + x] = plate.getPixelRGBA(x, y);
+                }
             }
 
             return new WheelPainter(wheelPixels, woodPixels, layers, platePixels, plate.getWidth());
@@ -333,8 +363,9 @@ final class WheelPainter {
         int pixel = this.plate[Math.floorMod(row, rows) * this.plateWidth + Math.min(this.plateWidth - 1, Math.max(0, column))];
 
         for (int y = cy * CELL; y < cy * CELL + CELL; y++) {
-            for (int x = cx * CELL; x < cx * CELL + CELL; x++)
+            for (int x = cx * CELL; x < cx * CELL + CELL; x++) {
                 image.setPixelRGBA(x, y, adjust(pixel, Math.min(1.0F, (this.wheel[y * SIZE + x] & 0xFF) / this.plateLevel), 0.0F));
+            }
         }
     }
 
