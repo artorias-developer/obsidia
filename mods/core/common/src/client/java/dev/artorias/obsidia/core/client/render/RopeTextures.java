@@ -186,19 +186,19 @@ public final class RopeTextures {
      */
     private void prepareScaledRope(AzBone bone, boolean heldAtPivot) {
         float scaleX = bone.getScaleX(), scaleY = bone.getScaleY(), scaleZ = bone.getScaleZ();
-        float offX = Math.abs(scaleX - 1.0F), offY = Math.abs(scaleY - 1.0F), offZ = Math.abs(scaleZ - 1.0F);
+        float stretchX = Math.abs(scaleX - 1.0F), stretchY = Math.abs(scaleY - 1.0F), stretchZ = Math.abs(scaleZ - 1.0F);
 
-        if (offX == 0.0F && offY == 0.0F && offZ == 0.0F)
+        if (stretchX == 0.0F && stretchY == 0.0F && stretchZ == 0.0F)
             return;
 
         this.ropeMode = SCALED_ROPE;
         this.ropeHeldAtPivot = heldAtPivot;
 
-        if (offX >= offY && offX >= offZ) {
+        if (stretchX >= stretchY && stretchX >= stretchZ) {
             this.ropeAxis = 0;
             this.ropeFactor = scaleX;
             this.ropeEnd = bone.getPivotX() / PIXELS_PER_BLOCK;
-        } else if (offY >= offZ) {
+        } else if (stretchY >= stretchZ) {
             this.ropeAxis = 1;
             this.ropeFactor = scaleY;
             this.ropeEnd = bone.getPivotY() / PIXELS_PER_BLOCK;

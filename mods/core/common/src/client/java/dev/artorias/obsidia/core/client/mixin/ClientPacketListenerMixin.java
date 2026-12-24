@@ -9,6 +9,7 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
@@ -34,7 +35,7 @@ public abstract class ClientPacketListenerMixin {
     @WrapOperation(method = "handleSetEntityPassengersPacket", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/Gui;setOverlayMessage(Lnet/minecraft/network/chat/Component;Z)V"))
     private void obsidia$hideLockedHint(Gui gui, Component message, boolean animate, Operation<Void> original) {
-        if (!isLocalPlayerLocked())
+        if (!obsidia$isLocalPlayerLocked())
             original.call(gui, message, animate);
     }
 
@@ -48,7 +49,7 @@ public abstract class ClientPacketListenerMixin {
     @WrapOperation(method = "handleSetEntityPassengersPacket", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/GameNarrator;sayNow(Lnet/minecraft/network/chat/Component;)V"))
     private void obsidia$muteLockedHint(GameNarrator narrator, Component message, Operation<Void> original) {
-        if (!isLocalPlayerLocked())
+        if (!obsidia$isLocalPlayerLocked())
             original.call(narrator, message);
     }
 
@@ -57,7 +58,8 @@ public abstract class ClientPacketListenerMixin {
      *
      * @return {@code true} for a locked passenger
      */
-    private static boolean isLocalPlayerLocked() {
+    @Unique
+    private static boolean obsidia$isLocalPlayerLocked() {
         Minecraft minecraft = Minecraft.getInstance();
 
         return minecraft.player != null && LockedPassengers.isLocked(minecraft.player);

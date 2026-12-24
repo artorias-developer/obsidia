@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.Window;
 import dev.artorias.obsidia.core.ObsidiaCore;
+import dev.artorias.obsidia.core.client.api.MouseTurn;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.gui.GuiGraphics;
@@ -14,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -49,6 +51,9 @@ public class ActionWheelScreen extends Screen {
     private DynamicTexture texture;
     private WheelPainter painter;
     private int selected = -1;
+    private @Nullable Component labelText;
+    private List<FormattedCharSequence> labelLines = List.of();
+    private int[] labelX = new int[0];
     private double pointerX;
     private double pointerY;
     private double lastMouseX = Double.NaN;
@@ -71,6 +76,13 @@ public class ActionWheelScreen extends Screen {
     }
 
     /**
+     * Forgets the art of the wheel read so far; called by the loader part when the client's resources reload.
+     */
+    public static void clearCache() {
+        WheelPainter.clearCache();
+    }
+
+    /**
      * Hides the cursor, lets the mouse move without the window's edges stopping it and paints the wheel the first time.
      */
     @Override
@@ -80,7 +92,7 @@ public class ActionWheelScreen extends Screen {
         setCursor(GLFW.GLFW_CURSOR_DISABLED);
 
         if (this.texture == null) {
-            this.painter = WheelPainter.load(this.minecraft.getResourceManager());
+            this.painter = WheelPainter.get(this.minecraft.getResourceManager());
 
             if (this.painter == null) {
                 onClose();
@@ -157,8 +169,7 @@ public class ActionWheelScreen extends Screen {
         if (Double.isNaN(movedX) || Double.isNaN(movedY))
             return;
 
-        double sensitivity = this.minecraft.options.sensitivity().get() * 0.6 + 0.2;
-        double speed = sensitivity * sensitivity * sensitivity * 8.0 * POINTER_SPEED;
+        double speed = MouseTurn.stepsPerPixel(this.minecraft.options) * POINTER_SPEED;
 
         this.pointerX += movedX * speed;
         this.pointerY += movedY * speed;
@@ -237,8 +248,9 @@ public class ActionWheelScreen extends Screen {
         Window window = this.minecraft.getWindow();
         int pixels = Math.max(1, Math.round(window.getHeight() * SCREEN_SHARE / WheelPainter.SIZE));
 
-        while (pixels > 1 && WheelPainter.SIZE * pixels > window.getHeight())
+        while (pixels > 1 && WheelPainter.SIZE * pixels > window.getHeight()) {
             pixels--;
+        }
 
         float guiScale = (float) window.getGuiScale();
         int left = (window.getWidth() - WheelPainter.SIZE * pixels) / 2;
@@ -311,21 +323,36 @@ public class ActionWheelScreen extends Screen {
 
     /**
      * Draws the name of the picked choice on the plate in the middle, wrapped to fit it, or the title in gray while
-     * nothing is picked.
+     * nothing is picked. The text is wrapped and measured only when another one is shown ({@link #layOutLabel}).
      *
      * @param graphics graphics to draw with, its origin at the top left of the image
      */
     private void drawLabel(GuiGraphics graphics) {
         boolean picked = this.selected >= 0;
         Component text = picked ? this.options.get(this.selected).label() : this.title;
-        List<FormattedCharSequence> lines = this.font.split(text, LABEL_WIDTH);
-        int top = Math.round(WheelPainter.CENTER_Y) - lines.size() * LINE_HEIGHT / 2 + 1;
 
-        for (int i = 0; i < lines.size(); i++) {
-            FormattedCharSequence line = lines.get(i);
+        if (text != this.labelText)
+            layOutLabel(text);
 
-            graphics.drawString(this.font, line, Math.round(WheelPainter.CENTER_X) - this.font.width(line) / 2, top + i * LINE_HEIGHT,
-                    picked ? LABEL_COLOR : TITLE_COLOR, true);
+        int top = Math.round(WheelPainter.CENTER_Y) - this.labelLines.size() * LINE_HEIGHT / 2 + 1;
+
+        for (int i = 0; i < this.labelLines.size(); i++) {
+            graphics.drawString(this.font, this.labelLines.get(i), this.labelX[i], top + i * LINE_HEIGHT, picked ? LABEL_COLOR : TITLE_COLOR, true);
+        }
+    }
+
+    /**
+     * Wraps a text to the plate and centres each of its lines.
+     *
+     * @param text the text to show
+     */
+    private void layOutLabel(Component text) {
+        this.labelText = text;
+        this.labelLines = this.font.split(text, LABEL_WIDTH);
+        this.labelX = new int[this.labelLines.size()];
+
+        for (int i = 0; i < this.labelX.length; i++) {
+            this.labelX[i] = Math.round(WheelPainter.CENTER_X) - this.font.width(this.labelLines.get(i)) / 2;
         }
     }
 
