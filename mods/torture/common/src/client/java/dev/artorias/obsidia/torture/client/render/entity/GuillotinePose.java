@@ -2,6 +2,7 @@ package dev.artorias.obsidia.torture.client.render.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.block.GuillotineBlade;
 import dev.artorias.obsidia.torture.block.GuillotineBlock;
 import dev.artorias.obsidia.torture.capture.Guillotines;
@@ -29,8 +30,7 @@ import org.jetbrains.annotations.Nullable;
  * since the model is shared by every entity of the renderer.
  */
 public final class GuillotinePose {
-    private static final float MODEL_ORIGIN = 1.501F;
-    private static final float PIXEL = 16.0F;
+    private static final float PIXELS_PER_BLOCK = (float) ModelUnits.PIXELS_PER_BLOCK;
     private static final float LIE_DOWN = 90.0F;
     private static final float MAX_HEAD_NOD = 25.0F * Mth.DEG_TO_RAD;
     private static final float MAX_HEAD_TURN = Leading.MAX_HEAD_TURN * Mth.DEG_TO_RAD;
@@ -105,9 +105,9 @@ public final class GuillotinePose {
         float scale = PrisonerParts.getScale();
         PartPose rest = neck.getInitialPose();
 
-        poseStack.translate(-side / scale, MODEL_ORIGIN - offset.y / scale, back / scale);
+        poseStack.translate(-side / scale, PrisonerParts.MODEL_ORIGIN - offset.y / scale, back / scale);
         poseStack.mulPose(Axis.XP.rotationDegrees(LIE_DOWN));
-        poseStack.translate(-rest.x / PIXEL, -rest.y / PIXEL, -rest.z / PIXEL);
+        poseStack.translate(-rest.x / PIXELS_PER_BLOCK, -rest.y / PIXELS_PER_BLOCK, -rest.z / PIXELS_PER_BLOCK);
     }
 
     /**

@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.torture.capture;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.block.CageBlock;
 import dev.artorias.obsidia.torture.block.CagePart;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
@@ -26,12 +27,12 @@ import org.jetbrains.annotations.Nullable;
  * prisoner is held in it, unless {@code cage.breakable} is off.
  */
 public final class Cages {
-    private static final double INNER_MARGIN = 2.0 / 16.0;
+    private static final double INNER_MARGIN = 2.0 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * Height of the floor of a cage above its lower block, in blocks.
      */
-    public static final double FLOOR = 2.0 / 16.0;
-    private static final double ROOF = 40.5 / 16.0;
+    public static final double FLOOR = 2.0 / ModelUnits.PIXELS_PER_BLOCK;
+    private static final double ROOF = 40.5 / ModelUnits.PIXELS_PER_BLOCK;
 
     private static volatile @Nullable BreakHardness serverBreakHardness;
 
@@ -117,11 +118,11 @@ public final class Cages {
     }
 
     /**
-     * Keeps the hardness a remote server sent.
+     * Keeps the hardness a remote server sent, or forgets it when the client plays on its own server.
      *
-     * @param hardness the server's hardnesses
+     * @param hardness the server's hardnesses, or {@code null} to use the own settings
      */
-    static void setServerBreakHardness(BreakHardness hardness) {
+    static void setServerBreakHardness(@Nullable BreakHardness hardness) {
         serverBreakHardness = hardness;
     }
 

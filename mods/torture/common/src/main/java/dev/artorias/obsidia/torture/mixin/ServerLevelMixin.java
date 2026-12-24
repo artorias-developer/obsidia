@@ -24,10 +24,10 @@ public abstract class ServerLevelMixin {
      * Moves a drop of a guillotine's prisoner before the level adds it.
      *
      * @param entity the entity being added
-     * @param cir    vanilla's result, unchanged
+     * @param info   callback of the injected method, unused
      */
     @Inject(method = "addFreshEntity", at = @At("HEAD"))
-    private void obsidia$placeGuillotineDrop(Entity entity, CallbackInfoReturnable<Boolean> cir) {
+    private void obsidia$placeGuillotineDrop(Entity entity, CallbackInfoReturnable<Boolean> info) {
         Guillotines.placeDrop(entity);
     }
 }

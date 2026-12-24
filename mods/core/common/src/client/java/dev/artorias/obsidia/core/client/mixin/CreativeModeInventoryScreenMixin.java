@@ -109,6 +109,18 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
     private final List<String> obsidia$namespaces = new ArrayList<>();
 
     /**
+     * Tooltips of the sub-tabs, in the order of {@link #obsidia$namespaces}, rebuilt with it instead of on every frame.
+     */
+    @Unique
+    private final List<Component> obsidia$tooltips = new ArrayList<>();
+
+    /**
+     * Icon sprites of the sub-tabs, in the order of {@link #obsidia$namespaces}, rebuilt with it instead of on every frame.
+     */
+    @Unique
+    private final List<ResourceLocation> obsidia$icons = new ArrayList<>();
+
+    /**
      * Title of the selected sub-tab, renewed together with the sub-tab list instead of on every frame.
      */
     @Unique
@@ -223,7 +235,7 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
 
             graphics.blit(OBSIDIA$RECIPE_BOOK, x, y, selected ? OBSIDIA$SELECTED_SUB_TAB_U : OBSIDIA$SUB_TAB_U,
                     OBSIDIA$SUB_TAB_V, OBSIDIA$SUB_TAB_WIDTH, OBSIDIA$SUB_TAB_HEIGHT);
-            graphics.blit(new ResourceLocation(namespace, OBSIDIA$TAB_ICON_PATH), x + OBSIDIA$SUB_TAB_ICON_X,
+            graphics.blit(obsidia$icons.get(index), x + OBSIDIA$SUB_TAB_ICON_X,
                     y + OBSIDIA$SUB_TAB_ICON_Y, 0.0F, 0.0F, OBSIDIA$ICON_SIZE, OBSIDIA$ICON_SIZE, OBSIDIA$ICON_SIZE, OBSIDIA$ICON_SIZE);
         }
     }
@@ -245,10 +257,7 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
         if (index == OBSIDIA$NONE)
             return;
 
-        String namespace = obsidia$namespaces.get(index);
-        String key = namespace.equals(ObsidiaCore.MOD_ID) ? OBSIDIA$ALL_ITEMS_KEY : "itemGroup." + namespace;
-
-        graphics.renderTooltip(font, Component.translatable(key), mouseX, mouseY);
+        graphics.renderTooltip(font, obsidia$tooltips.get(index), mouseX, mouseY);
     }
 
     /**
@@ -304,7 +313,7 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
     }
 
     /**
-     * Rebuilds the sub-tab list from the items of the Obsidia tab, renews the title and keeps those of the selected sub-tab. A selected
+     * Rebuilds the sub-tab list with their tooltips and icons from the items of the Obsidia tab, renews the title and keeps those of the selected sub-tab. A selected
      * mod that no longer has items falls back to every item.
      *
      * @param items every display item of the Obsidia tab
@@ -323,6 +332,15 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
         }
 
         obsidia$namespaces.subList(1, obsidia$namespaces.size()).sort(null);
+        obsidia$tooltips.clear();
+        obsidia$icons.clear();
+
+        for (int index = 0; index < obsidia$namespaces.size(); index++) {
+            String namespace = obsidia$namespaces.get(index);
+
+            obsidia$tooltips.add(Component.translatable(index == 0 ? OBSIDIA$ALL_ITEMS_KEY : "itemGroup." + namespace));
+            obsidia$icons.add(new ResourceLocation(namespace, OBSIDIA$TAB_ICON_PATH));
+        }
 
         if (!obsidia$namespaces.contains(obsidia$selectedNamespace))
             obsidia$selectedNamespace = ObsidiaCore.MOD_ID;

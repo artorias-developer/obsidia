@@ -3,7 +3,9 @@ package dev.artorias.obsidia.siege.entity.projectile.base;
 import dev.artorias.obsidia.siege.mixin.ExplosionAccessor;
 import dev.artorias.obsidia.core.model.ShapedEntities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
@@ -120,13 +122,19 @@ public abstract class ExplosiveProjectileEntity extends SiegeProjectileEntity {
      * TNT would break no more, the projectile breaks exactly what TNT would. Vanilla also lists the air the rays pass
      * through (and skips it when destroying), so the air is dropped first and only real blocks are counted. Vanilla has already picked the blocks
      * exactly as for TNT (same power, blast resistance and protected blocks), so the projectile destroys the same kinds
-     * of blocks as TNT, in a smaller crater of the same shape. Damage and knockback to entities are untouched.
+     * of blocks as TNT, in a smaller crater of the same shape. Blocks whoever fired the projectile may not break
+     * ({@link #mayBreak}) are dropped before counting. Damage and knockback to entities are untouched.
      * Called by {@code ExplosionMixin} when the explosion of this projectile has computed its blocks.
      *
      * @param explosion the explosion caused by this projectile
      */
     public void limitBlocksToBlow(Explosion explosion) {
         List<BlockPos> toBlow = explosion.getToBlow();
+        Entity owner = getOwner();
+
+        if (owner instanceof Player)
+            toBlow.removeIf(pos -> !mayBreak(owner, pos));
+
         int keep = getCraterBlocks();
 
         if (keep >= toBlow.size())

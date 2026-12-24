@@ -514,6 +514,18 @@ public final class Prisons {
     }
 
     /**
+     * Forgets the hardnesses of a remote server played on before, so a client playing on its own server breaks the
+     * prison blocks with the shared settings. Called by the client.
+     */
+    public static void clearServerHardness() {
+        Cages.setServerBreakHardness(null);
+        Pillories.setServerBreakHardness(null);
+        Guillotines.setServerBreakHardness(null);
+        Gallows.setServerBreakHardness(null);
+        BurningStakes.setServerBreakHardness(null);
+    }
+
+    /**
      * Sends the hardnesses to a player who joins. Called by the loader part once per join; one small packet.
      *
      * @param player the joining player

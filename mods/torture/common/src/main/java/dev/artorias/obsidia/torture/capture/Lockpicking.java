@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -18,6 +19,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -100,7 +102,7 @@ public final class Lockpicking {
             return;
         }
 
-        SESSIONS.put(player.getUUID(), new Session(hand, lock, player.getRandom().nextFloat() * MAX_ANGLE));
+        SESSIONS.put(player.getUUID(), new Session(hand, player.level().dimension(), lock, player.getRandom().nextFloat() * MAX_ANGLE));
     }
 
     /**
@@ -187,8 +189,8 @@ public final class Lockpicking {
 
     /**
      * Returns the picker's session if the lock can still be picked: the picker is alive, not held by a pillory or a
-     * guillotine and holds a lockpick in the session's hand, and is still shackled, or the prison block is still locked
-     * and in reach. Otherwise ends it and closes the screen.
+     * guillotine and holds a lockpick in the session's hand, and is still shackled, or is still in the dimension of the
+     * prison block, which is still locked and in reach. Otherwise ends it and closes the screen.
      *
      * @param player the picker
      * @return the session, or {@code null}
@@ -205,10 +207,12 @@ public final class Lockpicking {
 
         if (valid && session.lock == null) {
             valid = Shackles.isShackled(player);
-        } else if (valid) {
+        } else if (valid && player.level().dimension() == session.dimension) {
             PrisonBlockEntity prison = Prisons.getPrison(player.level(), session.lock);
 
             valid = prison != null && prison.isLocked() && PlayerReach.canReachBlock(player, session.lock, REACH_MARGIN);
+        } else {
+            valid = false;
         }
 
         if (valid)
@@ -312,6 +316,7 @@ public final class Lockpicking {
      */
     private static final class Session {
         private final InteractionHand hand;
+        private final ResourceKey<Level> dimension;
         private final @Nullable BlockPos lock;
         private final float right;
         private long turnStart = -1;
@@ -321,12 +326,14 @@ public final class Lockpicking {
         /**
          * Creates a session.
          *
-         * @param hand  hand holding the lockpick
-         * @param lock  position of the clicked part of the picked prison block, or {@code null} for the picker's shackles
-         * @param right the right angle of the pick
+         * @param hand      hand holding the lockpick
+         * @param dimension dimension the picking started in, where the picked prison block stands
+         * @param lock      position of the clicked part of the picked prison block, or {@code null} for the picker's shackles
+         * @param right     the right angle of the pick
          */
-        private Session(InteractionHand hand, @Nullable BlockPos lock, float right) {
+        private Session(InteractionHand hand, ResourceKey<Level> dimension, @Nullable BlockPos lock, float right) {
             this.hand = hand;
+            this.dimension = dimension;
             this.lock = lock;
             this.right = right;
         }

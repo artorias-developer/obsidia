@@ -21,8 +21,8 @@ import net.minecraft.world.entity.LivingEntity;
  * {@code /obsidia_torture shackle <targets> [name]} shackles every living target not shackled yet, skipping the tag, the
  * health limit and the game mode, each with its own new lock (named {@code name}, by default {@value #DEFAULT_NAME}),
  * and gives the key of each to the player running it. {@code /obsidia_torture unshackle <targets>} takes the shackles off
- * every target, giving nothing. {@code spawn} and {@code clear} place and remove prisons with prisoners
- * ({@link PrisonTestCommand}). Needs permission level 2.
+ * every target, giving nothing. {@code spawn} and {@code clear} place and remove prisons with prisoners, {@code live}
+ * places them on autopilot ({@link PrisonTestCommand}). Needs permission level 2.
  */
 public final class TortureTestCommand {
     /**
@@ -37,14 +37,14 @@ public final class TortureTestCommand {
     }
 
     /**
-     * Adds {@code /obsidia_torture} with its {@code shackle}, {@code unshackle}, {@code spawn} and {@code clear} subcommands.
+     * Adds {@code /obsidia_torture} with its {@code shackle}, {@code unshackle}, {@code spawn}, {@code live} and {@code clear} subcommands.
      * Called by the loader part of the mod when commands are registered, only in the development environment.
      *
      * @param dispatcher command dispatcher of the server
      */
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("obsidia_torture")
-                .requires(source -> source.hasPermission(2))
+                .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("shackle")
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .executes(context -> shackle(context, DEFAULT_NAME))
@@ -54,6 +54,7 @@ public final class TortureTestCommand {
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .executes(TortureTestCommand::unshackle)))
                 .then(PrisonTestCommand.spawnCommand())
+                .then(PrisonTestCommand.liveCommand())
                 .then(PrisonTestCommand.clearCommand()));
     }
 

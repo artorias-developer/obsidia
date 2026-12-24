@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.torture.entity;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.block.BurningStakeBlock;
 import dev.artorias.obsidia.torture.block.entity.BurningStakeBlockEntity;
 import dev.artorias.obsidia.torture.registry.ModEntities;
@@ -16,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
  * front of the post, its back against the post and its hands tied behind it. It never gets off by itself.
  */
 public class BurningStakeSeatEntity extends PrisonSeatEntity {
-    private static final double FROM_POST = 4.0 / 16.0;
+    private static final double FROM_POST = 4.0 / ModelUnits.PIXELS_PER_BLOCK;
     private static final double DISMOUNT_DISTANCE = 1.1;
 
     /**

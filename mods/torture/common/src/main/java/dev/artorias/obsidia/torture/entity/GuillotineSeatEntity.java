@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.torture.entity;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.block.GuillotineBlade;
 import dev.artorias.obsidia.torture.block.entity.GuillotineBlockEntity;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
@@ -20,10 +21,10 @@ import net.minecraft.world.phys.Vec3;
  * from the neck ({@link #getNeck}).
  */
 public class GuillotineSeatEntity extends PrisonSeatEntity {
-    private static final double NECK_HEIGHT = 11.0 / 16.0;
-    private static final double NECK_BEHIND = 1.5 / 16.0;
-    private static final double HEAD_AHEAD = 2.5 / 16.0;
-    private static final double BENCH_TOP = 9.25 / 16.0;
+    private static final double NECK_HEIGHT = 11.0 / ModelUnits.PIXELS_PER_BLOCK;
+    private static final double NECK_BEHIND = 1.5 / ModelUnits.PIXELS_PER_BLOCK;
+    private static final double HEAD_AHEAD = 2.5 / ModelUnits.PIXELS_PER_BLOCK;
+    private static final double BENCH_TOP = 9.25 / ModelUnits.PIXELS_PER_BLOCK;
 
     /**
      * Creates a seat, also used by the entity type.

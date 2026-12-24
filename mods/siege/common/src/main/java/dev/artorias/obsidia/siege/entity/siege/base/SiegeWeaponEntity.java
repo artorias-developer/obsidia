@@ -336,6 +336,16 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private static final float AUTOPILOT_YAW_SWING = 60.0F;
     private static final int AUTOPILOT_HOLD_TICKS = SharedConstants.TICKS_PER_SECOND;
     private static final int AUTOPILOT_PHASE_STEP = 37;
+    private static final String HEALTH_TAG = "Health";
+    private static final String DRAWN_TAG = "Drawn";
+    private static final String DRAW_TICKS_TAG = "DrawTicks";
+    private static final String AMMO_TAG = "Ammo";
+    private static final String PROPELLANT_TAG = "Propellant";
+    private static final String TURRET_YAW_TAG = "TurretYaw";
+    private static final String BODY_PITCH_TAG = "BodyPitch";
+    private static final String WHEEL_ANGLE_TAG = "WheelAngle";
+    private static final String DEATH_TICKS_TAG = "DeathTicks";
+    private static final String AUTOPILOT_TAG = "Autopilot";
 
     /**
      * Tuning of this weapon.
@@ -1412,30 +1422,30 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      */
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
-        if (tag.contains("Health"))
-            setHealth(tag.getFloat("Health"));
+        if (tag.contains(HEALTH_TAG))
+            setHealth(tag.getFloat(HEALTH_TAG));
 
-        boolean drawn = tag.getBoolean("Drawn");
-        boolean reloading = !drawn && tag.contains("DrawTicks");
+        boolean drawn = tag.getBoolean(DRAWN_TAG);
+        boolean reloading = !drawn && tag.contains(DRAW_TICKS_TAG);
 
-        setLoadedAmmo(drawn ? ItemStack.of(tag.getCompound("Ammo")) : ItemStack.EMPTY);
-        this.propellantLoaded = drawn && tag.getBoolean("Propellant");
+        setLoadedAmmo(drawn ? ItemStack.of(tag.getCompound(AMMO_TAG)) : ItemStack.EMPTY);
+        this.propellantLoaded = drawn && tag.getBoolean(PROPELLANT_TAG);
         this.entityData.set(DATA_STATE, drawn ? STATE_LOADED : reloading ? STATE_RELOADING : STATE_UNLOADED);
-        this.stateTicks = reloading ? Math.max(0, tag.getInt("DrawTicks")) : 0;
+        this.stateTicks = reloading ? Math.max(0, tag.getInt(DRAW_TICKS_TAG)) : 0;
         syncDrawTicks();
-        this.turretYaw = tag.getFloat("TurretYaw");
-        this.bodyPitch = tag.getFloat("BodyPitch");
+        this.turretYaw = tag.getFloat(TURRET_YAW_TAG);
+        this.bodyPitch = tag.getFloat(BODY_PITCH_TAG);
         syncAim();
-        this.wheelAngle = tag.getFloat("WheelAngle");
+        this.wheelAngle = tag.getFloat(WHEEL_ANGLE_TAG);
         this.wheelAngleO = this.wheelAngle;
         syncWheelAngle();
 
-        if (tag.contains("DeathTicks")) {
-            this.deathTicks = Math.max(0, tag.getInt("DeathTicks"));
+        if (tag.contains(DEATH_TICKS_TAG)) {
+            this.deathTicks = Math.max(0, tag.getInt(DEATH_TICKS_TAG));
             this.entityData.set(DATA_DYING, true);
         }
 
-        setAutopilot(tag.getByte("Autopilot"));
+        setAutopilot(tag.getByte(AUTOPILOT_TAG));
     }
 
     /**
@@ -1451,24 +1461,24 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      */
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
-        tag.putFloat("Health", getHealth());
-        tag.putBoolean("Drawn", isLoaded() || getState() == STATE_FIRING
+        tag.putFloat(HEALTH_TAG, getHealth());
+        tag.putBoolean(DRAWN_TAG, isLoaded() || getState() == STATE_FIRING
                 && (this.stateTicks < this.properties.launchTicks() || !getLoadedAmmo().isEmpty()));
 
         if (getState() == STATE_RELOADING)
-            tag.putInt("DrawTicks", this.stateTicks);
+            tag.putInt(DRAW_TICKS_TAG, this.stateTicks);
 
-        tag.put("Ammo", getLoadedAmmo().save(new CompoundTag()));
-        tag.putBoolean("Propellant", this.propellantLoaded);
-        tag.putFloat("TurretYaw", getTurretYaw());
-        tag.putFloat("BodyPitch", getBodyPitch());
-        tag.putFloat("WheelAngle", this.wheelAngle);
+        tag.put(AMMO_TAG, getLoadedAmmo().save(new CompoundTag()));
+        tag.putBoolean(PROPELLANT_TAG, this.propellantLoaded);
+        tag.putFloat(TURRET_YAW_TAG, getTurretYaw());
+        tag.putFloat(BODY_PITCH_TAG, getBodyPitch());
+        tag.putFloat(WHEEL_ANGLE_TAG, this.wheelAngle);
 
         if (isDying())
-            tag.putInt("DeathTicks", this.deathTicks);
+            tag.putInt(DEATH_TICKS_TAG, this.deathTicks);
 
         if (isAutopilot())
-            tag.putByte("Autopilot", this.entityData.get(DATA_AUTOPILOT));
+            tag.putByte(AUTOPILOT_TAG, this.entityData.get(DATA_AUTOPILOT));
     }
 
     /**

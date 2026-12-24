@@ -91,6 +91,7 @@ public class CloudLadderEntity extends SiegeWeaponEntity implements AdjustableWe
     private static final float RATCHET_IN_SOUND_PITCH = 0.7F;
     private static final float STOP_SOUND_VOLUME = 1.0F;
     private static final float STOP_SOUND_PITCH = 0.7F;
+    private static final String EXTENSION_TAG = "Extension";
 
     @Nullable
     private final ModelAnimation extendAnimation;
@@ -349,7 +350,7 @@ public class CloudLadderEntity extends SiegeWeaponEntity implements AdjustableWe
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        this.extension = Mth.clamp(tag.getFloat("Extension"), 0.0F, 1.0F);
+        this.extension = Mth.clamp(tag.getFloat(EXTENSION_TAG), 0.0F, 1.0F);
         this.lengthChange = 0;
         this.adjustingPlayer = null;
         this.entityData.set(DATA_EXTENSION, this.extension);
@@ -364,7 +365,7 @@ public class CloudLadderEntity extends SiegeWeaponEntity implements AdjustableWe
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putFloat("Extension", this.extension);
+        tag.putFloat(EXTENSION_TAG, this.extension);
     }
 
     /**

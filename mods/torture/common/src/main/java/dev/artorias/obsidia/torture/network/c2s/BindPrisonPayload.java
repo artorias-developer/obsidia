@@ -23,10 +23,11 @@ import net.minecraft.world.item.ItemStack;
  */
 public record BindPrisonPayload(BlockPos pos, String name) implements ObsidiaPayload {
     /**
-     * Payload type, registered in {@code ModPayloads}.
+     * Payload type, registered in {@code ModPayloads}; the name is read with at most {@link Lock#MAX_NAME_LENGTH}
+     * characters (a longer one is refused while decoding).
      */
     public static final PayloadType<BindPrisonPayload> TYPE = new PayloadType<>(ObsidiaTorture.REGISTRAR.id("bind_prison"),
-            buf -> new BindPrisonPayload(buf.readBlockPos(), buf.readUtf()));
+            buf -> new BindPrisonPayload(buf.readBlockPos(), buf.readUtf(Lock.MAX_NAME_LENGTH)));
 
     private static final double REACH_MARGIN = 1.0;
 
@@ -48,7 +49,7 @@ public record BindPrisonPayload(BlockPos pos, String name) implements ObsidiaPay
     @Override
     public void write(FriendlyByteBuf buf) {
         buf.writeBlockPos(this.pos);
-        buf.writeUtf(this.name);
+        buf.writeUtf(this.name, Lock.MAX_NAME_LENGTH);
     }
 
     /**

@@ -4,11 +4,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.artorias.obsidia.core.client.mixin.ModelPartAccessor;
 import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartNames;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -19,7 +21,8 @@ import org.joml.Matrix4f;
  * are {@code null}. Humanoid models and hierarchical ones with vanilla's part names (villagers, illagers, witches) have
  * them; four-legged hierarchical ones with vanilla's names (the creeper: head, body, front and hind legs, no arms) give
  * their front legs as the legs and their hind legs besides ({@link #isFourLegged}). Also keeps the scale the renderer
- * gives the model of the held entity drawn now.
+ * gives the model of the held entity drawn now. The parts are taken out of a model once and kept while the model lives (a
+ * resource reload makes new renderers and models).
  *
  * @param head         the head
  * @param body         the body
@@ -34,6 +37,13 @@ import org.joml.Matrix4f;
 public record PrisonerParts(@Nullable ModelPart head, @Nullable ModelPart body, @Nullable ModelPart rightArm, @Nullable ModelPart leftArm,
                             @Nullable ModelPart rightLeg, @Nullable ModelPart leftLeg, @Nullable ModelPart rightHindLeg,
                             @Nullable ModelPart leftHindLeg, @Nullable ModelPart crossedArms) {
+    /**
+     * How far down, in blocks, vanilla's living entity renderer moves a model so that its feet stand on the entity's
+     * position.
+     */
+    public static final float MODEL_ORIGIN = 1.501F;
+    private static final PrisonerParts NONE = new PrisonerParts(null, null, null, null, null, null, null, null, null);
+    private static final Map<EntityModel<?>, PrisonerParts> CACHE = new WeakHashMap<>();
     private static float scale = 1.0F;
 
     /**
@@ -67,32 +77,46 @@ public record PrisonerParts(@Nullable ModelPart head, @Nullable ModelPart body, 
     }
 
     /**
-     * Takes the parts out of a model.
+     * Returns the parts of a model, taken out of it once per model ({@link #find}): the poses ask for them several times a
+     * frame for every held prisoner.
      *
      * @param model the model
      * @return the parts, or {@code null} for a model of another build
      */
     public static @Nullable PrisonerParts of(EntityModel<?> model) {
+        PrisonerParts parts = CACHE.computeIfAbsent(model, PrisonerParts::find);
+
+        return parts == NONE ? null : parts;
+    }
+
+    /**
+     * Takes the parts out of a model.
+     *
+     * @param model the model
+     * @return the parts, or {@link #NONE} for a model of another build
+     */
+    private static PrisonerParts find(EntityModel<?> model) {
         if (model instanceof HumanoidModel<?> humanoid)
             return new PrisonerParts(humanoid.head, humanoid.body, humanoid.rightArm, humanoid.leftArm, humanoid.rightLeg, humanoid.leftLeg, null, null, null);
 
         if (!(model instanceof HierarchicalModel<?> hierarchical))
-            return null;
+            return NONE;
 
         Map<String, ModelPart> children = ((ModelPartAccessor) (Object) hierarchical.root()).obsidia$getChildren();
 
-        if (!children.containsKey("body"))
-            return null;
+        if (!children.containsKey(PartNames.BODY))
+            return NONE;
 
-        if (children.containsKey("right_front_leg") && children.containsKey("right_hind_leg"))
-            return new PrisonerParts(children.get("head"), children.get("body"), null, null, children.get("right_front_leg"),
-                    children.get("left_front_leg"), children.get("right_hind_leg"), children.get("left_hind_leg"), null);
+        if (children.containsKey(PartNames.RIGHT_FRONT_LEG) && children.containsKey(PartNames.RIGHT_HIND_LEG))
+            return new PrisonerParts(children.get(PartNames.HEAD), children.get(PartNames.BODY), null, null, children.get(PartNames.RIGHT_FRONT_LEG),
+                    children.get(PartNames.LEFT_FRONT_LEG), children.get(PartNames.RIGHT_HIND_LEG), children.get(PartNames.LEFT_HIND_LEG), null);
 
-        if (!children.containsKey("right_leg"))
-            return null;
+        if (!children.containsKey(PartNames.RIGHT_LEG))
+            return NONE;
 
-        return new PrisonerParts(children.get("head"), children.get("body"), children.get("right_arm"), children.get("left_arm"),
-                children.get("right_leg"), children.get("left_leg"), null, null, children.get("arms"));
+        return new PrisonerParts(children.get(PartNames.HEAD), children.get(PartNames.BODY), children.get(PartNames.RIGHT_ARM),
+                children.get(PartNames.LEFT_ARM), children.get(PartNames.RIGHT_LEG), children.get(PartNames.LEFT_LEG), null, null,
+                children.get(PartNames.ARMS));
     }
 
     /**
@@ -142,11 +166,25 @@ public record PrisonerParts(@Nullable ModelPart head, @Nullable ModelPart body, 
      * Gives every part its rest pose: vanilla sets only some of their positions again for the next entity.
      */
     public void resetPose() {
-        for (ModelPart part : new ModelPart[]{this.head, this.body, this.rightArm, this.leftArm, this.rightLeg, this.leftLeg, this.rightHindLeg,
-                this.leftHindLeg, this.crossedArms}) {
-            if (part != null)
-                part.resetPose();
-        }
+        resetPose(this.head);
+        resetPose(this.body);
+        resetPose(this.rightArm);
+        resetPose(this.leftArm);
+        resetPose(this.rightLeg);
+        resetPose(this.leftLeg);
+        resetPose(this.rightHindLeg);
+        resetPose(this.leftHindLeg);
+        resetPose(this.crossedArms);
+    }
+
+    /**
+     * Gives a part its rest pose.
+     *
+     * @param part the part, or {@code null} if the model lacks it
+     */
+    private static void resetPose(@Nullable ModelPart part) {
+        if (part != null)
+            part.resetPose();
     }
 
     /**

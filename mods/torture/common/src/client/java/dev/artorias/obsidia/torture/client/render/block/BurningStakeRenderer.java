@@ -2,6 +2,7 @@ package dev.artorias.obsidia.torture.client.render.block;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.block.BurningStakeBlock;
 import dev.artorias.obsidia.torture.block.entity.BurningStakeBlockEntity;
@@ -19,6 +20,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,10 +37,20 @@ import org.jetbrains.annotations.Nullable;
  * on every client; a stake without fire costs one field read.
  */
 public class BurningStakeRenderer extends AzBlockEntityRenderer<BurningStakeBlockEntity> {
-    private static final ResourceLocation MODEL = ObsidiaTorture.REGISTRAR.id("geo/entity/burning_stake.geo.json");
-    private static final ResourceLocation TEXTURE = ObsidiaTorture.REGISTRAR.id("textures/entity/burning_stake.png");
+    /**
+     * Model of the burning stake; its rope is also wound around held prisoners ({@code BurningStakeRopeLayer}).
+     */
+    public static final ResourceLocation MODEL = ObsidiaTorture.REGISTRAR.id("geo/entity/burning_stake.geo.json");
+    /**
+     * Texture of the burning stake and of the rope around held prisoners.
+     */
+    public static final ResourceLocation TEXTURE = ObsidiaTorture.REGISTRAR.id("textures/entity/burning_stake.png");
+    /**
+     * Bone of the rope, hidden on the stake and wound around held prisoners instead.
+     */
+    public static final String ROPE_BONE = "rope";
     private static final float HALF_BLOCK = 0.5F;
-    private static final float PIXEL = 1.0F / 16.0F;
+    private static final float PIXEL = (float) (1.0 / ModelUnits.PIXELS_PER_BLOCK);
     private static final float LEAST_WIDTH = 0.4F;
     private static final int FULL_LIGHT = LightTexture.FULL_BRIGHT;
     /**
@@ -62,10 +74,20 @@ public class BurningStakeRenderer extends AzBlockEntityRenderer<BurningStakeBloc
     private static final int HEIGHT = 5;
     private static final int SPRITE = 6;
     private static final int MIRROR = 7;
-    private static final String ROPE_BONE = "rope";
     private static final String WRAPS_BONE = "wraps";
+    private static final float[] FLAME_COS = new float[FLAMES.length];
+    private static final float[] FLAME_SIN = new float[FLAMES.length];
     private static @Nullable AzBakedModel hiddenIn;
     private static @Nullable AzBone wraps;
+
+    static {
+        for (int i = 0; i < FLAMES.length; i++) {
+            float angle = FLAMES[i][TURN] * Mth.DEG_TO_RAD;
+
+            FLAME_COS[i] = (float) Math.cos(angle);
+            FLAME_SIN[i] = (float) Math.sin(angle);
+        }
+    }
 
     /**
      * Creates the renderer of every burning stake.
@@ -143,15 +165,16 @@ public class BurningStakeRenderer extends AzBlockEntityRenderer<BurningStakeBloc
      * @param size      eased size of the fire, 0 to 1
      */
     private static void drawFire(PoseStack poseStack, VertexConsumer buffer, float size) {
-        TextureAtlasSprite[] sprites = {ModelBakery.FIRE_0.sprite(), ModelBakery.FIRE_1.sprite()};
+        TextureAtlasSprite first = ModelBakery.FIRE_0.sprite();
+        TextureAtlasSprite second = ModelBakery.FIRE_1.sprite();
         float widthShare = LEAST_WIDTH + (1.0F - LEAST_WIDTH) * size;
 
-        for (float[] flame : FLAMES) {
-            TextureAtlasSprite sprite = sprites[(int) flame[SPRITE]];
+        for (int i = 0; i < FLAMES.length; i++) {
+            float[] flame = FLAMES[i];
+            TextureAtlasSprite sprite = flame[SPRITE] == 0 ? first : second;
             float half = flame[WIDTH] * widthShare * PIXEL / 2.0F;
-            float angle = flame[TURN] * ((float) Math.PI / 180.0F);
-            float dx = (float) Math.cos(angle) * half;
-            float dz = (float) Math.sin(angle) * half;
+            float dx = FLAME_COS[i] * half;
+            float dz = FLAME_SIN[i] * half;
             float cx = flame[X] * PIXEL;
             float cz = flame[Z] * PIXEL;
             float y0 = flame[BOTTOM] * PIXEL;

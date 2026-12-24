@@ -2,6 +2,7 @@ package dev.artorias.obsidia.siege;
 
 import dev.artorias.obsidia.core.api.ModRegistrar;
 import dev.artorias.obsidia.siege.config.SiegeConfig;
+import dev.artorias.obsidia.siege.registry.ModAttachments;
 import dev.artorias.obsidia.siege.registry.ModEntities;
 import dev.artorias.obsidia.siege.registry.ModItems;
 import dev.artorias.obsidia.siege.registry.ModMobEffects;
@@ -39,6 +40,7 @@ public final class ObsidiaSiege {
         SiegeConfig.FILE.load();
         ModParticles.init();
         ModMobEffects.init();
+        ModAttachments.init();
         ModEntities.init();
         ModItems.init();
         ModPayloads.init();

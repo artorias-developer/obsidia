@@ -47,7 +47,7 @@ public abstract class LivingEntityMixin implements EntangledEntity {
      */
     @Override
     public boolean obsidia$isEntangled() {
-        return self().getEntityData().get(OBSIDIA$ENTANGLED);
+        return obsidia$self().getEntityData().get(OBSIDIA$ENTANGLED);
     }
 
     /**
@@ -57,7 +57,7 @@ public abstract class LivingEntityMixin implements EntangledEntity {
      */
     @Inject(method = "defineSynchedData", at = @At("TAIL"))
     private void obsidia$defineEntangled(CallbackInfo info) {
-        self().getEntityData().define(OBSIDIA$ENTANGLED, false);
+        obsidia$self().getEntityData().define(OBSIDIA$ENTANGLED, false);
     }
 
     /**
@@ -69,8 +69,8 @@ public abstract class LivingEntityMixin implements EntangledEntity {
      */
     @Inject(method = "onEffectAdded", at = @At("TAIL"))
     private void obsidia$entangle(MobEffectInstance effect, @Nullable Entity source, CallbackInfo info) {
-        if (!self().level().isClientSide && effect.getEffect() == ModMobEffects.ENTANGLED)
-            self().getEntityData().set(OBSIDIA$ENTANGLED, true);
+        if (!obsidia$self().level().isClientSide && effect.getEffect() == ModMobEffects.ENTANGLED)
+            obsidia$self().getEntityData().set(OBSIDIA$ENTANGLED, true);
     }
 
     /**
@@ -81,8 +81,8 @@ public abstract class LivingEntityMixin implements EntangledEntity {
      */
     @Inject(method = "onEffectRemoved", at = @At("TAIL"))
     private void obsidia$release(MobEffectInstance effect, CallbackInfo info) {
-        if (!self().level().isClientSide && effect.getEffect() == ModMobEffects.ENTANGLED)
-            self().getEntityData().set(OBSIDIA$ENTANGLED, false);
+        if (!obsidia$self().level().isClientSide && effect.getEffect() == ModMobEffects.ENTANGLED)
+            obsidia$self().getEntityData().set(OBSIDIA$ENTANGLED, false);
     }
 
     /**
@@ -94,7 +94,7 @@ public abstract class LivingEntityMixin implements EntangledEntity {
      */
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
     private void obsidia$loadEntangled(CompoundTag tag, CallbackInfo info) {
-        self().getEntityData().set(OBSIDIA$ENTANGLED, self().hasEffect(ModMobEffects.ENTANGLED));
+        obsidia$self().getEntityData().set(OBSIDIA$ENTANGLED, obsidia$self().hasEffect(ModMobEffects.ENTANGLED));
     }
 
     /**
@@ -115,7 +115,7 @@ public abstract class LivingEntityMixin implements EntangledEntity {
      * @return this living entity
      */
     @Unique
-    private LivingEntity self() {
+    private LivingEntity obsidia$self() {
         return (LivingEntity) (Object) this;
     }
 }

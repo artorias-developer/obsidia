@@ -148,7 +148,8 @@ public class MobEquipmentContainer implements Container {
      */
     @Override
     public void clearContent() {
-        for (int index = 0; index < getContainerSize(); index++)
+        for (int index = 0; index < getContainerSize(); index++) {
             setItem(index, ItemStack.EMPTY);
+        }
     }
 }

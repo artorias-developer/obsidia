@@ -6,7 +6,6 @@ import java.util.Optional;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -23,6 +22,8 @@ import org.jetbrains.annotations.Nullable;
  * like any other.
  */
 public final class GuillotineAim {
+    private static final double CELL_MARGIN = 1.0E-7;
+
     /**
      * Prevents instantiation; the class only holds static methods.
      */
@@ -39,19 +40,7 @@ public final class GuillotineAim {
      * @return a hit of the guillotine, or {@code aimed}
      */
     public static @Nullable HitResult aim(LocalPlayer player, @Nullable HitResult aimed) {
-        if (aimed == null || player.isSecondaryUseActive() && !(player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty()))
-            return aimed;
-
-        Vec3 eye = player.getEyePosition();
-        double reach = PlayerReach.getBlockReach(player);
-
-        if (aimed.getType() != HitResult.Type.MISS)
-            reach = Math.min(reach, aimed.getLocation().distanceTo(eye));
-
-        Vec3 end = eye.add(player.getViewVector(1.0F).scale(reach));
-        HitResult mechanism = BlockGetter.traverseBlocks(eye, end, player.level(), (level, pos) -> findMechanism(level, pos, eye, end), level -> null);
-
-        return mechanism == null ? aimed : mechanism;
+        return ZoneAim.aim(player, aimed, GuillotineAim::findMechanism);
     }
 
     /**
@@ -93,20 +82,32 @@ public final class GuillotineAim {
             return null;
 
         BlockPos main = block.getMainPos(part, state);
-        AABB cell = new AABB(passed).inflate(1.0E-7);
+        AABB cell = new AABB(passed).inflate(CELL_MARGIN);
+        BlockHitResult winch = hitZone(GuillotineBlock.getWinchZone(main, state), main, cell, eye, end);
 
-        for (AABB zone : new AABB[]{GuillotineBlock.getWinchZone(main, state), GuillotineBlock.getLeverZone(main, state)}) {
-            Optional<Vec3> point = zone.clip(eye, end);
+        return winch != null ? winch : hitZone(GuillotineBlock.getLeverZone(main, state), main, cell, eye, end);
+    }
 
-            if (point.isPresent() && cell.contains(point.get())) {
-                Vec3 at = point.get();
-                Vec3 back = eye.subtract(at);
-                BlockPos frame = at.y >= main.getY() + 1.0 ? main.above() : main;
+    /**
+     * Checks whether the ray enters a box of the mechanism inside the passed block.
+     *
+     * @param zone the winch or lever box
+     * @param main position of the main part of the guillotine
+     * @param cell the passed block, grown a little so that a point on its face counts
+     * @param eye  start of the ray
+     * @param end  end of the ray
+     * @return a hit of the frame block holding the point, or {@code null}
+     */
+    private static @Nullable BlockHitResult hitZone(AABB zone, BlockPos main, AABB cell, Vec3 eye, Vec3 end) {
+        Optional<Vec3> point = zone.clip(eye, end);
 
-                return new BlockHitResult(at, Direction.getNearest(back.x, back.y, back.z), frame, false);
-            }
-        }
+        if (point.isEmpty() || !cell.contains(point.get()))
+            return null;
 
-        return null;
+        Vec3 at = point.get();
+        Vec3 back = eye.subtract(at);
+        BlockPos frame = at.y >= main.getY() + 1.0 ? main.above() : main;
+
+        return new BlockHitResult(at, Direction.getNearest(back.x, back.y, back.z), frame, false);
     }
 }

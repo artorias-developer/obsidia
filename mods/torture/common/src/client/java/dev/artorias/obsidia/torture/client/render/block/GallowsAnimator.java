@@ -1,6 +1,5 @@
 package dev.artorias.obsidia.torture.client.render.block;
 
-import dev.artorias.obsidia.core.client.animation.AnimationControllers;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.block.entity.GallowsBlockEntity;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
@@ -8,9 +7,7 @@ import mod.azure.azurelib.animation.AzAnimatorConfig;
 import mod.azure.azurelib.animation.controller.AzAnimationController;
 import mod.azure.azurelib.animation.controller.AzAnimationControllerContainer;
 import mod.azure.azurelib.animation.dispatch.command.sequence.AzAnimationSequence;
-import mod.azure.azurelib.animation.dispatch.command.sequence.AzAnimationSequenceBuilder;
 import mod.azure.azurelib.animation.impl.AzBlockAnimator;
-import mod.azure.azurelib.animation.play_behavior.AzPlayBehaviors;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -34,12 +31,8 @@ public class GallowsAnimator extends AzBlockAnimator<GallowsBlockEntity> {
     private static final String STOOL_CONTROLLER = "stool";
     private static final ResourceLocation ANIMATIONS = ObsidiaTorture.REGISTRAR.id("animations/entity/gallows.animation.json");
 
-    private final AzAnimationSequence kickSequence = new AzAnimationSequenceBuilder()
-            .queue(KICK_ANIMATION, stage -> stage.withPlayBehavior(AzPlayBehaviors.HOLD_ON_LAST_FRAME))
-            .build();
-    private final AzAnimationSequence setSequence = new AzAnimationSequenceBuilder()
-            .queue(SET_ANIMATION, stage -> stage.withPlayBehavior(AzPlayBehaviors.HOLD_ON_LAST_FRAME))
-            .build();
+    private final AzAnimationSequence kickSequence = HeldAnimations.holdLastFrame(KICK_ANIMATION);
+    private final AzAnimationSequence setSequence = HeldAnimations.holdLastFrame(SET_ANIMATION);
     @Nullable
     private AzAnimationController<GallowsBlockEntity> stool;
     @Nullable
@@ -88,23 +81,8 @@ public class GallowsAnimator extends AzBlockAnimator<GallowsBlockEntity> {
 
         float ticks = gallows.getStoolTicks(partialTick);
         boolean kicked = gallows.isKicked();
+        boolean atRest = !kicked && (ticks == PrisonBlockEntity.NEVER_MOVED || ticks >= GallowsBlockEntity.SET_TICKS);
 
-        if (!kicked && (ticks == PrisonBlockEntity.NEVER_MOVED || ticks >= GallowsBlockEntity.SET_TICKS)) {
-            if (this.stool.currentAnimation() != null)
-                AnimationControllers.stop(this.stool);
-
-            this.playing = null;
-            return;
-        }
-
-        AzAnimationSequence wanted = kicked ? this.kickSequence : this.setSequence;
-
-        if (this.playing != wanted || this.stool.currentAnimation() == null)
-            AnimationControllers.start(this.stool, wanted);
-
-        this.playing = wanted;
-
-        if (this.stool.currentAnimation() != null)
-            AnimationControllers.seek(this.stool, Math.min(ticks, this.stool.currentAnimation().animation().length()));
+        this.playing = HeldAnimations.show(this.stool, this.playing, atRest ? null : kicked ? this.kickSequence : this.setSequence, ticks);
     }
 }

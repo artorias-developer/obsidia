@@ -17,10 +17,11 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public record BindShacklesPayload(String name) implements ObsidiaPayload {
     /**
-     * Payload type, registered in {@code ModPayloads}.
+     * Payload type, registered in {@code ModPayloads}; the name is read with at most {@link Lock#MAX_NAME_LENGTH}
+     * characters (a longer one is refused while decoding).
      */
     public static final PayloadType<BindShacklesPayload> TYPE = new PayloadType<>(ObsidiaTorture.REGISTRAR.id("bind_shackles"),
-            buf -> new BindShacklesPayload(buf.readUtf()));
+            buf -> new BindShacklesPayload(buf.readUtf(Lock.MAX_NAME_LENGTH)));
 
     /**
      * Identifies this payload on the network.
@@ -39,7 +40,7 @@ public record BindShacklesPayload(String name) implements ObsidiaPayload {
      */
     @Override
     public void write(FriendlyByteBuf buf) {
-        buf.writeUtf(this.name);
+        buf.writeUtf(this.name, Lock.MAX_NAME_LENGTH);
     }
 
     /**

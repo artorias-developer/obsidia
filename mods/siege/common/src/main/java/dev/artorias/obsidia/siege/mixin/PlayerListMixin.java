@@ -13,8 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Common mixin into the server's player list: a player thrown by a catapult who logs out in the air lands before
  * being saved, see {@link ThrownPassengerEntity#landOnLogout()}, and a player riding a siege weapon gets off it first,
  * so they are saved where they get off and not at the riding position, which lies partly in the ground beside or
- * under the weapon. Fabric's disconnect event is not used because it may
- * run on the network thread; this runs on the server thread.
+ * under the weapon. A loader's disconnect event is not used because it may run on the network thread; this runs on
+ * the server thread.
  */
 @Mixin(PlayerList.class)
 public abstract class PlayerListMixin {
