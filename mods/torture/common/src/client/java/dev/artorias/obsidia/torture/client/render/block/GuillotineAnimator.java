@@ -1,6 +1,5 @@
 package dev.artorias.obsidia.torture.client.render.block;
 
-import dev.artorias.obsidia.core.client.animation.AnimationControllers;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.block.GuillotineBlade;
 import dev.artorias.obsidia.torture.block.entity.GuillotineBlockEntity;
@@ -8,9 +7,7 @@ import mod.azure.azurelib.animation.AzAnimatorConfig;
 import mod.azure.azurelib.animation.controller.AzAnimationController;
 import mod.azure.azurelib.animation.controller.AzAnimationControllerContainer;
 import mod.azure.azurelib.animation.dispatch.command.sequence.AzAnimationSequence;
-import mod.azure.azurelib.animation.dispatch.command.sequence.AzAnimationSequenceBuilder;
 import mod.azure.azurelib.animation.impl.AzBlockAnimator;
-import mod.azure.azurelib.animation.play_behavior.AzPlayBehaviors;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -46,10 +43,10 @@ public class GuillotineAnimator extends AzBlockAnimator<GuillotineBlockEntity> {
     private static final String BLADE_CONTROLLER = "blade";
     private static final ResourceLocation ANIMATIONS = ObsidiaTorture.REGISTRAR.id("animations/entity/guillotine.animation.json");
 
-    private final AzAnimationSequence openSequence = sequence(OPEN_ANIMATION);
-    private final AzAnimationSequence closeSequence = sequence(CLOSE_ANIMATION);
-    private final AzAnimationSequence raiseSequence = sequence(RAISE_ANIMATION);
-    private final AzAnimationSequence dropSequence = sequence(DROP_ANIMATION);
+    private final AzAnimationSequence openSequence = HeldAnimations.holdLastFrame(OPEN_ANIMATION);
+    private final AzAnimationSequence closeSequence = HeldAnimations.holdLastFrame(CLOSE_ANIMATION);
+    private final AzAnimationSequence raiseSequence = HeldAnimations.holdLastFrame(RAISE_ANIMATION);
+    private final AzAnimationSequence dropSequence = HeldAnimations.holdLastFrame(DROP_ANIMATION);
     @Nullable
     private AzAnimationController<GuillotineBlockEntity> board;
     @Nullable
@@ -65,18 +62,6 @@ public class GuillotineAnimator extends AzBlockAnimator<GuillotineBlockEntity> {
     public GuillotineAnimator() {
         super(AzAnimatorConfig.defaultConfig());
         addUpdateHook(this::update);
-    }
-
-    /**
-     * Returns a sequence of one animation held on its last frame.
-     *
-     * @param animation name of the animation
-     * @return the sequence
-     */
-    private static AzAnimationSequence sequence(String animation) {
-        return new AzAnimationSequenceBuilder()
-                .queue(animation, stage -> stage.withPlayBehavior(AzPlayBehaviors.HOLD_ON_LAST_FRAME))
-                .build();
     }
 
     /**
@@ -116,40 +101,13 @@ public class GuillotineAnimator extends AzBlockAnimator<GuillotineBlockEntity> {
         float boardMoved = guillotine.getMovedTicks(partialTick);
         boolean boardAtRest = !guillotine.isOpen() && boardMoved >= GuillotineBlockEntity.CLOSE_TICKS;
 
-        this.boardPlaying = play(this.board, this.boardPlaying, boardAtRest ? null : guillotine.isOpen() ? this.openSequence : this.closeSequence,
+        this.boardPlaying = HeldAnimations.show(this.board, this.boardPlaying, boardAtRest ? null : guillotine.isOpen() ? this.openSequence : this.closeSequence,
                 boardMoved);
 
         float bladeMoved = guillotine.getBladeMovedTicks(partialTick);
         boolean down = guillotine.getBlade() == GuillotineBlade.DOWN;
         boolean bladeAtRest = down && bladeMoved >= GuillotineBlockEntity.DROP_TICKS;
 
-        this.bladePlaying = play(this.blade, this.bladePlaying, bladeAtRest ? null : down ? this.dropSequence : this.raiseSequence, bladeMoved);
-    }
-
-    /**
-     * Plays a sequence on a controller at a time, starting it if another one plays, or stops the controller.
-     *
-     * @param controller the controller
-     * @param playing    the sequence it plays now, or {@code null}
-     * @param wanted     the sequence it should play, or {@code null} for the rest pose
-     * @param ticks      ticks since the movement started
-     * @return the sequence it plays now
-     */
-    private static @Nullable AzAnimationSequence play(AzAnimationController<GuillotineBlockEntity> controller, @Nullable AzAnimationSequence playing,
-                                                      @Nullable AzAnimationSequence wanted, float ticks) {
-        if (wanted == null) {
-            if (controller.currentAnimation() != null)
-                AnimationControllers.stop(controller);
-
-            return null;
-        }
-
-        if (playing != wanted || controller.currentAnimation() == null)
-            AnimationControllers.start(controller, wanted);
-
-        if (controller.currentAnimation() != null)
-            AnimationControllers.seek(controller, Math.min(ticks, controller.currentAnimation().animation().length()));
-
-        return wanted;
+        this.bladePlaying = HeldAnimations.show(this.blade, this.bladePlaying, bladeAtRest ? null : down ? this.dropSequence : this.raiseSequence, bladeMoved);
     }
 }

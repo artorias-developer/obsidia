@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.artorias.obsidia.core.client.api.MouseTurn;
 import dev.artorias.obsidia.core.client.api.ObsidiaKeyMappings;
 import dev.artorias.obsidia.core.client.platform.ObsidiaClientPlatform;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
@@ -146,8 +147,7 @@ public class LockpickScreen extends Screen {
         if (Double.isNaN(moved) || this.turning || this.nextPick > 0)
             return;
 
-        double sensitivity = this.minecraft.options.sensitivity().get() * 0.6 + 0.2;
-        double degrees = moved * sensitivity * sensitivity * sensitivity * 8.0 * DEGREES_PER_STEP;
+        double degrees = moved * MouseTurn.stepsPerPixel(this.minecraft.options) * DEGREES_PER_STEP;
 
         this.pickAngle = (float) Mth.clamp(this.pickAngle - degrees, 0.0, Lockpicking.MAX_ANGLE);
     }
@@ -385,7 +385,7 @@ public class LockpickScreen extends Screen {
             drawBrokenPick(graphics, 1.0F - (next - INSERT_TICKS) / BREAK_TICKS);
         } else {
             boolean forced = this.turning && this.reach < 1.0F && this.turn >= this.reach;
-            float tremble = forced ? (this.minecraft.level.random.nextFloat() - 0.5F) * 2 * TREMBLE_DEGREES : 0.0F;
+            float tremble = forced ? Mth.randomBetween(this.minecraft.level.random, -TREMBLE_DEGREES, TREMBLE_DEGREES) : 0.0F;
 
             moveToPick(pose, turnDegrees, this.pickAngle + tremble);
             pose.translate(0.0F, -INSERT_DISTANCE * next / INSERT_TICKS, 0.0F);
@@ -432,7 +432,7 @@ public class LockpickScreen extends Screen {
         pose.pushPose();
         pose.translate(0.0F, FALL_DISTANCE * progress * progress, 0.0F);
         moveToPick(pose, this.brokenTurn, this.brokenAngle);
-        pose.translate(0.0F, -half * 1.5F, 0.0F);
+        pose.translate(0.0F, -half - half / 2.0F, 0.0F);
         pose.mulPose(Axis.ZP.rotationDegrees(FALL_DEGREES * progress));
         pose.translate(-PICK_WIDTH / 2.0F, -half / 2.0F, 0.0F);
         graphics.blit(PICK, 0, 0, 0, 0, PICK_WIDTH, half, PICK_WIDTH, PICK_HEIGHT);

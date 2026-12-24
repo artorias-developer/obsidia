@@ -40,6 +40,18 @@ public final class BurningStakePose {
     private static final float HEAD_SPEED = 0.07F;
     private static final float ARM_SPEED = 0.37F;
     private static final float GOLDEN_RATIO = 1.618034F;
+    private static final float ENTITY_PHASE_TICKS = 7.0F;
+    private static final float HEAD_SLOW_SHARE = 0.7F;
+    private static final float HEAD_FAST_SHARE = 0.3F;
+    private static final float KICK_MAIN = 0.55F;
+    private static final float KICK_SECOND = 0.3F;
+    private static final float KICK_THIRD = 0.15F;
+    private static final float KICK_SECOND_SPEED = 1.7F;
+    private static final float KICK_THIRD_SPEED = 3.1F;
+    private static final float KICK_SECOND_PHASE = 1.0F;
+    private static final float KICK_THIRD_PHASE = 2.0F;
+    private static final float SPREAD_SPEED = 0.37F;
+    private static final float SPREAD_PHASE = 0.8F;
 
     /**
      * Prevents instantiation; the class only holds static helpers.
@@ -79,7 +91,7 @@ public final class BurningStakePose {
         turn(parts.leftArm(), ARM_BACK, 0.0F, ARM_IN);
 
         if (seat.getPrison() instanceof BurningStakeBlockEntity stake && stake.reachesPrisoner(partialTick))
-            writhe(parts, entity.tickCount + partialTick + entity.getId() * GOLDEN_RATIO * 7.0F, seat.getStrength(entity, partialTick));
+            writhe(parts, entity.tickCount + partialTick + entity.getId() * GOLDEN_RATIO * ENTITY_PHASE_TICKS, seat.getStrength(entity, partialTick));
 
         PrisonerParts.copyToOuterParts(model);
     }
@@ -100,7 +112,7 @@ public final class BurningStakePose {
         ModelPart head = parts.head();
 
         if (head != null) {
-            float turn = snap(time * HEAD_SPEED) * 0.7F + snap(time * HEAD_SPEED * GOLDEN_RATIO) * 0.3F;
+            float turn = snap(time * HEAD_SPEED) * HEAD_SLOW_SHARE + snap(time * HEAD_SPEED * GOLDEN_RATIO) * HEAD_FAST_SHARE;
             float shake = time * SHAKE_SPEED;
 
             head.xRot = Mth.lerp(strength, HEAD_SLUMP, -HEAD_BACK) + strength * HEAD_SHAKE * Mth.sin(shake);
@@ -145,10 +157,11 @@ public final class BurningStakePose {
      * @param side  strength of the prisoner, negative for a right leg (whose outward turn around Z is positive)
      */
     private static void kick(@Nullable ModelPart leg, float phase, float side) {
-        float wave = 0.55F * Mth.sin(phase) + 0.3F * Mth.sin(phase * 1.7F + 1.0F) + 0.15F * Mth.sin(phase * 3.1F + 2.0F);
+        float wave = KICK_MAIN * Mth.sin(phase) + KICK_SECOND * Mth.sin(phase * KICK_SECOND_SPEED + KICK_SECOND_PHASE)
+                + KICK_THIRD * Mth.sin(phase * KICK_THIRD_SPEED + KICK_THIRD_PHASE);
         float up = Math.max(0.0F, wave);
         float strength = Math.abs(side);
-        float spread = 0.5F + 0.5F * Mth.sin(phase * 0.37F + 0.8F);
+        float spread = 0.5F + 0.5F * Mth.sin(phase * SPREAD_SPEED + SPREAD_PHASE);
 
         turn(leg, -strength * (KICK * up * Mth.sqrt(up) + LEG_SWAY * wave), 0.0F, -Math.signum(side) * strength * LEG_OUT * spread);
     }

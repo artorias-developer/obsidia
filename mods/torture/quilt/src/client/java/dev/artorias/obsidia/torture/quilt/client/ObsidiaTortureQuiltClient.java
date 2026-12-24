@@ -36,8 +36,7 @@ public class ObsidiaTortureQuiltClient implements ClientModInitializer {
         ModBlockEntityRenderers.register(BlockEntityRenderers::register);
         ModEntityRenderers.register(EntityRendererRegistry::register);
         BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.CAGE, RenderType.cutoutMipped());
-        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, renderer, helper, context) ->
-        {
+        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> {
             helper.register(ShacklesLayer.forRenderer(renderer));
             helper.register(BurningStakeRopeLayer.forRenderer(renderer));
         });

@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.torture.entity;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.block.entity.GallowsBlockEntity;
 import dev.artorias.obsidia.torture.registry.ModEntities;
 import net.minecraft.core.BlockPos;
@@ -21,7 +22,7 @@ public class GallowsSeatEntity extends PrisonSeatEntity {
     /**
      * Height of the top of the stool, where the feet of the prisoner stand, in blocks.
      */
-    public static final double STOOL_TOP = 9.0 / 16.0;
+    public static final double STOOL_TOP = 9.0 / ModelUnits.PIXELS_PER_BLOCK;
 
     private static final double SIDE = 0.5;
     private static final float DEFAULT_NECK = 1.5F;

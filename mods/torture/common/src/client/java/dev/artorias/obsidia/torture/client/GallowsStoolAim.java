@@ -6,8 +6,6 @@ import java.util.Optional;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.Mth;
-import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -39,19 +37,7 @@ public final class GallowsStoolAim {
      * @return a hit of the gallows, or {@code aimed}
      */
     public static @Nullable HitResult aim(LocalPlayer player, @Nullable HitResult aimed) {
-        if (aimed == null || player.isSecondaryUseActive() && !(player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty()))
-            return aimed;
-
-        Vec3 eye = player.getEyePosition();
-        double reach = PlayerReach.getBlockReach(player);
-
-        if (aimed.getType() != HitResult.Type.MISS)
-            reach = Math.min(reach, aimed.getLocation().distanceTo(eye));
-
-        Vec3 end = eye.add(player.getViewVector(1.0F).scale(reach));
-        HitResult stool = BlockGetter.traverseBlocks(eye, end, player.level(), (level, pos) -> findStool(level, pos, eye, end), level -> null);
-
-        return stool == null ? aimed : stool;
+        return ZoneAim.aim(player, aimed, GallowsStoolAim::findStool);
     }
 
     /**
@@ -77,21 +63,9 @@ public final class GallowsStoolAim {
             Optional<Vec3> hit = stool.clip(eye, end);
 
             if (hit.isPresent())
-                return new BlockHitResult(clampInto(part, hit.get()), facing, part, false);
+                return new BlockHitResult(ZoneAim.clampInto(part, hit.get()), facing, part, false);
         }
 
         return null;
-    }
-
-    /**
-     * Moves a point to the nearest one of a block: the server refuses a click whose point lies far from its block.
-     *
-     * @param pos   position of the block
-     * @param point the point
-     * @return the nearest point of the block
-     */
-    private static Vec3 clampInto(BlockPos pos, Vec3 point) {
-        return new Vec3(Mth.clamp(point.x, pos.getX(), pos.getX() + 1.0), Mth.clamp(point.y, pos.getY(), pos.getY() + 1.0),
-                Mth.clamp(point.z, pos.getZ(), pos.getZ() + 1.0));
     }
 }

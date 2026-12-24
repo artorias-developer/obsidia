@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.torture.capture;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.block.PilloryBlock;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.config.TortureConfig;
@@ -25,7 +26,7 @@ public final class Pillories {
     /**
      * Height of a closed pillory, in blocks.
      */
-    public static final double HEIGHT = 26.0 / 16.0;
+    public static final double HEIGHT = 26.0 / ModelUnits.PIXELS_PER_BLOCK;
 
     private static volatile @Nullable BreakHardness serverBreakHardness;
 
@@ -94,11 +95,11 @@ public final class Pillories {
     }
 
     /**
-     * Keeps the hardness a remote server sent.
+     * Keeps the hardness a remote server sent, or forgets it when the client plays on its own server.
      *
-     * @param hardness the server's hardnesses
+     * @param hardness the server's hardnesses, or {@code null} to use the own settings
      */
-    static void setServerBreakHardness(BreakHardness hardness) {
+    static void setServerBreakHardness(@Nullable BreakHardness hardness) {
         serverBreakHardness = hardness;
     }
 }

@@ -165,9 +165,8 @@ public class GallowsBlock extends HorizontalDirectionalBlock implements EntityBl
             }
         }
 
-        if (!state.getValue(KICKED)) {
+        if (!state.getValue(KICKED))
             shape = Shapes.or(shape, cut(STANDING_STOOL, state));
-        }
 
         return shape.optimize();
     }

@@ -7,9 +7,7 @@ import mod.azure.azurelib.animation.AzAnimatorConfig;
 import mod.azure.azurelib.animation.controller.AzAnimationController;
 import mod.azure.azurelib.animation.controller.AzAnimationControllerContainer;
 import mod.azure.azurelib.animation.dispatch.command.sequence.AzAnimationSequence;
-import mod.azure.azurelib.animation.dispatch.command.sequence.AzAnimationSequenceBuilder;
 import mod.azure.azurelib.animation.impl.AzBlockAnimator;
-import mod.azure.azurelib.animation.play_behavior.AzPlayBehaviors;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -29,9 +27,7 @@ public class CageAnimator extends AzBlockAnimator<CageBlockEntity> {
     private static final String CONTROLLER = "main";
     private static final ResourceLocation ANIMATIONS = ObsidiaTorture.REGISTRAR.id("animations/entity/cage.animation.json");
 
-    private final AzAnimationSequence openSequence = new AzAnimationSequenceBuilder()
-            .queue(OPEN_ANIMATION, stage -> stage.withPlayBehavior(AzPlayBehaviors.HOLD_ON_LAST_FRAME))
-            .build();
+    private final AzAnimationSequence openSequence = HeldAnimations.holdLastFrame(OPEN_ANIMATION);
     @Nullable
     private AzAnimationController<CageBlockEntity> controller;
 

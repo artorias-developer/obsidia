@@ -1,15 +1,12 @@
 package dev.artorias.obsidia.torture.client.render.block;
 
-import dev.artorias.obsidia.core.client.animation.AnimationControllers;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.block.entity.PilloryBlockEntity;
 import mod.azure.azurelib.animation.AzAnimatorConfig;
 import mod.azure.azurelib.animation.controller.AzAnimationController;
 import mod.azure.azurelib.animation.controller.AzAnimationControllerContainer;
 import mod.azure.azurelib.animation.dispatch.command.sequence.AzAnimationSequence;
-import mod.azure.azurelib.animation.dispatch.command.sequence.AzAnimationSequenceBuilder;
 import mod.azure.azurelib.animation.impl.AzBlockAnimator;
-import mod.azure.azurelib.animation.play_behavior.AzPlayBehaviors;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -33,8 +30,8 @@ public class PilloryAnimator extends AzBlockAnimator<PilloryBlockEntity> {
     private static final String CONTROLLER = "main";
     private static final ResourceLocation ANIMATIONS = ObsidiaTorture.REGISTRAR.id("animations/entity/pillory.animation.json");
 
-    private final AzAnimationSequence openSequence = sequence(OPEN_ANIMATION);
-    private final AzAnimationSequence closeSequence = sequence(CLOSE_ANIMATION);
+    private final AzAnimationSequence openSequence = HeldAnimations.holdLastFrame(OPEN_ANIMATION);
+    private final AzAnimationSequence closeSequence = HeldAnimations.holdLastFrame(CLOSE_ANIMATION);
     @Nullable
     private AzAnimationController<PilloryBlockEntity> controller;
     @Nullable
@@ -46,18 +43,6 @@ public class PilloryAnimator extends AzBlockAnimator<PilloryBlockEntity> {
     public PilloryAnimator() {
         super(AzAnimatorConfig.defaultConfig());
         addUpdateHook(this::updateBoard);
-    }
-
-    /**
-     * Returns a sequence of one animation held on its last frame.
-     *
-     * @param animation name of the animation
-     * @return the sequence
-     */
-    private static AzAnimationSequence sequence(String animation) {
-        return new AzAnimationSequenceBuilder()
-                .queue(animation, stage -> stage.withPlayBehavior(AzPlayBehaviors.HOLD_ON_LAST_FRAME))
-                .build();
     }
 
     /**
@@ -94,23 +79,8 @@ public class PilloryAnimator extends AzBlockAnimator<PilloryBlockEntity> {
             return;
 
         float moved = pillory.getMovedTicks(partialTick);
+        boolean atRest = !pillory.isOpen() && moved >= PilloryBlockEntity.CLOSE_TICKS;
 
-        if (!pillory.isOpen() && moved >= PilloryBlockEntity.CLOSE_TICKS) {
-            if (this.controller.currentAnimation() != null)
-                AnimationControllers.stop(this.controller);
-
-            this.playing = null;
-            return;
-        }
-
-        AzAnimationSequence wanted = pillory.isOpen() ? this.openSequence : this.closeSequence;
-
-        if (this.playing != wanted || this.controller.currentAnimation() == null) {
-            AnimationControllers.start(this.controller, wanted);
-            this.playing = wanted;
-        }
-
-        if (this.controller.currentAnimation() != null)
-            AnimationControllers.seek(this.controller, Math.min(moved, this.controller.currentAnimation().animation().length()));
+        this.playing = HeldAnimations.show(this.controller, this.playing, atRest ? null : pillory.isOpen() ? this.openSequence : this.closeSequence, moved);
     }
 }

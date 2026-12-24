@@ -1,11 +1,13 @@
 package dev.artorias.obsidia.torture.client.render.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.block.entity.GallowsBlockEntity;
 import dev.artorias.obsidia.torture.capture.Gallows;
 import dev.artorias.obsidia.torture.entity.GallowsSeatEntity;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -27,10 +29,11 @@ import org.joml.Vector3f;
  * poses are restored after drawing, since the model is shared by every entity of the renderer.
  */
 public final class GallowsPose {
-    private static final float PIXEL = 16.0F;
-    private static final float MODEL_ORIGIN = 1.501F * PIXEL;
-    private static final float PIVOT_ABOVE_FEET = (float) (60.0 / 16.0 - GallowsSeatEntity.STOOL_TOP);
+    private static final float PIXELS_PER_BLOCK = (float) ModelUnits.PIXELS_PER_BLOCK;
+    private static final float MODEL_ORIGIN = PrisonerParts.MODEL_ORIGIN * PIXELS_PER_BLOCK;
+    private static final float PIVOT_ABOVE_FEET = (float) (60.0 / ModelUnits.PIXELS_PER_BLOCK - GallowsSeatEntity.STOOL_TOP);
     private static final Map<ModelPart, float[]> PARTS = new WeakHashMap<>();
+    private static final float[] DEFAULT_HEAD = {-4.0F, 4.0F, -8.0F, 0.0F, -4.0F, 4.0F};
     private static final int MIN_X = 0;
     private static final int MAX_X = 1;
     private static final int MIN_Y = 2;
@@ -38,7 +41,6 @@ public final class GallowsPose {
     private static final int MIN_Z = 4;
     private static final int MAX_Z = 5;
 
-    private static final float TICKS_PER_SECOND = 20.0F;
     private static final float KICK_HERTZ = 1.8F;
     private static final float KICK_DRIFT = 0.8F;
     private static final float KICK_DRIFT_HERTZ = 0.3F;
@@ -110,7 +112,7 @@ public final class GallowsPose {
         if (strength <= 0.0F)
             return;
 
-        float seconds = gallows.getKickTicks(partialTick) / TICKS_PER_SECOND;
+        float seconds = gallows.getKickTicks(partialTick) / SharedConstants.TICKS_PER_SECOND;
         float phase = GallowsBlockEntity.getStrugglePhase(entity);
         float burst = strength * GallowsBlockEntity.getStruggleBurst(seconds, phase);
         float kick = seconds * KICK_HERTZ * Mth.TWO_PI + phase;
@@ -186,7 +188,7 @@ public final class GallowsPose {
             return;
 
         float[] box = PARTS.computeIfAbsent(head, GallowsPose::measurePart);
-        float scale = PrisonerParts.getScale() / PIXEL;
+        float scale = PrisonerParts.getScale() / PIXELS_PER_BLOCK;
         float half = Math.max(-box[MIN_X], box[MAX_X]) * scale;
 
         seat.setHead((MODEL_ORIGIN - box[MAX_Y]) * scale, (MODEL_ORIGIN - box[MIN_Y]) * scale, -half, half, box[MIN_Z] * scale,
@@ -220,7 +222,7 @@ public final class GallowsPose {
             box[MAX_Z] = Math.max(box[MAX_Z], rest.z + cube.maxZ);
         });
 
-        return box[MIN_X] > box[MAX_X] ? new float[]{-4.0F, 4.0F, -8.0F, 0.0F, -4.0F, 4.0F} : box;
+        return box[MIN_X] > box[MAX_X] ? DEFAULT_HEAD : box;
     }
 
     /**

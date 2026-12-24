@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -22,8 +23,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(HumanoidModel.class)
 public abstract class HumanoidModelMixin {
-    private static final float ARM_PITCH = -1.35F;
-    private static final float ARM_OUTWARD = 0.3F;
+    @Unique
+    private static final float OBSIDIA$ARM_PITCH = -1.35F;
+    @Unique
+    private static final float OBSIDIA$ARM_OUTWARD = 0.3F;
 
     /**
      * Shadow of the right arm.
@@ -78,8 +81,8 @@ public abstract class HumanoidModelMixin {
         if (!(entity instanceof Player captor) || Leading.getPrisoner(captor) == null)
             return;
 
-        this.rightArm.xRot = ARM_PITCH;
-        this.rightArm.yRot = ARM_OUTWARD;
+        this.rightArm.xRot = OBSIDIA$ARM_PITCH;
+        this.rightArm.yRot = OBSIDIA$ARM_OUTWARD;
         this.rightArm.zRot = 0.0F;
     }
 }

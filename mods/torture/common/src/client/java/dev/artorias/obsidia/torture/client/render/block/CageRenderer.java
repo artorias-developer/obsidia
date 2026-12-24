@@ -26,6 +26,7 @@ import org.jetbrains.annotations.Nullable;
 public class CageRenderer extends AzBlockEntityRenderer<CageBlockEntity> {
     private static final ResourceLocation MODEL = ObsidiaTorture.REGISTRAR.id("geo/entity/cage.geo.json");
     private static final ResourceLocation TEXTURE = ObsidiaTorture.REGISTRAR.id("textures/entity/cage.png");
+    private static final String EYE_BONE = "eye";
 
     /**
      * Creates the renderer of every cage.
@@ -69,7 +70,7 @@ public class CageRenderer extends AzBlockEntityRenderer<CageBlockEntity> {
 
             if (model != this.bonesModel) {
                 this.bonesModel = model;
-                this.eye = model.getBoneOrNull("eye");
+                this.eye = model.getBoneOrNull(EYE_BONE);
             }
 
             if (this.eye != null)
