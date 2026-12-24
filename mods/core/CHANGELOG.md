@@ -12,6 +12,7 @@ CurseForge.
 - Passengers that cannot get off by sneaking, vehicles with a seat other mods can use, packets from the server, failure messages and menus in the API.
 - Ropes of models that keep the density of their texture while they stretch, shorten or run over a drum, in the API.
 - A wheel of choices in the API.
+- Turning things with the mouse at the speed of the mouse sensitivity setting, in the API.
 - A tag of effects that bind the legs, which other mods can take off.
 - Settings screens can apply changed settings to what already exists in the world.
 
