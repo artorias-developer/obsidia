@@ -1,0 +1,250 @@
+package dev.artorias.obsidia.torture.block.entity;
+
+import dev.artorias.obsidia.torture.block.BurningStakeBlock;
+import dev.artorias.obsidia.torture.entity.BurningStakeSeatEntity;
+import dev.artorias.obsidia.torture.registry.ModBlockEntities;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Block entity of the main part of a burning stake. Besides what every prison keeps ({@link PrisonBlockEntity}, a stake
+ * has no lock), it keeps how big its fire is: every side notes the game time when the stake is lit or put out and the
+ * size of the fire at that moment ({@link #setBlockState}), so the fire grows to its full size just as it reaches the
+ * prisoner (the ignite delay the server set when it was lit, {@link #setGrowTicks}) and dies down over {@value
+ * #FADE_TICKS} ticks the same way on every client that sees the change, with nothing sent for it. Both are
+ * saved and sent with the chunk, so a client that loads the stake later sees the same size. The server also saves,
+ * never syncs, who lit it, to credit the death of the prisoner.
+ */
+public class BurningStakeBlockEntity extends PrisonBlockEntity {
+    /**
+     * Ticks the fire takes to die down from its full size.
+     */
+    public static final float FADE_TICKS = 40.0F;
+
+    private static final String FIRE_CHANGED_AT_KEY = "fire_changed_at";
+    private static final String FIRE_FROM_KEY = "fire_from";
+    private static final String LIGHTER_KEY = "lighter";
+    private static final String GROW_TICKS_KEY = "grow_ticks";
+
+    private long fireChangedAt = Long.MIN_VALUE;
+    private float fireFrom;
+    private int growTicks;
+    private @Nullable UUID lighter;
+    private @Nullable BurningStakeSeatEntity seat;
+
+    /**
+     * Creates the block entity of a burning stake.
+     *
+     * @param pos   position of the main part
+     * @param state state of the main part
+     */
+    public BurningStakeBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.BURNING_STAKE, pos, state);
+    }
+
+    /**
+     * Takes the new state of the main part, see {@link PrisonBlockEntity#setBlockState}; when the stake is lit or put
+     * out, it notes the game time and how big the fire was then, on every side.
+     *
+     * @param state new state of the main part
+     */
+    @Override
+    public void setBlockState(BlockState state) {
+        boolean wasLit = isLit();
+
+        super.setBlockState(state);
+
+        if (this.level == null || isLit() == wasLit)
+            return;
+
+        this.fireFrom = getFire(wasLit, 0.0F);
+        this.fireChangedAt = this.level.getGameTime();
+    }
+
+    /**
+     * Tells whether the stake burns.
+     *
+     * @return {@code true} if its state is lit
+     */
+    public boolean isLit() {
+        return getBlockState().getValue(BurningStakeBlock.LIT);
+    }
+
+    /**
+     * Returns the size of the fire now, growing while the stake is lit and dying down after it was put out.
+     *
+     * @param partialTick fraction of the current tick
+     * @return the size, 0 for no fire and 1 for the full one
+     */
+    public float getFire(float partialTick) {
+        return getFire(isLit(), partialTick);
+    }
+
+    /**
+     * Returns the size of the fire now, as if the stake were lit or not since the last change.
+     *
+     * @param lit         whether the stake burns
+     * @param partialTick fraction of the current tick
+     * @return the size, 0 to 1
+     */
+    private float getFire(boolean lit, float partialTick) {
+        if (this.level == null || this.fireChangedAt == Long.MIN_VALUE)
+            return lit ? 1.0F : 0.0F;
+
+        float since = this.level.getGameTime() - this.fireChangedAt + partialTick;
+
+        if (lit)
+            return this.growTicks <= 0 ? 1.0F : Mth.clamp(this.fireFrom + (1.0F - this.fireFrom) * since / this.growTicks, 0.0F, 1.0F);
+
+        return Mth.clamp(this.fireFrom - since / FADE_TICKS, 0.0F, 1.0F);
+    }
+
+    /**
+     * Tells whether the fire has reached the prisoner: the stake burns and its fire has grown to the full size, which
+     * takes the ignite delay ({@link #setGrowTicks}). The same on every side.
+     *
+     * @param partialTick fraction of the current tick
+     * @return {@code true} once the prisoner burns
+     */
+    public boolean reachesPrisoner(float partialTick) {
+        return isLit() && getFire(true, partialTick) >= 1.0F;
+    }
+
+    /**
+     * Returns the game time when the stake was last lit or put out.
+     *
+     * @return the time, or {@link Long#MIN_VALUE} if this side never saw it
+     */
+    public long getFireChangedAt() {
+        return this.fireChangedAt;
+    }
+
+    /**
+     * Sets on the server, before the stake is lit, the ticks its fire takes to grow to the full size, the ticks until it
+     * reaches the prisoner, so the fire is full just when the prisoner catches fire; saved and sent to every client with
+     * the block. Marks the block to be saved.
+     *
+     * @param ticks the ticks, 0 for a fire that is full at once
+     */
+    public void setGrowTicks(int ticks) {
+        this.growTicks = Math.max(0, ticks);
+        setChanged();
+    }
+
+    /**
+     * Notes on the server the player who lit the stake and marks the block to be saved.
+     *
+     * @param player id of the player, or {@code null} when nobody lit it
+     */
+    public void setLighter(@Nullable UUID player) {
+        this.lighter = player;
+        setChanged();
+    }
+
+    /**
+     * Returns the player who last lit the stake. Server only.
+     *
+     * @return the id of the player, or {@code null}
+     */
+    public @Nullable UUID getLighter() {
+        return this.lighter;
+    }
+
+    /**
+     * Tells on a client whether a prisoner is tied to the stake now, as its seat last reported. Client only.
+     *
+     * @return {@code true} while the seat it last saw still carries somebody
+     */
+    public boolean isOccupied() {
+        BurningStakeSeatEntity tied = this.seat;
+
+        return tied != null && !tied.isRemoved() && tied.isVehicle();
+    }
+
+    /**
+     * Notes on a client the seat whose prisoner is tied here, so the renderer knows it without searching.
+     *
+     * @param seat the seat
+     */
+    public void setSeat(BurningStakeSeatEntity seat) {
+        this.seat = seat;
+    }
+
+    /**
+     * The stake makes no sound when a prisoner is tied to it or untied.
+     *
+     * @param level unused
+     * @param open  unused
+     */
+    @Override
+    protected void playMoveSounds(Level level, boolean open) {
+    }
+
+    /**
+     * Tying or untying the prisoner moves nothing.
+     *
+     * @param open unused
+     * @return always 0
+     */
+    @Override
+    protected int getMoveTicks(boolean open) {
+        return 0;
+    }
+
+    /**
+     * Saves the time and the size of the fire at its last change, the ticks it grows and who lit it.
+     *
+     * @param tag        tag to write to
+     * @param registries registry access
+     */
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+
+        if (this.fireChangedAt != Long.MIN_VALUE) {
+            tag.putLong(FIRE_CHANGED_AT_KEY, this.fireChangedAt);
+            tag.putFloat(FIRE_FROM_KEY, this.fireFrom);
+        }
+
+        tag.putInt(GROW_TICKS_KEY, this.growTicks);
+
+        if (this.lighter != null)
+            tag.putUUID(LIGHTER_KEY, this.lighter);
+    }
+
+    /**
+     * Reads the time and the size of the fire at its last change, the ticks it grows and, from the save only, who lit
+     * it.
+     *
+     * @param tag        tag to read from
+     * @param registries registry access
+     */
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        this.fireChangedAt = tag.contains(FIRE_CHANGED_AT_KEY) ? tag.getLong(FIRE_CHANGED_AT_KEY) : Long.MIN_VALUE;
+        this.fireFrom = tag.getFloat(FIRE_FROM_KEY);
+        this.growTicks = tag.getInt(GROW_TICKS_KEY);
+        this.lighter = tag.hasUUID(LIGHTER_KEY) ? tag.getUUID(LIGHTER_KEY) : null;
+    }
+
+    /**
+     * Sends the time and the size of the fire and the ticks it grows with the chunk, but not who lit it.
+     *
+     * @param registries registry access
+     * @return the synced data of the block
+     */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+
+        tag.remove(LIGHTER_KEY);
+        return tag;
+    }
+}

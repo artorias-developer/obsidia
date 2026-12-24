@@ -15,7 +15,8 @@ import net.minecraft.world.item.Items;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Data generator provider of the mod's crafting recipes: the shackles, the key, the lockpick, the whip, the cage, the pillory, the guillotine and the gallows.
+ * Data generator provider of the mod's crafting recipes: the shackles, the key, the lockpick, the whip, the cage, the pillory, the guillotine, the gallows and
+ * the burning stake.
  */
 public class ModRecipeProvider extends FabricRecipeProvider {
     /**
@@ -38,7 +39,8 @@ public class ModRecipeProvider extends FabricRecipeProvider {
      * row of planks as the floor; the pillory a row of planks as the boards, an iron ingot on each side as the hinge and the
      * hasp and two logs as the posts; the guillotine an iron block as the blade between two columns of logs as the posts, a
      * rope under it and a row of planks as the bench; the gallows a row of logs as the beam over a column of logs as the
-     * post, a rope as the noose under the beam and a plank as the stool under it. The cage, the pillory and the
+     * post, a rope as the noose under the beam and a plank as the stool under it; the burning stake (a counted recipe) two logs as
+     * the post between sticks as the brushwood, three per cell, over two hay bales. The cage, the pillory and the
      * guillotine come out without a lock too.
      *
      * @param output receiver of the generated recipes and their advancements
@@ -121,6 +123,16 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .define('R', CoreItems.ROPE)
                 .define('P', ItemTags.PLANKS)
                 .unlockedBy(getHasName(CoreItems.ROPE), has(CoreItems.ROPE))
+                .save(output);
+
+        CountedShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModItems.BURNING_STAKE)
+                .pattern(" L ")
+                .pattern("SLS")
+                .pattern("HSH")
+                .define('L', ItemTags.LOGS, 1)
+                .define('S', Items.STICK, 3)
+                .define('H', Items.HAY_BLOCK)
+                .unlockedBy(getHasName(Items.HAY_BLOCK), has(Items.HAY_BLOCK))
                 .save(output);
     }
 }

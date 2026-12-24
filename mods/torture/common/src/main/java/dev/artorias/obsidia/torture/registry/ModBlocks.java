@@ -1,10 +1,12 @@
 package dev.artorias.obsidia.torture.registry;
 
 import dev.artorias.obsidia.torture.ObsidiaTorture;
+import dev.artorias.obsidia.torture.block.BurningStakeBlock;
 import dev.artorias.obsidia.torture.block.CageBlock;
 import dev.artorias.obsidia.torture.block.GallowsBlock;
 import dev.artorias.obsidia.torture.block.GuillotineBlock;
 import dev.artorias.obsidia.torture.block.PilloryBlock;
+import dev.artorias.obsidia.torture.config.BurningStakeConfig;
 import dev.artorias.obsidia.torture.config.CageConfig;
 import dev.artorias.obsidia.torture.config.GallowsConfig;
 import dev.artorias.obsidia.torture.config.GuillotineConfig;
@@ -61,6 +63,17 @@ public final class ModBlocks {
     public static final GallowsBlock GALLOWS = ObsidiaTorture.REGISTRAR.register(BuiltInRegistries.BLOCK, "gallows",
             new GallowsBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS)
                     .strength(GallowsConfig.DEFAULT_BREAK_HARDNESS, RESISTANCE)
+                    .noOcclusion()
+                    .pushReaction(PushReaction.BLOCK)));
+
+    /**
+     * Burning stake, a post in a pyre mined with an axe, as hard as the cage by default, giving light while it burns;
+     * pistons cannot move it, so its parts stay together.
+     */
+    public static final BurningStakeBlock BURNING_STAKE = ObsidiaTorture.REGISTRAR.register(BuiltInRegistries.BLOCK, "burning_stake",
+            new BurningStakeBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS)
+                    .strength(BurningStakeConfig.DEFAULT_BREAK_HARDNESS, RESISTANCE)
+                    .lightLevel(BurningStakeBlock::getLight)
                     .noOcclusion()
                     .pushReaction(PushReaction.BLOCK)));
 

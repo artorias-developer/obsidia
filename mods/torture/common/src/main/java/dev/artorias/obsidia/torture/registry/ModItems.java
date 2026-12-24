@@ -49,6 +49,11 @@ public final class ModItems {
      * Item that places a gallows, which has no lock.
      */
     public static final BlockItem GALLOWS = ObsidiaTorture.REGISTRAR.item("gallows", new BlockItem(ModBlocks.GALLOWS, new Item.Properties()));
+    /**
+     * Item that places a burning stake, which has no lock.
+     */
+    public static final BlockItem BURNING_STAKE = ObsidiaTorture.REGISTRAR.item("burning_stake",
+            new BlockItem(ModBlocks.BURNING_STAKE, new Item.Properties()));
 
     /**
      * Prevents instantiation; the class only holds the registered items.
@@ -62,6 +67,6 @@ public final class ModItems {
      */
     public static void init() {
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, KEY, LOCKPICK, WHIP);
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.BLOCKS, SHACKLES, CAGE, PILLORY, GUILLOTINE, GALLOWS);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.BLOCKS, SHACKLES, CAGE, PILLORY, GUILLOTINE, GALLOWS, BURNING_STAKE);
     }
 }

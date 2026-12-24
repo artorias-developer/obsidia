@@ -3,6 +3,7 @@ package dev.artorias.obsidia.torture.client.config;
 import dev.artorias.obsidia.core.client.config.ConfigScreen;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.capture.Shackles;
+import dev.artorias.obsidia.torture.config.BurningStakeConfig;
 import dev.artorias.obsidia.torture.config.GallowsConfig;
 import dev.artorias.obsidia.torture.config.PrisonBreakConfig;
 import dev.artorias.obsidia.torture.config.ShacklesConfig;
@@ -45,8 +46,9 @@ public class TortureConfigScreen extends ConfigScreen<TortureConfig> {
 
     /**
      * Adds the shackles section with its general subsection (the health limit for capture and the slowdown of a
-     * shackled entity), the cage, the pillory, the guillotine and the gallows sections with their general subsections ({@link #addPrisonSection}), the gallows one also
-     * with the choking damage and delay, and the whip section with its general subsection (the damage).
+     * shackled entity), the cage, the pillory, the guillotine, the gallows and the burning stake sections with their general
+     * subsections ({@link #addPrisonSection}), the gallows one also with the choking damage and delay, the burning stake
+     * one with the fire damage and the delay until the fire reaches the prisoner, and the whip section with its general subsection (the damage).
      */
     @Override
     protected void addSettings() {
@@ -67,6 +69,11 @@ public class TortureConfigScreen extends ConfigScreen<TortureConfig> {
                 GallowsConfig.MAX_CHOKE_DAMAGE_PERCENT);
         addNumber("gallows.choke_delay", config -> config.gallows.chokeDelay, (config, value) -> config.gallows.chokeDelay = value,
                 GallowsConfig.MIN_CHOKE_DELAY, GallowsConfig.MAX_CHOKE_DELAY);
+        addPrisonSection("burning_stake", config -> config.burningStake);
+        addNumber("burning_stake.fire_damage", config -> config.burningStake.fireDamage,
+                (config, value) -> config.burningStake.fireDamage = value, BurningStakeConfig.MIN_FIRE_DAMAGE, BurningStakeConfig.MAX_FIRE_DAMAGE);
+        addNumber("burning_stake.ignite_delay", config -> config.burningStake.igniteDelay,
+                (config, value) -> config.burningStake.igniteDelay = value, BurningStakeConfig.MIN_IGNITE_DELAY, BurningStakeConfig.MAX_IGNITE_DELAY);
         addSection("whip");
         addSubsection("general");
         addNumber("whip.damage", config -> config.whip.damage, (config, value) -> config.whip.damage = value,

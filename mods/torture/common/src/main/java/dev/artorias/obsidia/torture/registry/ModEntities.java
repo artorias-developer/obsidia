@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.torture.registry;
 
 import dev.artorias.obsidia.torture.ObsidiaTorture;
+import dev.artorias.obsidia.torture.entity.BurningStakeSeatEntity;
 import dev.artorias.obsidia.torture.entity.CageSeatEntity;
 import dev.artorias.obsidia.torture.entity.GallowsSeatEntity;
 import dev.artorias.obsidia.torture.entity.GuillotineSeatEntity;
@@ -53,6 +54,17 @@ public final class ModEntities {
      */
     public static final EntityType<GallowsSeatEntity> GALLOWS_SEAT = ObsidiaTorture.REGISTRAR.entityType("gallows_seat",
             EntityType.Builder.<GallowsSeatEntity>of(GallowsSeatEntity::new, MobCategory.MISC)
+                    .sized(SEAT_SIZE, SEAT_SIZE)
+                    .fireImmune()
+                    .noSummon()
+                    .clientTrackingRange(SEAT_TRACKING_RANGE)
+                    .updateInterval(Integer.MAX_VALUE));
+
+    /**
+     * Seat that holds the prisoner of a burning stake. It never moves, so after it appears no position is sent for it.
+     */
+    public static final EntityType<BurningStakeSeatEntity> BURNING_STAKE_SEAT = ObsidiaTorture.REGISTRAR.entityType("burning_stake_seat",
+            EntityType.Builder.<BurningStakeSeatEntity>of(BurningStakeSeatEntity::new, MobCategory.MISC)
                     .sized(SEAT_SIZE, SEAT_SIZE)
                     .fireImmune()
                     .noSummon()

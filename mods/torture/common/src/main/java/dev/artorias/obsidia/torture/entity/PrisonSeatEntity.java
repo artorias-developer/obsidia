@@ -20,13 +20,18 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Invisible vehicle in the main part of a prison block (a cage, a pillory, a guillotine, a gallows) that its prisoner rides, so vanilla
+ * Invisible vehicle in the main part of a prison block (a cage, a pillory, a guillotine, a gallows, a burning stake) that its prisoner rides, so vanilla
  * holds the prisoner in place, tells every client and saves it: a mob with the chunk, a player with their own data, so
  * leaving the game does not free them. It faces like its block, places the rider where the block holds it and keeps its
  * body turned to the front. It exists only while somebody rides it; the server does nothing for it per tick but a look at
  * its passengers. The rules around it are in {@link Prisons}.
  */
 public abstract class PrisonSeatEntity extends Entity {
+    private static final float STRENGTH_TICKS = 10.0F;
+
+    private float strength = -1.0F;
+    private double strengthTime;
+
     /**
      * Creates a seat, also used by the entity type.
      *
@@ -271,5 +276,30 @@ public abstract class PrisonSeatEntity extends Entity {
      */
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
+    }
+
+    /**
+     * Returns the strength of the prisoner on this client: one less the cube of the share of its health lost, so it
+     * stays strong for long and weakens near the end (0.875 at half health, 0.49 at a fifth), 0 once it is dying,
+     * followed smoothly over about half a second, so its struggle does not jump at every hit. The first call
+     * takes the share at once; further calls in the same frame return the same value. Client only.
+     *
+     * @param prisoner    the prisoner
+     * @param partialTick fraction of the current tick
+     * @return the strength, 0 to 1
+     */
+    public float getStrength(LivingEntity prisoner, float partialTick) {
+        double time = level().getGameTime() + (double) partialTick;
+        float lost = 1.0F - Mth.clamp(prisoner.getHealth() / prisoner.getMaxHealth(), 0.0F, 1.0F);
+        float target = prisoner.isDeadOrDying() ? 0.0F : 1.0F - lost * lost * lost;
+
+        if (this.strength < 0.0F || time < this.strengthTime) {
+            this.strength = target;
+        } else if (time > this.strengthTime) {
+            this.strength += (target - this.strength) * (1.0F - (float) Math.exp(-(time - this.strengthTime) / STRENGTH_TICKS));
+        }
+
+        this.strengthTime = time;
+        return this.strength;
     }
 }

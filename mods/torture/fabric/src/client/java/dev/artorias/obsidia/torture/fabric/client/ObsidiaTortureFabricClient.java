@@ -3,6 +3,7 @@ package dev.artorias.obsidia.torture.fabric.client;
 import dev.artorias.obsidia.torture.client.ObsidiaTortureClient;
 import dev.artorias.obsidia.torture.client.registry.ModBlockEntityRenderers;
 import dev.artorias.obsidia.torture.client.registry.ModEntityRenderers;
+import dev.artorias.obsidia.torture.client.render.entity.BurningStakeRopeLayer;
 import dev.artorias.obsidia.torture.client.render.entity.ShacklesLayer;
 import dev.artorias.obsidia.torture.registry.ModBlocks;
 import net.fabricmc.api.ClientModInitializer;
@@ -26,7 +27,7 @@ public class ObsidiaTortureFabricClient implements ClientModInitializer {
     /**
      * Initializes the client side of the mod: the common client initialization runs, then the block entity renderers
      * go to vanilla's registration, which Fabric API opens to mods, the entity renderers to Fabric API, and the layer
-     * of worn shackles to every living entity renderer, players included. The end of the chain of a hanging cage is drawn
+     * of worn shackles and the one of the rope of a burning stake to every living entity renderer, players included. The end of the chain of a hanging cage is drawn
      * with holes, like the chain.
      */
     @Override
@@ -36,6 +37,9 @@ public class ObsidiaTortureFabricClient implements ClientModInitializer {
         ModEntityRenderers.register(EntityRendererRegistry::register);
         BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.CAGE, RenderType.cutoutMipped());
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, renderer, helper, context) ->
-                helper.register(ShacklesLayer.forRenderer(renderer)));
+        {
+            helper.register(ShacklesLayer.forRenderer(renderer));
+            helper.register(BurningStakeRopeLayer.forRenderer(renderer));
+        });
     }
 }
