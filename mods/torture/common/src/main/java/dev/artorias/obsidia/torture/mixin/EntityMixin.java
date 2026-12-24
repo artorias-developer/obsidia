@@ -17,6 +17,7 @@ import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -24,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Places a led prisoner in front of its captor instead of on top of them, while it rides and when it gets off
  * ({@link Leading#getLedPosition}). Every other rider keeps vanilla's placement.
  * Also gives the first place in a vehicle to a free player over a seated prisoner, and lets rain reach a prisoner held by
- * a pillory or a guillotine.
+ * a pillory or a guillotine, and keeps a shackled entity from swimming, so a sprinting player cannot swim up.
  */
 @Mixin(Entity.class)
 public abstract class EntityMixin {
@@ -109,5 +110,17 @@ public abstract class EntityMixin {
             return inRain;
 
         return level.isRainingAt(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, seat.blockPosition()));
+    }
+
+    /**
+     * Keeps a shackled entity out of the swimming state. Only an entity that would swim costs the check.
+     *
+     * @param swimming vanilla's answer
+     * @return {@code false} for a shackled entity, otherwise vanilla's answer
+     */
+    @ModifyArg(method = "updateSwimming", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/Entity;setSwimming(Z)V"))
+    private boolean obsidia$keepShackledFromSwimming(boolean swimming) {
+        return swimming && !((Object) this instanceof LivingEntity living && Shackles.isShackled(living));
     }
 }
