@@ -39,14 +39,15 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Rules shared by the blocks that hold a prisoner ({@link PrisonBlock}: the cage, see {@link Cages}, the pillory,
- * see {@link Pillories}, the guillotine, see {@link Guillotines}, and the gallows, see {@link Gallows}): a captor leading a prisoner the block can hold
+ * see {@link Pillories}, the guillotine, see {@link Guillotines}, the gallows, see {@link Gallows}, and the burning stake, see
+ * {@link BurningStakes}): a captor leading a prisoner the block can hold
  * ({@link PrisonBlock#getPrisoners}: {@link ModTags#IMPRISONABLE}, for the cage {@link ModTags#CAGEABLE}) puts it in with a right click and is asked about its shackles, an empty key binds an
  * unbound block with a lock, the key of its lock locks and unlocks it, a locked one does not open, and players break it
  * with the hardness of the settings for an empty or an occupied block, which every client gets from the server once
  * when joining. Every block holds its prisoner on an invisible seat ({@link PrisonSeatEntity}): in the pillory, the
- * guillotine and the gallows its hands are bound, so it uses, hits and breaks nothing, and it gets out by itself
- * (sneaking) only while the block is not locked, it wears no shackles and the seat lets it (never on the gallows or in
- * the cage). Who is held
+ * guillotine, the gallows and the burning stake its hands are bound, so it uses, hits and breaks nothing, and it gets out by itself
+ * (sneaking) only while the block is not locked, it wears no shackles and the seat lets it (never on the gallows, the
+ * burning stake or in the cage). Who is held
  * is told on every side from what it rides, so nothing more is stored or synced.
  */
 public final class Prisons {
@@ -506,6 +507,7 @@ public final class Prisons {
         Pillories.setServerBreakHardness(payload.pillory());
         Guillotines.setServerBreakHardness(payload.guillotine());
         Gallows.setServerBreakHardness(payload.gallows());
+        BurningStakes.setServerBreakHardness(payload.burningStake());
     }
 
     /**
@@ -517,6 +519,6 @@ public final class Prisons {
         TortureConfig config = TortureConfig.get();
 
         ObsidiaNetworking.sendToPlayer(player, new PrisonHardnessPayload(config.cage.getHardness(), config.pillory.getHardness(),
-                config.guillotine.getHardness(), config.gallows.getHardness()));
+                config.guillotine.getHardness(), config.gallows.getHardness(), config.burningStake.getHardness()));
     }
 }

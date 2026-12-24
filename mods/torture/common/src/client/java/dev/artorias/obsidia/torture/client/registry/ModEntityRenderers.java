@@ -15,7 +15,7 @@ public final class ModEntityRenderers {
     }
 
     /**
-     * Passes every entity renderer of the mod to the loader's registration. The seats of a cage, a pillory, a guillotine and a gallows are never drawn. Called
+     * Passes every entity renderer of the mod to the loader's registration. The seats of a cage, a pillory, a guillotine, a gallows and a burning stake are never drawn. Called
      * once by the loader part of the mod.
      *
      * @param sink the loader's registration of entity renderers
@@ -25,5 +25,6 @@ public final class ModEntityRenderers {
         sink.register(ModEntities.PILLORY_SEAT, NoopRenderer::new);
         sink.register(ModEntities.GUILLOTINE_SEAT, NoopRenderer::new);
         sink.register(ModEntities.GALLOWS_SEAT, NoopRenderer::new);
+        sink.register(ModEntities.BURNING_STAKE_SEAT, NoopRenderer::new);
     }
 }

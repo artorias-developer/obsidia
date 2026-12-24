@@ -4,7 +4,6 @@ import dev.artorias.obsidia.torture.block.entity.GallowsBlockEntity;
 import dev.artorias.obsidia.torture.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,8 +14,8 @@ import net.minecraft.world.phys.Vec3;
  * Seat of a gallows ({@link PrisonSeatEntity}): it stands in the main part and holds the prisoner on the stool between
  * the two columns, its neck in the noose. The prisoner stays there when the stool is kicked away, its feet in the air;
  * clients draw the body swinging on the rope. It never gets off by itself. A client also keeps here the size of the head
- * of the prisoner as it was last drawn, which the noose is fitted to, and its strength, the share of health left followed
- * smoothly, which the struggle of the hanged body grows with.
+ * of the prisoner as it was last drawn, which the noose is fitted to, and, like every seat, its strength ({@link
+ * #getStrength}), which the struggle of the hanged body grows with.
  */
 public class GallowsSeatEntity extends PrisonSeatEntity {
     /**
@@ -27,7 +26,6 @@ public class GallowsSeatEntity extends PrisonSeatEntity {
     private static final double SIDE = 0.5;
     private static final float DEFAULT_NECK = 1.5F;
     private static final float DEFAULT_HALF_WIDTH = 0.25F;
-    private static final float STRENGTH_TICKS = 10.0F;
 
     private float neck = DEFAULT_NECK;
     private float headTop = DEFAULT_NECK + 2.0F * DEFAULT_HALF_WIDTH;
@@ -36,8 +34,6 @@ public class GallowsSeatEntity extends PrisonSeatEntity {
     private float headFront = -DEFAULT_HALF_WIDTH;
     private float headBack = DEFAULT_HALF_WIDTH;
     private float bodyFront = -DEFAULT_HALF_WIDTH / 2.0F;
-    private float strength = -1.0F;
-    private double strengthTime;
 
     /**
      * Creates a seat, also used by the entity type.
@@ -214,28 +210,5 @@ public class GallowsSeatEntity extends PrisonSeatEntity {
      */
     public float getBodyFront() {
         return this.bodyFront;
-    }
-
-    /**
-     * Returns the strength of the hanged prisoner on this client: the share of its health left, 0 once it is dying,
-     * followed smoothly over about half a second, so the struggle does not jump at every hit of the rope. The first call
-     * takes the share at once; further calls in the same frame return the same value. Client only.
-     *
-     * @param prisoner    the prisoner
-     * @param partialTick fraction of the current tick
-     * @return the strength, 0 to 1
-     */
-    public float getStrength(LivingEntity prisoner, float partialTick) {
-        double time = level().getGameTime() + (double) partialTick;
-        float target = prisoner.isDeadOrDying() ? 0.0F : Mth.clamp(prisoner.getHealth() / prisoner.getMaxHealth(), 0.0F, 1.0F);
-
-        if (this.strength < 0.0F || time < this.strengthTime) {
-            this.strength = target;
-        } else if (time > this.strengthTime) {
-            this.strength += (target - this.strength) * (1.0F - (float) Math.exp(-(time - this.strengthTime) / STRENGTH_TICKS));
-        }
-
-        this.strengthTime = time;
-        return this.strength;
     }
 }

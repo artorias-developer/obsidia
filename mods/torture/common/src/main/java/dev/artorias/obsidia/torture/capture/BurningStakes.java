@@ -1,0 +1,345 @@
+package dev.artorias.obsidia.torture.capture;
+
+import dev.artorias.obsidia.torture.block.BurningStakeBlock;
+import dev.artorias.obsidia.torture.block.entity.BurningStakeBlockEntity;
+import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
+import dev.artorias.obsidia.torture.config.TortureConfig;
+import dev.artorias.obsidia.torture.entity.BurningStakeSeatEntity;
+import dev.artorias.obsidia.torture.entity.PrisonSeatEntity;
+import dev.artorias.obsidia.torture.network.s2c.BreakHardness;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Rules of the burning stake as a prison on top of the shared ones ({@link Prisons}): the prisoner stands on the step
+ * with its back against the post and its hands tied behind it by riding an invisible seat
+ * ({@link BurningStakeSeatEntity}) and never gets off by itself; the stake has no lock. It is lit like a campfire, with
+ * flint and steel, a fire charge or a burning projectile, and put out with a shovel or a water bucket. After the
+ * {@code burningStake.igniteDelay} setting the fire reaches the prisoner: it catches fire and takes the
+ * {@code burningStake.fireDamage} setting as fire damage every second until it dies or the fire is put out, credited to
+ * whoever lit the stake; whoever else stands in the fire takes the same damage like in a fire block. The server does it
+ * all in scheduled ticks of the block, one per second while a prisoner burns; clients draw the fire from the synced
+ * state.
+ */
+public final class BurningStakes {
+    /**
+     * Ticks between two hits of the fire.
+     */
+    public static final int BURN_INTERVAL = 20;
+
+    private static final float TICKS_PER_SECOND = 20.0F;
+    private static final int FIRE_SECONDS = 8;
+    private static final float SOUND_VOLUME = 1.0F;
+    private static final float WATER_PITCH = 1.0F;
+
+    private static volatile @Nullable BreakHardness serverBreakHardness;
+
+    /**
+     * Prevents instantiation; the class only holds static rules.
+     */
+    private BurningStakes() {
+    }
+
+    /**
+     * Tells whether an entity is tied to a burning stake. Costs a field read and a type check.
+     *
+     * @param entity the entity
+     * @return {@code true} if it is held by one
+     */
+    public static boolean isHeld(Entity entity) {
+        return entity.getVehicle() instanceof BurningStakeSeatEntity;
+    }
+
+    /**
+     * Tells why a burning stake cannot take a prisoner: the prisoner is a baby, too small for the post, or someone else
+     * is tied to it.
+     *
+     * @param level    level of the stake
+     * @param main     position of its main part
+     * @param prisoner the led prisoner
+     * @return the name of the failure message, or {@code null} if the prisoner can go in
+     */
+    public static @Nullable String getFailure(Level level, BlockPos main, LivingEntity prisoner) {
+        if (prisoner.isBaby())
+            return "burning_stake_too_small";
+
+        return Prisons.getSeats(level, main).isEmpty() ? null : "burning_stake_occupied";
+    }
+
+    /**
+     * Ties a led prisoner to the post on the server: creates the seat, moves the prisoner onto it, looking to the
+     * front, and marks the stake taken. If the stake already burns long enough, the fire reaches the prisoner at once.
+     *
+     * @param level    level of the stake
+     * @param stake    block entity of the stake
+     * @param captor   the captor
+     * @param prisoner the led prisoner
+     */
+    public static void hold(ServerLevel level, PrisonBlockEntity stake, Player captor, LivingEntity prisoner) {
+        Prisons.seat(level, stake, captor, prisoner,
+                new BurningStakeSeatEntity(level, stake.getBlockPos(), stake.getBlockState().getValue(BurningStakeBlock.FACING)));
+
+        if (stake.getBlockState().getValue(BurningStakeBlock.LIT))
+            level.scheduleTick(stake.getBlockPos(), stake.getBlockState().getBlock(), 1);
+    }
+
+    /**
+     * Handles a right click with an item that lights the stake (flint and steel, a fire charge) or puts it out (a
+     * shovel, a water bucket), like a campfire. Both sides decide from the synced state and play the sound for the
+     * clicking player, the server for everyone else; only the server changes the state.
+     *
+     * @param stack  item in the hand
+     * @param level  level of the stake
+     * @param main   position of its main part
+     * @param player player using the item
+     * @param hand   hand of the click
+     * @return success, so the arm swings, consumed without anything for such an item that has nothing to do (lighting a
+     *         burning stake), so it neither unties the prisoner nor sets fire beside the stake, or passed for other items
+     */
+    public static ItemInteractionResult useFireItem(ItemStack stack, Level level, BlockPos main, Player player, InteractionHand hand) {
+        BlockState state = level.getBlockState(main);
+
+        if (!(state.getBlock() instanceof BurningStakeBlock))
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+
+        boolean lit = state.getValue(BurningStakeBlock.LIT);
+
+        if (!lit && stack.is(Items.FLINT_AND_STEEL)) {
+            level.playSound(player, main, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, SOUND_VOLUME, level.getRandom().nextFloat() * 0.4F + 0.8F);
+            setLit(level, main, player, true);
+            stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+        } else if (!lit && stack.is(Items.FIRE_CHARGE)) {
+            level.playSound(player, main, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, SOUND_VOLUME, level.getRandom().nextFloat() * 0.4F + 0.8F);
+            setLit(level, main, player, true);
+            stack.consume(1, player);
+        } else if (lit && stack.is(ItemTags.SHOVELS)) {
+            level.playSound(player, main, SoundEvents.GENERIC_EXTINGUISH_FIRE, SoundSource.BLOCKS, SOUND_VOLUME, WATER_PITCH);
+            setLit(level, main, player, false);
+            stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+        } else if (lit && stack.is(Items.WATER_BUCKET)) {
+            level.playSound(player, main, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, SOUND_VOLUME, WATER_PITCH);
+            level.playSound(player, main, SoundEvents.GENERIC_EXTINGUISH_FIRE, SoundSource.BLOCKS, SOUND_VOLUME, WATER_PITCH);
+            setLit(level, main, player, false);
+
+            if (!level.isClientSide)
+                player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.BUCKET)));
+        } else if (stack.is(Items.FLINT_AND_STEEL) || stack.is(Items.FIRE_CHARGE) || stack.is(ItemTags.SHOVELS) || stack.is(Items.WATER_BUCKET)) {
+            return ItemInteractionResult.CONSUME;
+        } else {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+
+        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * Lights the stake hit by a burning projectile on the server, like a campfire.
+     *
+     * @param level      level of the stake
+     * @param main       position of its main part
+     * @param projectile the projectile
+     */
+    public static void onProjectileHit(Level level, BlockPos main, Projectile projectile) {
+        if (level.isClientSide || !projectile.isOnFire() || !projectile.mayInteract(level, main))
+            return;
+
+        BlockState state = level.getBlockState(main);
+
+        if (state.getBlock() instanceof BurningStakeBlock && !state.getValue(BurningStakeBlock.LIT))
+            setLit(level, main, projectile.getOwner() instanceof Player player ? player : null, true);
+    }
+
+    /**
+     * Lights the stake or puts it out on the server; the other parts follow through the block's {@code updateShape} and
+     * every side notes the change of the fire ({@link BurningStakeBlockEntity#setBlockState}). Lighting notes who lit
+     * it, makes the fire grow until the moment it reaches the prisoner ({@link BurningStakeBlockEntity#setGrowTicks})
+     * and schedules that moment; putting it out puts out the prisoner too.
+     *
+     * @param level  level of the stake
+     * @param main   position of its main part
+     * @param player player who did it, or {@code null}
+     * @param lit    whether to light it
+     */
+    private static void setLit(Level level, BlockPos main, @Nullable Player player, boolean lit) {
+        if (level.isClientSide)
+            return;
+
+        BlockState state = level.getBlockState(main);
+
+        if (lit && level.getBlockEntity(main) instanceof BurningStakeBlockEntity growing)
+            growing.setGrowTicks(getIgniteDelay());
+
+        level.setBlock(main, state.setValue(BurningStakeBlock.LIT, lit), Block.UPDATE_ALL);
+        level.gameEvent(player, GameEvent.BLOCK_CHANGE, main);
+
+        if (!lit) {
+            for (PrisonSeatEntity seat : Prisons.getSeats(level, main)) {
+                for (Entity prisoner : seat.getPassengers()) {
+                    prisoner.clearFire();
+                }
+            }
+        }
+
+        if (!(level.getBlockEntity(main) instanceof BurningStakeBlockEntity stake))
+            return;
+
+        stake.setLighter(lit && player != null ? player.getUUID() : stake.getLighter());
+
+        if (lit)
+            level.scheduleTick(main, state.getBlock(), Math.max(1, getIgniteDelay()));
+    }
+
+    /**
+     * Runs at a scheduled tick of the main part: while the stake burns and somebody is tied to it, the fire hurts every
+     * prisoner once a second, from {@link #getIgniteDelay()} ticks after lighting on; a tick scheduled earlier waits for
+     * that moment. Once every prisoner is dead (burnt or killed otherwise, seen at the latest at the next such tick) the
+     * fire goes out by itself. Nothing is scheduled any more once the fire is out or nobody is tied.
+     *
+     * @param level level of the stake
+     * @param main  position of its main part
+     * @param state state of the main part
+     */
+    public static void onTick(ServerLevel level, BlockPos main, BlockState state) {
+        if (!state.getValue(BurningStakeBlock.LIT) || !(level.getBlockEntity(main) instanceof BurningStakeBlockEntity stake))
+            return;
+
+        boolean tied = false;
+        boolean died = false;
+        long wait = stake.getFireChangedAt() == Long.MIN_VALUE ? 0 : stake.getFireChangedAt() + getIgniteDelay() - level.getGameTime();
+
+        for (PrisonSeatEntity seat : Prisons.getSeats(level, main)) {
+            for (Entity passenger : seat.getPassengers()) {
+                if (!(passenger instanceof LivingEntity prisoner))
+                    continue;
+
+                if (!prisoner.isDeadOrDying() && wait <= 0)
+                    burn(level, prisoner, stake.getLighter());
+
+                if (prisoner.isDeadOrDying()) {
+                    died = true;
+                } else {
+                    tied = true;
+                }
+            }
+        }
+
+        if (died && !tied) {
+            setLit(level, main, null, false);
+            return;
+        }
+
+        if (tied)
+            level.scheduleTick(main, state.getBlock(), wait > 0 ? (int) wait : BURN_INTERVAL);
+    }
+
+    /**
+     * Returns the ticks from lighting until the fire reaches the prisoner, from the {@code burningStake.igniteDelay}
+     * setting.
+     *
+     * @return the delay in ticks
+     */
+    private static int getIgniteDelay() {
+        return Math.round(TortureConfig.get().burningStake.igniteDelay * TICKS_PER_SECOND);
+    }
+
+    /**
+     * Burns a prisoner: hurts it with fire damage of the {@code burningStake.fireDamage} setting,
+     * nothing at all when the setting is 0. Whoever lit the stake gets the kill, like a player hitting it. The fire also
+     * hurts a mob made invulnerable (the flag of commands, also set on the prisoners of the test command), which keeps
+     * the flag; fire resistance and creative mode protect as from any fire. The prisoner is not set on fire itself: only
+     * the fire of the stake around it burns, and it does not keep burning once untied or put out.
+     *
+     * @param level    level of the stake
+     * @param prisoner the prisoner
+     * @param lighter  id of the player who lit the stake, or {@code null}
+     */
+    private static void burn(ServerLevel level, LivingEntity prisoner, @Nullable UUID lighter) {
+        float damage = TortureConfig.get().burningStake.fireDamage;
+
+        if (damage <= 0.0F)
+            return;
+
+        Player player = lighter == null ? null : level.getPlayerByUUID(lighter);
+
+        if (player != null)
+            prisoner.setLastHurtByPlayer(player);
+
+        boolean invulnerable = prisoner.isInvulnerable() && !(prisoner instanceof Player);
+
+        if (invulnerable)
+            prisoner.setInvulnerable(false);
+
+        prisoner.hurt(level.damageSources().inFire(), damage);
+
+        if (!prisoner.isDeadOrDying())
+            prisoner.setInvulnerable(invulnerable || prisoner.isInvulnerable());
+    }
+
+    /**
+     * Burns an entity standing in the fire of a lit stake, like a fire block: sets it on fire and hurts it with the
+     * {@code burningStake.fireDamage} setting. Called on the server by vanilla for entities moving inside the lower
+     * parts; the prisoner, who rides its seat, is burned by {@link #onTick} instead.
+     *
+     * @param entity the entity
+     */
+    public static void burnStanding(Entity entity) {
+        float damage = TortureConfig.get().burningStake.fireDamage;
+
+        if (!(entity instanceof LivingEntity) || damage <= 0.0F || isHeld(entity))
+            return;
+
+        if (!entity.fireImmune()) {
+            entity.setRemainingFireTicks(entity.getRemainingFireTicks() + 1);
+
+            if (entity.getRemainingFireTicks() == 0)
+                entity.igniteForSeconds(FIRE_SECONDS);
+        }
+
+        entity.hurt(entity.damageSources().inFire(), damage);
+    }
+
+    /**
+     * Returns how much of a burning stake a player breaks per tick: nothing for a tied one, whose hands are bound,
+     * otherwise vanilla's formula with the hardness of the {@code burningStake.breakHardness} setting, or of
+     * {@code burningStake.occupiedBreakHardness} while a prisoner is tied to it ({@link Prisons#getDestroyProgress}).
+     *
+     * @param state  state of the broken part
+     * @param player the player
+     * @param main   position of the main part
+     * @return the progress per tick, 1 for a whole block
+     */
+    public static float getDestroyProgress(BlockState state, Player player, BlockPos main) {
+        if (Prisons.isHeld(player))
+            return 0.0F;
+
+        return Prisons.getDestroyProgress(state, player, serverBreakHardness, TortureConfig.get().burningStake,
+                Prisons.isOccupied(player.level(), main));
+    }
+
+    /**
+     * Keeps the hardness a remote server sent.
+     *
+     * @param hardness the server's hardnesses
+     */
+    static void setServerBreakHardness(BreakHardness hardness) {
+        serverBreakHardness = hardness;
+    }
+}

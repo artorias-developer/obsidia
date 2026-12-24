@@ -34,6 +34,10 @@ public final class TortureConfig implements ModConfig {
      * Gallows settings.
      */
     public GallowsConfig gallows = new GallowsConfig();
+    /**
+     * Burning stake settings.
+     */
+    public BurningStakeConfig burningStake = new BurningStakeConfig();
 
     /**
      * Whip settings.
@@ -75,6 +79,9 @@ public final class TortureConfig implements ModConfig {
         if (this.gallows == null)
             this.gallows = new GallowsConfig();
 
+        if (this.burningStake == null)
+            this.burningStake = new BurningStakeConfig();
+
         if (this.whip == null)
             this.whip = new WhipConfig();
 
@@ -83,6 +90,7 @@ public final class TortureConfig implements ModConfig {
         this.pillory.validate();
         this.guillotine.validate();
         this.gallows.validate();
+        this.burningStake.validate();
         this.whip.validate();
     }
 }

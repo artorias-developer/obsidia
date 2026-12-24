@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.torture.registry;
 
 import dev.artorias.obsidia.torture.ObsidiaTorture;
+import dev.artorias.obsidia.torture.block.entity.BurningStakeBlockEntity;
 import dev.artorias.obsidia.torture.block.entity.CageBlockEntity;
 import dev.artorias.obsidia.torture.block.entity.GallowsBlockEntity;
 import dev.artorias.obsidia.torture.block.entity.GuillotineBlockEntity;
@@ -34,6 +35,12 @@ public final class ModBlockEntities {
      */
     public static final BlockEntityType<GallowsBlockEntity> GALLOWS = ObsidiaTorture.REGISTRAR.blockEntityType("gallows",
             GallowsBlockEntity::new, ModBlocks.GALLOWS);
+
+    /**
+     * Block entity of the main part of a burning stake.
+     */
+    public static final BlockEntityType<BurningStakeBlockEntity> BURNING_STAKE = ObsidiaTorture.REGISTRAR.blockEntityType("burning_stake",
+            BurningStakeBlockEntity::new, ModBlocks.BURNING_STAKE);
 
     /**
      * Prevents instantiation; the class only holds the registered block entity types.

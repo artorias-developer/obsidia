@@ -10,7 +10,8 @@ import net.minecraft.world.item.Item;
  */
 public final class ModTags {
     /**
-     * Entities a captor can put into a pillory, a guillotine or a gallows: the humanoids and creepers shackles fit,
+     * Entities a captor can put into a pillory, a guillotine, a gallows or a burning stake: the humanoids and creepers
+     * shackles fit,
      * without endermen, too tall for them.
      */
     public static final TagKey<EntityType<?>> IMPRISONABLE = ObsidiaTorture.REGISTRAR.entityTypeTag("imprisonable");
