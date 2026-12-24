@@ -13,6 +13,7 @@ CurseForge.
 - The ropes of a bola come off when other Obsidia mods bind the legs, like shackles.
 - Siege weapons with someone on them take much longer to break by hand; a setting for each weapon.
 - Siege weapons are heavier: explosions no longer throw them into the air.
+- Shots of players no longer break or set fire to blocks where they may not build (protected areas, adventure mode).
 - Thicker twisted ropes on the catapult, battering ram and cloud ladder, one sling rope instead of two on each side of
   the battering ram; the wound rope on the catapult and cloud ladder drums and on the battering ram stands out as real
   coils; every rope has the same colours.
