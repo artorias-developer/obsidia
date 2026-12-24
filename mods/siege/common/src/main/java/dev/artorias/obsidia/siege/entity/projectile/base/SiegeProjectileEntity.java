@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.projectile.base;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -9,6 +10,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -219,6 +221,18 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
      */
     protected boolean leavesStuckArrow() {
         return false;
+    }
+
+    /**
+     * Tells whether whoever fired the projectile may break a block: a player only where they may build (adventure
+     * mode and spawn protection forbid it, like for the battering ram), any other owner or none always.
+     *
+     * @param owner whoever fired the projectile, or {@code null}
+     * @param pos   position of the block
+     * @return whether the projectile may break the block
+     */
+    protected boolean mayBreak(@Nullable Entity owner, BlockPos pos) {
+        return !(owner instanceof Player player) || player.mayBuild() && level().mayInteract(player, pos);
     }
 
     /**

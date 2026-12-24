@@ -168,7 +168,8 @@ public class CatapultFirePotEntity extends SiegeProjectileEntity {
     }
 
     /**
-     * Splashes the mix from the given spot ({@link #splash}), sets random splashed spots on fire ({@link #ignite}) and
+     * Splashes the mix from the given spot ({@link #splash}), sets random splashed spots whoever fired the pot may
+     * change ({@link #mayBreak}) on fire ({@link #ignite}) and
      * every entity standing in a splashed spot at once for {@link #ENTITY_BURN_SECONDS}, then removes the pot. Clients
      * play the shattering and the flare-up themselves from one entity event ({@link #handleEntityEvent}); the fire
      * blocks reach them like any block change. Runs on the server only.
@@ -180,9 +181,10 @@ public class CatapultFirePotEntity extends SiegeProjectileEntity {
 
         if (start != null) {
             Set<BlockPos> splashed = splash(start, SiegeConfig.get().catapult.fireRadius);
+            Entity owner = getOwner();
 
             for (BlockPos pos : splashed) {
-                if (pos.equals(start) || this.random.nextFloat() < FIRE_CHANCE)
+                if ((pos.equals(start) || this.random.nextFloat() < FIRE_CHANCE) && mayBreak(owner, pos))
                     ignite(pos);
             }
 

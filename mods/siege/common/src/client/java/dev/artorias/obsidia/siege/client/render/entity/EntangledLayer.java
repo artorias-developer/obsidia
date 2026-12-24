@@ -458,12 +458,12 @@ public class EntangledLayer<T extends LivingEntity, M extends EntityModel<T>> ex
      * @param overlay    packed overlay
      * @param normalAxis axis the face looks along
      * @param side       0 for the face at the low end of that axis, 1 for the high end
-     * @param b          first in-plane axis of the corner order
-     * @param c          second in-plane axis of the corner order
+     * @param first      first in-plane axis of the corner order
+     * @param second     second in-plane axis of the corner order
      * @param along      in-plane axis the texture u runs along
      */
-    private static void drawFace(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay, int normalAxis, int side, int b, int c,
-                                 int along) {
+    private static void drawFace(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay, int normalAxis, int side, int first,
+                                 int second, int along) {
         float direction = side == 0 ? -1.0F : 1.0F;
         float normalX = normalAxis == X ? direction : 0.0F;
         float normalY = normalAxis == Y ? direction : 0.0F;
@@ -472,14 +472,14 @@ public class EntangledLayer<T extends LivingEntity, M extends EntityModel<T>> ex
         CORNER[normalAxis] = side == 0 ? BOX_FROM[normalAxis] : BOX_TO[normalAxis];
 
         for (int i = 0; i < 4; i++) {
-            boolean highB = i == 1 || i == 2;
-            boolean highC = i >= 2;
+            boolean highFirst = i == 1 || i == 2;
+            boolean highSecond = i >= 2;
 
-            CORNER[b] = highB ? BOX_TO[b] : BOX_FROM[b];
-            CORNER[c] = highC ? BOX_TO[c] : BOX_FROM[c];
+            CORNER[first] = highFirst ? BOX_TO[first] : BOX_FROM[first];
+            CORNER[second] = highSecond ? BOX_TO[second] : BOX_FROM[second];
 
-            boolean highU = along == b ? highB : highC;
-            boolean highV = along == b ? highC : highB;
+            boolean highU = along == first ? highFirst : highSecond;
+            boolean highV = along == first ? highSecond : highFirst;
 
             buffer.vertex(pose.pose(), CORNER[X], CORNER[Y], CORNER[Z])
                     .color(-1)

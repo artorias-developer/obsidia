@@ -36,6 +36,7 @@ import java.util.List;
  */
 public final class SiegeTestCommand {
     private static final int DEFAULT_COUNT = 50;
+    private static final float QUARTER_TURN_DEGREES = 90.0F;
     private static final int MAX_COUNT = 500;
     private static final double GRID_START = 6.0;
     private static final double GROUP_GAP = 4.0;
@@ -65,7 +66,7 @@ public final class SiegeTestCommand {
      */
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("obsidia_siege")
-                .requires(source -> source.hasPermission(2))
+                .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(placing("spawn", SiegeWeaponEntity.AUTOPILOT_DRY))
                 .then(placing("live", SiegeWeaponEntity.AUTOPILOT_LIVE))
                 .then(Commands.literal("clear").executes(SiegeTestCommand::clear)));
@@ -125,7 +126,7 @@ public final class SiegeTestCommand {
         ServerLevel level = player.serverLevel();
         float yaw = player.getYRot();
         Vec3 forward = Vec3.directionFromRotation(0.0F, yaw);
-        Vec3 right = Vec3.directionFromRotation(0.0F, yaw + 90.0F);
+        Vec3 right = Vec3.directionFromRotation(0.0F, yaw + QUARTER_TURN_DEGREES);
         int columns = Mth.ceil(Math.sqrt(count));
         int rows = Mth.ceil((double) count / columns);
         double rowAhead = GRID_START;

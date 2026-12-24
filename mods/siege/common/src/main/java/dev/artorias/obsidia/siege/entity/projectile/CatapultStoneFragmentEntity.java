@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,11 +51,15 @@ public class CatapultStoneFragmentEntity extends SiegeProjectileEntity {
      * How far behind the hit point, along the flight, blocks are broken, in blocks.
      */
     public static final double BREAK_DEPTH = 3.0;
+    private static final float STRONGEST_RAY = 1.3F;
+    private static final float RAY_STEP = 0.3F;
+    private static final float RAY_RESISTANCE_OFFSET = 0.3F;
     /**
-     * Highest blast resistance of a block TNT can break: its strongest ray starts with 1.3 times the power of
-     * {@link ExplosiveProjectileEntity#EXPLOSION_POWER} and loses {@code (resistance + 0.3) * 0.3} in the first block.
+     * Highest blast resistance of a block TNT can break: its strongest ray starts with {@code STRONGEST_RAY} (1.3) times
+     * the power of {@link ExplosiveProjectileEntity#EXPLOSION_POWER} and loses
+     * {@code (resistance + RAY_RESISTANCE_OFFSET) * RAY_STEP} (both 0.3) in the first block.
      */
-    public static final float MAX_BLAST_RESISTANCE = ExplosiveProjectileEntity.EXPLOSION_POWER * 1.3F / 0.3F - 0.3F;
+    public static final float MAX_BLAST_RESISTANCE = ExplosiveProjectileEntity.EXPLOSION_POWER * STRONGEST_RAY / RAY_STEP - RAY_RESISTANCE_OFFSET;
 
     private static final double PAST_HIT_POINT = 1.0E-4;
 
@@ -153,7 +158,8 @@ public class CatapultStoneFragmentEntity extends SiegeProjectileEntity {
     /**
      * Breaks between one and {@link #MAX_BROKEN_BLOCKS} blocks, at random: the hit block, then the blocks the flight
      * line enters behind it up to {@link #BREAK_DEPTH}, skipping air. The first block the fragment cannot break
-     * ({@link #canBreak}) stops it, so a fragment never breaks through a block TNT could not. Blocks are destroyed
+     * ({@link #canBreak}) stops it, so a fragment never breaks through a block TNT could not, nor through a block
+     * whoever fired it may not break ({@link #mayBreak}). Blocks are destroyed
      * without drops, with the vanilla break particles and sound.
      *
      * @param result the block that was hit
@@ -162,17 +168,16 @@ public class CatapultStoneFragmentEntity extends SiegeProjectileEntity {
         BlockPos hit = result.getBlockPos();
         int count = 1 + this.random.nextInt(MAX_BROKEN_BLOCKS);
         List<BlockPos> broken = new ArrayList<>(count);
+        Entity owner = getOwner();
 
-        if (!collect(hit, broken, count)) {
+        if (!collect(hit, broken, count, owner)) {
             Vec3 direction = getDeltaMovement().normalize();
             Vec3 from = result.getLocation().add(direction.scale(PAST_HIT_POINT));
             Vec3 to = from.add(direction.scale(BREAK_DEPTH));
 
-            BlockGetter.traverseBlocks(from, to, broken, (list, pos) -> pos.equals(hit) || !collect(pos, list, count) ? null : list,
+            BlockGetter.traverseBlocks(from, to, broken, (list, pos) -> pos.equals(hit) || !collect(pos, list, count, owner) ? null : list,
                     list -> list);
         }
-
-        Entity owner = getOwner();
 
         for (BlockPos pos : broken) {
             level().destroyBlock(pos, false, owner);
@@ -185,15 +190,16 @@ public class CatapultStoneFragmentEntity extends SiegeProjectileEntity {
      * @param pos    position of the block
      * @param broken blocks to break so far
      * @param count  how many blocks the hit breaks
+     * @param owner  whoever fired the fragment, or {@code null}
      * @return whether the search ends here: the block cannot be broken, or enough blocks are found
      */
-    private boolean collect(BlockPos pos, List<BlockPos> broken, int count) {
+    private boolean collect(BlockPos pos, List<BlockPos> broken, int count, @Nullable Entity owner) {
         BlockState state = level().getBlockState(pos);
 
         if (state.isAir())
             return false;
 
-        if (!canBreak(pos, state))
+        if (!canBreak(pos, state) || !mayBreak(owner, pos))
             return true;
 
         broken.add(pos.immutable());
