@@ -47,9 +47,9 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Subcommands of {@link TortureTestCommand} that show every prison with every mob it takes.
- * {@code /obsidia_torture spawn <cage|pillory|guillotine|gallows|all>} places one prison, locked if it has a lock, with a
+ * {@code /obsidia_torture spawn <cage|pillory|guillotine|gallows|burning_stake|all>} places one prison, locked if it has a lock, with a
  * shackled prisoner for each mob that can be imprisoned in a square in front of the player, {@code all} one square of each
- * kind, the cages and the pillories side by side, the guillotines and the gallows behind them, and gives the player one key for all of them. {@code /obsidia_torture clear} removes the placed mobs in the loaded chunks of the player's level and every
+ * kind, the cages and the pillories side by side, the guillotines and the gallows behind them, the burning stakes behind those, and gives the player one key for all of them. {@code /obsidia_torture clear} removes the placed mobs in the loaded chunks of the player's level and every
  * prison around the player, also single parts left of one.
  */
 final class PrisonTestCommand {
@@ -62,8 +62,9 @@ final class PrisonTestCommand {
     private static final Kind GUILLOTINE = new Kind("guillotine", ModBlocks.GUILLOTINE, 1,
             state -> state.setValue(GuillotineBlock.BLADE, GuillotineBlade.UP));
     private static final Kind GALLOWS = new Kind("gallows", ModBlocks.GALLOWS, -2, UnaryOperator.identity());
-    private static final List<Kind> KINDS = List.of(CAGE, PILLORY, GUILLOTINE, GALLOWS);
-    private static final List<List<Kind>> ALL_LAYOUT = List.of(List.of(CAGE, PILLORY), List.of(GUILLOTINE, GALLOWS));
+    private static final Kind BURNING_STAKE = new Kind("burning_stake", ModBlocks.BURNING_STAKE, -2, UnaryOperator.identity());
+    private static final List<Kind> KINDS = List.of(CAGE, PILLORY, GUILLOTINE, GALLOWS, BURNING_STAKE);
+    private static final List<List<Kind>> ALL_LAYOUT = List.of(List.of(CAGE, PILLORY), List.of(GUILLOTINE, GALLOWS), List.of(BURNING_STAKE));
 
     /**
      * Prevents instantiation; the class only holds the static subcommands.

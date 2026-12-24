@@ -2,6 +2,7 @@
   "values": [
     "obsidia_torture:pillory",
     "obsidia_torture:guillotine",
-    "obsidia_torture:gallows"
+    "obsidia_torture:gallows",
+    "obsidia_torture:burning_stake"
   ]
 }

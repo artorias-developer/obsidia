@@ -13,4 +13,5 @@ Adds medieval torture devices for holding and punishing prisoners.
 | Pillory | A wooden frame that holds a led prisoner by the neck and the hands. A prisoner in it cannot use their hands and gets out alone only if it is not locked and they wear no shackles. |
 | Guillotine | A wooden frame with a heavy blade. Holds a led prisoner face down on its bench and locks like the pillory. The winch raises the blade, the lever drops it: the prisoner loses their head, which falls into the basket. |
 | Gallows | A wooden gallows with a noose and a stool. A led prisoner stands on the stool with the noose around the neck and cannot get out alone. Kick the stool away and the prisoner hangs until they die; set it up again to save them. Gallows in a row join into one beam. |
+| Burning Stake | A post in a pile of brushwood. A led prisoner is tied to the post and cannot get out alone. Light it with flint and steel, a fire charge or a burning arrow: the fire grows and the prisoner burns until they die or the fire is put out with a shovel or a water bucket. |
 | Whip | A long melee weapon for punishing prisoners; hits from farther away than a sword. |
