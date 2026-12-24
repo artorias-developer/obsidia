@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.client.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.artorias.obsidia.siege.entity.projectile.ThrownPassengerEntity;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import net.minecraft.util.Mth;
@@ -9,7 +10,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Client mixin into living entities that makes gunners of siege weapons walk along with a rolling weapon and players
@@ -55,12 +55,11 @@ public abstract class LivingEntityMixin {
      * Draws a player riding a {@link ThrownPassengerEntity} fully lying from the first frame of the flight. The pose is
      * already the swimming one (see {@code PlayerMixin}), but vanilla eases into it over about half a second.
      *
-     * @param partialTick fraction of the current tick, unused
-     * @param info        callback holding the vanilla swim amount, replaced with 1 while thrown
+     * @param original the vanilla swim amount
+     * @return 1 while thrown, otherwise the vanilla swim amount
      */
-    @Inject(method = "getSwimAmount(F)F", at = @At("HEAD"), cancellable = true)
-    private void obsidia$lieAtOnceWhenThrown(float partialTick, CallbackInfoReturnable<Float> info) {
-        if (((LivingEntity) (Object) this).getVehicle() instanceof ThrownPassengerEntity)
-            info.setReturnValue(1.0F);
+    @ModifyReturnValue(method = "getSwimAmount(F)F", at = @At("RETURN"))
+    private float obsidia$lieAtOnceWhenThrown(float original) {
+        return ((LivingEntity) (Object) this).getVehicle() instanceof ThrownPassengerEntity ? 1.0F : original;
     }
 }
