@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import dev.artorias.obsidia.core.client.mixin.ModelPartAccessor;
 import dev.artorias.obsidia.core.client.render.EntityLegs;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
+import dev.artorias.obsidia.torture.capture.BurningStakes;
 import dev.artorias.obsidia.torture.capture.Gallows;
 import dev.artorias.obsidia.torture.capture.Guillotines;
 import dev.artorias.obsidia.torture.capture.Shackles;
@@ -40,7 +41,8 @@ import java.util.List;
  * chain, so it is dragged along by every step; a sitting entity holds it on its lap, where it does not stick out of a
  * boat or minecart, on an entity lying face down on a guillotine it hangs straight down from the foot, and on one hanged
  * on a gallows it hangs plumb down from the cuff however the body swings; on one standing on the stool of a gallows it
- * hangs down just behind the back edge of the stool. Everything follows from the pose of the model in this frame, so every player sees the same. A model
+ * hangs down just behind the back edge of the stool; on one tied to a burning stake it lies on the step beside the foot, a little in front of it,
+ * the post being behind. Everything follows from the pose of the model in this frame, so every player sees the same. A model
  * whose legs cannot be found, an invisible entity and entities drawn by other renderers (e.g. GeckoLib ones) show no
  * shackles. An entity without shackles costs one attribute lookup per frame.
  *
@@ -85,6 +87,7 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
     private static final float SAME_SIDE = 0.5F;
     private static final float STOOL_HALF_DEPTH = 3.5F;
     private static final float BENCH_HALF_WIDTH = 5.25F;
+    private static final float STAKE_FORWARD = 0.4F;
     private static final Vector3f CHAIN_AXIS = new Vector3f(0.0F, 0.0F, 1.0F);
     private static final Quaternionf ROTATION = new Quaternionf();
     private static final Vector3f ANCHOR = new Vector3f();
@@ -151,7 +154,7 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
         PrisonerParts prisoner = lying ? PrisonerParts.of(model) : null;
 
         draw(poseStack, buffer, packedLight, OverlayTexture.NO_OVERLAY, shackles, leg, EntityLegs.armorGap(entity),
-             lying, prisoner != null && prisoner.isFourLegged(), Gallows.isHanged(entity), Gallows.isHeld(entity));
+             lying, prisoner != null && prisoner.isFourLegged(), Gallows.isHanged(entity), Gallows.isHeld(entity), BurningStakes.isHeld(entity));
         poseStack.popPose();
     }
 
@@ -206,7 +209,8 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
      * sitting entity, whose leg points forward, the cuff is turned round, so the chain leaves it upwards to the lap; on
      * an entity lying face down, so the chain leaves it downwards. A four-legged entity lying face down keeps its feet
      * on the bench, so the chain leaves the outer side of the cuff and the ball hangs beside the bench. On a hanged
-     * entity the ball hangs plumb down.
+     * entity the ball hangs plumb down. At a burning stake the chain leaves the outer side of the cuff and the ball lies
+     * beside the foot.
      *
      * @param poseStack pose stack in model pixels
      * @param buffer    vertex buffer
@@ -219,9 +223,10 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
      * @param beside    whether it lies with its feet on the bench (a four-legged entity), so the ball hangs beside it
      * @param hanged    whether the entity hangs on a gallows with the stool kicked away
      * @param onStool   whether the entity is held by a gallows, standing on its stool unless hanged
+     * @param atStake   whether the entity is tied to a burning stake, whose post stands right behind its feet
      */
     private static void draw(PoseStack poseStack, VertexConsumer buffer, int light, int overlay, Parts shackles, EntityLegs.Leg leg, float gap,
-                             boolean lying, boolean beside, boolean hanged, boolean onStool) {
+                             boolean lying, boolean beside, boolean hanged, boolean onStool, boolean atStake) {
         ModelPart part = leg.part();
         ModelPart.Cube cube = ((ModelPartAccessor) (Object) part).obsidia$getCubes().get(0);
         boolean sitting = !lying && part.xRot < SITTING_LEG_PITCH;
@@ -236,7 +241,7 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
         float halfZ = (cube.maxZ - cube.minZ) / 2.0F + gap + CUFF_THICKNESS;
 
         ROTATION.rotationZYX(part.zRot, part.yRot, part.xRot);
-        if (beside)
+        if (beside || atStake)
             ANCHOR.set(cuffX - halfX, cuffY, cuffZ);
         else
             ANCHOR.set(cuffX, cuffY, turned ? cuffZ - halfZ : cuffZ + halfZ);
@@ -264,6 +269,8 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
                     .mul(TO_MODEL.set(poseStack.last().normal()).invert()).normalize(BALL_DISTANCE);
         else if (onStool)
             hangBehindStool();
+        else if (atStake)
+            lieBesideStake(y + cube.maxY);
         else if (beside)
             hangBesideBench();
         else
@@ -316,6 +323,20 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
         float back = Mth.clamp(STOOL_HALF_DEPTH / PrisonerParts.getScale() + BALL_RADIUS - ANCHOR.z, 0.0F, BALL_DISTANCE);
 
         BALL.set(0.0F, Mth.sqrt(BALL_DISTANCE * BALL_DISTANCE - back * back), back);
+    }
+
+    /**
+     * Puts into {@link #BALL} the ball of an entity tied to a burning stake: on the step at the outer side of the foot,
+     * a little in front of it ({@link #STAKE_FORWARD} of the reach), since the post stands behind the feet; measured from
+     * {@link #ANCHOR} on the outer side of the cuff at the length of the chain.
+     *
+     * @param ground y of the step under the feet
+     */
+    private static void lieBesideStake(float ground) {
+        float down = Mth.clamp(ground - BALL_RADIUS - ANCHOR.y, -BALL_DISTANCE, BALL_DISTANCE);
+        float reach = Mth.sqrt(BALL_DISTANCE * BALL_DISTANCE - down * down);
+
+        BALL.set(-reach * Mth.sqrt(1.0F - STAKE_FORWARD * STAKE_FORWARD), down, -reach * STAKE_FORWARD);
     }
 
     /**
