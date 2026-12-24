@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -39,7 +40,7 @@ public class GuillotineRenderer extends AzBlockEntityRenderer<GuillotineBlockEnt
     private static final float WINCH_TURNS = 2.5F;
     private static final float WINCH_ROPE_PERIOD_PIXELS = 2.0F;
     private static final List<RopeTextures.RunningRope> RUNNING_ROPES = List.of(new RopeTextures.RunningRope("winch_rope", "winch",
-            Direction.Axis.Z, BLADE_TRAVEL_PIXELS / (WINCH_TURNS * 2.0F * (float) Math.PI), WINCH_ROPE_PERIOD_PIXELS));
+            Direction.Axis.Z, BLADE_TRAVEL_PIXELS / (WINCH_TURNS * Mth.TWO_PI), WINCH_ROPE_PERIOD_PIXELS));
 
     /**
      * Creates the renderer of every guillotine.

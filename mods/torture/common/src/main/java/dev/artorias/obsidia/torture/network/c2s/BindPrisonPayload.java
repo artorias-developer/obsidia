@@ -28,11 +28,12 @@ public record BindPrisonPayload(BlockPos pos, String name) implements CustomPack
      */
     public static final Type<BindPrisonPayload> TYPE = new Type<>(ObsidiaTorture.REGISTRAR.id("bind_prison"));
     /**
-     * Codec of the payload: the position and the typed name.
+     * Codec of the payload: the position and the typed name, at most {@link Lock#MAX_NAME_LENGTH} characters (a longer
+     * one is refused while decoding).
      */
     public static final StreamCodec<RegistryFriendlyByteBuf, BindPrisonPayload> CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, BindPrisonPayload::pos,
-            ByteBufCodecs.STRING_UTF8, BindPrisonPayload::name,
+            ByteBufCodecs.stringUtf8(Lock.MAX_NAME_LENGTH), BindPrisonPayload::name,
             BindPrisonPayload::new
     );
 

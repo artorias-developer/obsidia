@@ -12,6 +12,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -24,9 +25,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
-    private static final double CRACK_DISTANCE = 6.0;
-    private static final float CRACK_VOLUME = 0.8F;
-    private static final float CRACK_PITCH = 1.9F;
+    @Unique
+    private static final double OBSIDIA$CRACK_DISTANCE = 6.0;
+    @Unique
+    private static final float OBSIDIA$CRACK_VOLUME = 0.8F;
+    @Unique
+    private static final float OBSIDIA$CRACK_PITCH = 1.9F;
 
     /**
      * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
@@ -75,9 +79,9 @@ public abstract class LivingEntityMixin {
                 || self.swingTime != WhipStrikes.getCrackTick(((LivingEntityAccessor) self).obsidia$getSwingDuration()))
             return;
 
-        Vec3 tip = self.getEyePosition().add(self.getLookAngle().scale(CRACK_DISTANCE));
+        Vec3 tip = self.getEyePosition().add(self.getLookAngle().scale(OBSIDIA$CRACK_DISTANCE));
 
-        self.level().playLocalSound(tip.x, tip.y, tip.z, SoundEvents.FIREWORK_ROCKET_BLAST, self.getSoundSource(), CRACK_VOLUME, CRACK_PITCH, false);
+        self.level().playLocalSound(tip.x, tip.y, tip.z, SoundEvents.FIREWORK_ROCKET_BLAST, self.getSoundSource(), OBSIDIA$CRACK_VOLUME, OBSIDIA$CRACK_PITCH, false);
     }
 
     /**

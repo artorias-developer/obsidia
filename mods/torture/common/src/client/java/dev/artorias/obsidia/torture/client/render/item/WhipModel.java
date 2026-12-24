@@ -26,6 +26,7 @@ import java.util.List;
  */
 record WhipModel(AzBakedModel source, float[] handle, float[] lash, int[] cuts) {
     private static final int VERTEX_SIZE = 8;
+    private static final String HANDLE_BONE = "handle";
     private static final Vector3f POINT = new Vector3f();
     private static final Vector3f NORMAL = new Vector3f();
 
@@ -39,12 +40,12 @@ record WhipModel(AzBakedModel source, float[] handle, float[] lash, int[] cuts) 
         List<AzBone> pieces = new ArrayList<>();
 
         for (int index = 1; index <= WhipRenderer.SEGMENTS; index++) {
-            addBone(model, "lash_" + index, pieces);
+            addBone(model, WhipRenderer.LASH_BONE_PREFIX + index, pieces);
         }
 
         List<AzBone> grip = new ArrayList<>();
 
-        addBone(model, "handle", grip);
+        addBone(model, HANDLE_BONE, grip);
 
         float[] lash = vertices(pieces);
         int[] cuts = new int[lash.length / VERTEX_SIZE];

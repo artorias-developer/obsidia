@@ -3,11 +3,12 @@ package dev.artorias.obsidia.torture.client.render.entity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.core.client.mixin.ModelPartAccessor;
 import dev.artorias.obsidia.core.client.render.EntityLegs;
-import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.block.BurningStakeBlock;
 import dev.artorias.obsidia.torture.capture.BurningStakes;
+import dev.artorias.obsidia.torture.client.render.block.BurningStakeRenderer;
 import mod.azure.azurelib.common.model.cache.AzBakedModelCache;
 import mod.azure.azurelib.common.model.AzBakedModel;
 import net.minecraft.client.model.EntityModel;
@@ -18,7 +19,6 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -42,9 +42,6 @@ import org.joml.Vector3f;
  * @param <M> model class of the renderer
  */
 public class BurningStakeRopeLayer<T extends LivingEntity, M extends EntityModel<T>> extends RenderLayer<T, M> {
-    private static final ResourceLocation MODEL = ObsidiaTorture.REGISTRAR.id("geo/entity/burning_stake.geo.json");
-    private static final ResourceLocation TEXTURE = ObsidiaTorture.REGISTRAR.id("textures/entity/burning_stake.png");
-    private static final String ROPE_BONE = "rope";
     private static final float PIECE = 2.0F;
     private static final float ROPE = 1.0F;
     private static final float THICKER = 0.025F;
@@ -55,8 +52,8 @@ public class BurningStakeRopeLayer<T extends LivingEntity, M extends EntityModel
      * pixels over the foot of the stake.
      */
     private static final float[] WRAP_MIDDLES = {22.5F, 30.0F};
-    private static final float STEP_TOP = (float) (BurningStakeBlock.STEP_TOP * 16.0);
-    private static final float MODEL_FEET = 1.501F * 16.0F;
+    private static final float STEP_TOP = (float) (BurningStakeBlock.STEP_TOP * ModelUnits.PIXELS_PER_BLOCK);
+    private static final float MODEL_FEET = (float) (PrisonerParts.MODEL_ORIGIN * ModelUnits.PIXELS_PER_BLOCK);
     private static final float POST_FROM_PRISONER = 4.0F;
     private static final float POST_HALF = 2.0F;
     private static final int MAX_POINTS = 512;
@@ -132,14 +129,13 @@ public class BurningStakeRopeLayer<T extends LivingEntity, M extends EntityModel
 
         float scale = PrisonerParts.getScale();
         float gap = CLOTHES + (entity.getItemBySlot(EquipmentSlot.CHEST).isEmpty() ? 0.0F : CHESTPLATE_GAP);
-        VertexConsumer buffer = bufferSource.getBuffer(RenderType.entityCutout(TEXTURE));
-        ModelPart[] upper = {parts.body(), parts.rightArm(), parts.leftArm(), parts.crossedArms()};
+        VertexConsumer buffer = bufferSource.getBuffer(RenderType.entityCutout(BurningStakeRenderer.TEXTURE));
 
         poseStack.pushPose();
         EntityLegs.applyBodyPose(poseStack, model);
 
         for (float middle : WRAP_MIDDLES) {
-            wind(poseStack, buffer, packedLight, piece, upper, MODEL_FEET - (middle - STEP_TOP) / scale, gap, scale);
+            wind(poseStack, buffer, packedLight, piece, parts, MODEL_FEET - (middle - STEP_TOP) / scale, gap, scale);
         }
 
         poseStack.popPose();
@@ -151,13 +147,13 @@ public class BurningStakeRopeLayer<T extends LivingEntity, M extends EntityModel
      * @return the piece, or {@code null} if the model is missing
      */
     private static @Nullable Part currentRope() {
-        AzBakedModel model = AzBakedModelCache.getInstance().getNullable(MODEL);
+        AzBakedModel model = AzBakedModelCache.getInstance().getNullable(BurningStakeRenderer.MODEL);
 
         if (model == null)
             return null;
 
         if (rope == null || ropeModel != model) {
-            rope = Part.of(model, ROPE_BONE);
+            rope = Part.of(model, BurningStakeRenderer.ROPE_BONE);
             ropeModel = model;
         }
 
@@ -171,18 +167,18 @@ public class BurningStakeRopeLayer<T extends LivingEntity, M extends EntityModel
      * @param buffer    vertex buffer
      * @param light     packed light
      * @param piece     piece of rope
-     * @param parts     parts the rope goes around, {@code null} for those the model lacks
+     * @param parts     parts of the prisoner: the rope goes around the body and the arms
      * @param height    height of the middle of the turn, in model pixels with y pointing down
      * @param gap       how far clothes and armor stand out of the parts
      * @param scale     size of a model pixel in world pixels
      */
-    private static void wind(PoseStack poseStack, VertexConsumer buffer, int light, Part piece, ModelPart[] parts, float height, float gap, float scale) {
+    private static void wind(PoseStack poseStack, VertexConsumer buffer, int light, Part piece, PrisonerParts parts, float height, float gap,
+                             float scale) {
         count = 0;
-
-        for (ModelPart part : parts) {
-            if (part != null)
-                cut(0, part, height);
-        }
+        cut(parts.body(), height);
+        cut(parts.rightArm(), height);
+        cut(parts.leftArm(), height);
+        cut(parts.crossedArms(), height);
 
         if (count == 0)
             return;
@@ -205,6 +201,18 @@ public class BurningStakeRopeLayer<T extends LivingEntity, M extends EntityModel
      * @param part  the part
      * @param y     the height
      */
+    private static void cut(@Nullable ModelPart part, float y) {
+        if (part != null)
+            cut(0, part, y);
+    }
+
+    /**
+     * Adds where the edges of a part's cubes and of its children cross a height to the points of the turn.
+     *
+     * @param depth how deep in the tree of parts the part is, {@code 0} for a part of the model
+     * @param part  the part
+     * @param y     the height, in model pixels with y pointing down
+     */
     private static void cut(int depth, ModelPart part, float y) {
         if (!part.visible || depth == MAX_DEPTH)
             return;
@@ -216,15 +224,15 @@ public class BurningStakeRopeLayer<T extends LivingEntity, M extends EntityModel
             corners(cube, matrix);
 
             for (int[] edge : EDGES) {
-                Vector3f a = CORNERS[edge[0]];
-                Vector3f b = CORNERS[edge[1]];
+                Vector3f from = CORNERS[edge[0]];
+                Vector3f to = CORNERS[edge[1]];
 
-                if ((a.y - y) * (b.y - y) > 0.0F || a.y == b.y)
+                if ((from.y - y) * (to.y - y) > 0.0F || from.y == to.y)
                     continue;
 
-                float t = (y - a.y) / (b.y - a.y);
+                float share = (y - from.y) / (to.y - from.y);
 
-                add(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t);
+                add(from.x + (to.x - from.x) * share, from.z + (to.z - from.z) * share);
             }
         }
 
@@ -319,15 +327,16 @@ public class BurningStakeRopeLayer<T extends LivingEntity, M extends EntityModel
     }
 
     /**
-     * Returns the cross product of the way from point a to b and from a to c, positive for a left turn.
+     * Returns the cross product of the way from the first point to the second and from the first to the third,
+     * positive for a left turn.
      *
-     * @param a index of the first point
-     * @param b index of the second point
-     * @param c index of the third point
+     * @param first  index of the first point
+     * @param second index of the second point
+     * @param third  index of the third point
      * @return the cross product
      */
-    private static float cross(int a, int b, int c) {
-        return (XS[b] - XS[a]) * (ZS[c] - ZS[a]) - (ZS[b] - ZS[a]) * (XS[c] - XS[a]);
+    private static float cross(int first, int second, int third) {
+        return (XS[second] - XS[first]) * (ZS[third] - ZS[first]) - (ZS[second] - ZS[first]) * (XS[third] - XS[first]);
     }
 
     /**
@@ -352,11 +361,11 @@ public class BurningStakeRopeLayer<T extends LivingEntity, M extends EntityModel
 
         for (int i = 0; i < corners; i++) {
             int before = HULL[(i + corners - 1) % corners];
-            int a = HULL[i];
-            int b = HULL[(i + 1) % corners];
+            int corner = HULL[i];
+            int next = HULL[(i + 1) % corners];
             int after = HULL[(i + 2) % corners];
-            float dx = XS[b] - XS[a];
-            float dz = ZS[b] - ZS[a];
+            float dx = XS[next] - XS[corner];
+            float dz = ZS[next] - ZS[corner];
             float length = Mth.sqrt(dx * dx + dz * dz);
 
             if (length <= 0.0F)
@@ -365,20 +374,20 @@ public class BurningStakeRopeLayer<T extends LivingEntity, M extends EntityModel
             dx /= length;
             dz /= length;
 
-            float startTurn = turn(XS[a] - XS[before], ZS[a] - ZS[before], dx, dz);
-            float endTurn = turn(dx, dz, XS[after] - XS[b], ZS[after] - ZS[b]);
+            float startTurn = turn(XS[corner] - XS[before], ZS[corner] - ZS[before], dx, dz);
+            float endTurn = turn(dx, dz, XS[after] - XS[next], ZS[after] - ZS[next]);
             float start = -edge * (float) Math.tan(startTurn / 2.0F);
             float end = length + edge * (float) Math.tan(endTurn / 2.0F);
-            float x0 = XS[a] + dz * out;
-            float z0 = ZS[a] - dx * out;
+            float x0 = XS[corner] + dz * out;
+            float z0 = ZS[corner] - dx * out;
             int pieces = Math.max(1, Mth.ceil((end - start) / PIECE));
             float step = (end - start) / pieces;
             float angle = (float) Math.atan2(-dz, dx);
             int size = corners % 2 == 1 && i == corners - 1 ? 2 : i % 2;
             float thick = 1.0F + 2.0F * THICKER * size / ROPE;
 
-            for (int p = 0; p < pieces; p++) {
-                float along = start + step * (p + 0.5F);
+            for (int index = 0; index < pieces; index++) {
+                float along = start + step * (index + 0.5F);
 
                 poseStack.pushPose();
                 poseStack.translate(x0 + dx * along, y, z0 + dz * along);

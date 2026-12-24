@@ -273,8 +273,9 @@ public final class Shackles {
         ModAttachments.SHACKLED.set(target, new ShackledState(lock));
         addModifiers(target, getSlowdown());
 
-        for (Holder<MobEffect> binding : BuiltInRegistries.MOB_EFFECT.getTagOrEmpty(CoreTags.LEG_BINDINGS))
+        for (Holder<MobEffect> binding : BuiltInRegistries.MOB_EFFECT.getTagOrEmpty(CoreTags.LEG_BINDINGS)) {
             target.removeEffect(binding);
+        }
 
         if (target instanceof Mob mob) {
             mob.setPersistenceRequired();
@@ -515,9 +516,11 @@ public final class Shackles {
      * @param server the server
      */
     public static void onSlowdownChanged(MinecraftServer server) {
-        for (ServerLevel level : server.getAllLevels())
-            for (Entity entity : level.getAllEntities())
+        for (ServerLevel level : server.getAllLevels()) {
+            for (Entity entity : level.getAllEntities()) {
                 onLoad(entity);
+            }
+        }
     }
 
     /**

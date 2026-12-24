@@ -67,7 +67,12 @@ public final class WhipRenderer {
      * whip hits ({@code WhipItem.EXTRA_REACH}).
      */
     public static final float STRETCHED_SEGMENT_LENGTH = 5.4F;
+    /**
+     * Start of the names of the bones of the lash, followed by the number of the piece from 1.
+     */
+    public static final String LASH_BONE_PREFIX = "lash_";
 
+    private static final String ARM_BONE_NAME = "arm";
     private static final ResourceLocation ANIMATIONS = ObsidiaTorture.REGISTRAR.id("animations/entity/whip.animation.json");
     private static final float LASH_SINK = 0.5F;
     private static final int EASED_SEGMENTS = 3;
@@ -86,12 +91,47 @@ public final class WhipRenderer {
     private static final float AIM_PITCH = 8.5F * Mth.DEG_TO_RAD;
     private static final float FIRST_PERSON_SCALE = 0.6F;
     private static final float FIRST_PERSON_HEIGHT = 0.2F;
+    private static final float GRIP_DROP_PIXELS = 2.0F;
+    private static final float GRIP_FORWARD_PIXELS = 1.0F;
+    private static final float ARM_RAISE_START = 0.0F;
+    private static final float ARM_RAISE_END = 0.1F;
+    private static final float ARM_LOWER_START = 0.85F;
+    private static final float ARM_LOWER_END = 1.0F;
+    private static final float GRIP_FLATTEN_START = 0.24F;
+    private static final float GRIP_FLATTEN_END = 0.38F;
+    private static final float STRETCH_START = 0.2F;
+    private static final float STRETCH_FULL = 0.42F;
+    private static final float STRETCH_BACK_START = 0.54F;
+    private static final float STRETCH_BACK_END = 0.72F;
+    private static final float AIM_START = 0.16F;
+    private static final float AIM_FULL = 0.34F;
+    private static final float AIM_BACK_START = 0.6F;
+    private static final float AIM_BACK_END = 0.9F;
+    private static final float STRIKE_START = 0.0F;
+    private static final float STRIKE_FULL = 0.1F;
+    private static final float STRIKE_BACK_START = 0.62F;
+    private static final float STRIKE_BACK_END = 0.95F;
+    private static final float VANILLA_SWING_YAW = 45.0F;
+    private static final float VANILLA_SWING_YAW_BACK = 20.0F;
+    private static final float VANILLA_SWING_ROLL = 20.0F;
+    private static final float VANILLA_SWING_PITCH = 80.0F;
+    private static final float LIFT_START = Mth.PI / 3.0F;
+    private static final float LIFT_END = Mth.PI;
+    private static final float HAND_SIDE_SWING = 0.4F;
+    private static final float HAND_SIDE_LIFT = 0.05F;
+    private static final float HAND_SIDE_AIM = 0.2F;
+    private static final float HAND_UP_SWING = 0.2F;
+    private static final float HAND_UP_LIFT = 0.32F;
+    private static final float HAND_UP_AIM = 0.1F;
+    private static final float HAND_FORWARD_SWING = 0.2F;
+    private static final float HAND_FORWARD_LIFT = 0.1F;
+    private static final float HAND_FORWARD_AIM = 0.3F;
 
     private static final ModelSkeleton SKELETON = ModelSkeleton.load(MODEL);
     private static final ModelAnimation SWING = ModelAnimation.load(ANIMATIONS, SKELETON).get(SWING_ANIMATION);
     private static final ModelPose POSE = new ModelPose(SKELETON);
     private static final int[] BONES = new int[SEGMENTS];
-    private static final int ARM_BONE = SKELETON.indexOf("arm");
+    private static final int ARM_BONE = SKELETON.indexOf(ARM_BONE_NAME);
     private static final Quaternionf NO_TURN = new Quaternionf();
     private static final Quaternionf LASH = new Quaternionf();
     private static final Quaternionf GRIP = new Quaternionf();
@@ -105,7 +145,7 @@ public final class WhipRenderer {
 
     static {
         for (int index = 0; index < SEGMENTS; index++) {
-            BONES[index] = SKELETON.indexOf("lash_" + (index + 1));
+            BONES[index] = SKELETON.indexOf(LASH_BONE_PREFIX + (index + 1));
         }
 
         for (int index = 0; index <= SEGMENTS; index++) {
@@ -142,7 +182,7 @@ public final class WhipRenderer {
         boolean left = arm == HumanoidArm.LEFT;
         ModelPart part = left ? model.leftArm : model.rightArm;
         float twist = ARM_BONE < 0 ? 0.0F : POSE.rotation(ARM_BONE, 1) * (left ? 1.0F : -1.0F);
-        float share = smooth(0.0F, 0.1F, swing) * (1.0F - smooth(0.85F, 1.0F, swing));
+        float share = smooth(ARM_RAISE_START, ARM_RAISE_END, swing) * (1.0F - smooth(ARM_LOWER_START, ARM_LOWER_END, swing));
 
         model.body.yRot = twist;
         model.rightArm.z = Mth.sin(twist) * SHOULDER_DISTANCE;
@@ -205,7 +245,7 @@ public final class WhipRenderer {
 
         sample(swing);
         poseStack.pushPose();
-        poseStack.translate(0.0F, -2.0F * pixel, pixel);
+        poseStack.translate(0.0F, -GRIP_DROP_PIXELS * pixel, GRIP_FORWARD_PIXELS * pixel);
         poseStack.mulPose(GRIP.rotationX(Mth.HALF_PI));
         draw(whip, swing, arm, pixel, stack, poseStack, bufferSource, light);
         poseStack.popPose();
@@ -265,7 +305,7 @@ public final class WhipRenderer {
         GRIP.rotationY(side * GRIP_YAW).rotateX(GRIP_PITCH);
         undoFirstPersonSwing(swing, side);
         SWING_GRIP.set(ARM).rotateY(side * SWING_GRIP_YAW).rotateX(Math.max((armRaise() - GRIP_PITCH) * SWING_GRIP_SHARE,
-                Mth.lerp(smooth(0.24F, 0.38F, swing), GRIP_PITCH, SWING_GRIP_PITCH)));
+                Mth.lerp(smooth(GRIP_FLATTEN_START, GRIP_FLATTEN_END, swing), GRIP_PITCH, SWING_GRIP_PITCH)));
         GRIP.slerp(SWING_GRIP, strike);
         LASH.set(GRIP).conjugate().mul(ARM).rotateY(side * AIM_YAW * aim)
                 .rotateX(AIM_PITCH * aim + entity.getViewXRot(partialTick) * Mth.DEG_TO_RAD * (1.0F - aim));
@@ -291,10 +331,10 @@ public final class WhipRenderer {
         float turn = Mth.sin(swing * swing * Mth.PI);
         float tip = Mth.sin(Mth.sqrt(swing) * Mth.PI);
 
-        ARM.rotationY(side * (45.0F - 20.0F * turn) * Mth.DEG_TO_RAD)
-                .rotateZ(side * -20.0F * tip * Mth.DEG_TO_RAD)
-                .rotateX(-80.0F * tip * Mth.DEG_TO_RAD)
-                .rotateY(side * -45.0F * Mth.DEG_TO_RAD)
+        ARM.rotationY(side * (VANILLA_SWING_YAW - VANILLA_SWING_YAW_BACK * turn) * Mth.DEG_TO_RAD)
+                .rotateZ(side * -VANILLA_SWING_ROLL * tip * Mth.DEG_TO_RAD)
+                .rotateX(-VANILLA_SWING_PITCH * tip * Mth.DEG_TO_RAD)
+                .rotateY(side * -VANILLA_SWING_YAW * Mth.DEG_TO_RAD)
                 .conjugate();
     }
 
@@ -310,11 +350,11 @@ public final class WhipRenderer {
      */
     private static void moveHand(float swing, float strike, float aim, float side) {
         float root = Mth.sqrt(swing) * Mth.PI;
-        float lift = smooth(Mth.PI / 3.0F, Mth.PI, armRaise());
+        float lift = smooth(LIFT_START, LIFT_END, armRaise());
 
-        STEP.set(side * (0.4F * Mth.sin(root) + 0.05F * lift - 0.2F * aim),
-                -0.2F * Mth.sin(root * 2.0F) + 0.32F * lift + 0.1F * aim,
-                0.2F * Mth.sin(swing * Mth.PI) + 0.1F * lift - 0.3F * aim).mul(strike);
+        STEP.set(side * (HAND_SIDE_SWING * Mth.sin(root) + HAND_SIDE_LIFT * lift - HAND_SIDE_AIM * aim),
+                -HAND_UP_SWING * Mth.sin(root * 2.0F) + HAND_UP_LIFT * lift + HAND_UP_AIM * aim,
+                HAND_FORWARD_SWING * Mth.sin(swing * Mth.PI) + HAND_FORWARD_LIFT * lift - HAND_FORWARD_AIM * aim).mul(strike);
         ARM.transform(STEP);
     }
 
@@ -349,7 +389,7 @@ public final class WhipRenderer {
      * @param mirror whether the whip is in the left hand, which mirrors the turns to the side
      */
     private static void poseLash(float swing, boolean mirror) {
-        float length = Mth.lerp(smooth(0.2F, 0.42F, swing) * (1.0F - smooth(0.54F, 0.72F, swing)), SEGMENT_LENGTH, STRETCHED_SEGMENT_LENGTH);
+        float length = Mth.lerp(smooth(STRETCH_START, STRETCH_FULL, swing) * (1.0F - smooth(STRETCH_BACK_START, STRETCH_BACK_END, swing)), SEGMENT_LENGTH, STRETCHED_SEGMENT_LENGTH);
 
         POSE.compute();
         POSITIONS[0].set(0.0F, 0.0F, LASH_SINK - LASH_START);
@@ -433,7 +473,7 @@ public final class WhipRenderer {
      * @return the share, 0 to 1
      */
     private static float aimShare(float swing) {
-        return smooth(0.16F, 0.34F, swing) * (1.0F - smooth(0.6F, 0.9F, swing));
+        return smooth(AIM_START, AIM_FULL, swing) * (1.0F - smooth(AIM_BACK_START, AIM_BACK_END, swing));
     }
 
     /**
@@ -443,7 +483,7 @@ public final class WhipRenderer {
      * @return the share, 0 to 1
      */
     private static float strikeShare(float swing) {
-        return smooth(0.0F, 0.1F, swing) * (1.0F - smooth(0.62F, 0.95F, swing));
+        return smooth(STRIKE_START, STRIKE_FULL, swing) * (1.0F - smooth(STRIKE_BACK_START, STRIKE_BACK_END, swing));
     }
 
     /**

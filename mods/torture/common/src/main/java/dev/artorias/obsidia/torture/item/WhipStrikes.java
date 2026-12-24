@@ -113,7 +113,8 @@ public final class WhipStrikes {
     }
 
     /**
-     * Deals the damage of a hit if the target can still be reached. The cooldown counts on from the click.
+     * Deals the damage of a hit if the target is still there (not killed or removed during the delay) and can still be
+     * reached. The cooldown counts on from the click.
      *
      * @param strike the hit
      */
@@ -122,7 +123,7 @@ public final class WhipStrikes {
         Entity target = strike.target();
 
         if (player.isRemoved() || !player.isAlive() || player.isSpectator() || !player.getMainHandItem().is(ModItems.WHIP)
-                || player.level() != target.level() || !player.canInteractWithEntity(target, REACH_TOLERANCE))
+                || !target.isAlive() || player.level() != target.level() || !player.canInteractWithEntity(target, REACH_TOLERANCE))
             return;
 
         LivingEntityAccessor accessor = (LivingEntityAccessor) player;

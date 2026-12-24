@@ -2,6 +2,7 @@ package dev.artorias.obsidia.torture.client.render.block;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.block.GallowsBlock;
 import dev.artorias.obsidia.torture.block.entity.GallowsBlockEntity;
@@ -82,7 +83,7 @@ public class GallowsRenderer extends AzBlockEntityRenderer<GallowsBlockEntity> {
      * Model renderer of a gallows: shows the posts, swings the noose and fits it to a hanged head.
      */
     private static final class ModelRenderer extends AzBlockEntityModelRenderer<GallowsBlockEntity> {
-        private static final float PIXEL = 1.0F / 16.0F;
+        private static final float PIXEL = (float) (1.0 / ModelUnits.PIXELS_PER_BLOCK);
         private static final float BEAM_BOTTOM = 60.0F * PIXEL;
         private static final float STOOL_TOP = (float) GallowsSeatEntity.STOOL_TOP;
         private static final float ROPE = PIXEL;
@@ -99,6 +100,9 @@ public class GallowsRenderer extends AzBlockEntityRenderer<GallowsBlockEntity> {
         private static final int ROPE_CUBE = 0;
         private static final int KNOT_CUBE = 1;
         private static final int QUAD_CORNERS = 4;
+        private static final String LEFT_POST_BONE = "left_post";
+        private static final String RIGHT_POST_BONE = "right_post";
+        private static final String NOOSE_BONE = "noose";
         private static final Vector3f DOWN = new Vector3f(0.0F, -1.0F, 0.0F);
 
         private final Quaternionf turn = new Quaternionf();
@@ -178,9 +182,9 @@ public class GallowsRenderer extends AzBlockEntityRenderer<GallowsBlockEntity> {
                 return;
 
             this.bonesModel = model;
-            this.leftPost = model.getBoneOrNull("left_post");
-            this.rightPost = model.getBoneOrNull("right_post");
-            this.noose = model.getBoneOrNull("noose");
+            this.leftPost = model.getBoneOrNull(LEFT_POST_BONE);
+            this.rightPost = model.getBoneOrNull(RIGHT_POST_BONE);
+            this.noose = model.getBoneOrNull(NOOSE_BONE);
         }
 
         /**
