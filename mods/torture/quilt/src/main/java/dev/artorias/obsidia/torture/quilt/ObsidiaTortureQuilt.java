@@ -5,6 +5,7 @@ import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.capture.Gallows;
 import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.capture.Shackles;
+import dev.artorias.obsidia.torture.command.PrisonAutopilot;
 import dev.artorias.obsidia.torture.command.TortureTestCommand;
 import dev.artorias.obsidia.torture.item.WhipStrikes;
 import net.fabricmc.api.ModInitializer;
@@ -25,7 +26,7 @@ import net.minecraft.world.InteractionResultHolder;
  * Quilt initializer of Obsidia Torture: runs the common initialization, then hooks the rules of the shackles
  * ({@link Shackles}) into the entity interaction, attack, death, mob conversion, player copy and entity load events, and sends the
  * break hardness of the prison blocks to every joining player ({@link Prisons#onJoin}), lands the delayed hits of whips ({@link WhipStrikes#tick}); in the development environment it adds the
- * test command ({@link TortureTestCommand}). Quilt Loader runs the {@code main}
+ * test command ({@link TortureTestCommand}) and moves its prisons on autopilot every server tick ({@link PrisonAutopilot#tick}). Quilt Loader runs the {@code main}
  * entrypoints with this interface, and Fabric API, which runs on Quilt, provides the events.
  */
 public class ObsidiaTortureQuilt implements ModInitializer {
@@ -59,7 +60,9 @@ public class ObsidiaTortureQuilt implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(WhipStrikes::tick);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> Prisons.onJoin(handler.player));
 
-        if (ObsidiaPlatform.INSTANCE.isDevelopmentEnvironment())
+        if (ObsidiaPlatform.INSTANCE.isDevelopmentEnvironment()) {
             CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> TortureTestCommand.register(dispatcher));
+            ServerTickEvents.END_SERVER_TICK.register(PrisonAutopilot::tick);
+        }
     }
 }

@@ -11,8 +11,10 @@ import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.Lock;
 import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.capture.Shackles;
+import dev.artorias.obsidia.torture.entity.PrisonSeatEntity;
 import dev.artorias.obsidia.torture.registry.ModBlocks;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -49,8 +51,11 @@ import org.jetbrains.annotations.Nullable;
  * Subcommands of {@link TortureTestCommand} that show every prison with every mob it takes.
  * {@code /obsidia_torture spawn <cage|pillory|guillotine|gallows|burning_stake|all>} places one prison, locked if it has a lock, with a
  * shackled prisoner for each mob that can be imprisoned in a square in front of the player, {@code all} one square of each
- * kind, the cages and the pillories side by side, the guillotines and the gallows behind them, the burning stakes behind those, and gives the player one key for all of them. {@code /obsidia_torture clear} removes the placed mobs in the loaded chunks of the player's level and every
- * prison around the player, also single parts left of one.
+ * kind, the cages and the pillories side by side, the guillotines and the gallows behind them, the burning stakes behind those, and gives the player one key for all of them.
+ * {@code /obsidia_torture live <...>} places the same and puts the guillotines, the gallows and the burning stakes on
+ * autopilot ({@link PrisonAutopilot}): they execute their prisoners, get ready again and take a new one, over and over.
+ * {@code /obsidia_torture clear} removes the placed mobs in the loaded chunks of the player's level, the prisons holding
+ * them or on autopilot and every prison part around the player left without its main part.
  */
 final class PrisonTestCommand {
     private static final String PRISONER_TAG = "obsidia_torture.test_prisoner";
@@ -78,13 +83,33 @@ final class PrisonTestCommand {
      * @return the subcommand
      */
     static LiteralArgumentBuilder<CommandSourceStack> spawnCommand() {
-        LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal("spawn");
+        return placing("spawn", false);
+    }
+
+    /**
+     * Builds the {@code live} subcommand with one child per kind of prison and {@code all}.
+     *
+     * @return the subcommand
+     */
+    static LiteralArgumentBuilder<CommandSourceStack> liveCommand() {
+        return placing("live", true);
+    }
+
+    /**
+     * Builds a subcommand placing prisons, with one child per kind of prison and {@code all}.
+     *
+     * @param name subcommand name
+     * @param live whether the placed prisons go on autopilot
+     * @return the subcommand
+     */
+    private static LiteralArgumentBuilder<CommandSourceStack> placing(String name, boolean live) {
+        LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal(name);
 
         for (Kind kind : KINDS) {
-            command.then(Commands.literal(kind.name()).executes(context -> spawn(context, List.of(List.of(kind)))));
+            command.then(Commands.literal(kind.name()).executes(context -> spawn(context, List.of(List.of(kind)), live)));
         }
 
-        return command.then(Commands.literal("all").executes(context -> spawn(context, ALL_LAYOUT)));
+        return command.then(Commands.literal("all").executes(context -> spawn(context, ALL_LAYOUT, live)));
     }
 
     /**
@@ -106,10 +131,11 @@ final class PrisonTestCommand {
      *
      * @param context command context
      * @param layout  rows of kinds of prisons to place
+     * @param live    whether the placed prisons go on autopilot
      * @return number of prisons placed with a prisoner
      * @throws CommandSyntaxException when the command is not run by a player
      */
-    private static int spawn(CommandContext<CommandSourceStack> context, List<List<Kind>> layout) throws CommandSyntaxException {
+    private static int spawn(CommandContext<CommandSourceStack> context, List<List<Kind>> layout, boolean live) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
         Direction forward = player.getDirection();
         Lock lock = new Lock(UUID.randomUUID(), TortureTestCommand.DEFAULT_NAME);
@@ -129,7 +155,7 @@ final class PrisonTestCommand {
                             .relative(forward, rowAhead + i / columns * SPACING)
                             .relative(forward.getClockWise(), side + i % columns * SPACING);
 
-                    if (place(player, kind, column, prisoners.get(i), lock))
+                    if (place(player, kind, column, prisoners.get(i), lock, live))
                         placed++;
                 }
 
@@ -176,9 +202,10 @@ final class PrisonTestCommand {
      * @param column   any position in the column of the main part
      * @param prisoner the mob, not in the level yet
      * @param lock     lock of the shackles and the prison
+     * @param live     whether the prison goes on autopilot
      * @return {@code true} if the prison stands with the mob in it
      */
-    private static boolean place(ServerPlayer player, Kind kind, BlockPos column, Mob prisoner, Lock lock) {
+    private static boolean place(ServerPlayer player, Kind kind, BlockPos column, Mob prisoner, Lock lock, boolean live) {
         ServerLevel level = player.serverLevel();
         Direction facing = player.getDirection().getOpposite();
         BlockPos pos = findGround(level, kind, column, facing);
@@ -191,18 +218,36 @@ final class PrisonTestCommand {
 
         PrisonBlockEntity prison = Prisons.getPrison(level, pos);
 
-        if (prison == null)
+        if (prison == null || !imprison(player, prison, prisoner, lock))
             return false;
 
-        prepare(level, prisoner, pos, facing);
+        if (live)
+            PrisonAutopilot.add(prison, prisoner.getType(), lock, player);
 
-        if (!level.addFreshEntity(prisoner))
+        return true;
+    }
+
+    /**
+     * Puts a new mob into a standing prison the way a captor does, shackled with the lock, then locks the prison if it
+     * has a lock.
+     *
+     * @param player   the captor
+     * @param prison   block entity of the prison
+     * @param prisoner the mob, not in the level yet
+     * @param lock     lock of the shackles and the prison
+     * @return {@code true} if the mob is in the prison
+     */
+    static boolean imprison(ServerPlayer player, PrisonBlockEntity prison, Mob prisoner, Lock lock) {
+        if (!(prison.getLevel() instanceof ServerLevel prisonLevel) || !(prison.getBlockState().getBlock() instanceof PrisonBlock block))
+            return false;
+
+        prepare(prisonLevel, prisoner, prison.getBlockPos(), prison.getBlockState().getValue(HorizontalDirectionalBlock.FACING));
+
+        if (!prisonLevel.addFreshEntity(prisoner))
             return false;
 
         Shackles.putOn(prisoner, lock);
-        PrisonBlock block = (PrisonBlock) kind.block();
-
-        block.imprison(level, prison, player, prisoner);
+        block.imprison(prisonLevel, prison, player, prisoner);
 
         if (block.isLockable()) {
             prison.setLock(lock);
@@ -269,9 +314,10 @@ final class PrisonTestCommand {
     }
 
     /**
-     * Removes, without drops, the mobs placed by {@code spawn} in the loaded chunks of the player's level and every
-     * prison in the chunks of these mobs and within the view distance of the player. The prisons are found by their
-     * blocks, so empty ones, ones placed by hand and parts whose main part is gone, which nothing draws, go too.
+     * Removes, without drops, the mobs placed by {@code spawn} and {@code live} in the loaded chunks of the player's
+     * level, the prisons holding them, the prisons on autopilot in that level, also empty ones, and in the chunks of these
+     * mobs and within the view distance of the player the prison parts whose main part is gone, which nothing draws.
+     * Other prisons, such as ones placed by hand, stay.
      *
      * @param context command context
      * @return number of mobs and prisons removed
@@ -281,17 +327,30 @@ final class PrisonTestCommand {
         ServerPlayer player = context.getSource().getPlayerOrException();
         ServerLevel level = player.serverLevel();
         List<Entity> prisoners = new ArrayList<>();
+        Set<BlockPos> prisons = new HashSet<>();
         Set<ChunkPos> chunks = ChunkPos.rangeClosed(player.chunkPosition(), level.getServer().getPlayerList().getViewDistance())
                 .collect(Collectors.toSet());
 
         for (Entity entity : level.getAllEntities()) {
-            if (entity.getTags().contains(PRISONER_TAG)) {
-                prisoners.add(entity);
-                chunks.add(entity.chunkPosition());
-            }
+            if (!entity.getTags().contains(PRISONER_TAG))
+                continue;
+
+            prisoners.add(entity);
+            chunks.add(entity.chunkPosition());
+
+            if (entity.getVehicle() instanceof PrisonSeatEntity seat && seat.getPrison() instanceof PrisonBlockEntity prison)
+                prisons.add(prison.getBlockPos());
         }
 
         prisoners.forEach(Entity::discard);
+        prisons.addAll(PrisonAutopilot.remove(level));
+
+        int removed = 0;
+
+        for (BlockPos pos : prisons) {
+            if (removePrison(level, pos))
+                removed++;
+        }
 
         List<BlockPos> parts = new ArrayList<>();
 
@@ -302,14 +361,11 @@ final class PrisonTestCommand {
                 chunk.findBlocks(state -> state.getBlock() instanceof PrisonBlock, (part, state) -> parts.add(part.immutable()));
         }
 
-        int prisons = 0;
-
         for (BlockPos part : parts) {
-            if (removePrison(level, part))
-                prisons++;
+            removeOrphan(level, part);
         }
 
-        int total = prisons;
+        int total = removed;
 
         context.getSource().sendSuccess(() -> Component.literal("Removed " + prisoners.size() + " prisoners and " + total + " prisons"), true);
         return prisoners.size() + total;
@@ -321,7 +377,7 @@ final class PrisonTestCommand {
      *
      * @param level level of the prison
      * @param pos   position of the part
-     * @return {@code false} if the part was already removed with another one
+     * @return {@code false} if there was no prison part
      */
     private static boolean removePrison(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
@@ -330,13 +386,41 @@ final class PrisonTestCommand {
             return false;
 
         BlockPos main = block.getMainPos(pos, state);
-        BlockState mainState = level.getBlockState(main);
 
-        if (mainState.is(state.getBlock()) && block.getMainPos(main, mainState).equals(main))
+        if (hasMain(level, block, pos, state))
             level.setBlock(main, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
 
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
         return true;
+    }
+
+    /**
+     * Removes a prison part without a drop if its main part is gone.
+     *
+     * @param level level of the part
+     * @param pos   position of the part
+     */
+    private static void removeOrphan(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+
+        if (state.getBlock() instanceof PrisonBlock block && !hasMain(level, block, pos, state))
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+    }
+
+    /**
+     * Tells whether the main part of a prison part is still there.
+     *
+     * @param level level of the part
+     * @param block the prison block
+     * @param pos   position of the part
+     * @param state the part
+     * @return {@code true} if its main part stands at its place
+     */
+    private static boolean hasMain(ServerLevel level, PrisonBlock block, BlockPos pos, BlockState state) {
+        BlockPos main = block.getMainPos(pos, state);
+        BlockState mainState = level.getBlockState(main);
+
+        return mainState.is(state.getBlock()) && block.getMainPos(main, mainState).equals(main);
     }
 
     /**
