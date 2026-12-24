@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.torture.capture;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.block.GuillotineBlade;
 import dev.artorias.obsidia.torture.block.GuillotineBlock;
@@ -48,19 +49,20 @@ public final class Guillotines {
     /**
      * Height of the guillotine, in blocks.
      */
-    public static final double HEIGHT = 47.25 / 16.0;
+    public static final double HEIGHT = 47.25 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * Damage type of the falling blade.
      */
     public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, ObsidiaTorture.REGISTRAR.id("guillotine"));
 
-    private static final double BASKET_AHEAD = 4.0 / 16.0;
-    private static final double BASKET_HEIGHT = 2.0 / 16.0;
+    private static final double BASKET_AHEAD = 4.0 / ModelUnits.PIXELS_PER_BLOCK;
+    private static final double BASKET_HEIGHT = 2.0 / ModelUnits.PIXELS_PER_BLOCK;
     private static @Nullable Vec3 dropTarget;
     private static final Map<EntityType<?>, Item> HEADS = Map.of(
             EntityType.ZOMBIE, Items.ZOMBIE_HEAD,
             EntityType.SKELETON, Items.SKELETON_SKULL,
             EntityType.WITHER_SKELETON, Items.WITHER_SKELETON_SKULL,
+            EntityType.CREEPER, Items.CREEPER_HEAD,
             EntityType.PIGLIN, Items.PIGLIN_HEAD,
             EntityType.PLAYER, Items.PLAYER_HEAD);
 
@@ -345,11 +347,11 @@ public final class Guillotines {
     }
 
     /**
-     * Keeps the hardness a remote server sent.
+     * Keeps the hardness a remote server sent, or forgets it when the client plays on its own server.
      *
-     * @param hardness the server's hardnesses
+     * @param hardness the server's hardnesses, or {@code null} to use the own settings
      */
-    static void setServerBreakHardness(BreakHardness hardness) {
+    static void setServerBreakHardness(@Nullable BreakHardness hardness) {
         serverBreakHardness = hardness;
     }
 }

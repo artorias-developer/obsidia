@@ -4,6 +4,7 @@ import dev.artorias.obsidia.torture.block.GallowsBlock;
 import dev.artorias.obsidia.torture.entity.GallowsSeatEntity;
 import dev.artorias.obsidia.torture.registry.ModBlockEntities;
 import java.util.UUID;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -40,7 +41,6 @@ public class GallowsBlockEntity extends PrisonBlockEntity {
     private static final String KICKER_KEY = "kicker";
     private static final String DIED_AT_KEY = "died_at";
     private static final float DEATH_FADE_TICKS = 20.0F;
-    private static final float TICKS_PER_SECOND = 20.0F;
     private static final float SWING_AMPLITUDE = 7.0F * Mth.DEG_TO_RAD;
     private static final float SWING_PERIOD_SECONDS = 3.0F;
     private static final float SWING_DECAY_SECONDS = 5.0F;
@@ -63,6 +63,9 @@ public class GallowsBlockEntity extends PrisonBlockEntity {
     private static final float PHASE_SWAY = 1.3F;
     private static final float BURST_PERIOD_SECONDS = 3.1F;
     private static final float BURST_BEAT_SECONDS = 1.7F;
+    private static final float BURST_MIDDLE = 0.5F;
+    private static final float BURST_PERIOD_SHARE = 0.3F;
+    private static final float BURST_BEAT_SHARE = 0.2F;
     private static final float BURST_FLOOR = 0.25F;
     private static final float GOLDEN_RATIO = 0.618034F;
     private static final int ROPE_TICK = 1;
@@ -234,7 +237,7 @@ public class GallowsBlockEntity extends PrisonBlockEntity {
         if (rest <= 0.0F)
             return false;
 
-        float seconds = since / TICKS_PER_SECOND;
+        float seconds = since / SharedConstants.TICKS_PER_SECOND;
         float strength = hanged != null && hanged.getVehicle() instanceof GallowsSeatEntity seat ? seat.getStrength(hanged, partialTick) : -1.0F;
 
         if (since <= SWING_END_TICKS) {
@@ -306,8 +309,8 @@ public class GallowsBlockEntity extends PrisonBlockEntity {
      * @return the share of the full struggle, 0 to 1
      */
     public static float getStruggleBurst(float seconds, float phase) {
-        float wave = 0.5F + 0.3F * Mth.sin(seconds / BURST_PERIOD_SECONDS * Mth.TWO_PI + phase)
-                + 0.2F * Mth.sin(seconds / BURST_BEAT_SECONDS * Mth.TWO_PI + phase * PHASE_TWIST);
+        float wave = BURST_MIDDLE + BURST_PERIOD_SHARE * Mth.sin(seconds / BURST_PERIOD_SECONDS * Mth.TWO_PI + phase)
+                + BURST_BEAT_SHARE * Mth.sin(seconds / BURST_BEAT_SECONDS * Mth.TWO_PI + phase * PHASE_TWIST);
 
         return BURST_FLOOR + (1.0F - BURST_FLOOR) * wave * wave;
     }

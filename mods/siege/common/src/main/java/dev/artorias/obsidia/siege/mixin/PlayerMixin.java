@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.artorias.obsidia.siege.entity.EntangledEntity;
 import dev.artorias.obsidia.siege.entity.projectile.ThrownPassengerEntity;
 import net.minecraft.world.entity.Pose;
@@ -8,7 +9,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Mixin into players that lays a player thrown by a catapult face down for the whole flight and keeps them on it, and
@@ -43,12 +43,12 @@ public abstract class PlayerMixin {
      * Keeps a player thrown by a catapult on the {@link ThrownPassengerEntity} until it lands: the sneak key does not
      * get them off. Vanilla checks it only on the server, so a client cannot get off on its own either.
      *
-     * @param info callback whose return value is set to {@code false} while the player rides the carrier
+     * @param wants vanilla's answer
+     * @return {@code false} while the player rides the carrier, otherwise vanilla's answer
      */
-    @Inject(method = "wantsToStopRiding", at = @At("HEAD"), cancellable = true)
-    private void obsidia$stayWhenThrown(CallbackInfoReturnable<Boolean> info) {
-        if (((Player) (Object) this).getVehicle() instanceof ThrownPassengerEntity)
-            info.setReturnValue(false);
+    @ModifyReturnValue(method = "wantsToStopRiding", at = @At("RETURN"))
+    private boolean obsidia$stayWhenThrown(boolean wants) {
+        return wants && !(((Player) (Object) this).getVehicle() instanceof ThrownPassengerEntity);
     }
 
     /**

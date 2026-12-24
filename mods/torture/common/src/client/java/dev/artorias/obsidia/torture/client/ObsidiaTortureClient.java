@@ -115,12 +115,14 @@ public final class ObsidiaTortureClient {
     /**
      * Keeps the break hardness of the prison blocks a remote server uses, so that breaking them looks the same here as there. In
      * single player the client and the server share one config, which the screen may change while playing, so the
-     * packet of the own server is ignored.
+     * packet of the own server only forgets the hardnesses of a remote server played on before.
      *
      * @param payload the received hardnesses
      */
     private static void receiveHardness(PrisonHardnessPayload payload) {
-        if (!Minecraft.getInstance().isLocalServer())
+        if (Minecraft.getInstance().isLocalServer())
+            Prisons.clearServerHardness();
+        else
             Prisons.setServerHardness(payload);
     }
 

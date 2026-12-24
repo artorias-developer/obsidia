@@ -96,12 +96,6 @@ public record SiegeWeaponProperties(
         boolean armed
 ) {
     /**
-     * Creates the tuning of a {@link SiegeWeaponEntity}; the components are described on the record.
-     */
-    public SiegeWeaponProperties {
-    }
-
-    /**
      * Tells whether the weapon takes ammo.
      *
      * @return whether it has an ammo tag; without one it strikes instead of shooting, see

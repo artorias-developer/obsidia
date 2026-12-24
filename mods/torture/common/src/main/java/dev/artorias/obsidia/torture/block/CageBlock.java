@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.torture.block;
 
 import com.mojang.serialization.MapCodec;
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.block.entity.CageBlockEntity;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.Cages;
@@ -87,12 +88,12 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
     private static final double ROOF_TOP = 10.5;
     private static final double CHAIN_MIN = 6.5;
     private static final double CHAIN_MAX = 9.5;
-    private static final double DOOR_NEAR = 7.75 / 16.0;
-    private static final double DOOR_FAR = 19.65 / 16.0;
-    private static final double DOOR_INNER = 4.5 / 16.0;
-    private static final double DOOR_OUTER = 6.25 / 16.0;
-    private static final double DOOR_BOTTOM = 2.0 / 16.0;
-    private static final double DOOR_TOP = 40.5 / 16.0;
+    private static final double DOOR_NEAR = 7.75 / ModelUnits.PIXELS_PER_BLOCK;
+    private static final double DOOR_FAR = 19.65 / ModelUnits.PIXELS_PER_BLOCK;
+    private static final double DOOR_INNER = 4.5 / ModelUnits.PIXELS_PER_BLOCK;
+    private static final double DOOR_OUTER = 6.25 / ModelUnits.PIXELS_PER_BLOCK;
+    private static final double DOOR_BOTTOM = 2.0 / ModelUnits.PIXELS_PER_BLOCK;
+    private static final double DOOR_TOP = 40.5 / ModelUnits.PIXELS_PER_BLOCK;
 
     private final Map<BlockState, VoxelShape> shapes = new HashMap<>();
 

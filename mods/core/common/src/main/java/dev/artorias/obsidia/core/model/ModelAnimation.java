@@ -3,6 +3,7 @@ package dev.artorias.obsidia.core.model;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.minecraft.SharedConstants;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
@@ -19,7 +20,6 @@ import java.util.TreeMap;
  * renderer does (see {@link ModelSkeleton}). Bones the model does not have are skipped.
  */
 public final class ModelAnimation {
-    private static final float TICKS_PER_SECOND = 20.0F;
 
     private final float lengthTicks;
     private final Channel[] rotations;
@@ -59,7 +59,7 @@ public final class ModelAnimation {
             JsonObject bones = animation.getAsJsonObject("bones");
             Channel[] rotations = new Channel[skeleton.size()];
             Channel[] positions = new Channel[skeleton.size()];
-            float length = animation.has("animation_length") ? animation.get("animation_length").getAsFloat() * TICKS_PER_SECOND : 0.0F;
+            float length = animation.has("animation_length") ? animation.get("animation_length").getAsFloat() * SharedConstants.TICKS_PER_SECOND : 0.0F;
 
             if (bones != null) {
                 for (Map.Entry<String, JsonElement> bone : bones.entrySet()) {
@@ -108,7 +108,7 @@ public final class ModelAnimation {
 
         if (json.isJsonObject()) {
             for (Map.Entry<String, JsonElement> keyframe : json.getAsJsonObject().entrySet()) {
-                keyframes.put(Float.parseFloat(keyframe.getKey()) * TICKS_PER_SECOND, readValue(keyframe.getValue(), location));
+                keyframes.put(Float.parseFloat(keyframe.getKey()) * SharedConstants.TICKS_PER_SECOND, readValue(keyframe.getValue(), location));
             }
         } else {
             keyframes.put(0.0F, readValue(json, location));

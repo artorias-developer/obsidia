@@ -9,6 +9,7 @@ import dev.artorias.obsidia.torture.entity.GallowsSeatEntity;
 import dev.artorias.obsidia.torture.entity.PrisonSeatEntity;
 import dev.artorias.obsidia.torture.network.s2c.BreakHardness;
 import java.util.UUID;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -43,10 +44,6 @@ public final class Gallows {
      * Ticks between two hits of choking.
      */
     public static final int CHOKE_INTERVAL = 20;
-    /**
-     * Ticks in a second, turning the delay setting into ticks.
-     */
-    private static final float TICKS_PER_SECOND = 20.0F;
     /**
      * Divisor turning a percent setting into a fraction.
      */
@@ -209,7 +206,7 @@ public final class Gallows {
      * @return the delay in ticks
      */
     private static int getChokeDelay() {
-        return Math.round(TortureConfig.get().gallows.chokeDelay * TICKS_PER_SECOND);
+        return Math.round(TortureConfig.get().gallows.chokeDelay * SharedConstants.TICKS_PER_SECOND);
     }
 
     /**
@@ -263,11 +260,11 @@ public final class Gallows {
     }
 
     /**
-     * Keeps the hardness a remote server sent.
+     * Keeps the hardness a remote server sent, or forgets it when the client plays on its own server.
      *
-     * @param hardness the server's hardnesses
+     * @param hardness the server's hardnesses, or {@code null} to use the own settings
      */
-    static void setServerBreakHardness(BreakHardness hardness) {
+    static void setServerBreakHardness(@Nullable BreakHardness hardness) {
         serverBreakHardness = hardness;
     }
 }

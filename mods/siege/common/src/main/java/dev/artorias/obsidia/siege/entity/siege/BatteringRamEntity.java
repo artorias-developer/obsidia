@@ -476,12 +476,13 @@ public class BatteringRamEntity extends SiegeWeaponEntity {
     /**
      * Checks whether two different blocks touch by a face, an edge or a corner.
      *
-     * @param a one block
-     * @param b the other block
+     * @param first  one block
+     * @param second the other block
      * @return whether they are at most one block apart along every axis
      */
-    private static boolean touches(BlockPos a, BlockPos b) {
-        return Math.abs(a.getX() - b.getX()) <= 1 && Math.abs(a.getY() - b.getY()) <= 1 && Math.abs(a.getZ() - b.getZ()) <= 1;
+    private static boolean touches(BlockPos first, BlockPos second) {
+        return Math.abs(first.getX() - second.getX()) <= 1 && Math.abs(first.getY() - second.getY()) <= 1
+                && Math.abs(first.getZ() - second.getZ()) <= 1;
     }
 
     /**

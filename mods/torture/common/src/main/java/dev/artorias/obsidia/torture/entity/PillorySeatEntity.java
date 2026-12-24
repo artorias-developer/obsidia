@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.torture.entity;
 
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.capture.Pillories;
 import dev.artorias.obsidia.torture.registry.ModEntities;
 import net.minecraft.core.BlockPos;
@@ -16,9 +17,9 @@ import net.minecraft.world.phys.Vec3;
  */
 public class PillorySeatEntity extends PrisonSeatEntity {
     private static final double SIDE = 0.5;
-    private static final double FORWARD = 2.0 / 16.0;
+    private static final double FORWARD = 2.0 / ModelUnits.PIXELS_PER_BLOCK;
     private static final double DISMOUNT_DISTANCE = 0.85;
-    private static final double BODY_BEHIND = 14.0 / 16.0;
+    private static final double BODY_BEHIND = 14.0 / ModelUnits.PIXELS_PER_BLOCK;
 
     /**
      * Creates a seat, also used by the entity type.

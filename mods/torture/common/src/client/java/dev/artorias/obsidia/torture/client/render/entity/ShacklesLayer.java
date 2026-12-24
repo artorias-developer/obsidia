@@ -82,6 +82,10 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
      */
     public static final float BALL_SIDE = 1.0F;
 
+    private static final String CUFF_BONE = "cuff";
+    private static final String LOCK_BONE = "lock";
+    private static final String CHAIN_BONE = "chain";
+    private static final String BALL_BONE = "ball";
     private static final float SITTING_LEG_PITCH = -1.0F;
     private static final float SAME_SIDE = 0.5F;
     private static final float STOOL_HALF_DEPTH = 3.5F;
@@ -366,7 +370,7 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
          * @return its parts
          */
         private static Parts of(AzBakedModel model) {
-            return new Parts(model, Part.of(model, "cuff"), Part.of(model, "lock"), Part.of(model, "chain"), Part.of(model, "ball"));
+            return new Parts(model, Part.of(model, CUFF_BONE), Part.of(model, LOCK_BONE), Part.of(model, CHAIN_BONE), Part.of(model, BALL_BONE));
         }
     }
 }

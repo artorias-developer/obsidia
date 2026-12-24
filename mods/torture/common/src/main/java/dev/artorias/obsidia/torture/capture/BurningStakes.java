@@ -8,6 +8,7 @@ import dev.artorias.obsidia.torture.entity.BurningStakeSeatEntity;
 import dev.artorias.obsidia.torture.entity.PrisonSeatEntity;
 import dev.artorias.obsidia.torture.network.s2c.BreakHardness;
 import java.util.UUID;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -45,9 +46,10 @@ public final class BurningStakes {
      */
     public static final int BURN_INTERVAL = 20;
 
-    private static final float TICKS_PER_SECOND = 20.0F;
     private static final int FIRE_SECONDS = 8;
     private static final float SOUND_VOLUME = 1.0F;
+    private static final float SOUND_PITCH = 0.8F;
+    private static final float SOUND_PITCH_SPREAD = 0.4F;
     private static final float WATER_PITCH = 1.0F;
 
     private static volatile @Nullable BreakHardness serverBreakHardness;
@@ -123,11 +125,11 @@ public final class BurningStakes {
         boolean lit = state.getValue(BurningStakeBlock.LIT);
 
         if (!lit && stack.is(Items.FLINT_AND_STEEL)) {
-            level.playSound(player, main, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, SOUND_VOLUME, level.getRandom().nextFloat() * 0.4F + 0.8F);
+            level.playSound(player, main, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, SOUND_VOLUME, level.getRandom().nextFloat() * SOUND_PITCH_SPREAD + SOUND_PITCH);
             setLit(level, main, player, true);
             stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
         } else if (!lit && stack.is(Items.FIRE_CHARGE)) {
-            level.playSound(player, main, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, SOUND_VOLUME, level.getRandom().nextFloat() * 0.4F + 0.8F);
+            level.playSound(player, main, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, SOUND_VOLUME, level.getRandom().nextFloat() * SOUND_PITCH_SPREAD + SOUND_PITCH);
             setLit(level, main, player, true);
             stack.consume(1, player);
         } else if (lit && stack.is(ItemTags.SHOVELS)) {
@@ -148,6 +150,24 @@ public final class BurningStakes {
         }
 
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * Lights an unlit stake on the server without an item, with the sound of flint and steel for everyone, credited to
+     * a player. Used by the autopilot of the test command.
+     *
+     * @param level  level of the stake
+     * @param main   position of its main part
+     * @param player player credited with the fire, or {@code null}
+     */
+    public static void light(Level level, BlockPos main, @Nullable Player player) {
+        BlockState state = level.getBlockState(main);
+
+        if (level.isClientSide || !(state.getBlock() instanceof BurningStakeBlock) || state.getValue(BurningStakeBlock.LIT))
+            return;
+
+        level.playSound(null, main, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, SOUND_VOLUME, level.getRandom().nextFloat() * SOUND_PITCH_SPREAD + SOUND_PITCH);
+        setLit(level, main, player, true);
     }
 
     /**
@@ -257,7 +277,7 @@ public final class BurningStakes {
      * @return the delay in ticks
      */
     private static int getIgniteDelay() {
-        return Math.round(TortureConfig.get().burningStake.igniteDelay * TICKS_PER_SECOND);
+        return Math.round(TortureConfig.get().burningStake.igniteDelay * SharedConstants.TICKS_PER_SECOND);
     }
 
     /**
@@ -335,11 +355,11 @@ public final class BurningStakes {
     }
 
     /**
-     * Keeps the hardness a remote server sent.
+     * Keeps the hardness a remote server sent, or forgets it when the client plays on its own server.
      *
-     * @param hardness the server's hardnesses
+     * @param hardness the server's hardnesses, or {@code null} to use the own settings
      */
-    static void setServerBreakHardness(BreakHardness hardness) {
+    static void setServerBreakHardness(@Nullable BreakHardness hardness) {
         serverBreakHardness = hardness;
     }
 }

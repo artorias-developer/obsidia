@@ -25,6 +25,8 @@ import java.util.Optional;
  */
 public final class EntityShape {
     private static final float HALF_TURN_DEGREES = 180.0F;
+    private static final float QUARTER_TURN_DEGREES = 90.0F;
+    private static final double PARALLEL = 1.0E-12;
 
     private final ModelShape model;
     private final double[] centers;
@@ -33,6 +35,7 @@ public final class EntityShape {
     private final double[] extents;
     private final Vector3f scratch = new Vector3f();
     private final Matrix4f world = new Matrix4f();
+    private final Matrix4f turn = new Matrix4f();
     private AABB bounds = new AABB(0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
     @Nullable
     private ShapePickBox pickBox;
@@ -69,9 +72,10 @@ public final class EntityShape {
         double scale = 1.0 / ModelUnits.PIXELS_PER_BLOCK;
 
         this.pickBox = null;
+        this.turn.rotationY((HALF_TURN_DEGREES - yaw) * Mth.DEG_TO_RAD);
 
         for (int i = 0; i < this.model.size(); i++) {
-            this.world.rotationY((HALF_TURN_DEGREES - yaw) * Mth.DEG_TO_RAD).mul(pose.transform(this.model.bone(i)));
+            this.world.set(this.turn).mul(pose.transform(this.model.bone(i)));
 
             if (this.model.placement(i) != null)
                 this.world.mul(this.model.placement(i));
@@ -274,7 +278,7 @@ public final class EntityShape {
         double x = this.axes[hitbox * 9 + axis * 3];
         double z = this.axes[hitbox * 9 + axis * 3 + 2];
 
-        return (float) (Mth.atan2(z, x) * Mth.RAD_TO_DEG) - axis * 90.0F;
+        return (float) (Mth.atan2(z, x) * Mth.RAD_TO_DEG) - axis * QUARTER_TURN_DEGREES;
     }
 
     /**
@@ -305,7 +309,7 @@ public final class EntityShape {
                 double speed = dx * ax + dy * ay + dz * az;
                 double half = this.halfSizes[i * 3 + axis] + inflate;
 
-                if (Math.abs(speed) < 1.0E-12) {
+                if (Math.abs(speed) < PARALLEL) {
                     missed = Math.abs(start) > half;
                 } else {
                     double near = (-half - start) / speed;
@@ -355,7 +359,7 @@ public final class EntityShape {
                 double speed = dx * ax + dy * ay + dz * az;
                 double half = this.halfSizes[i * 3 + axis];
 
-                if (Math.abs(speed) < 1.0E-12) {
+                if (Math.abs(speed) < PARALLEL) {
                     if (Math.abs(start) > half)
                         exit = -1.0;
                 } else {

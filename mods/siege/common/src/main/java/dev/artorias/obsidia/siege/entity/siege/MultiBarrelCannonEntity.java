@@ -98,6 +98,7 @@ public class MultiBarrelCannonEntity extends SiegeWeaponEntity {
     private static final int SMOKE_PARTICLES = 5;
     private static final double SMOKE_SPREAD = 0.08;
     private static final double SMOKE_SPEED = 0.02;
+    private static final String DRUM_TAG = "Drum";
     private static final EntityDataAccessor<Byte> DATA_DRUM =
             SynchedEntityData.defineId(MultiBarrelCannonEntity.class, EntityDataSerializers.BYTE);
 
@@ -460,7 +461,7 @@ public class MultiBarrelCannonEntity extends SiegeWeaponEntity {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        this.entityData.set(DATA_DRUM, (byte) Math.floorMod(tag.getByte("Drum"), BARREL_COUNT));
+        this.entityData.set(DATA_DRUM, (byte) Math.floorMod(tag.getByte(DRUM_TAG), BARREL_COUNT));
     }
 
     /**
@@ -476,6 +477,6 @@ public class MultiBarrelCannonEntity extends SiegeWeaponEntity {
         int drum = this.entityData.get(DATA_DRUM);
         boolean unlaunched = getState() == STATE_FIRING && getStateTicks() < this.properties.launchTicks();
 
-        tag.putByte("Drum", (byte) Math.floorMod(unlaunched ? drum - 1 : drum, BARREL_COUNT));
+        tag.putByte(DRUM_TAG, (byte) Math.floorMod(unlaunched ? drum - 1 : drum, BARREL_COUNT));
     }
 }

@@ -69,11 +69,9 @@ public record ImprisonPayload(BlockPos pos, boolean removeShackles) implements C
         if (prison == null || !(prison.getBlockState().getBlock() instanceof PrisonBlock block))
             return;
 
-        if (payload.removeShackles()) {
-            if (!Shackles.hasCarriedKey(player, prisoner)) {
-                Shackles.fail(player, "no_key");
-                return;
-            }
+        if (payload.removeShackles() && !Shackles.hasCarriedKey(player, prisoner)) {
+            Shackles.fail(player, "no_key");
+            return;
         }
 
         block.imprison(player.serverLevel(), prison, player, prisoner);

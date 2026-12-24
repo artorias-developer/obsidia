@@ -23,10 +23,11 @@ public record BindShacklesPayload(String name) implements CustomPacketPayload {
      */
     public static final Type<BindShacklesPayload> TYPE = new Type<>(ObsidiaTorture.REGISTRAR.id("bind_shackles"));
     /**
-     * Codec of the payload: the typed name.
+     * Codec of the payload: the typed name, at most {@link Lock#MAX_NAME_LENGTH} characters (a longer one is refused
+     * while decoding).
      */
     public static final StreamCodec<RegistryFriendlyByteBuf, BindShacklesPayload> CODEC = StreamCodec.composite(
-            ByteBufCodecs.STRING_UTF8, BindShacklesPayload::name,
+            ByteBufCodecs.stringUtf8(Lock.MAX_NAME_LENGTH), BindShacklesPayload::name,
             BindShacklesPayload::new
     );
 

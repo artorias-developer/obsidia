@@ -63,6 +63,7 @@ public class CatapultBeehiveEntity extends SiegeProjectileEntity {
     private static final float BREAK_SOUND_PITCH = 0.8F;
     private static final float BEES_SOUND_VOLUME = 1.5F;
     private static final float BEES_SOUND_PITCH = 1.0F;
+    private static final float FULL_TURN_DEGREES = 360.0F;
 
     /**
      * Constructor used by the entity type (client spawn packets, loading from disk).
@@ -188,7 +189,7 @@ public class CatapultBeehiveEntity extends SiegeProjectileEntity {
                 return;
 
             bee.moveTo(center.x + (this.random.nextDouble() * 2.0 - 1.0) * BEE_SPREAD, center.y - bee.getBbHeight() / 2.0,
-                    center.z + (this.random.nextDouble() * 2.0 - 1.0) * BEE_SPREAD, this.random.nextFloat() * 360.0F, 0.0F);
+                    center.z + (this.random.nextDouble() * 2.0 - 1.0) * BEE_SPREAD, this.random.nextFloat() * FULL_TURN_DEGREES, 0.0F);
 
             if (target != null) {
                 bee.setPersistentAngerTarget(target.getUUID());

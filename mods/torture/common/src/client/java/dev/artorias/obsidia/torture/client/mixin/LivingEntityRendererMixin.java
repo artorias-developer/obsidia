@@ -21,6 +21,7 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -60,7 +61,7 @@ public abstract class LivingEntityRendererMixin {
     @WrapOperation(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isPassenger()Z", ordinal = 0))
     private boolean obsidia$standLedPrisoner(LivingEntity entity, Operation<Boolean> original) {
-        return original.call(entity) && !isLed(entity) && !Cages.isCaged(entity);
+        return original.call(entity) && !obsidia$isLed(entity) && !Cages.isCaged(entity);
     }
 
     /**
@@ -73,7 +74,7 @@ public abstract class LivingEntityRendererMixin {
     @WrapOperation(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isPassenger()Z", ordinal = 1))
     private boolean obsidia$keepLedBody(LivingEntity entity, Operation<Boolean> original) {
-        return original.call(entity) && !isLed(entity);
+        return original.call(entity) && !obsidia$isLed(entity);
     }
 
     /**
@@ -90,7 +91,7 @@ public abstract class LivingEntityRendererMixin {
     private float obsidia$limitLedHead(float turn, Operation<Float> original, @Local(argsOnly = true) LivingEntity entity) {
         float wrapped = original.call(turn);
 
-        return isLed(entity) ? Leading.limitHeadTurn(wrapped) : wrapped;
+        return obsidia$isLed(entity) ? Leading.limitHeadTurn(wrapped) : wrapped;
     }
 
     /**
@@ -103,7 +104,7 @@ public abstract class LivingEntityRendererMixin {
     @WrapOperation(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isPassenger()Z", ordinal = 2))
     private boolean obsidia$walkLedPrisoner(LivingEntity entity, Operation<Boolean> original) {
-        return original.call(entity) && !isLed(entity);
+        return original.call(entity) && !obsidia$isLed(entity);
     }
 
     /**
@@ -221,7 +222,8 @@ public abstract class LivingEntityRendererMixin {
      * @param entity the drawn entity
      * @return {@code true} if its vehicle leads it
      */
-    private static boolean isLed(LivingEntity entity) {
+    @Unique
+    private static boolean obsidia$isLed(LivingEntity entity) {
         Entity vehicle = entity.getVehicle();
 
         return vehicle != null && Leading.isLedBy(entity, vehicle);

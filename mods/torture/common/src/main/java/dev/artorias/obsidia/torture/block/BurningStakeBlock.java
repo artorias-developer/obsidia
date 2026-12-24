@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.torture.block;
 
 import com.mojang.serialization.MapCodec;
+import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.block.entity.BurningStakeBlockEntity;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.BurningStakes;
@@ -86,7 +87,7 @@ public class BurningStakeBlock extends HorizontalDirectionalBlock implements Ent
     /**
      * Height of the top of the step, where the feet of the prisoner stand, in blocks.
      */
-    public static final double STEP_TOP = 8.0 / 16.0;
+    public static final double STEP_TOP = 8.0 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * Light of the lowest parts while the stake burns.
      */
@@ -100,7 +101,7 @@ public class BurningStakeBlock extends HorizontalDirectionalBlock implements Ent
             {-6, 6, -2, 6, 12, 6},
             {-2, 0, -2, 2, 48, 2}
     };
-    private static final double FIRE_REACH = 12.0 / 16.0;
+    private static final double FIRE_REACH = 12.0 / ModelUnits.PIXELS_PER_BLOCK;
     private static final double FIRE_HEIGHT = 1.0;
     private static final int SOUND_CHANCE = 24;
     private static final float SOUND_VOLUME = 1.0F;
@@ -108,6 +109,9 @@ public class BurningStakeBlock extends HorizontalDirectionalBlock implements Ent
     private static final double SMOKE_SPREAD = 1.0;
     private static final double SMOKE_HEIGHT = 1.4;
     private static final double SMOKE_RISE = 0.05;
+    private static final double POST_OFFSET = 0.5;
+    private static final float CRACKLE_PITCH = 0.3F;
+    private static final float CRACKLE_PITCH_SPREAD = 0.7F;
 
     private final Map<BlockState, VoxelShape> shapes = new HashMap<>();
 
@@ -201,7 +205,7 @@ public class BurningStakeBlock extends HorizontalDirectionalBlock implements Ent
     public static Vec3 getPost(BlockPos main, Direction front) {
         Direction left = front.getClockWise();
 
-        return Vec3.atBottomCenterOf(main).subtract((left.getStepX() + front.getStepX()) * 0.5, 0.0, (left.getStepZ() + front.getStepZ()) * 0.5);
+        return Vec3.atBottomCenterOf(main).subtract((left.getStepX() + front.getStepX()) * POST_OFFSET, 0.0, (left.getStepZ() + front.getStepZ()) * POST_OFFSET);
     }
 
     /**
@@ -525,7 +529,7 @@ public class BurningStakeBlock extends HorizontalDirectionalBlock implements Ent
 
         if (random.nextInt(SOUND_CHANCE) == 0)
             level.playLocalSound(post.x, post.y, post.z, SoundEvents.FIRE_AMBIENT, SoundSource.BLOCKS, SOUND_VOLUME + random.nextFloat(),
-                    random.nextFloat() * 0.7F + 0.3F, false);
+                    random.nextFloat() * CRACKLE_PITCH_SPREAD + CRACKLE_PITCH, false);
 
         for (int i = 0; i < SMOKE_COUNT; i++) {
             level.addParticle(ParticleTypes.LARGE_SMOKE, post.x + (random.nextDouble() - 0.5) * SMOKE_SPREAD,

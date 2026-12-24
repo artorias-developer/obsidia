@@ -51,6 +51,7 @@ public class SearchMenu extends AbstractContainerMenu {
     private static final int HOTBAR_SIZE = 9;
     private static final int PLAYER_SLOTS = INVENTORY_ROWS * COLUMNS + HOTBAR_SIZE;
     private static final double REACH_MARGIN = 4.0;
+    private static final int VILLAGER_INVENTORY = 8;
 
     private final Layout layout;
     private final Container target;
@@ -84,12 +85,14 @@ public class SearchMenu extends AbstractContainerMenu {
         int inventoryTop = TOP + layout.rows * CELL + INVENTORY_GAP;
 
         for (int row = 0; row < INVENTORY_ROWS; row++) {
-            for (int column = 0; column < COLUMNS; column++)
+            for (int column = 0; column < COLUMNS; column++) {
                 addSlot(new Slot(inventory, HOTBAR_SIZE + row * COLUMNS + column, LEFT + column * CELL, inventoryTop + row * CELL));
+            }
         }
 
-        for (int column = 0; column < HOTBAR_SIZE; column++)
+        for (int column = 0; column < HOTBAR_SIZE; column++) {
             addSlot(new Slot(inventory, column, LEFT + column * CELL, inventoryTop + INVENTORY_ROWS * CELL + HOTBAR_GAP));
+        }
     }
 
     /**
@@ -167,18 +170,20 @@ public class SearchMenu extends AbstractContainerMenu {
          * A player: armor and the offhand in the first row, then the inventory and the hotbar, as indexed in
          * {@link Inventory}.
          */
-        PLAYER(5, 41, new Cell[]{
-                new Cell(39, 0, 0, EquipmentSlot.HEAD), new Cell(38, 1, 0, EquipmentSlot.CHEST),
-                new Cell(37, 2, 0, EquipmentSlot.LEGS), new Cell(36, 3, 0, EquipmentSlot.FEET),
-                new Cell(40, 5, 0, EquipmentSlot.OFFHAND)}, true),
+        PLAYER(5, Inventory.SLOT_OFFHAND + 1, new Cell[]{
+                new Cell(armorIndex(EquipmentSlot.HEAD), 0, 0, EquipmentSlot.HEAD),
+                new Cell(armorIndex(EquipmentSlot.CHEST), 1, 0, EquipmentSlot.CHEST),
+                new Cell(armorIndex(EquipmentSlot.LEGS), 2, 0, EquipmentSlot.LEGS),
+                new Cell(armorIndex(EquipmentSlot.FEET), 3, 0, EquipmentSlot.FEET),
+                new Cell(Inventory.SLOT_OFFHAND, 5, 0, EquipmentSlot.OFFHAND)}, true),
         /**
          * A mob: armor, then both hands, as indexed in {@link MobEquipmentContainer}.
          */
         MOB(1, MobEquipmentContainer.EQUIPMENT.length, mobCells(), false),
         /**
-         * A villager: a mob's row, then its inventory of 8.
+         * A villager: a mob's row, then its inventory.
          */
-        VILLAGER(2, MobEquipmentContainer.EQUIPMENT.length + 8, villagerCells(), false);
+        VILLAGER(2, MobEquipmentContainer.EQUIPMENT.length + VILLAGER_INVENTORY, villagerCells(), false);
 
         private final int rows;
         private final int size;
@@ -274,19 +279,29 @@ public class SearchMenu extends AbstractContainerMenu {
         }
 
         /**
+         * Returns the index of an armor piece in a player's {@link Inventory}: after the inventory and the hotbar.
+         *
+         * @param slot the armor slot
+         * @return the index of the item
+         */
+        private static int armorIndex(EquipmentSlot slot) {
+            return Inventory.INVENTORY_SIZE + slot.getIndex();
+        }
+
+        /**
          * Returns a villager's cells: a mob's row and the inventory in the second row.
          *
          * @return the cells
          */
         private static Cell[] villagerCells() {
             Cell[] mob = mobCells();
-            int inventory = 8;
-            Cell[] cells = new Cell[mob.length + inventory];
+            Cell[] cells = new Cell[mob.length + VILLAGER_INVENTORY];
 
             System.arraycopy(mob, 0, cells, 0, mob.length);
 
-            for (int index = 0; index < inventory; index++)
+            for (int index = 0; index < VILLAGER_INVENTORY; index++) {
                 cells[mob.length + index] = new Cell(mob.length + index, index, 1, null);
+            }
 
             return cells;
         }

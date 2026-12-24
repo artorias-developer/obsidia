@@ -87,7 +87,7 @@ public class JeiIntegration implements IModPlugin {
 
             gridHelper.createAndSetOutputs(builder,
                     List.of(recipe.getResultItem(Minecraft.getInstance().level.registryAccess())));
-            gridHelper.createAndSetInputs(builder, new ArrayList<>(inputs), recipe.getWidth(), recipe.getHeight());
+            gridHelper.createAndSetInputs(builder, inputs, recipe.getWidth(), recipe.getHeight());
         }
 
         /**
