@@ -44,6 +44,6 @@ __pycache__/
 .cce/
 .claude/
 .mcp.json
-tools/
+/tools/
 docs/
 CLAUDE.md

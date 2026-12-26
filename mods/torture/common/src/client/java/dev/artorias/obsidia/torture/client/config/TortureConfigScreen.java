@@ -47,8 +47,8 @@ public class TortureConfigScreen extends ConfigScreen<TortureConfig> {
     /**
      * Adds the shackles section with its general subsection (the health limit for capture and the slowdown of a
      * shackled entity), the cage, the pillory, the guillotine, the gallows and the burning stake sections with their general
-     * subsections ({@link #addPrisonSection}), the gallows one also with the choking damage and delay, the burning stake
-     * one with the fire damage and the delay until the fire reaches the prisoner, and the whip section with its general subsection (the damage).
+     * and escape subsections ({@link #addPrisonSection}), the gallows one also with a subsection for the choking damage and delay, the burning stake
+     * one with a subsection for the fire damage and the delay until the fire reaches the prisoner, and the whip section with its strike subsection (the damage).
      */
     @Override
     protected void addSettings() {
@@ -64,25 +64,29 @@ public class TortureConfigScreen extends ConfigScreen<TortureConfig> {
         addPrisonSection("pillory", config -> config.pillory);
         addPrisonSection("guillotine", config -> config.guillotine);
         addPrisonSection("gallows", config -> config.gallows);
+        addSubsection("gallows.choking");
         addNumber("gallows.choke_damage_percent", config -> config.gallows.chokeDamagePercent,
                 (config, value) -> config.gallows.chokeDamagePercent = value, GallowsConfig.MIN_CHOKE_DAMAGE_PERCENT,
                 GallowsConfig.MAX_CHOKE_DAMAGE_PERCENT);
         addNumber("gallows.choke_delay", config -> config.gallows.chokeDelay, (config, value) -> config.gallows.chokeDelay = value,
                 GallowsConfig.MIN_CHOKE_DELAY, GallowsConfig.MAX_CHOKE_DELAY);
         addPrisonSection("burning_stake", config -> config.burningStake);
-        addNumber("burning_stake.fire_damage", config -> config.burningStake.fireDamage,
-                (config, value) -> config.burningStake.fireDamage = value, BurningStakeConfig.MIN_FIRE_DAMAGE, BurningStakeConfig.MAX_FIRE_DAMAGE);
+        addSubsection("burning_stake.fire");
+        addNumber("burning_stake.fire_damage_percent", config -> config.burningStake.fireDamagePercent,
+                (config, value) -> config.burningStake.fireDamagePercent = value, BurningStakeConfig.MIN_FIRE_DAMAGE_PERCENT,
+                BurningStakeConfig.MAX_FIRE_DAMAGE_PERCENT);
         addNumber("burning_stake.ignite_delay", config -> config.burningStake.igniteDelay,
                 (config, value) -> config.burningStake.igniteDelay = value, BurningStakeConfig.MIN_IGNITE_DELAY, BurningStakeConfig.MAX_IGNITE_DELAY);
         addSection("whip");
-        addSubsection("general");
+        addSubsection("whip.strike");
         addNumber("whip.damage", config -> config.whip.damage, (config, value) -> config.whip.damage = value,
                 WhipConfig.MIN_DAMAGE, WhipConfig.MAX_DAMAGE);
     }
 
     /**
-     * Adds the section of a prison block with its general subsection: whether it can be broken and the break hardness
-     * while empty and while occupied, see {@link PrisonBreakConfig}. The keys are {@code <name>.<setting>}.
+     * Adds the section of a prison block with its general subsection (whether it can be broken and the break hardness
+     * while empty and while occupied) and, below it, the one about getting out alone (how long it takes and the wait after
+     * a failed attempt), see {@link PrisonBreakConfig}. The keys are {@code <name>.<setting>}.
      *
      * @param name    name of the block, the section key and the prefix of its setting keys
      * @param section reads the block's section from the edited settings
@@ -97,5 +101,15 @@ public class TortureConfigScreen extends ConfigScreen<TortureConfig> {
         addNumber(name + ".occupied_break_hardness", config -> section.apply(config).occupiedBreakHardness,
                 (config, value) -> section.apply(config).occupiedBreakHardness = value, PrisonBreakConfig.MIN_BREAK_HARDNESS,
                 PrisonBreakConfig.MAX_BREAK_HARDNESS);
+        addSubsection("escape");
+        addNumber(name + ".escape_time", config -> section.apply(config).escapeTime,
+                (config, value) -> section.apply(config).escapeTime = value, PrisonBreakConfig.MIN_ESCAPE_TIME, PrisonBreakConfig.MAX_ESCAPE_TIME);
+        addNumber(name + ".escape_cooldown", config -> section.apply(config).escapeCooldown,
+                (config, value) -> section.apply(config).escapeCooldown = value, PrisonBreakConfig.MIN_ESCAPE_COOLDOWN,
+                PrisonBreakConfig.MAX_ESCAPE_COOLDOWN);
+        addToggle(name + ".mob_escape", config -> section.apply(config).mobEscape, (config, value) -> section.apply(config).mobEscape = value);
+        addInteger(name + ".mob_escape_chance", config -> section.apply(config).mobEscapeChance,
+                (config, value) -> section.apply(config).mobEscapeChance = value, PrisonBreakConfig.MIN_MOB_ESCAPE_CHANCE,
+                PrisonBreakConfig.MAX_MOB_ESCAPE_CHANCE);
     }
 }

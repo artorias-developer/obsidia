@@ -11,6 +11,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.material.Fluid;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -20,10 +21,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * an entity before picking it and while keeping it, so a shackled mob picks no target and drops the one it has, melee
  * and ranged alike. Shackled players are held by the shackles' own rules.
  * Also lays the drops of a prisoner dying in a guillotine in front of its basket
- * ({@link Guillotines#dropIntoBasket}), and keeps a shackled entity from rising in water and lava, so it sinks unless it is led.
+ * ({@link Guillotines#dropIntoBasket}), and keeps a shackled entity from rising in water and lava, so it sinks unless it is led, but lets it step up a
+ * whole block.
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
+    @Unique
+    private static final float OBSIDIA$SHACKLED_STEP = 1.1F;
+
     /**
      * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
      */
@@ -51,6 +56,18 @@ public abstract class LivingEntityMixin {
     private void obsidia$noShackledJump(CallbackInfo info) {
         if (Shackles.isShackled((LivingEntity) (Object) this))
             info.cancel();
+    }
+
+    /**
+     * Lets a shackled entity, which cannot jump, step up a whole block; this version has no attribute for it. Asked
+     * whenever a moving entity collides, costs an item check.
+     *
+     * @param height vanilla's step height
+     * @return the height, higher for a shackled entity
+     */
+    @ModifyReturnValue(method = "maxUpStep", at = @At("RETURN"))
+    private float obsidia$stepUpShackled(float height) {
+        return Shackles.isShackled((LivingEntity) (Object) this) ? Math.max(height, OBSIDIA$SHACKLED_STEP) : height;
     }
 
     /**

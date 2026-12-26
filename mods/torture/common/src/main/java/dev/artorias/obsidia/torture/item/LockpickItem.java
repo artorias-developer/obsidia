@@ -11,7 +11,7 @@ import net.minecraft.world.level.Level;
 
 /**
  * Lockpick. A shackled player uses it to pick their own shackles, any player uses it on a locked prison block to pick
- * its lock ({@code Prisons.useItem}); both open the picking minigame ({@link Lockpicking}). A pick breaks when the lock
+ * its lock ({@code Prisons.useItem}) or on a shackled prisoner ({@code Shackles.onUseEntity}); all open the picking minigame ({@link Lockpicking}). A pick breaks when the lock
  * is forced too long.
  */
 public class LockpickItem extends Item {

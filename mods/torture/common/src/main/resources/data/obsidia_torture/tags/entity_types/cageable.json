@@ -1,10 +1,5 @@
 {
   "values": [
-    "#obsidia_torture:imprisonable",
-    "minecraft:wolf",
-    "minecraft:fox",
-    "minecraft:cat",
-    "minecraft:ocelot",
-    "minecraft:chicken"
+    "#obsidia_torture:imprisonable"
   ]
 }

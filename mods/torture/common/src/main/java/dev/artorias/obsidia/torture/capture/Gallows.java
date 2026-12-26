@@ -146,6 +146,7 @@ public final class Gallows {
 
             if (kick) {
                 gallows.kick(player.getUUID());
+                stopSwallowing(level, main);
                 level.scheduleTick(main, state.getBlock(), Math.max(1, getChokeDelay()));
             } else {
                 gallows.setBack();
@@ -153,6 +154,20 @@ public final class Gallows {
         }
 
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * Ends the meal or the drink of whoever starts to hang, on the server: nothing goes down a closed throat
+     * ({@link Prisons#cannotSwallow}).
+     *
+     * @param level level of the gallows
+     * @param main  position of its main part
+     */
+    private static void stopSwallowing(Level level, BlockPos main) {
+        for (PrisonSeatEntity seat : Prisons.getSeats(level, main)) {
+            if (seat.getFirstPassenger() instanceof LivingEntity prisoner)
+                prisoner.stopUsingItem();
+        }
     }
 
     /**

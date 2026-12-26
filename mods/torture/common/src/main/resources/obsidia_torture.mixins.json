@@ -3,17 +3,29 @@
   "package": "dev.artorias.obsidia.torture.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
+    "AbstractContainerMenuMixin",
+    "ArmorSlotMixin",
+    "BellBlockMixin",
+    "BlockItemMixin",
     "ControlledVehicleMixin",
     "EntityInvoker",
     "EntityMixin",
+    "EvokerWololoSpellGoalMixin",
     "LivingEntityAccessor",
     "LivingEntityMixin",
     "MobMixin",
+    "PiglinAiMixin",
     "PlayerListMixin",
     "PlayerMixin",
     "ProjectileUtilMixin",
+    "RaiderMixin",
     "ServerGamePacketListenerImplMixin",
-    "ServerLevelMixin"
+    "ServerLevelMixin",
+    "UseItemGoalMixin",
+    "VillagerMakeLoveMixin",
+    "VillagerWorkMixin",
+    "WanderingTraderMixin",
+    "WitchMixin"
   ],
   "injectors": {
     "defaultRequire": 1

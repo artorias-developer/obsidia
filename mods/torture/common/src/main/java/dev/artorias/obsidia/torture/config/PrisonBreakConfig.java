@@ -27,6 +27,43 @@ public abstract class PrisonBreakConfig {
     public static final float DEFAULT_OCCUPIED_BREAK_HARDNESS = 40.0F;
 
     /**
+     * Lowest allowed {@link #escapeTime}, nobody gets out alone.
+     */
+    public static final float MIN_ESCAPE_TIME = 0.0F;
+    /**
+     * Highest allowed {@link #escapeTime}.
+     */
+    public static final float MAX_ESCAPE_TIME = 120.0F;
+    /**
+     * Default {@link #escapeTime}.
+     */
+    public static final float DEFAULT_ESCAPE_TIME = 10.0F;
+    /**
+     * Lowest allowed {@link #escapeCooldown}, the next attempt can follow at once.
+     */
+    public static final float MIN_ESCAPE_COOLDOWN = 0.0F;
+    /**
+     * Highest allowed {@link #escapeCooldown}.
+     */
+    public static final float MAX_ESCAPE_COOLDOWN = 600.0F;
+    /**
+     * Default {@link #escapeCooldown}.
+     */
+    public static final float DEFAULT_ESCAPE_COOLDOWN = 30.0F;
+    /**
+     * Lowest allowed {@link #mobEscapeChance}, no mob tries to get out.
+     */
+    public static final int MIN_MOB_ESCAPE_CHANCE = 0;
+    /**
+     * Highest allowed {@link #mobEscapeChance}, every mob tries to get out.
+     */
+    public static final int MAX_MOB_ESCAPE_CHANCE = 100;
+    /**
+     * Default {@link #mobEscapeChance}.
+     */
+    public static final int DEFAULT_MOB_ESCAPE_CHANCE = 30;
+
+    /**
      * Whether players can break the block; creative players always can. Its prisoner never can.
      */
     public boolean breakable = true;
@@ -38,6 +75,23 @@ public abstract class PrisonBreakConfig {
      * Block hardness used while someone is held in the block.
      */
     public float occupiedBreakHardness = DEFAULT_OCCUPIED_BREAK_HARDNESS;
+    /**
+     * Seconds a player held in the unlocked block has to hold the sneak key to get out, and a mob to struggle; 0 for
+     * never.
+     */
+    public float escapeTime = DEFAULT_ESCAPE_TIME;
+    /**
+     * Seconds a player has to wait after a failed attempt to get out.
+     */
+    public float escapeCooldown = DEFAULT_ESCAPE_COOLDOWN;
+    /**
+     * Whether mobs can try to get out too.
+     */
+    public boolean mobEscape = true;
+    /**
+     * Chance that a mob tries to get out when it is put in, in percent.
+     */
+    public int mobEscapeChance = DEFAULT_MOB_ESCAPE_CHANCE;
 
     /**
      * Creates settings with default values.
@@ -75,5 +129,8 @@ public abstract class PrisonBreakConfig {
         this.breakHardness = ModConfig.clamp(this.breakHardness, DEFAULT_BREAK_HARDNESS, MIN_BREAK_HARDNESS, MAX_BREAK_HARDNESS);
         this.occupiedBreakHardness = ModConfig.clamp(this.occupiedBreakHardness, DEFAULT_OCCUPIED_BREAK_HARDNESS, MIN_BREAK_HARDNESS,
                 MAX_BREAK_HARDNESS);
+        this.escapeTime = ModConfig.clamp(this.escapeTime, DEFAULT_ESCAPE_TIME, MIN_ESCAPE_TIME, MAX_ESCAPE_TIME);
+        this.escapeCooldown = ModConfig.clamp(this.escapeCooldown, DEFAULT_ESCAPE_COOLDOWN, MIN_ESCAPE_COOLDOWN, MAX_ESCAPE_COOLDOWN);
+        this.mobEscapeChance = ModConfig.clamp(this.mobEscapeChance, MIN_MOB_ESCAPE_CHANCE, MAX_MOB_ESCAPE_CHANCE);
     }
 }

@@ -2,11 +2,14 @@ package dev.artorias.obsidia.torture.client.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import dev.artorias.obsidia.torture.capture.Shackles;
+import dev.artorias.obsidia.torture.client.SackOverlay;
 import dev.artorias.obsidia.torture.item.WhipItem;
 import dev.artorias.obsidia.torture.registry.ModItems;
 import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,6 +32,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Keeps the crosshair of a shackled player off entities, so they can neither hit nor use them, and lets a player with the
  * whip aim at entities as far as it reaches; this version has no attribute for the reach. The server refuses the clicks of
  * a shackled player anyway ({@link Shackles}).
+ * Also blurs the world and draws the cloth of a sack over the head of the own player between the world and the HUD
+ * ({@link SackOverlay}). Not in the HUD itself, which vanilla leaves out when hidden.
  */
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
@@ -92,5 +97,19 @@ public abstract class GameRendererMixin {
 
         if (hit.getEntity() instanceof LivingEntity || hit.getEntity() instanceof ItemFrame)
             this.minecraft.crosshairPickEntity = hit.getEntity();
+    }
+
+    /**
+     * Blurs the world and draws the cloth right before vanilla asks whether the HUD is hidden.
+     *
+     * @param partialTick fraction of the current tick
+     * @param time        time of the frame, unused
+     * @param renderLevel whether the world is drawn, unused
+     * @param info        callback of the injection, unused
+     * @param graphics    GUI graphics of the frame
+     */
+    @Inject(method = "render", at = @At(value = "FIELD", target = "Lnet/minecraft/client/Options;hideGui:Z", ordinal = 0))
+    private void obsidia$drawSack(float partialTick, long time, boolean renderLevel, CallbackInfo info, @Local GuiGraphics graphics) {
+        SackOverlay.render(graphics, partialTick);
     }
 }

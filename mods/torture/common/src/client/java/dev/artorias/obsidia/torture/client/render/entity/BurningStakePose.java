@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Pose of a prisoner tied to a burning stake: standing straight on the step, its back against the post and its arms
  * drawn back around it, the hands tied behind it, the head turning as vanilla turns it. One the fire of the stake has
- * reached ({@link BurningStakeBlockEntity#reachesPrisoner}, the same on every client; the prisoner itself is not set on
+ * reached ({@link BurningStakeBlockEntity#isBurning}, the same on every client; the prisoner itself is not set on
  * fire) writhes in agony instead of flinching at each hit of the fire (other hits still
  * make it flinch, {@link HurtPose}): the head thrown back,
  * shaking and thrown from side to side in snaps, all of it weaker as its health runs out until the head hangs, the arms tearing at the rope, the legs drawn up out of the flames by turns. The
@@ -90,8 +90,10 @@ public final class BurningStakePose {
         turn(parts.rightArm(), ARM_BACK, 0.0F, -ARM_IN);
         turn(parts.leftArm(), ARM_BACK, 0.0F, ARM_IN);
 
-        if (seat.getPrison() instanceof BurningStakeBlockEntity stake && stake.reachesPrisoner(partialTick))
-            writhe(parts, entity.tickCount + partialTick + entity.getId() * GOLDEN_RATIO * ENTITY_PHASE_TICKS, seat.getStrength(entity, partialTick));
+        float agony = seat.getAgony(partialTick);
+
+        if (agony > 0.0F)
+            writhe(parts, entity.tickCount + partialTick + entity.getId() * GOLDEN_RATIO * ENTITY_PHASE_TICKS, seat.getStrength(entity, partialTick), agony);
 
         PrisonerParts.copyToOuterParts(model);
     }
@@ -107,32 +109,36 @@ public final class BurningStakePose {
      * @param strength strength of the prisoner, the share of health left ({@link
      *                 dev.artorias.obsidia.torture.entity.PrisonSeatEntity#getStrength}): every move grows with it and the
      *                 head sinks forwards as it runs out, like the struggle on the gallows
+     * @param agony    how far the agony has set in ({@link BurningStakeSeatEntity#getAgony}); the head and the limbs pass by
+     *                 it from the pose before into the writhing
      */
-    private static void writhe(PrisonerParts parts, float time, float strength) {
+    private static void writhe(PrisonerParts parts, float time, float strength, float agony) {
         ModelPart head = parts.head();
 
         if (head != null) {
             float turn = snap(time * HEAD_SPEED) * HEAD_SLOW_SHARE + snap(time * HEAD_SPEED * GOLDEN_RATIO) * HEAD_FAST_SHARE;
             float shake = time * SHAKE_SPEED;
 
-            head.xRot = Mth.lerp(strength, HEAD_SLUMP, -HEAD_BACK) + strength * HEAD_SHAKE * Mth.sin(shake);
-            head.yRot = strength * (HEAD_TURN * turn + HEAD_SHAKE * Mth.sin(shake * GOLDEN_RATIO));
-            head.zRot = -strength * HEAD_ROLL * turn;
+            head.xRot = Mth.lerp(agony, head.xRot, Mth.lerp(strength, HEAD_SLUMP, -HEAD_BACK) + strength * HEAD_SHAKE * Mth.sin(shake));
+            head.yRot = Mth.lerp(agony, head.yRot, strength * (HEAD_TURN * turn + HEAD_SHAKE * Mth.sin(shake * GOLDEN_RATIO)));
+            head.zRot = Mth.lerp(agony, head.zRot, -strength * HEAD_ROLL * turn);
         }
 
+        float effort = agony * strength;
+
         float arm = time * ARM_SPEED;
-        float pull = strength * ARM_PULL;
-        float twist = strength * ARM_TWIST;
+        float pull = effort * ARM_PULL;
+        float twist = effort * ARM_TWIST;
 
         turn(parts.rightArm(), pull * Mth.sin(arm), 0.0F, -twist * Mth.sin(arm * GOLDEN_RATIO));
         turn(parts.leftArm(), -pull * Mth.sin(arm), 0.0F, twist * Mth.cos(arm * GOLDEN_RATIO));
 
         float kick = time * KICK_SPEED;
 
-        kick(parts.rightLeg(), kick, -strength);
-        kick(parts.leftLeg(), kick * LEFT_SPEED + Mth.PI, strength);
-        kick(parts.rightHindLeg(), kick + Mth.HALF_PI, -strength);
-        kick(parts.leftHindLeg(), kick * LEFT_SPEED + Mth.PI + Mth.HALF_PI, strength);
+        kick(parts.rightLeg(), kick, -effort);
+        kick(parts.leftLeg(), kick * LEFT_SPEED + Mth.PI, effort);
+        kick(parts.rightHindLeg(), kick + Mth.HALF_PI, -effort);
+        kick(parts.leftHindLeg(), kick * LEFT_SPEED + Mth.PI + Mth.HALF_PI, effort);
     }
 
     /**
@@ -154,7 +160,7 @@ public final class BurningStakePose {
      *
      * @param leg   the leg, or {@code null} if the model has none
      * @param phase phase of the leg, in radians
-     * @param side  strength of the prisoner, negative for a right leg (whose outward turn around Z is positive)
+     * @param side  strength of the move, negative for a right leg (whose outward turn around Z is positive)
      */
     private static void kick(@Nullable ModelPart leg, float phase, float side) {
         float wave = KICK_MAIN * Mth.sin(phase) + KICK_SECOND * Mth.sin(phase * KICK_SECOND_SPEED + KICK_SECOND_PHASE)

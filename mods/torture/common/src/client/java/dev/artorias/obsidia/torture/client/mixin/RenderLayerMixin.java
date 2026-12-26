@@ -2,10 +2,12 @@ package dev.artorias.obsidia.torture.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.artorias.obsidia.torture.client.render.entity.BurningStakePose;
+import dev.artorias.obsidia.torture.client.render.entity.EscapePose;
 import dev.artorias.obsidia.torture.client.render.entity.GallowsPose;
 import dev.artorias.obsidia.torture.client.render.entity.GuillotinePose;
 import dev.artorias.obsidia.torture.client.render.entity.HurtPose;
 import dev.artorias.obsidia.torture.client.render.entity.PilloryPose;
+import dev.artorias.obsidia.torture.client.render.entity.SackLayer;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
@@ -18,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Bends the clothes of a mob held by a pillory, a guillotine, a gallows or a burning stake (strays, drowned) like its body, and flinches
- * them with a hurt one held by any of them or by a cage: vanilla poses their separate model again.
+ * them with a hurt one held by any of them or by a cage: vanilla poses their separate model again. Their head under a sack is left out.
  */
 @Mixin(RenderLayer.class)
 public abstract class RenderLayerMixin {
@@ -29,7 +31,8 @@ public abstract class RenderLayerMixin {
     }
 
     /**
-     * Bends the model of the layer after vanilla posed it. Other entities cost five field reads and four type checks.
+     * Bends the model of the layer after vanilla posed it. Other entities cost five field reads, four type
+     * checks and a look at the head slot.
      *
      * @param parent          unused
      * @param model           model of the layer
@@ -57,7 +60,9 @@ public abstract class RenderLayerMixin {
         GuillotinePose.apply(model, entity);
         GallowsPose.apply(model, entity, partialTick);
         BurningStakePose.apply(model, entity, partialTick);
+        EscapePose.apply(model, entity, partialTick);
         HurtPose.apply(model, entity, partialTick);
+        SackLayer.hideHead(model, entity);
     }
 
     /**
@@ -90,5 +95,7 @@ public abstract class RenderLayerMixin {
         GallowsPose.restore(model, entity);
         BurningStakePose.restore(model, entity);
         HurtPose.restore(model, entity, partialTick);
+        EscapePose.restore(model, entity, partialTick);
+        SackLayer.restoreHead(model, entity);
     }
 }

@@ -322,6 +322,8 @@ public class LockpickScreen extends Screen {
                 this.nextPick = BREAK_TICKS + INSERT_TICKS;
             }
             case BROKE_LAST, OPENED, CLOSED -> onClose();
+            case STARTED -> {
+            }
         }
     }
 

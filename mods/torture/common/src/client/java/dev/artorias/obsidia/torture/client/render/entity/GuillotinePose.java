@@ -164,7 +164,7 @@ public final class GuillotinePose {
      * @param entity the held entity
      * @return {@code true} if its head is off
      */
-    private static boolean isBeheaded(LivingEntity entity) {
+    static boolean isBeheaded(LivingEntity entity) {
         if (!entity.isDeadOrDying() || !(entity.getVehicle() instanceof GuillotineSeatEntity seat))
             return false;
 

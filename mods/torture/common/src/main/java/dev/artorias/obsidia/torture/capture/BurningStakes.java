@@ -16,6 +16,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -35,8 +37,8 @@ import org.jetbrains.annotations.Nullable;
  * ({@link BurningStakeSeatEntity}) and never gets off by itself; the stake has no lock. It is lit like a campfire, with
  * flint and steel, a fire charge or a burning projectile, and put out with a shovel or a water bucket. After the
  * {@code burningStake.igniteDelay} setting the fire reaches the prisoner: it catches fire and takes the
- * {@code burningStake.fireDamage} setting as fire damage every second until it dies or the fire is put out, credited to
- * whoever lit the stake; whoever else stands in the fire takes the same damage like in a fire block. The server does it
+ * {@code burningStake.fireDamagePercent} setting of its maximum health as fire damage every second until it dies or the fire is put out, credited to
+ * whoever lit the stake; whoever else stands in the fire takes the same share of its own health like in a fire block. The server does it
  * all in scheduled ticks of the block, one per second while a prisoner burns; clients draw the fire from the synced
  * state.
  */
@@ -46,6 +48,7 @@ public final class BurningStakes {
      */
     public static final int BURN_INTERVAL = 20;
 
+    private static final float PERCENT = 100.0F;
     private static final int FIRE_SECONDS = 8;
     private static final float SOUND_VOLUME = 1.0F;
     private static final float SOUND_PITCH = 0.8F;
@@ -98,6 +101,9 @@ public final class BurningStakes {
     public static void hold(ServerLevel level, PrisonBlockEntity stake, Player captor, LivingEntity prisoner) {
         Prisons.seat(level, stake, captor, prisoner,
                 new BurningStakeSeatEntity(level, stake.getBlockPos(), stake.getBlockState().getValue(BurningStakeBlock.FACING)));
+
+        if (stake instanceof BurningStakeBlockEntity burning)
+            burning.setBurning(false);
 
         if (stake.getBlockState().getValue(BurningStakeBlock.LIT))
             level.scheduleTick(stake.getBlockPos(), stake.getBlockState().getBlock(), 1);
@@ -232,7 +238,7 @@ public final class BurningStakes {
     /**
      * Runs at a scheduled tick of the main part: while the stake burns and somebody is tied to it, the fire hurts every
      * prisoner once a second, from {@link #getIgniteDelay()} ticks after lighting on; a tick scheduled earlier waits for
-     * that moment. Once every prisoner is dead (burnt or killed otherwise, seen at the latest at the next such tick) the
+     * that moment. Whether the fire hurts anybody is noted for the clients. Once every prisoner is dead (burnt or killed otherwise, seen at the latest at the next such tick) the
      * fire goes out by itself. Nothing is scheduled any more once the fire is out or nobody is tied.
      *
      * @param level level of the stake
@@ -245,6 +251,7 @@ public final class BurningStakes {
 
         boolean tied = false;
         boolean died = false;
+        boolean burning = false;
         long wait = stake.getFireChangedAt() == Long.MIN_VALUE ? 0 : stake.getFireChangedAt() + getIgniteDelay() - level.getGameTime();
 
         for (PrisonSeatEntity seat : Prisons.getSeats(level, main)) {
@@ -253,7 +260,7 @@ public final class BurningStakes {
                     continue;
 
                 if (!prisoner.isDeadOrDying() && wait <= 0)
-                    burn(level, prisoner, stake.getLighter());
+                    burning |= burn(level, prisoner, stake.getLighter());
 
                 if (prisoner.isDeadOrDying()) {
                     died = true;
@@ -262,6 +269,8 @@ public final class BurningStakes {
                 }
             }
         }
+
+        stake.setBurning(burning);
 
         if (died && !tied) {
             setLit(level, main, null, false);
@@ -283,21 +292,34 @@ public final class BurningStakes {
     }
 
     /**
-     * Burns a prisoner: hurts it with fire damage of the {@code burningStake.fireDamage} setting,
+     * Returns the damage of one hit of the fire: the {@code burningStake.fireDamagePercent} setting of the maximum health
+     * of the entity.
+     *
+     * @param entity the prisoner or whoever stands in the fire
+     * @return the damage in health points
+     */
+    private static float getFireDamage(LivingEntity entity) {
+        return entity.getMaxHealth() * TortureConfig.get().burningStake.fireDamagePercent / PERCENT;
+    }
+
+    /**
+     * Burns a prisoner: hurts it with fire damage of {@link #getFireDamage},
      * nothing at all when the setting is 0. Whoever lit the stake gets the kill, like a player hitting it. The fire also
      * hurts a mob made invulnerable (the flag of commands, also set on the prisoners of the test command), which keeps
-     * the flag; fire resistance and creative mode protect as from any fire. The prisoner is not set on fire itself: only
+     * the flag; fire resistance and creative mode protect as from any fire. A hit just before, like of a whip, does not
+     * shield it from the fire. The prisoner is not set on fire itself: only
      * the fire of the stake around it burns, and it does not keep burning once untied or put out.
      *
      * @param level    level of the stake
      * @param prisoner the prisoner
      * @param lighter  id of the player who lit the stake, or {@code null}
+     * @return {@code true} if the fire hurts it, {@code false} if it is protected or the setting is 0
      */
-    private static void burn(ServerLevel level, LivingEntity prisoner, @Nullable UUID lighter) {
-        float damage = TortureConfig.get().burningStake.fireDamage;
+    private static boolean burn(ServerLevel level, LivingEntity prisoner, @Nullable UUID lighter) {
+        float damage = getFireDamage(prisoner);
 
         if (damage <= 0.0F)
-            return;
+            return false;
 
         Player player = lighter == null ? null : level.getPlayerByUUID(lighter);
 
@@ -309,23 +331,48 @@ public final class BurningStakes {
         if (invulnerable)
             prisoner.setInvulnerable(false);
 
-        prisoner.hurt(level.damageSources().inFire(), damage);
+        DamageSource fire = level.damageSources().inFire();
+        boolean hurts = !isProtected(prisoner, fire);
+
+        if (hurts) {
+            prisoner.invulnerableTime = 0;
+            prisoner.hurt(fire, damage);
+        }
 
         if (!prisoner.isDeadOrDying())
             prisoner.setInvulnerable(invulnerable || prisoner.isInvulnerable());
+
+        return hurts;
     }
 
     /**
-     * Burns an entity standing in the fire of a lit stake, like a fire block: sets it on fire and hurts it with the
-     * {@code burningStake.fireDamage} setting. Called on the server by vanilla for entities moving inside the lower
+     * Tells whether the fire cannot hurt a prisoner at all, by vanilla's own rules: the fire resistance effect, a mob
+     * that is immune to fire, an enchantment that makes immune to it, creative mode or the game rule for fire damage.
+     * Enchantments that only weaken fire (fire protection) do so in vanilla's damage and do not count here.
+     *
+     * @param prisoner the prisoner
+     * @param fire     the damage source of the fire
+     * @return {@code true} if it takes no damage from it
+     */
+    private static boolean isProtected(LivingEntity prisoner, DamageSource fire) {
+        return prisoner.hasEffect(MobEffects.FIRE_RESISTANCE) || prisoner.isInvulnerableTo(fire)
+                || prisoner instanceof Player player && player.getAbilities().invulnerable;
+    }
+
+    /**
+     * Burns an entity standing in the fire of a lit stake, like a fire block: sets it on fire and hurts it by
+     * {@link #getFireDamage}. Called on the server by vanilla for entities moving inside the lower
      * parts; the prisoner, who rides its seat, is burned by {@link #onTick} instead.
      *
      * @param entity the entity
      */
     public static void burnStanding(Entity entity) {
-        float damage = TortureConfig.get().burningStake.fireDamage;
+        if (!(entity instanceof LivingEntity living) || isHeld(entity))
+            return;
 
-        if (!(entity instanceof LivingEntity) || damage <= 0.0F || isHeld(entity))
+        float damage = getFireDamage(living);
+
+        if (damage <= 0.0F)
             return;
 
         if (!entity.fireImmune()) {

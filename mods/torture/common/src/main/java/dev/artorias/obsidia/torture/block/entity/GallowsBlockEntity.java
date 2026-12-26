@@ -40,6 +40,7 @@ public class GallowsBlockEntity extends PrisonBlockEntity {
     private static final String KICKER_KEY = "kicker";
     private static final String DIED_AT_KEY = "died_at";
     private static final float DEATH_FADE_TICKS = 20.0F;
+    private static final float ONSET_TICKS = 12.0F;
     private static final float SWING_AMPLITUDE = 7.0F * Mth.DEG_TO_RAD;
     private static final float SWING_PERIOD_SECONDS = 3.0F;
     private static final float SWING_DECAY_SECONDS = 5.0F;
@@ -218,7 +219,8 @@ public class GallowsBlockEntity extends PrisonBlockEntity {
      * down, the swing forwards faster, and stop after 1200 ticks; the pendulum is as strong as the hanged prisoner
      * ({@link GallowsSeatEntity#getStrength}), down to {@code WEAKEST_SWING} of it for a dying one, and full for an empty
      * noose. A living prisoner also struggles as long as it hangs: it sways in bursts ({@link #getStruggleBurst}), growing
-     * with its strength. Everything comes back to rest while
+     * with its strength. All but the push of the kick itself sets in smoothly ({@link #getOnset}), so nothing jumps at the
+     * kick. Everything comes back to rest while
      * the stool is set up again or, over vanilla's death animation (20 ticks), after the prisoner died. Counted from the
      * synced times and the health vanilla syncs, so every client shows the same.
      *
@@ -237,6 +239,7 @@ public class GallowsBlockEntity extends PrisonBlockEntity {
             return false;
 
         float seconds = since / SharedConstants.TICKS_PER_SECOND;
+        float onset = getOnset(since);
         float strength = hanged != null && hanged.getVehicle() instanceof GallowsSeatEntity seat ? seat.getStrength(hanged, partialTick) : -1.0F;
 
         if (since <= SWING_END_TICKS) {
@@ -244,13 +247,13 @@ public class GallowsBlockEntity extends PrisonBlockEntity {
             float slow = weight * (float) Math.exp(-seconds / SLOW_DECAY_SECONDS);
 
             angles.set(weight * SWING_AMPLITUDE * (float) Math.exp(-seconds / SWING_DECAY_SECONDS) * Mth.sin(seconds / SWING_PERIOD_SECONDS * Mth.TWO_PI),
-                    slow * TWIST_AMPLITUDE * Mth.sin(seconds / TWIST_PERIOD_SECONDS * Mth.TWO_PI + TWIST_PHASE),
-                    slow * SWAY_AMPLITUDE * Mth.sin(seconds / SWAY_PERIOD_SECONDS * Mth.TWO_PI + SWAY_PHASE));
+                    onset * slow * TWIST_AMPLITUDE * Mth.sin(seconds / TWIST_PERIOD_SECONDS * Mth.TWO_PI + TWIST_PHASE),
+                    onset * slow * SWAY_AMPLITUDE * Mth.sin(seconds / SWAY_PERIOD_SECONDS * Mth.TWO_PI + SWAY_PHASE));
         }
 
         if (strength > 0.0F) {
             float phase = getStrugglePhase(hanged);
-            float burst = strength * getStruggleBurst(seconds, phase);
+            float burst = onset * strength * getStruggleBurst(seconds, phase);
 
             angles.add(burst * STRUGGLE_SWING * Mth.sin(seconds * STRUGGLE_SWING_HERTZ * Mth.TWO_PI + phase),
                     burst * STRUGGLE_TWIST * Mth.sin(seconds * STRUGGLE_TWIST_HERTZ * Mth.TWO_PI + phase * PHASE_TWIST),
@@ -263,19 +266,22 @@ public class GallowsBlockEntity extends PrisonBlockEntity {
 
     /**
      * Returns how hard the prisoner hanging here struggles now: its strength ({@link GallowsSeatEntity#getStrength}),
-     * brought to rest with the swing while the stool is set up again or after it died. Client only.
+     * setting in smoothly after the kick ({@link #getOnset}) and brought to rest with the swing while the stool is set
+     * up again or after it died. Client only.
      *
      * @param partialTick fraction of the current tick
      * @param hanged      the prisoner
      * @return 0 while it stands on the stool, hangs from another gallows or has no strength left, otherwise up to 1
      */
     public float getStruggle(float partialTick, LivingEntity hanged) {
-        if (getKickTicks(partialTick) < 0.0F || !(hanged.getVehicle() instanceof GallowsSeatEntity seat) || seat.getPrison() != this)
+        float since = getKickTicks(partialTick);
+
+        if (since < 0.0F || !(hanged.getVehicle() instanceof GallowsSeatEntity seat) || seat.getPrison() != this)
             return 0.0F;
 
         float rest = getRest(partialTick);
 
-        return rest <= 0.0F ? 0.0F : rest * seat.getStrength(hanged, partialTick);
+        return rest <= 0.0F ? 0.0F : getOnset(since) * rest * seat.getStrength(hanged, partialTick);
     }
 
     /**
@@ -286,6 +292,37 @@ public class GallowsBlockEntity extends PrisonBlockEntity {
      */
     public float getKickTicks(float partialTick) {
         return this.level == null || this.kickedAt == Long.MIN_VALUE ? -1.0F : this.level.getGameTime() - this.kickedAt + partialTick;
+    }
+
+    /**
+     * Returns how far the hanging has set in after the kick, easing in and out over {@code ONSET_TICKS}, so the pose on
+     * the stool passes smoothly into the struggle.
+     *
+     * @param since ticks since the kick
+     * @return the share, 0 at the kick and 1 from the end of the onset on
+     */
+    private static float getOnset(float since) {
+        float share = Mth.clamp(since / ONSET_TICKS, 0.0F, 1.0F);
+
+        return share * share * (3.0F - 2.0F * share);
+    }
+
+    /**
+     * Returns how much of the pose on the stool is left (the turned head, the legs of a four-legged model drawn
+     * together, a flinch): all of it while the prisoner stands on the stool, passing smoothly into the struggle after
+     * the kick ({@link #getOnset}) and coming back as the stool is set up again. From the synced times, the same on every
+     * client.
+     *
+     * @param partialTick fraction of the current tick
+     * @return 1 on the stool, 0 for a hanged prisoner
+     */
+    public float getStanding(float partialTick) {
+        float since = getKickTicks(partialTick);
+
+        if (since < 0.0F)
+            return isKicked() ? 0.0F : 1.0F;
+
+        return 1.0F - (isKicked() ? getOnset(since) : getRest(partialTick));
     }
 
     /**

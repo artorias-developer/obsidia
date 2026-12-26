@@ -6,6 +6,7 @@ import dev.artorias.obsidia.torture.item.CageItem;
 import dev.artorias.obsidia.torture.item.KeyItem;
 import dev.artorias.obsidia.torture.item.LockpickItem;
 import dev.artorias.obsidia.torture.item.PrisonItem;
+import dev.artorias.obsidia.torture.item.SackItem;
 import dev.artorias.obsidia.torture.item.ShacklesItem;
 import dev.artorias.obsidia.torture.item.WhipItem;
 import net.minecraft.world.item.BlockItem;
@@ -19,7 +20,7 @@ public final class ModItems {
      * Shackles, bound to their own key before they can be put on. They do not stack, so binding never binds several
      * pairs to one lock.
      */
-    public static final ShacklesItem SHACKLES = ObsidiaTorture.REGISTRAR.item("shackles", new ShacklesItem(new Item.Properties().stacksTo(1)));
+    public static final ShacklesItem SHACKLES = ObsidiaTorture.REGISTRAR.item("ball_and_chain", new ShacklesItem(new Item.Properties().stacksTo(1)));
     /**
      * Key, empty when crafted and bound to one lock afterwards. It does not stack, so binding never binds several keys.
      */
@@ -32,6 +33,10 @@ public final class ModItems {
      * Whip, a melee weapon. It does not stack, like other weapons, and does not wear out.
      */
     public static final WhipItem WHIP = ObsidiaTorture.REGISTRAR.item("whip", new WhipItem(new Item.Properties().stacksTo(1)));
+    /**
+     * Sack put over the head of a prisoner. It stacks up to 16; one is worn.
+     */
+    public static final SackItem SACK = ObsidiaTorture.REGISTRAR.item("sack", new SackItem(new Item.Properties().stacksTo(16)));
     /**
      * Item that places a cage.
      */
@@ -67,6 +72,6 @@ public final class ModItems {
      */
     public static void init() {
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, KEY, LOCKPICK, WHIP);
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.BLOCKS, SHACKLES, CAGE, PILLORY, GUILLOTINE, GALLOWS, BURNING_STAKE);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.BLOCKS, SHACKLES, SACK, CAGE, PILLORY, GUILLOTINE, GALLOWS, BURNING_STAKE);
     }
 }
