@@ -87,6 +87,10 @@ public record LockpickResultPayload(byte result, float value) implements Obsidia
         /**
          * The lock can no longer be picked; picking ends.
          */
-        CLOSED
+        CLOSED,
+        /**
+         * Picking worn shackles on a prisoner or in an inventory started; the client opens the screen.
+         */
+        STARTED
     }
 }

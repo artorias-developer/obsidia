@@ -59,16 +59,17 @@ public abstract class EntityMixin {
 
     /**
      * Lets a shackled prisoner get off where it was led, in front of the player, instead of on the player's head.
-     * Shackled entities ride players only while led, and vanilla asks after the prisoner has already left.
+     * Shackled entities ride players only while led, and vanilla asks after the prisoner has already left; one that died has
+     * already dropped its shackles.
      *
      * @param passenger the entity getting off
-     * @param info      callback of the injection, given the place in front of the player for a shackled entity
+     * @param info      callback of the injection, given the place in front of the player for a shackled or dead entity
      */
     @Inject(method = "getDismountLocationForPassenger", at = @At("HEAD"), cancellable = true)
     private void obsidia$dismountInFront(LivingEntity passenger, CallbackInfoReturnable<Vec3> info) {
         Entity self = (Entity) (Object) this;
 
-        if (self instanceof Player && Shackles.isShackled(passenger))
+        if (self instanceof Player && (Shackles.isShackled(passenger) || passenger.isDeadOrDying()))
             info.setReturnValue(Leading.getLedPosition(self, passenger));
     }
 

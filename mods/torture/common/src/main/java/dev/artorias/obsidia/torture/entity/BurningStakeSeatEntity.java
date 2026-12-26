@@ -3,9 +3,15 @@ package dev.artorias.obsidia.torture.entity;
 import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.block.BurningStakeBlock;
 import dev.artorias.obsidia.torture.block.entity.BurningStakeBlockEntity;
+import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
+import dev.artorias.obsidia.torture.config.PrisonBreakConfig;
+import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,11 +20,16 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Seat of a burning stake ({@link PrisonSeatEntity}): it stands in the main part and holds the prisoner on the step in
- * front of the post, its back against the post and its hands tied behind it. It never gets off by itself.
+ * front of the post, its back against the post and its hands tied behind it.
  */
 public class BurningStakeSeatEntity extends PrisonSeatEntity {
     private static final double FROM_POST = 4.0 / ModelUnits.PIXELS_PER_BLOCK;
     private static final double DISMOUNT_DISTANCE = 1.1;
+
+    private static final float AGONY_TICKS = 15.0F;
+
+    private float agony = -1.0F;
+    private double agonyTime;
 
     /**
      * Creates a seat, also used by the entity type.
@@ -39,16 +50,6 @@ public class BurningStakeSeatEntity extends PrisonSeatEntity {
      */
     public BurningStakeSeatEntity(Level level, BlockPos main, Direction facing) {
         super(ModEntities.BURNING_STAKE_SEAT, level, main, facing);
-    }
-
-    /**
-     * Never lets the prisoner off by itself: its hands are tied behind the post.
-     *
-     * @return always {@code false}
-     */
-    @Override
-    public boolean canLeaveAlone() {
-        return false;
     }
 
     /**
@@ -103,5 +104,65 @@ public class BurningStakeSeatEntity extends PrisonSeatEntity {
      */
     private Vec3 getPost() {
         return BurningStakeBlock.getPost(blockPosition(), getDirection());
+    }
+
+    /**
+     * Returns how far the agony of the prisoner has set in on this client: it eases in over {@code AGONY_TICKS} once the
+     * fire hurts the prisoner ({@link BurningStakeBlockEntity#isBurning}, never for one protected from fire) and eases out the same way after the
+     * fire was put out or the prisoner became protected, from wherever it was, so no pose jumps into another. The first call takes the state at once;
+     * further calls in the same frame return the same value. Client only.
+     *
+     * @param partialTick fraction of the current tick
+     * @return the share, 0 for none and 1 for the full agony
+     */
+    public float getAgony(float partialTick) {
+        double time = level().getGameTime() + (double) partialTick;
+        float target = getPrison() instanceof BurningStakeBlockEntity stake && stake.isBurning() ? 1.0F : 0.0F;
+
+        this.agony = this.agony < 0.0F ? target
+                : Mth.approach(this.agony, target, (float) Math.max(0.0, time - this.agonyTime) / AGONY_TICKS);
+        this.agonyTime = time;
+        return this.agony * this.agony * (3.0F - 2.0F * this.agony);
+    }
+
+    /**
+     * Keeps the prisoner from its own items: its hands are tied behind the post.
+     *
+     * @return always {@code true}
+     */
+    @Override
+    public boolean tiesHands() {
+        return true;
+    }
+
+    /**
+     * Returns the settings of this block.
+     *
+     * @return the current settings
+     */
+    @Override
+    public PrisonBreakConfig getSettings() {
+        return TortureConfig.get().burningStake;
+    }
+
+    /**
+     * The prisoner works at a rope.
+     *
+     * @return the sound of a rope
+     */
+    @Override
+    protected SoundEvent getStruggleSound() {
+        return SoundEvents.LEASH_KNOT_PLACE;
+    }
+
+    /**
+     * Lets the prisoner untie itself only until the stake is lit.
+     *
+     * @param prison block entity of the block
+     * @return {@code true} if it can
+     */
+    @Override
+    public boolean canEscape(PrisonBlockEntity prison) {
+        return !prison.getBlockState().getValue(BurningStakeBlock.LIT);
     }
 }

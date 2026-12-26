@@ -327,7 +327,8 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
      * Handles a right click: first what is in the hand, or nothing, for putting a led prisoner in, binding, locking and
      * picking the lock ({@link Prisons#useItem}), then opening or closing the door, unless the cage is locked
      * ({@link Prisons#toggle}); the other parts follow through {@link #updateShape}. Opening lets the prisoner out once
-     * the door has swung open ({@link #tick}), so it never walks through the door still swinging.
+     * the door has swung open ({@link #tick}), so it never walks through the door still swinging. The prisoner itself
+     * cannot reach the bolt so quickly: its click passes, it gets out by an attempt ({@code Escape}).
      *
      * @param state  state of the used part
      * @param level  level of the cage
@@ -343,6 +344,9 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
 
         if (result != InteractionResult.PASS || hand != InteractionHand.MAIN_HAND)
             return result;
+
+        if (Cages.isCaged(player) && player.getVehicle().blockPosition().equals(getMainPos(pos, state)))
+            return InteractionResult.PASS;
 
         result = Prisons.toggle(level, pos, player);
 

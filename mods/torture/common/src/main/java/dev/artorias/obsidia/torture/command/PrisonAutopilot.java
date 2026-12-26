@@ -69,13 +69,15 @@ public final class PrisonAutopilot {
 
     /**
      * Moves every prison on autopilot one step on. Called by the loader part at the end of every server tick, only in the
-     * development environment; costs one check while no prison is on autopilot.
+     * development environment, together with {@link EscapeAutopilot}; costs two checks while no prison is on autopilot.
      *
      * @param server the server
      */
     public static void tick(MinecraftServer server) {
         if (!ENTRIES.isEmpty())
             ENTRIES.removeIf(entry -> !step(server, entry));
+
+        EscapeAutopilot.tick(server);
     }
 
     /**

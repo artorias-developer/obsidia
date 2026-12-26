@@ -7,17 +7,17 @@ import dev.artorias.obsidia.core.config.ModConfig;
  */
 public class BurningStakeConfig extends PrisonBreakConfig {
     /**
-     * Lowest allowed {@link #fireDamage}, the fire takes no health.
+     * Lowest allowed {@link #fireDamagePercent}, the fire takes no health.
      */
-    public static final float MIN_FIRE_DAMAGE = 0.0F;
+    public static final float MIN_FIRE_DAMAGE_PERCENT = 0.0F;
     /**
-     * Highest allowed {@link #fireDamage}.
+     * Highest allowed {@link #fireDamagePercent}, one hit kills.
      */
-    public static final float MAX_FIRE_DAMAGE = 100.0F;
+    public static final float MAX_FIRE_DAMAGE_PERCENT = 100.0F;
     /**
-     * Default {@link #fireDamage}, a heart.
+     * Default {@link #fireDamagePercent}, a heart of a player.
      */
-    public static final float DEFAULT_FIRE_DAMAGE = 2.0F;
+    public static final float DEFAULT_FIRE_DAMAGE_PERCENT = 10.0F;
     /**
      * Lowest allowed {@link #igniteDelay}, the prisoner catches fire right after the stake is lit.
      */
@@ -32,9 +32,10 @@ public class BurningStakeConfig extends PrisonBreakConfig {
     public static final float DEFAULT_IGNITE_DELAY = 3.0F;
 
     /**
-     * Damage of fire to the prisoner each second and to whoever stands in the fire, in health points.
+     * Damage of fire to the prisoner each second and to whoever stands in the fire, in percent of their
+     * maximum health.
      */
-    public float fireDamage = DEFAULT_FIRE_DAMAGE;
+    public float fireDamagePercent = DEFAULT_FIRE_DAMAGE_PERCENT;
     /**
      * Seconds from lighting the stake until the fire reaches the prisoner.
      */
@@ -52,7 +53,7 @@ public class BurningStakeConfig extends PrisonBreakConfig {
     @Override
     public void validate() {
         super.validate();
-        this.fireDamage = ModConfig.clamp(this.fireDamage, DEFAULT_FIRE_DAMAGE, MIN_FIRE_DAMAGE, MAX_FIRE_DAMAGE);
+        this.fireDamagePercent = ModConfig.clamp(this.fireDamagePercent, DEFAULT_FIRE_DAMAGE_PERCENT, MIN_FIRE_DAMAGE_PERCENT, MAX_FIRE_DAMAGE_PERCENT);
         this.igniteDelay = ModConfig.clamp(this.igniteDelay, DEFAULT_IGNITE_DELAY, MIN_IGNITE_DELAY, MAX_IGNITE_DELAY);
     }
 }

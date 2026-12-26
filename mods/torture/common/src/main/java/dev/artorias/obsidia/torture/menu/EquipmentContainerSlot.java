@@ -38,6 +38,15 @@ public class EquipmentContainerSlot extends Slot {
     }
 
     /**
+     * Returns the equipment slot shown.
+     *
+     * @return the equipment slot
+     */
+    public EquipmentSlot getEquipmentSlot() {
+        return this.slot;
+    }
+
+    /**
      * Armor slots hold one item.
      *
      * @return 1 for armor, otherwise vanilla's stack limit

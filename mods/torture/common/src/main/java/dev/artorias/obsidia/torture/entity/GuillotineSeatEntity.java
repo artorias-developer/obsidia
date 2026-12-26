@@ -4,6 +4,8 @@ import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.block.GuillotineBlade;
 import dev.artorias.obsidia.torture.block.entity.GuillotineBlockEntity;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
+import dev.artorias.obsidia.torture.config.PrisonBreakConfig;
+import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -135,5 +137,15 @@ public class GuillotineSeatEntity extends PrisonSeatEntity {
         }
 
         return bench.add(0.0, BENCH_TOP, 0.0);
+    }
+
+    /**
+     * Returns the settings of this block.
+     *
+     * @return the current settings
+     */
+    @Override
+    public PrisonBreakConfig getSettings() {
+        return TortureConfig.get().guillotine;
     }
 }

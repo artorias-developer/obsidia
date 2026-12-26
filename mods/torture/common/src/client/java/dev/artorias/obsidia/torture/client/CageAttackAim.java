@@ -38,7 +38,19 @@ public final class CageAttackAim {
      * @return a hit of the prisoner, or {@code aimed}
      */
     public static @Nullable HitResult aim(LocalPlayer player, @Nullable HitResult aimed) {
-        if (!(aimed instanceof BlockHitResult block) || aimed.getType() != HitResult.Type.BLOCK || !player.getMainHandItem().is(ModTags.HITS_THROUGH_BARS))
+        return player.getMainHandItem().is(ModTags.HITS_THROUGH_BARS) ? aimThroughBars(player, aimed) : aimed;
+    }
+
+    /**
+     * Returns the living entity inside the aimed cage that the ray of the own player meets behind the bars within the
+     * player's entity reach, otherwise what was found before.
+     *
+     * @param player the own player
+     * @param aimed  what was found before, or {@code null}
+     * @return a hit of the prisoner, or {@code aimed}
+     */
+    static @Nullable HitResult aimThroughBars(LocalPlayer player, @Nullable HitResult aimed) {
+        if (!(aimed instanceof BlockHitResult block) || aimed.getType() != HitResult.Type.BLOCK)
             return aimed;
 
         BlockState state = player.level().getBlockState(block.getBlockPos());

@@ -4,11 +4,10 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 /**
- * State of a shackled entity, attached to it on the server and saved with it ({@code ModAttachments.SHACKLED}): the
- * lock of the shackles it wears. Clients never get it; what they need to know (that the entity is
- * shackled) they read from its attribute modifiers, see {@link Shackles#isShackled}.
+ * Lock of the shackles of an entity saved by a version up to 1.1.1, attached to it ({@code ModAttachments.SHACKLED}). Now
+ * the shackles are the item in the boots slot, see {@link Shackles#onLoad}.
  *
- * @param lock lock of the worn shackles, which only its key opens
+ * @param lock the lock of the shackles
  */
 public record ShackledState(Lock lock) {
     /**

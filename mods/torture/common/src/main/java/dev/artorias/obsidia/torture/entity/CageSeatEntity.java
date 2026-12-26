@@ -1,9 +1,13 @@
 package dev.artorias.obsidia.torture.entity;
 
 import dev.artorias.obsidia.torture.capture.Cages;
+import dev.artorias.obsidia.torture.config.PrisonBreakConfig;
+import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -68,16 +72,6 @@ public class CageSeatEntity extends PrisonSeatEntity {
     }
 
     /**
-     * The prisoner gets out only when the door opens.
-     *
-     * @return always {@code false}
-     */
-    @Override
-    public boolean canLeaveAlone() {
-        return false;
-    }
-
-    /**
      * Places the prisoner in the middle of the floor of the cage.
      *
      * @param passenger the prisoner
@@ -106,5 +100,25 @@ public class CageSeatEntity extends PrisonSeatEntity {
      */
     private Vec3 getFloor() {
         return position().add(0.0, Cages.FLOOR, 0.0);
+    }
+
+    /**
+     * Returns the settings of this block.
+     *
+     * @return the current settings
+     */
+    @Override
+    public PrisonBreakConfig getSettings() {
+        return TortureConfig.get().cage;
+    }
+
+    /**
+     * The prisoner shakes the bars.
+     *
+     * @return the sound of iron
+     */
+    @Override
+    protected SoundEvent getStruggleSound() {
+        return SoundEvents.CHAIN_HIT;
     }
 }
