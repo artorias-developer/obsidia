@@ -1,10 +1,16 @@
 package dev.artorias.obsidia.torture.entity;
 
 import dev.artorias.obsidia.core.api.ModelUnits;
+import dev.artorias.obsidia.torture.block.GallowsBlock;
 import dev.artorias.obsidia.torture.block.entity.GallowsBlockEntity;
+import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
+import dev.artorias.obsidia.torture.config.PrisonBreakConfig;
+import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -35,6 +41,7 @@ public class GallowsSeatEntity extends PrisonSeatEntity {
     private float headFront = -DEFAULT_HALF_WIDTH;
     private float headBack = DEFAULT_HALF_WIDTH;
     private float bodyFront = -DEFAULT_HALF_WIDTH / 2.0F;
+    private boolean handsFree;
 
     /**
      * Creates a seat, also used by the entity type.
@@ -55,16 +62,6 @@ public class GallowsSeatEntity extends PrisonSeatEntity {
      */
     public GallowsSeatEntity(Level level, BlockPos main, Direction facing) {
         super(ModEntities.GALLOWS_SEAT, level, main, facing);
-    }
-
-    /**
-     * Never lets the prisoner off by itself: its neck is in the noose.
-     *
-     * @return always {@code false}
-     */
-    @Override
-    public boolean canLeaveAlone() {
-        return false;
     }
 
     /**
@@ -211,5 +208,54 @@ public class GallowsSeatEntity extends PrisonSeatEntity {
      */
     public float getBodyFront() {
         return this.bodyFront;
+    }
+
+    /**
+     * Notes whether the prisoner, as drawn on this client, has hands that can hold the noose. Client only.
+     *
+     * @param free whether it has, unlike a creeper or a villager with crossed arms
+     */
+    public void setHandsFree(boolean free) {
+        this.handsFree = free;
+    }
+
+    /**
+     * Tells whether the prisoner has hands that can hold the noose, as last drawn on this client.
+     *
+     * @return {@code true} if it has
+     */
+    public boolean hasHandsFree() {
+        return this.handsFree;
+    }
+
+    /**
+     * Returns the settings of this block.
+     *
+     * @return the current settings
+     */
+    @Override
+    public PrisonBreakConfig getSettings() {
+        return TortureConfig.get().gallows;
+    }
+
+    /**
+     * The prisoner works at a rope.
+     *
+     * @return the sound of a rope
+     */
+    @Override
+    protected SoundEvent getStruggleSound() {
+        return SoundEvents.LEASH_KNOT_PLACE;
+    }
+
+    /**
+     * Lets the prisoner get the noose off only while it stands on the stool.
+     *
+     * @param prison block entity of the block
+     * @return {@code true} if it can
+     */
+    @Override
+    public boolean canEscape(PrisonBlockEntity prison) {
+        return !prison.getBlockState().getValue(GallowsBlock.KICKED);
     }
 }

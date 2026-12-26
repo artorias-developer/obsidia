@@ -9,7 +9,8 @@ import dev.artorias.obsidia.torture.capture.ShackledState;
  */
 public final class ModAttachments {
     /**
-     * State of a shackled entity: the lock of its shackles. Server only, saved with the entity.
+     * Shackles of an entity saved by a version up to 1.1.1; only read, to turn them into the worn item
+     * ({@code Shackles.onLoad}).
      */
     public static final EntityAttachment<ShackledState> SHACKLED = ObsidiaTorture.REGISTRAR.entityAttachment("shackled", ShackledState.CODEC);
 

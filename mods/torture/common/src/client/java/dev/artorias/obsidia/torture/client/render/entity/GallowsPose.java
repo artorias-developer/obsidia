@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.block.entity.GallowsBlockEntity;
 import dev.artorias.obsidia.torture.capture.Gallows;
+import dev.artorias.obsidia.torture.capture.Leading;
+import dev.artorias.obsidia.torture.capture.Sacks;
 import dev.artorias.obsidia.torture.entity.GallowsSeatEntity;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -19,8 +21,8 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * Pose of a prisoner held by a gallows: standing straight in its rest pose, the arms along the body and the head
- * looking ahead, as the noose around its neck holds it. Once the stool is kicked away the whole body swings with the
+ * Pose of a prisoner held by a gallows: standing straight in its rest pose, the arms along the body. On the stool it
+ * turns its head and looks down, the noose turning with it ({@link #getHeadTurn}); a hanged one looks ahead. Once the stool is kicked away the whole body swings with the
  * noose around the bottom of the beam ({@link GallowsBlockEntity#getSwing}), every frame and for every entity the same
  * way, so every player sees the same, and a living hanged entity struggles with its legs and arms
  * ({@link #apply}); a four-legged model (the creeper) kicks with its hind legs too, and while it stands on the stool
@@ -54,6 +56,8 @@ public final class GallowsPose {
     private static final float ARM_FLAIL = 12.0F * Mth.DEG_TO_RAD;
     private static final float CROSSED_ARMS = 15.0F * Mth.DEG_TO_RAD;
 
+    private static final float MAX_HEAD_DOWN = 25.0F;
+
     private static final Quaternionf SWING = new Quaternionf();
     private static final Vector3f ANGLES = new Vector3f();
 
@@ -64,8 +68,9 @@ public final class GallowsPose {
     }
 
     /**
-     * Poses the parts of a model for an entity held by a gallows, after vanilla's {@code setupAnim}: the rest pose, the
-     * head looking ahead. A hanged entity that still has strength struggles ({@link GallowsBlockEntity#getStruggle}): the
+     * Poses the parts of a model for an entity held by a gallows, after vanilla's {@code setupAnim}: the rest pose, on
+     * the stool with the head turned to where the entity looks ({@link #getHeadTurn}) and down, never up, where the rope
+     * behind the head is. A hanged entity that still has strength struggles ({@link GallowsBlockEntity#getStruggle}): the
      * legs kick back and forth in turn and spread, the arms twitch up towards the rope and out, in the same bursts as
      * the body sways. The head stays still in the noose.
      *
@@ -84,17 +89,44 @@ public final class GallowsPose {
 
         parts.resetPose();
 
-        if (parts.isFourLegged() && !Gallows.isHanged(entity)) {
-            standOnStool(parts.rightLeg(), true);
-            standOnStool(parts.leftLeg(), true);
-            standOnStool(parts.rightHindLeg(), false);
-            standOnStool(parts.leftHindLeg(), false);
+        if (seat.getPrison() instanceof GallowsBlockEntity gallows) {
+            float standing = gallows.getStanding(partialTick);
+
+            if (parts.isFourLegged()) {
+                standOnStool(parts.rightLeg(), true, standing);
+                standOnStool(parts.leftLeg(), true, standing);
+                standOnStool(parts.rightHindLeg(), false, standing);
+                standOnStool(parts.leftHindLeg(), false, standing);
+            }
+
+            if (parts.head() != null) {
+                float nod = Mth.clamp(Mth.lerp(partialTick, entity.xRotO, entity.getXRot()), 0.0F, MAX_HEAD_DOWN);
+
+                parts.head().xRot = standing * nod * Mth.DEG_TO_RAD;
+                parts.head().yRot = getHeadTurn(gallows, entity, partialTick);
+            }
+
+            struggle(parts, gallows, entity, partialTick);
         }
 
-        if (seat.getPrison() instanceof GallowsBlockEntity gallows)
-            struggle(parts, gallows, entity, partialTick);
-
         PrisonerParts.copyToOuterParts(model);
+    }
+
+    /**
+     * Returns how far the head of an entity held by a gallows is turned from its body, as drawn: as vanilla turns it,
+     * within {@link Leading#MAX_HEAD_TURN}, and back to the front once the stool is kicked away
+     * ({@link GallowsBlockEntity#getStanding}). The renderer of the gallows turns the noose by the same angle, so it
+     * stays tight on the head.
+     *
+     * @param gallows     the gallows
+     * @param entity      the prisoner
+     * @param partialTick fraction of the current tick
+     * @return the turn to the right, in radians
+     */
+    public static float getHeadTurn(GallowsBlockEntity gallows, LivingEntity entity, float partialTick) {
+        float turn = Mth.rotLerp(partialTick, entity.yHeadRotO, entity.yHeadRot) - Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
+
+        return gallows.getStanding(partialTick) * Leading.limitHeadTurn(Mth.wrapDegrees(turn)) * Mth.DEG_TO_RAD;
     }
 
     /**
@@ -136,10 +168,11 @@ public final class GallowsPose {
      *
      * @param leg   the leg, or {@code null}
      * @param front whether it is a front leg
+     * @param share how far it is moved there from its rest pose, 0 to 1
      */
-    private static void standOnStool(@Nullable ModelPart leg, boolean front) {
+    private static void standOnStool(@Nullable ModelPart leg, boolean front, float share) {
         if (leg != null)
-            leg.z = front ? -PrisonerParts.back(leg) : -PrisonerParts.front(leg);
+            leg.z = Mth.lerp(share, leg.z, front ? -PrisonerParts.back(leg) : -PrisonerParts.front(leg));
     }
 
     /**
@@ -172,7 +205,8 @@ public final class GallowsPose {
     /**
      * Notes the head of an entity held by a gallows on its seat, as the model draws it with the renderer's scale: the
      * heights of its bottom and its top above the feet and its extent around them, in the space of the gallows; and
-     * the front of its body (of the head, for a model without one).
+     * the front of its body (of the head, for a model without one). A sack over the head counts as part of it, so the
+     * noose lies on the cloth.
      *
      * @param model  the model
      * @param entity the drawn entity
@@ -189,10 +223,14 @@ public final class GallowsPose {
 
         float[] box = PARTS.computeIfAbsent(head, GallowsPose::measurePart);
         float scale = PrisonerParts.getScale() / PIXELS_PER_BLOCK;
-        float half = Math.max(-box[MIN_X], box[MAX_X]) * scale;
+        boolean sacked = Sacks.isSacked(entity);
+        float gap = sacked ? SackLayer.GAP : 0.0F;
+        float half = (Math.max(-box[MIN_X], box[MAX_X]) + gap) * scale;
 
-        seat.setHead((MODEL_ORIGIN - box[MAX_Y]) * scale, (MODEL_ORIGIN - box[MIN_Y]) * scale, -half, half, box[MIN_Z] * scale,
-                box[MAX_Z] * scale);
+        seat.setHead((MODEL_ORIGIN - box[MAX_Y]) * scale, (MODEL_ORIGIN - box[MIN_Y] + (sacked ? SackLayer.TOP_GAP : 0.0F)) * scale, -half, half,
+                (box[MIN_Z] - gap) * scale, (box[MAX_Z] + gap) * scale);
+
+        seat.setHandsFree(parts.rightArm() != null && parts.rightArm().visible);
 
         ModelPart body = parts.body();
 

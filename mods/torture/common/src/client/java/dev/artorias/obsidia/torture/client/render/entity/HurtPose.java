@@ -1,6 +1,6 @@
 package dev.artorias.obsidia.torture.client.render.entity;
 
-import dev.artorias.obsidia.torture.capture.Gallows;
+import dev.artorias.obsidia.torture.block.entity.GallowsBlockEntity;
 import dev.artorias.obsidia.torture.entity.BurningStakeSeatEntity;
 import dev.artorias.obsidia.torture.entity.CageSeatEntity;
 import dev.artorias.obsidia.torture.entity.GallowsSeatEntity;
@@ -73,7 +73,7 @@ public final class HurtPose {
     }
 
     /**
-     * Moves the parts of a hurt held entity by its flinch.
+     * Moves the parts of a hurt held entity by its flinch, which fades out as an entity on a gallows starts to hang.
      *
      * @param model       the model
      * @param entity      the drawn entity
@@ -86,14 +86,31 @@ public final class HurtPose {
 
         Flinch flinch = getFlinch(entity.getVehicle());
 
-        if (flinch == null || flinch == GALLOWS && Gallows.isHanged(entity) || flinch == BURNING_STAKE && isBurnt(entity))
+        if (flinch == null || flinch == BURNING_STAKE && isBurnt(entity))
             return;
+
+        if (entity.getVehicle() instanceof GallowsSeatEntity seat && seat.getPrison() instanceof GallowsBlockEntity gallows)
+            sign *= gallows.getStanding(partialTick);
 
         PrisonerParts parts = PrisonerParts.of(model);
 
-        if (parts == null)
+        if (parts == null || sign == 0.0F)
             return;
 
+        flinch(parts, flinch, entity, partialTick, sign);
+        PrisonerParts.copyToOuterParts(model);
+    }
+
+    /**
+     * Turns the parts of a hurt entity by its flinch.
+     *
+     * @param parts       the parts of the model
+     * @param flinch      the turns of the device
+     * @param entity      the drawn entity
+     * @param partialTick fraction of the current tick
+     * @param sign        share of the flinch, negative to take it off
+     */
+    private static void flinch(PrisonerParts parts, Flinch flinch, LivingEntity entity, float partialTick, float sign) {
         float time = 1.0F - Mth.clamp((entity.hurtTime - partialTick) / entity.hurtDuration, 0.0F, 1.0F);
         boolean right = (entity.getId() & 1) == 0;
         float side = right ? 1.0F : -1.0F;
@@ -132,7 +149,6 @@ public final class HurtPose {
         turn(parts.rightHindLeg(), (right ? flinch.otherLeg() : flinch.kickLeg()) * legs, 0.0F, 0.0F);
         turn(parts.leftHindLeg(), (right ? flinch.kickLeg() : flinch.otherLeg()) * legs, 0.0F, 0.0F);
         turn(parts.crossedArms(), flinch.crossedArms() * arms, 0.0F, 0.0F);
-        PrisonerParts.copyToOuterParts(model);
     }
 
     /**

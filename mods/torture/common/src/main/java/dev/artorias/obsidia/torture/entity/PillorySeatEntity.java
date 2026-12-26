@@ -2,6 +2,8 @@ package dev.artorias.obsidia.torture.entity;
 
 import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.capture.Pillories;
+import dev.artorias.obsidia.torture.config.PrisonBreakConfig;
+import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -100,5 +102,25 @@ public class PillorySeatEntity extends PrisonSeatEntity {
      */
     private Vec3 getMiddle() {
         return position().add(getRight().scale(SIDE));
+    }
+
+    /**
+     * Keeps the prisoner from its own items: its hands are locked in the boards.
+     *
+     * @return always {@code true}
+     */
+    @Override
+    public boolean tiesHands() {
+        return true;
+    }
+
+    /**
+     * Returns the settings of this block.
+     *
+     * @return the current settings
+     */
+    @Override
+    public PrisonBreakConfig getSettings() {
+        return TortureConfig.get().pillory;
     }
 }

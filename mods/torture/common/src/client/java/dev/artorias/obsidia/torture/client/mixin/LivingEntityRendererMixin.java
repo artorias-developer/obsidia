@@ -10,11 +10,13 @@ import dev.artorias.obsidia.torture.capture.Guillotines;
 import dev.artorias.obsidia.torture.capture.Leading;
 import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.client.render.entity.BurningStakePose;
+import dev.artorias.obsidia.torture.client.render.entity.EscapePose;
 import dev.artorias.obsidia.torture.client.render.entity.GallowsPose;
 import dev.artorias.obsidia.torture.client.render.entity.GuillotinePose;
 import dev.artorias.obsidia.torture.client.render.entity.HurtPose;
 import dev.artorias.obsidia.torture.client.render.entity.PilloryPose;
 import dev.artorias.obsidia.torture.client.render.entity.PrisonerParts;
+import dev.artorias.obsidia.torture.client.render.entity.SackLayer;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -35,7 +37,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * held by a guillotine on its bench ({@link GuillotinePose}) and stands one held by a gallows straight, swinging on the
  * rope ({@link GallowsPose}), and ties one held by a burning stake to its post ({@link BurningStakePose}, writhing
  * while it burns). A hurt prisoner of any of them or of a cage flinches ({@link HurtPose}), at the stake not at the hits
- * of the fire.
+ * of the fire. The head under a sack is left out ({@link SackLayer#hideHead}).
  */
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin {
@@ -169,7 +171,8 @@ public abstract class LivingEntityRendererMixin {
      * Bends the model of an entity held by a pillory into the boards, lays the one held by a guillotine on its bench or
      * stands the one held by a gallows straight and notes its head for the noose or ties the one held by a burning stake
      * to its post, after vanilla and the model posed it;
-     * then a hurt one held by any of them or by a cage flinches. Other entities cost two field reads and a type check.
+     * then one getting out alone strains ({@link EscapePose}), a hurt one held by any of them or by a cage flinches, and the head under a sack is hidden. Other entities cost
+     * two field reads, a type check and a look at the head slot.
      *
      * @param entity       the drawn entity
      * @param yaw          unused
@@ -191,13 +194,16 @@ public abstract class LivingEntityRendererMixin {
             BurningStakePose.apply(this.model, entity, partialTick);
         }
 
+        EscapePose.apply(this.model, entity, partialTick);
+        EscapePose.turnToDoor(poseStack, entity, partialTick);
         HurtPose.apply(this.model, entity, partialTick);
+        SackLayer.hideHead(this.model, entity);
     }
 
     /**
      * Gives the model its rest pose back after an entity held by a pillory, a guillotine, a gallows or a burning stake was
      * drawn with it,
-     * and takes the flinch off a hurt caged one.
+     * takes the flinch off a hurt caged one and shows the head hidden under a sack again.
      *
      * @param entity       the drawn entity
      * @param yaw          unused
@@ -214,6 +220,8 @@ public abstract class LivingEntityRendererMixin {
         GallowsPose.restore(this.model, entity);
         BurningStakePose.restore(this.model, entity);
         HurtPose.restore(this.model, entity, partialTick);
+        EscapePose.restore(this.model, entity, partialTick);
+        SackLayer.restoreHead(this.model, entity);
     }
 
     /**

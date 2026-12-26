@@ -6,6 +6,8 @@ import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.block.GallowsBlock;
 import dev.artorias.obsidia.torture.block.entity.GallowsBlockEntity;
+import dev.artorias.obsidia.torture.client.render.entity.EscapePose;
+import dev.artorias.obsidia.torture.client.render.entity.GallowsPose;
 import dev.artorias.obsidia.torture.entity.GallowsSeatEntity;
 import java.util.List;
 import mod.azure.azurelib.common.cache.object.GeoCube;
@@ -188,14 +190,15 @@ public class GallowsRenderer extends AzBlockEntityRenderer<GallowsBlockEntity> {
         }
 
         /**
-         * Draws the noose of a hanged prisoner fitted to its head instead of its modelled cubes; every other bone is
+         * Draws the noose of a hanged prisoner fitted to its head, turned with it around the neck
+         * ({@link GallowsPose#getHeadTurn}), instead of its modelled cubes; every other bone is
          * drawn by AzureLib.
          *
          * @param poseStack     pose stack of the bone, the one of the context
          * @param bone          bone whose cubes are drawn next
          * @param bufferSource  buffer source of the pass, unused
          * @param buffer        vertex consumer of the pass, unused
-         * @param partialTick   fraction of the current tick, unused
+         * @param partialTick   fraction of the current tick
          * @param packedLight   packed light of the gallows, unused
          * @param packedOverlay packed overlay of the gallows, unused
          * @param colour        tint of the gallows, unused
@@ -210,7 +213,13 @@ public class GallowsRenderer extends AzBlockEntityRenderer<GallowsBlockEntity> {
             if (bone != this.noose || seat == null || context == null || bone.isHidden() || bone.getCubes().size() <= KNOT_CUBE)
                 return false;
 
-            renderFittedNoose(context, bone.getCubes().get(ROPE_CUBE), bone.getCubes().get(KNOT_CUBE), seat);
+            poseStack.pushPose();
+
+            if (seat.getFirstPassenger() instanceof LivingEntity prisoner)
+                poseStack.mulPose(this.turn.rotationY(-GallowsPose.getHeadTurn(context.animatable(), prisoner, partialTick)));
+
+            renderFittedNoose(context, bone.getCubes().get(ROPE_CUBE), bone.getCubes().get(KNOT_CUBE), seat, EscapePose.getNoosePull(seat, partialTick) * PIXEL);
+            poseStack.popPose();
             return true;
         }
 
@@ -229,9 +238,10 @@ public class GallowsRenderer extends AzBlockEntityRenderer<GallowsBlockEntity> {
          * @param rope    the rope cube of the noose
          * @param knot    the knot cube of the noose
          * @param seat    seat of the hanged prisoner
+         * @param pull    how far the prisoner pulls the front rope off its neck, in blocks
          */
         private void renderFittedNoose(AzRendererPipelineContext<Long, GallowsBlockEntity> context, GeoCube rope, GeoCube knot,
-                                       GallowsSeatEntity seat) {
+                                       GallowsSeatEntity seat, float pull) {
             float neck = STOOL_TOP + seat.getNeck();
             float middle = neck + ROPE / 2.0F;
             float half = Math.max(-seat.getHeadLeft(), seat.getHeadRight()) + CLEARANCE;
@@ -239,7 +249,7 @@ public class GallowsRenderer extends AzBlockEntityRenderer<GallowsBlockEntity> {
             float outerHalf = half + ROPE;
             float outerBack = back + ROPE;
             float chin = neck - ROPE / 2.0F;
-            float frontRope = seat.getBodyFront() - CLEARANCE - ROPE / 2.0F;
+            float frontRope = seat.getBodyFront() - CLEARANCE - ROPE / 2.0F - pull;
             float backRope = back + ROPE / 2.0F;
             float sideRope = half + ROPE / 2.0F;
 

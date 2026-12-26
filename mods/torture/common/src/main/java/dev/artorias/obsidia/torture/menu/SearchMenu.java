@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.torture.menu;
 
 import dev.artorias.obsidia.torture.capture.Shackles;
+import dev.artorias.obsidia.torture.registry.ModItems;
 import dev.artorias.obsidia.torture.registry.ModMenus;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -15,10 +16,10 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Menu of searching a shackled entity: its items in the upper part, laid out by {@link Layout}, and the searcher's
+ * Menu of searching a shackled entity or one held in a prison block ({@link Shackles#isCaptive}): its items in the upper part, laid out by {@link Layout}, and the searcher's
  * inventory below, like a chest. Items can be taken and put in both ways; the server works on the entity's live items
  * and vanilla syncs the slots, the client only has an empty copy of the right size. The server closes it when the
- * entity is gone, no longer shackled or out of the searcher's reach ({@link #stillValid}, vanilla asks every tick
+ * entity is gone, no longer a captive or out of the searcher's reach ({@link #stillValid}, vanilla asks every tick
  * while it is open).
  */
 public class SearchMenu extends AbstractContainerMenu {
@@ -117,7 +118,40 @@ public class SearchMenu extends AbstractContainerMenu {
     }
 
     /**
-     * Keeps the menu open while the searched entity is alive, shackled and within the searcher's reach for entities
+     * Returns the searched entity.
+     *
+     * @return the entity, or {@code null} on the client
+     */
+    public @Nullable LivingEntity getEntity() {
+        return this.entity;
+    }
+
+    /**
+     * Tells whether a slot of a search menu holds the boots of the searched entity. The same on both sides.
+     *
+     * @param slot the slot
+     * @return {@code true} for the boots slot
+     */
+    public static boolean isBootsSlot(Slot slot) {
+        return slot instanceof EquipmentContainerSlot equipment && equipment.getEquipmentSlot() == EquipmentSlot.FEET;
+    }
+
+    /**
+     * Tells whether the searched entity wears shackles, from its boots slot. The same on both sides.
+     *
+     * @return {@code true} if they are there
+     */
+    public boolean hasShackles() {
+        for (Slot slot : this.slots) {
+            if (isBootsSlot(slot))
+                return slot.getItem().is(ModItems.SHACKLES);
+        }
+
+        return false;
+    }
+
+    /**
+     * Keeps the menu open while the searched entity is alive, a captive and within the searcher's reach for entities
      * plus a margin like vanilla's containers. Always true on the client, which never closes it itself.
      *
      * @param player the searcher
@@ -125,7 +159,7 @@ public class SearchMenu extends AbstractContainerMenu {
      */
     @Override
     public boolean stillValid(Player player) {
-        return this.entity == null || this.entity.isAlive() && Shackles.isShackled(this.entity)
+        return this.entity == null || this.entity.isAlive() && Shackles.isCaptive(this.entity)
                 && player.canInteractWithEntity(this.entity, REACH_MARGIN);
     }
 
