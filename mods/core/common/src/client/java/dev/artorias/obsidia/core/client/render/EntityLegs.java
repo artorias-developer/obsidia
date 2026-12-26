@@ -11,6 +11,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ArmorItem;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -132,10 +133,10 @@ public final class EntityLegs {
      * Returns how far something around a lower leg has to stay off it, so armor does not cover it.
      *
      * @param entity the entity
-     * @return {@link #BOOTS_GAP} with boots, {@link #LEGGINGS_GAP} with leggings only, otherwise 0
+     * @return {@link #BOOTS_GAP} with drawn boots (armor, no other item in their slot), {@link #LEGGINGS_GAP} with leggings only, otherwise 0
      */
     public static float armorGap(LivingEntity entity) {
-        if (!entity.getItemBySlot(EquipmentSlot.FEET).isEmpty())
+        if (entity.getItemBySlot(EquipmentSlot.FEET).getItem() instanceof ArmorItem)
             return BOOTS_GAP;
 
         return entity.getItemBySlot(EquipmentSlot.LEGS).isEmpty() ? 0.0F : LEGGINGS_GAP;
