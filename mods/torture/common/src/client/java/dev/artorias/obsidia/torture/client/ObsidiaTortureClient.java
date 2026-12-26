@@ -13,11 +13,9 @@ import dev.artorias.obsidia.torture.client.screen.LockNameScreen;
 import dev.artorias.obsidia.torture.client.screen.LockpickScreen;
 import dev.artorias.obsidia.torture.client.screen.SearchScreen;
 import dev.artorias.obsidia.torture.item.KeyItem;
-import dev.artorias.obsidia.torture.network.c2s.ImprisonPayload;
 import dev.artorias.obsidia.torture.network.c2s.SeatPrisonerPayload;
 import dev.artorias.obsidia.torture.network.s2c.PrisonHardnessPayload;
 import dev.artorias.obsidia.torture.network.s2c.LockpickResultPayload;
-import dev.artorias.obsidia.torture.registry.ModItems;
 import dev.artorias.obsidia.torture.registry.ModMenus;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -46,15 +44,15 @@ public final class ObsidiaTortureClient {
     }
 
     /**
-     * Gives the key what opens {@link LockNameScreen}, the prison blocks and the vehicles what confirms on a wheel
-     * ({@link ActionWheelScreen}) and lockpicking
+     * Gives the key what opens {@link LockNameScreen}, the prison blocks what releases the use key, the vehicles what confirms on a
+     * wheel ({@link ActionWheelScreen}) and lockpicking
      * what opens {@link LockpickScreen} and passes it the server's answers, receives the break hardness of the prison blocks from a remote server, gives them what plays their sounds later and
      * gives the search menus their screen ({@link SearchScreen}), registers the key mappings and loads the motion of the whip.
      * Called once by the loader part of the mod.
      */
     public static void init() {
         KeyItem.setLockNameScreen(payload -> Minecraft.getInstance().setScreen(new LockNameScreen(payload)));
-        Prisons.setShacklesQuestion(ObsidiaTortureClient::askShackles);
+        Prisons.setClickEnder(() -> Minecraft.getInstance().options.keyUse.setDown(false));
         Seats.setSeatQuestion(ObsidiaTortureClient::askSeat);
         Lockpicking.setScreen(() -> Minecraft.getInstance().setScreen(new LockpickScreen()));
         ObsidiaClientPlatform.INSTANCE.registerClientReceiver(LockpickResultPayload.TYPE, ObsidiaTortureClient::receiveLockpickResult);
@@ -65,29 +63,6 @@ public final class ObsidiaTortureClient {
         PrisonBlockEntity.setDelayedSound(ObsidiaTortureClient::playDelayed);
         ModKeyMappings.init();
         WhipRenderer.init();
-    }
-
-    /**
-     * Asks on a wheel whether the prisoner keeps its shackles when it goes into a prison block; either choice goes to
-     * the server, which checks everything again. The wheel closes once the block is gone or out of reach.
-     *
-     * @param pos position of the clicked block
-     */
-    private static void askShackles(BlockPos pos) {
-        Minecraft minecraft = Minecraft.getInstance();
-
-        if (minecraft.player == null || minecraft.level == null)
-            return;
-
-        Component title = minecraft.level.getBlockState(pos).getBlock().getName();
-        List<WheelOption> options = List.of(
-                new WheelOption(Component.translatable("screen.obsidia_torture.keep_shackles"), new ItemStack(ModItems.SHACKLES),
-                        () -> ObsidiaClientPlatform.INSTANCE.sendToServer(new ImprisonPayload(pos, false))),
-                new WheelOption(Component.translatable("screen.obsidia_torture.remove_shackles"), new ItemStack(ModItems.KEY),
-                        () -> ObsidiaClientPlatform.INSTANCE.sendToServer(new ImprisonPayload(pos, true))));
-
-        minecraft.setScreen(new ActionWheelScreen(title, options,
-                () -> Prisons.getPrison(minecraft.level, pos) != null && minecraft.player.canInteractWithBlock(pos, REACH_MARGIN)));
     }
 
     /**
@@ -150,7 +125,11 @@ public final class ObsidiaTortureClient {
      * @param payload the answer
      */
     private static void receiveLockpickResult(LockpickResultPayload payload) {
-        if (Minecraft.getInstance().screen instanceof LockpickScreen screen)
+        Minecraft minecraft = Minecraft.getInstance();
+
+        if (payload.getResult() == LockpickResultPayload.Result.STARTED)
+            minecraft.setScreen(new LockpickScreen());
+        else if (minecraft.screen instanceof LockpickScreen screen)
             screen.onResult(payload);
     }
 }

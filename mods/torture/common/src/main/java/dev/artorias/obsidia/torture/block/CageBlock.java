@@ -377,7 +377,8 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
     /**
      * Opens or closes the door, unless the cage is locked ({@link Prisons#toggle}); the other parts follow through
      * {@link #updateShape}. Opening lets the prisoner out once the door has swung open ({@link #tick}), so it never
-     * walks through the door still swinging.
+     * walks through the door still swinging. The prisoner itself cannot reach the bolt so quickly: its click passes, it
+     * gets out by an attempt ({@code Escape}).
      *
      * @param state  state of the used part
      * @param level  level of the cage
@@ -388,6 +389,9 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
      */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (Cages.isCaged(player) && player.getVehicle().blockPosition().equals(getMainPos(pos, state)))
+            return InteractionResult.PASS;
+
         InteractionResult result = Prisons.toggle(level, pos, player);
 
         if (!level.isClientSide && result.consumesAction() && !state.getValue(OPEN))

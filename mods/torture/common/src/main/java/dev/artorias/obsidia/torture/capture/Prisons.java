@@ -2,6 +2,7 @@ package dev.artorias.obsidia.torture.capture;
 
 import dev.artorias.obsidia.core.api.LockedPassengers;
 import dev.artorias.obsidia.core.api.ObsidiaNetworking;
+import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.block.PrisonBlock;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.config.PrisonBreakConfig;
@@ -15,8 +16,10 @@ import dev.artorias.obsidia.torture.registry.ModDataComponents;
 import dev.artorias.obsidia.torture.registry.ModItems;
 import dev.artorias.obsidia.torture.registry.ModTags;
 import java.util.List;
-import java.util.function.Consumer;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -25,7 +28,12 @@ import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.EnderpearlItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ProjectileItem;
+import net.minecraft.world.item.ProjectileWeaponItem;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -41,7 +49,7 @@ import org.jetbrains.annotations.Nullable;
  * Rules shared by the blocks that hold a prisoner ({@link PrisonBlock}: the cage, see {@link Cages}, the pillory,
  * see {@link Pillories}, the guillotine, see {@link Guillotines}, the gallows, see {@link Gallows}, and the burning stake, see
  * {@link BurningStakes}): a captor leading a prisoner the block can hold
- * ({@link PrisonBlock#getPrisoners}: {@link ModTags#IMPRISONABLE}, for the cage {@link ModTags#CAGEABLE}) puts it in with a right click and is asked about its shackles, an empty key binds an
+ * ({@link PrisonBlock#getPrisoners}: {@link ModTags#IMPRISONABLE}, for the cage {@link ModTags#CAGEABLE}) puts it in with a right click, its shackles staying on, an empty key binds an
  * unbound block with a lock, the key of its lock locks and unlocks it, a locked one does not open, and players break it
  * with the hardness of the settings for an empty or an occupied block, which every client gets from the server once
  * when joining. Every block holds its prisoner on an invisible seat ({@link PrisonSeatEntity}): in the pillory, the
@@ -59,7 +67,7 @@ public final class Prisons {
     private static final int CORRECT_TOOL_DIVISOR = 30;
     private static final int WRONG_TOOL_DIVISOR = 100;
 
-    private static Consumer<BlockPos> shacklesQuestion = pos -> {
+    private static Runnable clickEnder = () -> {
     };
 
     /**
@@ -87,17 +95,27 @@ public final class Prisons {
     }
 
     /**
-     * Tells whether a passenger is held on a seat it cannot leave by itself: the seat never lets it
-     * ({@link PrisonSeatEntity#canLeaveAlone}), it is shackled or the block is locked. Told from synced state on every
-     * side.
+     * Tells whether an entity cannot choose, move or drop its own items, since a pillory or a burning stake holds its hands
+     * themselves ({@link PrisonSeatEntity#tiesHands}). What it already has in the hands stays there, so a totem in them
+     * still works. The same in creative mode. Told from synced state on every side.
      *
-     * @param passenger the passenger
+     * @param entity the player or mob
+     * @return {@code true} if its items are out of its reach
+     */
+    public static boolean isTied(Entity entity) {
+        return entity.getVehicle() instanceof PrisonSeatEntity seat && seat.tiesHands();
+    }
+
+    /**
+     * Tells whether a passenger is on a seat vanilla's sneaking must not let it off: every seat of a prison block, which
+     * it leaves alone only by an attempt that takes time ({@link Escape}).
+     *
+     * @param passenger the passenger, unused
      * @param vehicle   the entity it rides
-     * @return {@code true} if it cannot get out
+     * @return {@code true} on such a seat
      */
     private static boolean isLockedIn(Entity passenger, Entity vehicle) {
-        return vehicle instanceof PrisonSeatEntity seat && (!seat.canLeaveAlone()
-                || passenger instanceof LivingEntity prisoner && Shackles.isShackled(prisoner) || getLockedMessage(vehicle) != null);
+        return vehicle instanceof PrisonSeatEntity;
     }
 
     /**
@@ -115,7 +133,29 @@ public final class Prisons {
     }
 
     /**
-     * Refuses a click of a player held on a seat on a block, an item or an entity, on both sides. Called by the loader
+     * Tells whether a player may not hit, break or place anything: it sits in a prison block, the cage included. The same
+     * in creative mode. Told from synced state on every side.
+     *
+     * @param player the player
+     * @return {@code true} if it does none of it
+     */
+    public static boolean isConfined(Player player) {
+        return player.getVehicle() instanceof PrisonSeatEntity && !player.isSpectator();
+    }
+
+    /**
+     * Refuses to let a player in a prison block start breaking a block, on both sides ({@link #isConfined}). Called by
+     * the loader part from the attack event.
+     *
+     * @param player the player
+     * @return failure for such a player, otherwise passed
+     */
+    public static InteractionResult onBlockAttacked(Player player) {
+        return isConfined(player) ? InteractionResult.FAIL : InteractionResult.PASS;
+    }
+
+    /**
+     * Refuses a right click of a player held on a seat on a block, on both sides. Called by the loader
      * part from the interaction events.
      *
      * @param player the clicking player
@@ -123,6 +163,67 @@ public final class Prisons {
      */
     public static InteractionResult onHandsUsed(Player player) {
         return isHeld(player) && !player.isSpectator() ? InteractionResult.FAIL : InteractionResult.PASS;
+    }
+
+    /**
+     * Tells whether an entity can neither eat nor drink: its hands are tied ({@link #isTied}) or it hangs on a gallows,
+     * the noose closing its throat; on the stool it still can. Told from synced state on every side; an entity on no seat
+     * costs two field reads and type checks.
+     *
+     * @param entity the player or mob
+     * @return {@code true} if it cannot get anything down
+     */
+    public static boolean cannotSwallow(Entity entity) {
+        return isTied(entity) || Gallows.isHanged(entity);
+    }
+
+    /**
+     * Refuses the use of an item by a player held on a seat, on both sides, except eating and drinking where it can
+     * ({@link #cannotSwallow}) and throwing where its hands are free ({@link #isTied}). In a
+     * cage only shooting and buckets are refused. Called by the loader part from the item
+     * event.
+     *
+     * @param player the player
+     * @param hand   hand with the item
+     * @return failure for a refused use, otherwise passed
+     */
+    public static InteractionResult onItemUsed(Player player, InteractionHand hand) {
+        if (!isConfined(player))
+            return InteractionResult.PASS;
+
+        ItemStack stack = player.getItemInHand(hand);
+        UseAnim use = stack.getUseAnimation();
+
+        if (!isHeld(player))
+            return isShotOrPoured(stack, use) ? InteractionResult.FAIL : InteractionResult.PASS;
+
+        boolean allowed = isThrown(stack, use) ? !isTied(player) : (use == UseAnim.EAT || use == UseAnim.DRINK) && !cannotSwallow(player);
+
+        return allowed ? InteractionResult.PASS : InteractionResult.FAIL;
+    }
+
+    /**
+     * Tells whether an item is a bow, a crossbow, a trident or the like, or a bucket for fluids. Milk is none.
+     *
+     * @param stack the item
+     * @param use   its use animation
+     * @return {@code true} if a prisoner in a cage may not use it
+     */
+    private static boolean isShotOrPoured(ItemStack stack, UseAnim use) {
+        return use == UseAnim.BOW || use == UseAnim.CROSSBOW || use == UseAnim.SPEAR
+                || stack.getItem() instanceof ProjectileWeaponItem || stack.getItem() instanceof BucketItem;
+    }
+
+    /**
+     * Tells whether an item is thrown by a single click, like a pearl, a splash potion or a snowball. Tridents, which are
+     * aimed first, are not. Splash potions have the use animation of drinking, so this is asked before it.
+     *
+     * @param stack the item
+     * @param use   its use animation
+     * @return {@code true} if it is thrown at once
+     */
+    private static boolean isThrown(ItemStack stack, UseAnim use) {
+        return use != UseAnim.SPEAR && (stack.getItem() instanceof ProjectileItem || stack.getItem() instanceof EnderpearlItem);
     }
 
     /**
@@ -168,6 +269,12 @@ public final class Prisons {
         prisoner.setXRot(0.0F);
         prisoner.setYHeadRot(seat.getYRot());
         prisoner.startRiding(seat, true);
+
+        if (prisoner instanceof Player player)
+            Escape.showHint(seat, player);
+        else
+            seat.getEscape().roll(seat);
+
         return true;
     }
 
@@ -228,20 +335,27 @@ public final class Prisons {
     }
 
     /**
-     * Sets what asks the captor whether to take the shackles off before the prisoner goes in. Called by the client
-     * initializer, because common code cannot reference client screens; on a dedicated server nothing is set.
+     * Sets what ends a click that puts a prisoner in or takes a sack off, so that a button still held down
+     * does not click again (on the gallows that would kick the stool away, and what came off into the hand would go back on). Called by the client initializer; on a dedicated server nothing is
+     * set.
      *
-     * @param question opens the question on the client, given the position of the clicked block
+     * @param ender releases the use key on the client
      */
-    public static void setShacklesQuestion(Consumer<BlockPos> question) {
-        shacklesQuestion = question;
+    public static void setClickEnder(Runnable ender) {
+        clickEnder = ender;
     }
 
     /**
-     * Handles a captor's click that would put the led prisoner into the block at a position. Both sides decide the same
-     * from synced state; when the prisoner can go in, the client asks whether to take the shackles off
-     * ({@code ImprisonPayload} carries the answer) and the server waits for it, otherwise the server tells the captor
-     * why it cannot.
+     * Ends the running click on the client, so that a button still held down does not click again.
+     */
+    static void endClick() {
+        clickEnder.run();
+    }
+
+    /**
+     * Handles a captor's click that puts the led prisoner into the block at a position, with its shackles on. Both sides
+     * decide the same from synced state; the server puts the prisoner in and swings the captor's arm for everyone, or tells
+     * the captor why it cannot, the client only ends the click ({@link #setClickEnder}).
      *
      * @param captor   the captor
      * @param pos      position of any part of the block
@@ -252,10 +366,22 @@ public final class Prisons {
     public static InteractionResult onPrisonClick(Player captor, BlockPos pos, LivingEntity prisoner) {
         InteractionResult check = check(captor, pos, prisoner);
 
-        if (check == InteractionResult.SUCCESS && captor.level().isClientSide)
-            shacklesQuestion.accept(pos.immutable());
+        if (check != InteractionResult.SUCCESS)
+            return check;
 
-        return check == InteractionResult.SUCCESS ? InteractionResult.CONSUME : check;
+        if (!(captor.level() instanceof ServerLevel level)) {
+            endClick();
+            return InteractionResult.CONSUME;
+        }
+
+        PrisonBlockEntity prison = getPrison(level, pos);
+
+        if (prison != null && prison.getBlockState().getBlock() instanceof PrisonBlock block) {
+            block.imprison(level, prison, captor, prisoner);
+            captor.swing(InteractionHand.MAIN_HAND, true);
+        }
+
+        return InteractionResult.CONSUME;
     }
 
     /**
@@ -302,11 +428,11 @@ public final class Prisons {
 
     /**
      * Handles a right click on a prison block with something in the hand, or with nothing, before it opens or closes. A
-     * captor leading a prisoner starts putting it in ({@link #onPrisonClick}); a lockpick starts picking a locked block
+     * captor leading a prisoner puts it in ({@link #onPrisonClick}); a lockpick starts picking a locked block
      * for any player, the one inside a cage too ({@link Lockpicking}); on a block with a lock
      * ({@link PrisonBlock#isLockable}) an empty key starts binding an unbound block (the client opens the screen for the
      * name and the server waits for it); the key of its lock locks or unlocks it, closing an open one; any other bound
-     * key fails with a message. Both sides decide the same from synced state;
+     * key, and an empty one on a locked block, fails with a message. Both sides decide the same from synced state;
      * only the server changes it, and vanilla swings the arm for everyone on success.
      *
      * @param stack  item in the hand
@@ -363,13 +489,13 @@ public final class Prisons {
             return ItemInteractionResult.CONSUME;
         }
 
-        if (key == null)
+        if (key == null && !prison.isLocked())
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
         if (prison.isMoving())
             return ItemInteractionResult.CONSUME;
 
-        if (lock == null || !key.id().equals(lock.id())) {
+        if (key == null || lock == null || !key.id().equals(lock.id())) {
             if (!level.isClientSide)
                 Shackles.fail(player, "wrong_key");
 
@@ -384,9 +510,24 @@ public final class Prisons {
                 setOpen(level, prison, player, false);
 
             prison.setLocked(!prison.isLocked());
+            showLock(prison, player);
         }
 
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * Tells a player in green on the action bar whether its key has just locked or unlocked a block. The names of the
+     * messages are the id of the block with {@code _locked} or {@code _unlocked}.
+     *
+     * @param prison block entity of the block
+     * @param player the player
+     */
+    private static void showLock(PrisonBlockEntity prison, Player player) {
+        String block = BuiltInRegistries.BLOCK.getKey(prison.getBlockState().getBlock()).getPath();
+        String message = "message." + ObsidiaTorture.MOD_ID + "." + block + (prison.isLocked() ? "_locked" : "_unlocked");
+
+        player.displayClientMessage(Component.translatable(message).withStyle(ChatFormatting.GREEN), true);
     }
 
     /**

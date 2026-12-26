@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "R": {
+      "item": "obsidia_core:rope"
+    },
+    "W": {
+      "tag": "minecraft:wool"
+    }
+  },
+  "pattern": [
+    "W",
+    "R"
+  ],
+  "result": {
+    "count": 1,
+    "id": "obsidia_torture:sack"
+  }
+}

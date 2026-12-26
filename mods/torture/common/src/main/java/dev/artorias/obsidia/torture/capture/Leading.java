@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
  * (the captor), standing {@link #LEAD_DISTANCE} in front of them, slightly to the right, and facing the same way, as if
  * pushed ahead with the right hand; only the prisoner's head turns, up to {@link #MAX_HEAD_TURN}. Another click, on
  * the prisoner or on nothing that uses it, lets go.
- * Nothing is stored or synced besides vanilla's passenger list and the shackles' attribute modifiers, so every
+ * Nothing is stored or synced besides vanilla's passenger list and the worn shackles, so every
  * client derives the pose (the prisoner walking, the captor's right arm reaching forward) from them, also a client that comes
  * into range later, and nothing survives leaving the game: the prisoner is let go when either of them leaves or dies.
  * A led prisoner cannot get off by sneaking ({@link LockedPassengers}).

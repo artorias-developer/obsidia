@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -22,7 +23,7 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Picking a lock with a lockpick: a shackled player picks their own shackles, any player picks a locked prison block
+ * Picking a lock with a lockpick: a shackled player picks their own shackles, a searcher those of a prisoner (both also by clicking them in the inventory, {@link WornShackles}), any player picks a locked prison block
  * (a cage, also from inside, a pillory or a guillotine) in reach. The minigame runs on the picker's screen, but only the server knows the right angle of the pick, chosen at
  * random for each attempt to pick: the client sends a turn at an angle, the server answers how far the lock turns there
  * (fully within {@link #TOLERANCE} degrees of the right angle, less and less up to {@link #FALLOFF} beyond), and the
@@ -61,6 +62,7 @@ public final class Lockpicking {
 
     private static final int MILLIS_PER_TICK = 50;
     private static final double REACH_MARGIN = 1.0;
+    private static final double WEARER_REACH_MARGIN = 4.0;
     private static final float TURN_VOLUME = 0.6F;
     private static final float TURN_PITCH = 1.6F;
     private static final float BREAK_VOLUME = 0.8F;
@@ -101,7 +103,24 @@ public final class Lockpicking {
             return;
         }
 
-        SESSIONS.put(player.getUUID(), new Session(hand, player.level().dimension(), lock, player.getRandom().nextFloat() * MAX_ANGLE));
+        SESSIONS.put(player.getUUID(), new Session(hand, player.level().dimension(), lock, lock == null ? player : null,
+                player.getRandom().nextFloat() * MAX_ANGLE));
+    }
+
+    /**
+     * Starts picking worn shackles clicked on a prisoner or in an inventory, which it closes. Runs on the
+     * server, which has the client open the screen.
+     *
+     * @param player the picker, carrying a lockpick
+     * @param hand   hand holding the lockpick, or {@code null} to take lockpicks from the whole inventory
+     * @param wearer the shackled entity, may be the picker
+     */
+    static void startOnShackles(ServerPlayer player, @Nullable InteractionHand hand, LivingEntity wearer) {
+        if (hand == null)
+            player.closeContainer();
+
+        SESSIONS.put(player.getUUID(), new Session(hand, player.level().dimension(), null, wearer, player.getRandom().nextFloat() * MAX_ANGLE));
+        send(player, LockpickResultPayload.Result.STARTED, 0.0F);
     }
 
     /**
@@ -132,7 +151,7 @@ public final class Lockpicking {
         session.turnStart = player.level().getGameTime();
         session.reach = getReach(Mth.clamp(angle, 0.0F, MAX_ANGLE), session.right);
         send(player, LockpickResultPayload.Result.REACH, session.reach);
-        player.swing(session.hand, true);
+        player.swing(session.hand == null ? InteractionHand.MAIN_HAND : session.hand, true);
         playSound(player, SoundEvents.CHAIN_STEP, TURN_VOLUME, TURN_PITCH);
     }
 
@@ -188,7 +207,8 @@ public final class Lockpicking {
 
     /**
      * Returns the picker's session if the lock can still be picked: the picker is alive, not held by a pillory or a
-     * guillotine and holds a lockpick in the session's hand, and is still shackled, or is still in the dimension of the
+     * guillotine and has a lockpick ({@link #getPick}), and the shackles are still worn, within reach of a picker who is not
+     * shackled if they are not their own, or the picker is still in the dimension of the
      * prison block, which is still locked and in reach. Otherwise ends it and closes the screen.
      *
      * @param player the picker
@@ -202,11 +222,11 @@ public final class Lockpicking {
             return null;
         }
 
-        boolean valid = player.isAlive() && !Prisons.isHeld(player) && player.getItemInHand(session.hand).is(ModItems.LOCKPICK);
+        boolean valid = player.isAlive() && !Prisons.isHeld(player) && !getPick(player, session).isEmpty();
 
-        if (valid && session.lock == null) {
-            valid = Shackles.isShackled(player);
-        } else if (valid && player.level().dimension() == session.dimension) {
+        if (valid && session.wearer != null) {
+            valid = canPick(player, session.wearer);
+        } else if (valid && session.lock != null && player.level().dimension() == session.dimension) {
             PrisonBlockEntity prison = Prisons.getPrison(player.level(), session.lock);
 
             valid = prison != null && prison.isLocked() && player.canInteractWithBlock(session.lock, REACH_MARGIN);
@@ -223,6 +243,46 @@ public final class Lockpicking {
     }
 
     /**
+     * Tells whether a player can still pick the shackles of an entity.
+     *
+     * @param player the picker
+     * @param wearer the shackled entity
+     * @return {@code true} for the own shackles, or those of an entity in reach while the picker wears none
+     */
+    private static boolean canPick(ServerPlayer player, LivingEntity wearer) {
+        if (!Shackles.isShackled(wearer))
+            return false;
+
+        return wearer == player || wearer.isAlive() && wearer.level() == player.level() && !Shackles.isShackled(player)
+                && player.canInteractWithEntity(wearer, WEARER_REACH_MARGIN);
+    }
+
+    /**
+     * Returns the lockpicks in use: those in the session's hand, or the first ones in the inventory if the picking started
+     * there.
+     *
+     * @param player  the picker
+     * @param session the session
+     * @return the stack, or empty if there are none
+     */
+    private static ItemStack getPick(ServerPlayer player, Session session) {
+        if (session.hand != null) {
+            ItemStack held = player.getItemInHand(session.hand);
+
+            return held.is(ModItems.LOCKPICK) ? held : ItemStack.EMPTY;
+        }
+
+        Inventory inventory = player.getInventory();
+
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            if (inventory.getItem(slot).is(ModItems.LOCKPICK))
+                return inventory.getItem(slot);
+        }
+
+        return ItemStack.EMPTY;
+    }
+
+    /**
      * Opens the picked lock: the shackles come off and go to the picker still bound, or the prison block is unlocked.
      *
      * @param player  the picker
@@ -231,9 +291,9 @@ public final class Lockpicking {
     private static void open(ServerPlayer player, Session session) {
         SESSIONS.remove(player.getUUID());
 
-        if (session.lock == null) {
-            Shackles.releaseByPick(player);
-        } else {
+        if (session.wearer != null) {
+            Shackles.releaseTo(player, session.wearer);
+        } else if (session.lock != null) {
             PrisonBlockEntity prison = Prisons.getPrison(player.level(), session.lock);
 
             if (prison != null)
@@ -245,20 +305,20 @@ public final class Lockpicking {
     }
 
     /**
-     * Breaks the pick in the session's hand; picking goes on with the next one in that stack, or with another stack
-     * of the inventory, which moves to the hand.
+     * Breaks the pick in use; picking goes on with the next one in that stack, or with another stack of the inventory, which
+     * moves to the session's hand, if it has one.
      *
      * @param player  the picker
      * @param session the session
      */
     private static void breakPick(ServerPlayer player, Session session) {
-        ItemStack stack = player.getItemInHand(session.hand);
+        ItemStack stack = getPick(player, session);
 
         stack.shrink(1);
         session.wear = 0;
         playSound(player, SoundEvents.ITEM_BREAK, BREAK_VOLUME, BREAK_PITCH);
 
-        if (stack.is(ModItems.LOCKPICK) || refillHand(player, session.hand)) {
+        if (!getPick(player, session).isEmpty() || session.hand != null && refillHand(player, session.hand)) {
             send(player, LockpickResultPayload.Result.BROKE, 0.0F);
         } else {
             SESSIONS.remove(player.getUUID());
@@ -314,9 +374,10 @@ public final class Lockpicking {
      * Picking of one player.
      */
     private static final class Session {
-        private final InteractionHand hand;
+        private final @Nullable InteractionHand hand;
         private final ResourceKey<Level> dimension;
         private final @Nullable BlockPos lock;
+        private final @Nullable LivingEntity wearer;
         private final float right;
         private long turnStart = -1;
         private float reach;
@@ -325,15 +386,18 @@ public final class Lockpicking {
         /**
          * Creates a session.
          *
-         * @param hand      hand holding the lockpick
+         * @param hand      hand holding the lockpick, or {@code null} to take lockpicks from the inventory
          * @param dimension dimension the picking started in, where the picked prison block stands
-         * @param lock      position of the clicked part of the picked prison block, or {@code null} for the picker's shackles
+         * @param lock      position of the clicked part of the picked prison block, or {@code null} for shackles
+         * @param wearer    wearer of the picked shackles, or {@code null} for a prison block
          * @param right     the right angle of the pick
          */
-        private Session(InteractionHand hand, ResourceKey<Level> dimension, @Nullable BlockPos lock, float right) {
+        private Session(@Nullable InteractionHand hand, ResourceKey<Level> dimension, @Nullable BlockPos lock,
+                        @Nullable LivingEntity wearer, float right) {
             this.hand = hand;
             this.dimension = dimension;
             this.lock = lock;
+            this.wearer = wearer;
             this.right = right;
         }
     }

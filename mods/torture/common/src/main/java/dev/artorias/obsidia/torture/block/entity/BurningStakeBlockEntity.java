@@ -31,10 +31,12 @@ public class BurningStakeBlockEntity extends PrisonBlockEntity {
     private static final String FIRE_FROM_KEY = "fire_from";
     private static final String LIGHTER_KEY = "lighter";
     private static final String GROW_TICKS_KEY = "grow_ticks";
+    private static final String BURNING_KEY = "burning";
 
     private long fireChangedAt = Long.MIN_VALUE;
     private float fireFrom;
     private int growTicks;
+    private boolean burning;
     private @Nullable UUID lighter;
     private @Nullable BurningStakeSeatEntity seat;
 
@@ -106,14 +108,27 @@ public class BurningStakeBlockEntity extends PrisonBlockEntity {
     }
 
     /**
-     * Tells whether the fire has reached the prisoner: the stake burns and its fire has grown to the full size, which
-     * takes the ignite delay ({@link #setGrowTicks}). The same on every side.
+     * Tells whether the fire hurts the prisoner now, as the server last noted ({@link #setBurning}): the stake burns, the
+     * fire has reached the prisoner and nothing protects it. The same on every side.
      *
-     * @param partialTick fraction of the current tick
-     * @return {@code true} once the prisoner burns
+     * @return {@code true} while the prisoner burns
      */
-    public boolean reachesPrisoner(float partialTick) {
-        return isLit() && getFire(true, partialTick) >= 1.0F;
+    public boolean isBurning() {
+        return this.burning && isLit();
+    }
+
+    /**
+     * Notes on the server whether the fire hurts the prisoner; only a change is saved and sent to everyone who sees the
+     * stake, since clients know neither the effects nor the game rules that protect somebody.
+     *
+     * @param burning whether the prisoner burns
+     */
+    public void setBurning(boolean burning) {
+        if (this.burning == burning)
+            return;
+
+        this.burning = burning;
+        update();
     }
 
     /**
@@ -198,7 +213,8 @@ public class BurningStakeBlockEntity extends PrisonBlockEntity {
     }
 
     /**
-     * Saves the time and the size of the fire at its last change, the ticks it grows and who lit it.
+     * Saves the time and the size of the fire at its last change, the ticks it grows, whether the prisoner burns and
+     * who lit it.
      *
      * @param tag        tag to write to
      * @param registries registry access
@@ -213,14 +229,15 @@ public class BurningStakeBlockEntity extends PrisonBlockEntity {
         }
 
         tag.putInt(GROW_TICKS_KEY, this.growTicks);
+        tag.putBoolean(BURNING_KEY, this.burning);
 
         if (this.lighter != null)
             tag.putUUID(LIGHTER_KEY, this.lighter);
     }
 
     /**
-     * Reads the time and the size of the fire at its last change, the ticks it grows and, from the save only, who lit
-     * it.
+     * Reads the time and the size of the fire at its last change, the ticks it grows, whether the prisoner burns and,
+     * from the save only, who lit it.
      *
      * @param tag        tag to read from
      * @param registries registry access
@@ -231,11 +248,12 @@ public class BurningStakeBlockEntity extends PrisonBlockEntity {
         this.fireChangedAt = tag.contains(FIRE_CHANGED_AT_KEY) ? tag.getLong(FIRE_CHANGED_AT_KEY) : Long.MIN_VALUE;
         this.fireFrom = tag.getFloat(FIRE_FROM_KEY);
         this.growTicks = tag.getInt(GROW_TICKS_KEY);
+        this.burning = tag.getBoolean(BURNING_KEY);
         this.lighter = tag.hasUUID(LIGHTER_KEY) ? tag.getUUID(LIGHTER_KEY) : null;
     }
 
     /**
-     * Sends the time and the size of the fire and the ticks it grows with the chunk, but not who lit it.
+     * Sends the time and the size of the fire, the ticks it grows and whether the prisoner burns with the chunk, but not who lit it.
      *
      * @param registries registry access
      * @return the synced data of the block

@@ -15,7 +15,7 @@ import net.minecraft.world.item.Items;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Data generator provider of the mod's crafting recipes: the shackles, the key, the lockpick, the whip, the cage, the pillory, the guillotine, the gallows and
+ * Data generator provider of the mod's crafting recipes: the shackles, the key, the lockpick, the whip, the sack, the cage, the pillory, the guillotine, the gallows and
  * the burning stake.
  */
 public class ModRecipeProvider extends FabricRecipeProvider {
@@ -31,10 +31,11 @@ public class ModRecipeProvider extends FabricRecipeProvider {
 
     /**
      * Generates the recipes and their recipe book unlock advancements. All but the cage, the pillory, the guillotine and the gallows are a single column, from top
-     * to bottom: the shackles (a counted recipe) an iron ring (a core crafting part) as the cuff, a chain and two iron
-     * ingots as the ball; the key an iron ingot as the bow and two iron nuggets as the shaft and the bit; the lockpick
+     * to bottom: the shackles (a counted recipe) two iron ingots as the ball, a chain and an iron ring (a core
+     * crafting part) as the cuff; the key an iron ingot as the bow and two iron nuggets as the shaft and the bit; the lockpick
      * an iron nugget as the pick and a stick as the grip; the whip two ropes (a core crafting part) as the lash and a
      * stick. The shackles and the key come out empty, without a lock.
+     * The sack is a block of wool over a rope that ties it.
      * The cage is a counted recipe: a row of iron ingots as the roof, an iron door between two stacks of iron bars and a
      * row of planks as the floor; the pillory a row of planks as the boards, an iron ingot on each side as the hinge and the
      * hasp and two logs as the posts; the guillotine an iron block as the blade between two columns of logs as the posts, a
@@ -48,9 +49,9 @@ public class ModRecipeProvider extends FabricRecipeProvider {
     @Override
     public void buildRecipes(RecipeOutput output) {
         CountedShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.SHACKLES)
-                .pattern("R")
-                .pattern("C")
                 .pattern("I")
+                .pattern("C")
+                .pattern("R")
                 .define('I', Items.IRON_INGOT, 2)
                 .define('C', Items.CHAIN)
                 .define('R', CoreItems.IRON_RING)
@@ -80,6 +81,14 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .pattern("S")
                 .define('R', CoreItems.ROPE)
                 .define('S', Items.STICK)
+                .unlockedBy(getHasName(CoreItems.ROPE), has(CoreItems.ROPE))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.SACK)
+                .pattern("W")
+                .pattern("R")
+                .define('W', ItemTags.WOOL)
+                .define('R', CoreItems.ROPE)
                 .unlockedBy(getHasName(CoreItems.ROPE), has(CoreItems.ROPE))
                 .save(output);
 

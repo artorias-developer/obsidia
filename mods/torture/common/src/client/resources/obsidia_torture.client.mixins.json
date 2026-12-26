@@ -4,7 +4,11 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "CapeLayerMixin",
+    "CreativeModeInventoryScreenMixin",
+    "CustomHeadLayerMixin",
     "ElytraLayerMixin",
+    "GameRendererMixin",
+    "GuiMixin",
     "HumanoidModelMixin",
     "ItemInHandLayerMixin",
     "ItemInHandRendererMixin",
@@ -13,6 +17,7 @@
     "LivingEntityRendererMixin",
     "LocalPlayerMixin",
     "MinecraftMixin",
+    "MouseHandlerMixin",
     "RenderLayerMixin"
   ],
   "injectors": {

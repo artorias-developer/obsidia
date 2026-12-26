@@ -20,12 +20,12 @@
     }
   },
   "pattern": [
-    "R",
+    "I",
     "C",
-    "I"
+    "R"
   ],
   "result": {
     "count": 1,
-    "id": "obsidia_torture:shackles"
+    "id": "obsidia_torture:ball_and_chain"
   }
 }

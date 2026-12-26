@@ -16,13 +16,17 @@ public final class ModTags {
      */
     public static final TagKey<EntityType<?>> IMPRISONABLE = ObsidiaTorture.REGISTRAR.entityTypeTag("imprisonable");
     /**
-     * Entities a captor can put into a cage: everything of {@link #IMPRISONABLE} and the small animals shackles fit
-     * (wolves, foxes, cats, ocelots, chickens), which fit inside and need no pose there, being drawn standing.
+     * Entities a captor can put into a cage: everything of {@link #IMPRISONABLE} and whatever a data pack
+     * adds. Its prisoners need no pose, being drawn standing.
      */
     public static final TagKey<EntityType<?>> CAGEABLE = ObsidiaTorture.REGISTRAR.entityTypeTag("cageable");
     /**
+     * Entities a sack can be put over the head of: the humanoids and creepers shackles fit, players included.
+     */
+    public static final TagKey<EntityType<?>> SACKABLE = ObsidiaTorture.REGISTRAR.entityTypeTag("sackable");
+    /**
      * Entities shackles can be put on: humanoids (players, zombies, skeletons, piglins, illagers, villagers, witches,
-     * endermen), creepers, small animals (wolves, foxes, cats, ocelots, chickens) and whatever a data pack adds.
+     * endermen), creepers and whatever a data pack adds; no animals.
      */
     public static final TagKey<EntityType<?>> SHACKLEABLE = ObsidiaTorture.REGISTRAR.entityTypeTag("shackleable");
     /**

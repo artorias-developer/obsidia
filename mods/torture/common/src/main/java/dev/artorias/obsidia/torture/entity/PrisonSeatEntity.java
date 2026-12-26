@@ -1,17 +1,25 @@
 package dev.artorias.obsidia.torture.entity;
 
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
+import dev.artorias.obsidia.torture.capture.Escape;
 import dev.artorias.obsidia.torture.capture.Leading;
 import dev.artorias.obsidia.torture.capture.Prisons;
+import dev.artorias.obsidia.torture.config.PrisonBreakConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
@@ -24,11 +32,25 @@ import org.jetbrains.annotations.Nullable;
  * holds the prisoner in place, tells every client and saves it: a mob with the chunk, a player with their own data, so
  * leaving the game does not free them. It faces like its block, places the rider where the block holds it and keeps its
  * body turned to the front. It exists only while somebody rides it; the server does nothing for it per tick but a look at
- * its passengers. The rules around it are in {@link Prisons}.
+ * its passengers and at the sneak key of a player ({@link Escape}). The rules around it are in {@link Prisons}.
  */
 public abstract class PrisonSeatEntity extends Entity {
-    private static final float STRENGTH_TICKS = 10.0F;
+    /**
+     * Length of one heave of a prisoner getting out alone, in ticks; its moves and sounds repeat with it.
+     */
+    public static final int HEAVE_TICKS = 40;
 
+    private static final EntityDataAccessor<Long> STRUGGLE_START = SynchedEntityData.defineId(PrisonSeatEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Integer> STRUGGLE_TICKS = SynchedEntityData.defineId(PrisonSeatEntity.class, EntityDataSerializers.INT);
+    private static final float STRENGTH_TICKS = 10.0F;
+    private static final float STRUGGLE_EASE_TICKS = 6.0F;
+    private static final int PULL_TICK = 3;
+    private static final int JERK_TICK = 15;
+    private static final float STRUGGLE_VOLUME = 0.6F;
+
+    private final Escape escape = new Escape();
+    private float struggle;
+    private double struggleTime;
     private float strength = -1.0F;
     private double strengthTime;
 
@@ -82,13 +104,30 @@ public abstract class PrisonSeatEntity extends Entity {
     }
 
     /**
-     * Tells whether the prisoner may get off by itself (sneaking) while the block is not locked and it wears no
-     * shackles.
+     * Tells whether a player can get out by itself ({@link Escape}) in the present state of the block, beyond being
+     * unlocked.
      *
-     * @return {@code true} by default
+     * @param prison block entity of the block
+     * @return by default whether the block can hold a prisoner now
      */
-    public boolean canLeaveAlone() {
-        return true;
+    public boolean canEscape(PrisonBlockEntity prison) {
+        return canHold(prison);
+    }
+
+    /**
+     * Returns the settings of the block of the seat, read on the server.
+     *
+     * @return the current settings
+     */
+    public abstract PrisonBreakConfig getSettings();
+
+    /**
+     * Returns the sound clients play again and again while the prisoner tries to get out.
+     *
+     * @return wood by default
+     */
+    protected SoundEvent getStruggleSound() {
+        return SoundEvents.WOOD_HIT;
     }
 
     /**
@@ -98,6 +137,16 @@ public abstract class PrisonSeatEntity extends Entity {
      */
     public boolean bindsHands() {
         return true;
+    }
+
+    /**
+     * Tells whether the prisoner's hands are locked or tied up themselves, so it cannot even choose, move or drop its own
+     * items ({@link Prisons#isTied}).
+     *
+     * @return {@code false} by default
+     */
+    public boolean tiesHands() {
+        return false;
     }
 
     /**
@@ -130,13 +179,22 @@ public abstract class PrisonSeatEntity extends Entity {
 
     /**
      * Checks once after the seat appears or is loaded that its block still holds the prisoner, and removes a seat nobody
-     * rides any more ({@link Prisons#onLeft}). Vanilla's entity tick (fire, water, portals) is left out, and clients do
-     * nothing.
+     * rides any more ({@link Prisons#onLeft}); a player on it may try to get out ({@link Escape}). Vanilla's entity tick
+     * (fire, water, portals) is left out, and clients only play the sounds of such an attempt.
      */
     @Override
     public void tick() {
-        if (level().isClientSide)
+        if (level().isClientSide) {
+            if (isStruggling())
+                playStruggle();
+
             return;
+        }
+
+        if (getFirstPassenger() instanceof Player player)
+            this.escape.tick(this, player);
+        else if (getFirstPassenger() instanceof Mob mob)
+            this.escape.tickMob(this, mob);
 
         if (this.tickCount <= 1 && !Prisons.isValid(this))
             ejectPassengers();
@@ -252,30 +310,130 @@ public abstract class PrisonSeatEntity extends Entity {
     }
 
     /**
-     * The seat has no synced data of its own.
+     * Plays the sound of the attempt to get out twice per heave, as the prisoner starts to pull and in the middle of it, at
+     * the same moments and pitches on every client, told from its start.
+     */
+    private void playStruggle() {
+        long ticks = level().getGameTime() - this.entityData.get(STRUGGLE_START);
+
+        long heave = ticks % HEAVE_TICKS;
+
+        if (heave == PULL_TICK || heave == JERK_TICK)
+            level().playLocalSound(getX(), getY() + 1.0, getZ(), getStruggleSound(), SoundSource.BLOCKS, STRUGGLE_VOLUME,
+                    0.75F + ticks / HEAVE_TICKS % 3L * 0.1F + (heave == JERK_TICK ? 0.1F : 0.0F), false);
+    }
+
+    /**
+     * Returns the attempts of the prisoner to get out alone. Only used on the server.
      *
-     * @param builder unused
+     * @return the attempts of this seat
+     */
+    public Escape getEscape() {
+        return this.escape;
+    }
+
+    /**
+     * Starts or ends an attempt of the prisoner to get out, sent to every client. Called on the server.
+     *
+     * @param ticks length of the attempt, 0 to end the running one
+     */
+    public void setStruggle(int ticks) {
+        if (ticks > 0)
+            this.entityData.set(STRUGGLE_START, level().getGameTime());
+
+        this.entityData.set(STRUGGLE_TICKS, ticks);
+    }
+
+    /**
+     * Returns the time since the last attempt started, going on after its end, so the moves ease out without a jump.
+     *
+     * @param partialTick fraction of the current tick
+     * @return the time in ticks, never negative
+     */
+    public float getStruggleTicks(float partialTick) {
+        return Math.max(0.0F, level().getGameTime() - this.entityData.get(STRUGGLE_START) + partialTick);
+    }
+
+    /**
+     * Tells whether the prisoner is trying to get out, on every side.
+     *
+     * @return {@code true} during an attempt
+     */
+    public boolean isStruggling() {
+        return this.entityData.get(STRUGGLE_TICKS) > 0;
+    }
+
+    /**
+     * Tells whether the running attempt has lasted long enough.
+     *
+     * @return {@code true} once its time is over
+     */
+    public boolean isStruggleOver() {
+        return getStruggleProgress(0.0F) >= 1.0F;
+    }
+
+    /**
+     * Returns how far the running attempt is.
+     *
+     * @param partialTick fraction of the current tick
+     * @return the share, 0 to 1, 0 without an attempt
+     */
+    public float getStruggleProgress(float partialTick) {
+        int ticks = this.entityData.get(STRUGGLE_TICKS);
+
+        return ticks <= 0 ? 0.0F : Mth.clamp((level().getGameTime() - this.entityData.get(STRUGGLE_START) + partialTick) / ticks, 0.0F, 1.0F);
+    }
+
+    /**
+     * Returns how strongly the prisoner is drawn struggling: it eases in and out around an attempt, so no pose jumps.
+     * Further calls in the same frame return the same value. Client only.
+     *
+     * @param partialTick fraction of the current tick
+     * @return the share, 0 to 1
+     */
+    public float getStruggle(float partialTick) {
+        boolean struggling = isStruggling();
+
+        if (!struggling && this.struggle == 0.0F)
+            return 0.0F;
+
+        double time = level().getGameTime() + (double) partialTick;
+        double passed = this.struggle == 0.0F ? Math.min(1.0, time - this.struggleTime) : time - this.struggleTime;
+
+        this.struggle = Mth.approach(this.struggle, struggling ? 1.0F : 0.0F, (float) Math.max(0.0, passed) / STRUGGLE_EASE_TICKS);
+        this.struggleTime = time;
+        return this.struggle * this.struggle * (3.0F - 2.0F * this.struggle);
+    }
+
+    /**
+     * Syncs the running attempt to get out: when it started and how long it lasts.
+     *
+     * @param builder collects the synced data
      */
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(STRUGGLE_START, 0L);
+        builder.define(STRUGGLE_TICKS, 0);
     }
 
     /**
-     * The seat saves nothing but its place and rotation, which vanilla reads.
+     * Reads the wait for the next attempt to get out; vanilla reads the place and rotation.
      *
-     * @param tag unused
+     * @param tag data of the seat
      */
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
+        this.escape.load(tag);
     }
 
     /**
-     * The seat saves nothing but its place and rotation, which vanilla writes.
+     * Saves the wait for the next attempt to get out; vanilla writes the place and rotation.
      *
-     * @param tag unused
+     * @param tag data of the seat
      */
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
+        this.escape.save(this, tag);
     }
 
     /**

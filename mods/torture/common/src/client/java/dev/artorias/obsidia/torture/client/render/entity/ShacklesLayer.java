@@ -40,7 +40,7 @@ import java.util.List;
  * chain, so it is dragged along by every step; a sitting entity holds it on its lap, where it does not stick out of a
  * boat or minecart, on an entity lying face down on a guillotine it hangs straight down from the foot, and on one hanged
  * on a gallows it hangs plumb down from the cuff however the body swings; on one standing on the stool of a gallows it
- * hangs down just behind the back edge of the stool; on one tied to a burning stake it lies on the step beside the foot, a little in front of it,
+ * hangs down just behind the back edge of the stool; on one tied to a burning stake it lies on the log at the side of the pyre, a little in front of the foot,
  * the post being behind. Everything follows from the pose of the model in this frame, so every player sees the same. A model
  * whose legs cannot be found, an invisible entity and entities drawn by other renderers (e.g. GeckoLib ones) show no
  * shackles. An entity without shackles costs one attribute lookup per frame.
@@ -90,7 +90,8 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
     private static final float SAME_SIDE = 0.5F;
     private static final float STOOL_HALF_DEPTH = 3.5F;
     private static final float BENCH_HALF_WIDTH = 5.25F;
-    private static final float STAKE_FORWARD = 0.4F;
+    private static final float STAKE_LOG_SIDE = 9.5F;
+    private static final float STAKE_LOG_DROP = 2.0F;
     private static final Vector3f CHAIN_AXIS = new Vector3f(0.0F, 0.0F, 1.0F);
     private static final Quaternionf ROTATION = new Quaternionf();
     private static final Vector3f ANCHOR = new Vector3f();
@@ -213,7 +214,7 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
      * an entity lying face down, so the chain leaves it downwards. A four-legged entity lying face down keeps its feet
      * on the bench, so the chain leaves the outer side of the cuff and the ball hangs beside the bench. On a hanged
      * entity the ball hangs plumb down. At a burning stake the chain leaves the outer side of the cuff and the ball lies
-     * beside the foot.
+     * on the log beside the step.
      *
      * @param poseStack pose stack in model pixels
      * @param buffer    vertex buffer
@@ -328,17 +329,21 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
     }
 
     /**
-     * Puts into {@link #BALL} the ball of an entity tied to a burning stake: on the step at the outer side of the foot,
-     * a little in front of it ({@link #STAKE_FORWARD} of the reach), since the post stands behind the feet; measured from
-     * {@link #ANCHOR} on the outer side of the cuff at the length of the chain.
+     * Puts into {@link #BALL} the ball of an entity tied to a burning stake: on the middle of the upper log at the side
+     * of the pyre, lower than the narrow step under the feet, with the rest of the chain forwards, since the post stands
+     * behind the feet; measured from {@link #ANCHOR} on the outer side of the cuff at the length of the chain. The log,
+     * measured in the pixels of the world, is brought to the pixels of the model by the scale the renderer draws the
+     * entity with.
      *
      * @param ground y of the step under the feet
      */
     private static void lieBesideStake(float ground) {
-        float down = Mth.clamp(ground - BALL_RADIUS - ANCHOR.y, -BALL_DISTANCE, BALL_DISTANCE);
+        float scale = PrisonerParts.getScale();
+        float down = Mth.clamp(ground + STAKE_LOG_DROP / scale - BALL_RADIUS - ANCHOR.y, -BALL_DISTANCE, BALL_DISTANCE);
         float reach = Mth.sqrt(BALL_DISTANCE * BALL_DISTANCE - down * down);
+        float side = Mth.clamp(STAKE_LOG_SIDE / scale + ANCHOR.x, 0.0F, reach);
 
-        BALL.set(-reach * Mth.sqrt(1.0F - STAKE_FORWARD * STAKE_FORWARD), down, -reach * STAKE_FORWARD);
+        BALL.set(-side, down, -Mth.sqrt(reach * reach - side * side));
     }
 
     /**
