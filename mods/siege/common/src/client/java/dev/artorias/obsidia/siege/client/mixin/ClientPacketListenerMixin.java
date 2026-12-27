@@ -1,7 +1,10 @@
 package dev.artorias.obsidia.siege.client.mixin;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import dev.artorias.obsidia.siege.client.ObsidiaSiegeClient;
+import dev.artorias.obsidia.siege.client.hud.SiegeWeaponHints;
 import dev.artorias.obsidia.siege.entity.projectile.ThrownPassengerEntity;
+import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import net.minecraft.client.GameNarrator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
@@ -13,7 +16,8 @@ import org.spongepowered.asm.mixin.injection.At;
 
 /**
  * Mixin into the client packet listener that hides the vanilla "press sneak to dismount" hint for a player thrown by a
- * catapult, who cannot get off the {@link ThrownPassengerEntity} in the air.
+ * catapult, who cannot get off the {@link ThrownPassengerEntity} in the air, and its text for one who got on a siege weapon,
+ * where {@link SiegeWeaponHints} names the key unless they are switched off; the narrator still says it there.
  */
 @Mixin(ClientPacketListener.class)
 public abstract class ClientPacketListenerMixin {
@@ -24,7 +28,8 @@ public abstract class ClientPacketListenerMixin {
     }
 
     /**
-     * Skips the dismount hint above the hotbar when the local player has just been put on a carrier.
+     * Skips the dismount hint above the hotbar when the local player has just got on a siege weapon with the hints of the mod on or been put on a
+     * carrier.
      *
      * @param gui     the in-game HUD
      * @param message the dismount hint
@@ -35,8 +40,11 @@ public abstract class ClientPacketListenerMixin {
             method = "handleSetEntityPassengersPacket",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;setOverlayMessage(Lnet/minecraft/network/chat/Component;Z)V")
     )
-    private boolean obsidia$hideThrownDismountHint(Gui gui, Component message, boolean animate) {
-        return !obsidia$isThrown();
+    private boolean obsidia$hideDismountHint(Gui gui, Component message, boolean animate) {
+        Minecraft minecraft = Minecraft.getInstance();
+
+        return !obsidia$isThrown() && !(ObsidiaSiegeClient.CONFIG.get().hints && minecraft.player != null
+                && minecraft.player.getVehicle() instanceof SiegeWeaponEntity);
     }
 
     /**
