@@ -4,9 +4,9 @@ One section per release (`## <version>`, the tag `v<version>`); it becomes the n
 
 ## 2.0.0
 
-- Torture: new mod with the ball and chain, keys, lockpicks, the head sack, the whip, the cage, the pillory, the guillotine, the gallows and the burning stake.
-- Siege: the seats next to the hotbar also show the faces of mobs, the passenger of the ammo seat can no longer turn its head all the way round, a setting for each siege weapon whether it can be broken by hand, siege weapons with someone on them take much longer to break by hand, explosions no longer throw siege weapons into the air, shots of players no longer break or set fire to blocks where they may not build.
-- Core: sub-tabs in the Obsidia creative tab, a separate category for the keys of each mod in the controls menu, one after another.
+- Torture: new mod with the ball and chain, keys, the key ring, lockpicks, the head sack, the whip, the cage, the pillory, the guillotine, the gallows and the burning stake.
+- Siege: hints on the screen showing what each key does, with settings to move them or turn them off, the seats next to the hotbar also show the faces of mobs, the passenger of the ammo seat can no longer turn its head all the way round, a setting for each siege weapon whether it can be broken by hand, siege weapons with someone on them take much longer to break by hand, explosions no longer throw siege weapons into the air, shots of players no longer break or set fire to blocks where they may not build.
+- Core: settings split into client and server ones, messages of Obsidia mods shown above an open inventory instead of behind it, sub-tabs in the Obsidia creative tab, a separate category for the keys of each mod in the controls menu, one after another.
 
 ## 1.1.1
 
