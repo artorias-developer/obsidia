@@ -521,7 +521,7 @@ public class GallowsBlock extends HorizontalDirectionalBlock implements EntityBl
      * @param point the clicked point in the level
      * @return {@code true} if it lies on the stool
      */
-    private static boolean isOnStool(BlockPos main, BlockState state, Vec3 point) {
+    public static boolean isOnStool(BlockPos main, BlockState state, Vec3 point) {
         if (!state.getValue(KICKED))
             return isIn(STANDING_STOOL, main, state, point);
 

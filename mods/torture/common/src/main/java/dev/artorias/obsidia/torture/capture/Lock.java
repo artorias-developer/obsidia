@@ -15,23 +15,25 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Lock of one pair of shackles (later also of one cage) and of the one key bound to it: a random id that the key must
- * match and the name the player gave it when binding. Kept in the item component {@code obsidia_torture:lock} of the
+ * match, the name the player gave it when binding and the difficulty given by the metal of the key. Kept in the item component {@code obsidia_torture:lock} of the
  * bound key and shackles and in the state of a shackled entity; never changed after binding.
  *
  * @param id   random id of the lock, which the key must carry to open it
  * @param name name given when binding, shown in the tooltips
+ * @param difficulty how hard it is to pick
  */
-public record Lock(UUID id, String name) {
+public record Lock(UUID id, String name, LockDifficulty difficulty) {
     /**
      * Longest name of a lock, in characters.
      */
     public static final int MAX_NAME_LENGTH = 32;
     /**
-     * Codec of the lock in saved data (item components, entity state).
+     * Codec of the lock in saved data (item components, entity state). A lock saved without a difficulty is a medium one.
      */
     public static final Codec<Lock> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             UUIDUtil.CODEC.fieldOf("id").forGetter(Lock::id),
-            Codec.STRING.fieldOf("name").forGetter(Lock::name)
+            Codec.STRING.fieldOf("name").forGetter(Lock::name),
+            LockDifficulty.CODEC.optionalFieldOf("difficulty", LockDifficulty.MEDIUM).forGetter(Lock::difficulty)
     ).apply(instance, Lock::new));
     /**
      * Codec of the lock in packets, so clients can show the name in the tooltips.
@@ -39,6 +41,7 @@ public record Lock(UUID id, String name) {
     public static final StreamCodec<ByteBuf, Lock> STREAM_CODEC = StreamCodec.composite(
             UUIDUtil.STREAM_CODEC, Lock::id,
             ByteBufCodecs.STRING_UTF8, Lock::name,
+            LockDifficulty.STREAM_CODEC, Lock::difficulty,
             Lock::new
     );
 
@@ -58,14 +61,17 @@ public record Lock(UUID id, String name) {
     }
 
     /**
-     * Adds the line with the name of the lock to the tooltip of a bound item.
+     * Adds the lines with the name and the difficulty of the lock to the tooltip of a bound item.
      *
-     * @param lock  lock of the item, or {@code null} for an item not bound yet, which gets no line
+     * @param lock  lock of the item, or {@code null} for an item not bound yet, which gets no lines
      * @param lines tooltip lines to add to
      */
     public static void addTooltip(@Nullable Lock lock, List<Component> lines) {
-        if (lock != null)
-            lines.add(Component.translatable(TOOLTIP_KEY, Component.literal(lock.name()).withStyle(ChatFormatting.WHITE))
-                    .withStyle(ChatFormatting.GRAY));
+        if (lock == null)
+            return;
+
+        lines.add(Component.translatable(TOOLTIP_KEY, Component.literal(lock.name()).withStyle(ChatFormatting.WHITE))
+                .withStyle(ChatFormatting.GRAY));
+        lines.add(lock.difficulty().getTooltip());
     }
 }

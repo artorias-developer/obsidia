@@ -7,8 +7,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * Keeps the hands of the own player busy while a pillory or a burning stake holds them, like vanilla does while rowing a boat: no clicks, no
- * swings, and the hands are lowered out of view.
+ * Keeps the hands of the own player busy while a prison block binds them ({@link Prisons#isHeld}, all but the cage), like vanilla
+ * does while rowing a boat: no clicks, no swings, and the hands are lowered out of view.
  */
 @Mixin(LocalPlayer.class)
 public abstract class LocalPlayerMixin {
@@ -19,13 +19,13 @@ public abstract class LocalPlayerMixin {
     }
 
     /**
-     * Answers that the hands of a player with tied hands are busy; on a gallows and in a guillotine they can eat and drink.
+     * Answers that the hands of a held player are busy.
      *
      * @param busy vanilla's answer
-     * @return {@code true} for a player with tied hands, otherwise vanilla's answer
+     * @return {@code true} for a held player, otherwise vanilla's answer
      */
     @ModifyReturnValue(method = "isHandsBusy", at = @At("RETURN"))
     private boolean obsidia$holdHands(boolean busy) {
-        return busy || Prisons.isTied((LocalPlayer) (Object) this);
+        return busy || Prisons.isHeld((LocalPlayer) (Object) this);
     }
 }

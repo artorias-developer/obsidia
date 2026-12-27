@@ -10,6 +10,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Client-to-server packet sent when a player confirms the name of a lock on the screen opened by an empty key held
@@ -55,9 +56,15 @@ public record BindShacklesPayload(String name) implements CustomPacketPayload {
         if (name == null || player.isSpectator() || !KeyItem.canBind(player))
             return;
 
-        Lock lock = new Lock(UUID.randomUUID(), name);
+        ItemStack main = player.getMainHandItem();
+        ItemStack off = player.getOffhandItem();
 
-        player.getMainHandItem().set(ModDataComponents.LOCK, lock);
-        player.getOffhandItem().set(ModDataComponents.LOCK, lock);
+        if (!((KeyItem.isKey(main) ? main : off).getItem() instanceof KeyItem key))
+            return;
+
+        Lock lock = new Lock(UUID.randomUUID(), name, key.getDifficulty());
+
+        main.set(ModDataComponents.LOCK, lock);
+        off.set(ModDataComponents.LOCK, lock);
     }
 }

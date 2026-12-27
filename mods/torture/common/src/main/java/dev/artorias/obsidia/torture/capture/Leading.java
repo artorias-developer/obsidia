@@ -1,7 +1,10 @@
 package dev.artorias.obsidia.torture.capture;
 
 import dev.artorias.obsidia.core.api.LockedPassengers;
+import dev.artorias.obsidia.core.api.PassengerSeatVehicle;
+import dev.artorias.obsidia.torture.entity.PrisonSeatEntity;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -36,6 +39,9 @@ public final class Leading {
      * before the body follows.
      */
     public static final float MAX_HEAD_TURN = 50.0F;
+
+    private static final float LEAD_PITCH = 1.0F;
+    private static final float LET_GO_PITCH = 0.8F;
 
     /**
      * Prevents instantiation; the class only holds static rules.
@@ -76,7 +82,8 @@ public final class Leading {
 
     /**
      * Starts or stops leading a clicked prisoner. Runs on the server; nobody can take a prisoner another player leads,
-     * one in a vehicle is taken out of it ({@link Seats}), also off the seat of a pillory or a guillotine unless that is locked ({@link Prisons}), and a player who rides or carries something else cannot start.
+     * one in a vehicle is taken out of it ({@link Seats}), also off the seat of a pillory or a guillotine unless that is locked ({@link Prisons}). Everyone near hears its chain, unless
+     * the seat it is taken from sounds itself. A player who rides or carries something else cannot start.
      *
      * @param captor   the captor
      * @param hand     hand of the click
@@ -86,17 +93,23 @@ public final class Leading {
     static InteractionResult toggle(Player captor, InteractionHand hand, LivingEntity prisoner) {
         if (prisoner.getVehicle() == captor) {
             prisoner.stopRiding();
+            Shackles.playAt(prisoner, SoundEvents.CHAIN_STEP, LET_GO_PITCH);
         } else {
-            if (prisoner.getVehicle() instanceof Player)
+            Entity vehicle = prisoner.getVehicle();
+
+            if (vehicle instanceof Player)
                 return Shackles.fail(captor, "already_led");
 
-            String locked = Prisons.getLockedMessage(prisoner.getVehicle());
+            String locked = Prisons.getLockedMessage(vehicle);
 
             if (locked != null)
                 return Shackles.fail(captor, locked);
 
             if (captor.isPassenger() || captor.isVehicle() || !prisoner.startRiding(captor, true))
                 return Shackles.fail(captor, "cannot_lead");
+
+            if (!(vehicle instanceof PrisonSeatEntity) && !(vehicle instanceof PassengerSeatVehicle))
+                Shackles.playAt(prisoner, SoundEvents.CHAIN_STEP, LEAD_PITCH);
         }
 
         captor.swing(hand, true);

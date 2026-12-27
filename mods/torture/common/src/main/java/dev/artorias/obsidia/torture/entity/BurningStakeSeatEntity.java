@@ -126,16 +126,6 @@ public class BurningStakeSeatEntity extends PrisonSeatEntity {
     }
 
     /**
-     * Keeps the prisoner from its own items: its hands are tied behind the post.
-     *
-     * @return always {@code true}
-     */
-    @Override
-    public boolean tiesHands() {
-        return true;
-    }
-
-    /**
      * Returns the settings of this block.
      *
      * @return the current settings
@@ -146,13 +136,13 @@ public class BurningStakeSeatEntity extends PrisonSeatEntity {
     }
 
     /**
-     * The prisoner works at a rope.
+     * The prisoner strains against a rope.
      *
-     * @return the sound of a rope
+     * @return the creak of leather, the closest to a rope pulled tight
      */
     @Override
     protected SoundEvent getStruggleSound() {
-        return SoundEvents.LEASH_KNOT_PLACE;
+        return SoundEvents.ARMOR_EQUIP_LEATHER.value();
     }
 
     /**

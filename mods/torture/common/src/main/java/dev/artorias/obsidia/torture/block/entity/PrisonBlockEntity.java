@@ -133,6 +133,16 @@ public abstract class PrisonBlockEntity extends BlockEntity {
     protected abstract void playMoveSounds(Level level, boolean open);
 
     /**
+     * Tells whether the block sounds when it opens or closes, so putting a prisoner in or taking it out needs no sound of
+     * its own then.
+     *
+     * @return {@code true} by default
+     */
+    public boolean hasMoveSounds() {
+        return true;
+    }
+
+    /**
      * Tells whether the block is open.
      *
      * @return {@code true} if its state is open

@@ -5,8 +5,8 @@ import dev.artorias.obsidia.torture.block.PrisonBlock;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.Lock;
 import dev.artorias.obsidia.torture.capture.Prisons;
+import dev.artorias.obsidia.torture.item.KeyItem;
 import dev.artorias.obsidia.torture.registry.ModDataComponents;
-import dev.artorias.obsidia.torture.registry.ModItems;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -62,7 +62,7 @@ public record BindPrisonPayload(BlockPos pos, String name) implements CustomPack
         String name = Lock.toName(payload.name());
         ItemStack key = player.getMainHandItem();
 
-        if (name == null || player.isSpectator() || Prisons.isHeld(player) || !key.is(ModItems.KEY) || key.has(ModDataComponents.LOCK)
+        if (name == null || player.isSpectator() || Prisons.isHeld(player) || !(key.getItem() instanceof KeyItem item) || key.has(ModDataComponents.LOCK)
                 || !player.canInteractWithBlock(payload.pos(), REACH_MARGIN))
             return;
 
@@ -71,7 +71,7 @@ public record BindPrisonPayload(BlockPos pos, String name) implements CustomPack
         if (prison == null || prison.getLock() != null || !(prison.getBlockState().getBlock() instanceof PrisonBlock block) || !block.isLockable())
             return;
 
-        Lock lock = new Lock(UUID.randomUUID(), name);
+        Lock lock = new Lock(UUID.randomUUID(), name, item.getDifficulty());
 
         prison.setLock(lock);
         key.set(ModDataComponents.LOCK, lock);

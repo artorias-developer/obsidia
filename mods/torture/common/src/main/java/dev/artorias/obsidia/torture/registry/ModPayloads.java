@@ -4,7 +4,7 @@ import dev.artorias.obsidia.core.api.ObsidiaNetworking;
 import dev.artorias.obsidia.torture.network.c2s.BindPrisonPayload;
 import dev.artorias.obsidia.torture.network.c2s.BindShacklesPayload;
 import dev.artorias.obsidia.torture.network.c2s.LockpickActionPayload;
-import dev.artorias.obsidia.torture.network.c2s.SeatPrisonerPayload;
+import dev.artorias.obsidia.torture.network.c2s.SearchPrisonerPayload;
 import dev.artorias.obsidia.torture.network.s2c.LockpickResultPayload;
 import dev.artorias.obsidia.torture.network.s2c.PrisonHardnessPayload;
 
@@ -25,7 +25,7 @@ public final class ModPayloads {
     public static void init() {
         ObsidiaNetworking.registerServerbound(BindShacklesPayload.TYPE, BindShacklesPayload.CODEC, BindShacklesPayload::handle);
         ObsidiaNetworking.registerServerbound(BindPrisonPayload.TYPE, BindPrisonPayload.CODEC, BindPrisonPayload::handle);
-        ObsidiaNetworking.registerServerbound(SeatPrisonerPayload.TYPE, SeatPrisonerPayload.CODEC, SeatPrisonerPayload::handle);
+        ObsidiaNetworking.registerServerbound(SearchPrisonerPayload.TYPE, SearchPrisonerPayload.CODEC, SearchPrisonerPayload::handle);
         ObsidiaNetworking.registerServerbound(LockpickActionPayload.TYPE, LockpickActionPayload.CODEC, LockpickActionPayload::handle);
         ObsidiaNetworking.registerClientbound(PrisonHardnessPayload.TYPE, PrisonHardnessPayload.CODEC);
         ObsidiaNetworking.registerClientbound(LockpickResultPayload.TYPE, LockpickResultPayload.CODEC);

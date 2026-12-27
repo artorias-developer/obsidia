@@ -16,8 +16,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Lets a right click on the open door of a cage use the cage. The open door stands in the block in front of the cage,
- * where vanilla's ray never asks the cage for its shape, so the click would go through it. Searched once per click, never
- * per frame; the server gets an ordinary click on the cage and does nothing more.
+ * where vanilla's ray never asks the cage for its shape, so the click would go through it. Searched once per click and once per tick by the
+ * hints, never per frame; the server gets an ordinary click on the cage and does nothing more.
  */
 public final class CageDoorAim {
     /**

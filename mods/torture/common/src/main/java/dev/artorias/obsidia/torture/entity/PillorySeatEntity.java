@@ -105,16 +105,6 @@ public class PillorySeatEntity extends PrisonSeatEntity {
     }
 
     /**
-     * Keeps the prisoner from its own items: its hands are locked in the boards.
-     *
-     * @return always {@code true}
-     */
-    @Override
-    public boolean tiesHands() {
-        return true;
-    }
-
-    /**
      * Returns the settings of this block.
      *
      * @return the current settings

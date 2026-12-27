@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "N": {
+      "item": "minecraft:iron_nugget"
+    },
+    "R": {
+      "item": "obsidia_core:iron_ring"
+    }
+  },
+  "pattern": [
+    "R",
+    "N"
+  ],
+  "result": {
+    "count": 1,
+    "id": "obsidia_torture:key_ring"
+  }
+}

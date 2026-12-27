@@ -1,8 +1,10 @@
 package dev.artorias.obsidia.torture.client.config;
 
+import dev.artorias.obsidia.core.client.config.ConfigMenuScreen;
 import dev.artorias.obsidia.core.client.config.ConfigScreen;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.capture.Shackles;
+import dev.artorias.obsidia.torture.client.ObsidiaTortureClient;
 import dev.artorias.obsidia.torture.config.BurningStakeConfig;
 import dev.artorias.obsidia.torture.config.GallowsConfig;
 import dev.artorias.obsidia.torture.config.PrisonBreakConfig;
@@ -20,6 +22,16 @@ import org.jetbrains.annotations.Nullable;
  * {@link ConfigScreen}.
  */
 public class TortureConfigScreen extends ConfigScreen<TortureConfig> {
+    /**
+     * Creates the first settings screen of the mod, from which this one and the client settings open.
+     *
+     * @param parent screen to return to when it is closed
+     * @return the screen
+     */
+    public static Screen createMenu(@Nullable Screen parent) {
+        return new ConfigMenuScreen(parent, ObsidiaTorture.MOD_ID, ObsidiaTortureClient.CONFIG, TortureConfigScreen::new);
+    }
+
     /**
      * Creates the screen.
      *

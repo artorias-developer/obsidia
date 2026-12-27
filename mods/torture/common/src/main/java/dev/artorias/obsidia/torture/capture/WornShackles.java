@@ -71,7 +71,8 @@ public final class WornShackles {
 
     /**
      * Puts bound shackles of the searcher on the searched prisoner: from the cursor or with a hotbar key on its boots slot,
-     * or with a shift click on them in the searcher's inventory. The rules are those of a click on the prisoner. The client
+     * or with a shift click on them in the searcher's inventory. The rules are those of a click on the prisoner; unbound ones
+     * on the boots slot fail with a message, a shift click moves them like any item. The client
      * does not know the prisoner, so it only leaves the click to the server.
      *
      * @param menu   the search
@@ -93,7 +94,9 @@ public final class WornShackles {
         else if (own && type == ClickType.QUICK_MOVE)
             stack = slot.getItem();
 
-        if (!stack.is(ModItems.SHACKLES) || !stack.has(ModDataComponents.LOCK) || menu.hasShackles())
+        boolean bound = stack.has(ModDataComponents.LOCK);
+
+        if (!stack.is(ModItems.SHACKLES) || !bound && !boots || menu.hasShackles())
             return false;
 
         LivingEntity target = menu.getEntity();
@@ -104,7 +107,11 @@ public final class WornShackles {
         if (!Shackles.canWear(target) || Shackles.isShackled(player))
             return false;
 
-        Shackles.putOn(player, stack, target);
+        if (bound)
+            Shackles.putOn(player, stack, target);
+        else
+            Shackles.fail(player, "not_bound");
+
         return true;
     }
 
@@ -121,18 +128,18 @@ public final class WornShackles {
         Lock lock = Shackles.getLock(wearer);
 
         if (lock == null || Shackles.hasKey(player, lock)) {
-            ItemStack shackles = Shackles.release(wearer);
+            ItemStack shackles = Shackles.open(wearer);
 
             if (type == ClickType.PICKUP && menu.getCarried().isEmpty())
                 menu.setCarried(shackles);
             else
                 player.getInventory().placeItemBackInInventory(shackles);
-        } else if (menu.getCarried().is(ModItems.KEY)) {
-            Shackles.fail(player, "wrong_key");
+        } else if (Shackles.isKeyOrRing(menu.getCarried())) {
+            Shackles.fail(player, Shackles.getWrongKeyMessage(menu.getCarried()));
         } else if (menu.getCarried().is(ModItems.LOCKPICK) || player.getInventory().contains(stack -> stack.is(ModItems.LOCKPICK))) {
             Lockpicking.startOnShackles(player, null, wearer);
         } else {
-            Shackles.fail(player, player.getInventory().contains(stack -> stack.is(ModItems.KEY)) ? "wrong_key" : "no_key");
+            Shackles.fail(player, player.getInventory().contains(Shackles::isKeyOrRing) ? "wrong_key" : "no_key");
         }
     }
 

@@ -26,11 +26,11 @@ import org.jetbrains.annotations.Nullable;
  * Picking a lock with a lockpick: a shackled player picks their own shackles, a searcher those of a prisoner (both also by clicking them in the inventory, {@link WornShackles}), any player picks a locked prison block
  * (a cage, also from inside, a pillory or a guillotine) in reach. The minigame runs on the picker's screen, but only the server knows the right angle of the pick, chosen at
  * random for each attempt to pick: the client sends a turn at an angle, the server answers how far the lock turns there
- * (fully within {@link #TOLERANCE} degrees of the right angle, less and less up to {@link #FALLOFF} beyond), and the
+ * (fully close to the right angle, less and less farther away, both by the {@link LockDifficulty} of the lock), and the
  * client's release of the turn is judged by the server's clock: a full turn held for {@link #TURN_TICKS} opens the lock,
  * a stuck one wears the pick for as long as it is forced. The wear adds up over all turns and breaks the pick at
  * {@link #STRAIN_TICKS}; the next one is taken from anywhere in the inventory and the right angle stays. Packets flow
- * only during picking, one per press and release; nothing runs per tick. Everyone near sees the picker's arm swing at each turn and hears the turn, the
+ * only during picking, one per press and release; nothing runs per tick. Everyone near sees the picker's arm swing at each turn and hears the pick go in, the turn, the
  * broken pick and the opened lock. Sessions live in memory only and end on success, the last broken pick, closing the
  * screen, leaving the game, or when the lock or the picker is no longer valid.
  */
@@ -51,18 +51,13 @@ public final class Lockpicking {
      * Ticks of network delay the server forgives when judging a release.
      */
     public static final int MARGIN_TICKS = 2;
-    /**
-     * Distance from the right angle within which the lock turns fully, in degrees.
-     */
-    public static final float TOLERANCE = 5.0F;
-    /**
-     * Distance beyond {@link #TOLERANCE} at which the lock no longer turns at all, in degrees.
-     */
-    public static final float FALLOFF = 45.0F;
 
     private static final int MILLIS_PER_TICK = 50;
     private static final double REACH_MARGIN = 1.0;
     private static final double WEARER_REACH_MARGIN = 4.0;
+    private static final int START_SOUND_TICKS = 10;
+    private static final float START_VOLUME = 0.5F;
+    private static final float START_PITCH = 1.7F;
     private static final float TURN_VOLUME = 0.6F;
     private static final float TURN_PITCH = 1.6F;
     private static final float BREAK_VOLUME = 0.8F;
@@ -71,6 +66,7 @@ public final class Lockpicking {
     private static final float OPEN_PITCH = 1.2F;
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+    private static final Map<UUID, Long> STARTED_AT = new HashMap<>();
     private static Runnable screen = () -> {
     };
 
@@ -103,8 +99,12 @@ public final class Lockpicking {
             return;
         }
 
-        SESSIONS.put(player.getUUID(), new Session(hand, player.level().dimension(), lock, lock == null ? player : null,
+        PrisonBlockEntity prison = lock == null ? null : Prisons.getPrison(player.level(), lock);
+        Lock picked = prison == null ? Shackles.getLock(player) : prison.getLock();
+
+        SESSIONS.put(player.getUUID(), new Session(hand, player.level().dimension(), lock, lock == null ? player : null, getDifficulty(picked),
                 player.getRandom().nextFloat() * MAX_ANGLE));
+        playStart(player);
     }
 
     /**
@@ -119,8 +119,27 @@ public final class Lockpicking {
         if (hand == null)
             player.closeContainer();
 
-        SESSIONS.put(player.getUUID(), new Session(hand, player.level().dimension(), null, wearer, player.getRandom().nextFloat() * MAX_ANGLE));
+        SESSIONS.put(player.getUUID(), new Session(hand, player.level().dimension(), null, wearer, getDifficulty(Shackles.getLock(wearer)),
+                player.getRandom().nextFloat() * MAX_ANGLE));
         send(player, LockpickResultPayload.Result.STARTED, 0.0F);
+        playStart(player);
+    }
+
+    /**
+     * Lets everyone near hear the pick go in, at most once per {@code START_SOUND_TICKS} for each picker, so a changed
+     * client that starts again and again cannot flood them.
+     *
+     * @param player the picker
+     */
+    private static void playStart(Player player) {
+        long now = player.level().getGameTime();
+        Long last = STARTED_AT.get(player.getUUID());
+
+        if (last != null && now - last < START_SOUND_TICKS)
+            return;
+
+        STARTED_AT.put(player.getUUID(), now);
+        playSound(player, SoundEvents.LEVER_CLICK, START_VOLUME, START_PITCH);
     }
 
     /**
@@ -128,12 +147,23 @@ public final class Lockpicking {
      *
      * @param angle the pick's angle
      * @param right the right angle
+     * @param difficulty difficulty of the lock
      * @return 1 for a full turn down to 0
      */
-    public static float getReach(float angle, float right) {
+    public static float getReach(float angle, float right, LockDifficulty difficulty) {
         float distance = Math.abs(angle - right);
 
-        return Mth.clamp(1.0F - (distance - TOLERANCE) / FALLOFF, 0.0F, 1.0F);
+        return Mth.clamp(1.0F - (distance - difficulty.getTolerance()) / difficulty.getFalloff(), 0.0F, 1.0F);
+    }
+
+    /**
+     * Returns the difficulty of a lock.
+     *
+     * @param lock the lock, or {@code null} for shackles worn without one
+     * @return the difficulty, medium without a lock
+     */
+    private static LockDifficulty getDifficulty(@Nullable Lock lock) {
+        return lock == null ? LockDifficulty.MEDIUM : lock.difficulty();
     }
 
     /**
@@ -149,7 +179,7 @@ public final class Lockpicking {
             return;
 
         session.turnStart = player.level().getGameTime();
-        session.reach = getReach(Mth.clamp(angle, 0.0F, MAX_ANGLE), session.right);
+        session.reach = getReach(Mth.clamp(angle, 0.0F, MAX_ANGLE), session.right, session.difficulty);
         send(player, LockpickResultPayload.Result.REACH, session.reach);
         player.swing(session.hand == null ? InteractionHand.MAIN_HAND : session.hand, true);
         playSound(player, SoundEvents.CHAIN_STEP, TURN_VOLUME, TURN_PITCH);
@@ -203,6 +233,7 @@ public final class Lockpicking {
      */
     public static void onLeave(ServerPlayer player) {
         SESSIONS.remove(player.getUUID());
+        STARTED_AT.remove(player.getUUID());
     }
 
     /**
@@ -283,7 +314,8 @@ public final class Lockpicking {
     }
 
     /**
-     * Opens the picked lock: the shackles come off and go to the picker still bound, or the prison block is unlocked.
+     * Opens the picked lock: the shackles come off and go to the picker still bound, or the prison block is unlocked. The lock of
+     * the shackles clicks for everyone near; a prison block does it by itself when it is unlocked.
      *
      * @param player  the picker
      * @param session the session
@@ -293,6 +325,7 @@ public final class Lockpicking {
 
         if (session.wearer != null) {
             Shackles.releaseTo(player, session.wearer);
+            playSound(player, SoundEvents.IRON_TRAPDOOR_OPEN, OPEN_VOLUME, OPEN_PITCH);
         } else if (session.lock != null) {
             PrisonBlockEntity prison = Prisons.getPrison(player.level(), session.lock);
 
@@ -301,7 +334,6 @@ public final class Lockpicking {
         }
 
         send(player, LockpickResultPayload.Result.OPENED, 1.0F);
-        playSound(player, SoundEvents.CHAIN_BREAK, OPEN_VOLUME, OPEN_PITCH);
     }
 
     /**
@@ -366,7 +398,7 @@ public final class Lockpicking {
      * @param volume its volume
      * @param pitch  its pitch
      */
-    private static void playSound(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
+    private static void playSound(Player player, SoundEvent sound, float volume, float pitch) {
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, volume, pitch);
     }
 
@@ -378,6 +410,7 @@ public final class Lockpicking {
         private final ResourceKey<Level> dimension;
         private final @Nullable BlockPos lock;
         private final @Nullable LivingEntity wearer;
+        private final LockDifficulty difficulty;
         private final float right;
         private long turnStart = -1;
         private float reach;
@@ -390,14 +423,16 @@ public final class Lockpicking {
          * @param dimension dimension the picking started in, where the picked prison block stands
          * @param lock      position of the clicked part of the picked prison block, or {@code null} for shackles
          * @param wearer    wearer of the picked shackles, or {@code null} for a prison block
+         * @param difficulty difficulty of the lock
          * @param right     the right angle of the pick
          */
         private Session(@Nullable InteractionHand hand, ResourceKey<Level> dimension, @Nullable BlockPos lock,
-                        @Nullable LivingEntity wearer, float right) {
+                        @Nullable LivingEntity wearer, LockDifficulty difficulty, float right) {
             this.hand = hand;
             this.dimension = dimension;
             this.lock = lock;
             this.wearer = wearer;
+            this.difficulty = difficulty;
             this.right = right;
         }
     }
