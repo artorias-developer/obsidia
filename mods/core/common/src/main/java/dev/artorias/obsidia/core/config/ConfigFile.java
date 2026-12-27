@@ -14,9 +14,10 @@ import java.nio.file.Path;
 import java.util.function.Supplier;
 
 /**
- * Settings of one mod stored as JSON in {@code config/<mod id>.json}. Each mod keeps one instance in a constant.
+ * Settings of one mod stored as JSON in {@code config/<mod id>.json}, those of its client in
+ * {@code config/<mod id>-client.json}. Each mod keeps one instance of each in a constant.
  * <p>
- * The values are read by the logical server, so on a dedicated server its own file decides, and in single player
+ * The values of the first are read by the logical server, so on a dedicated server its own file decides, and in single player
  * (or a LAN world) the host's file does. The current settings are an immutable snapshot behind a volatile reference:
  * the config screen edits a {@link #copy()} and swaps it in with {@link #apply}, so the server thread never sees a
  * half-edited state. Every change of the current settings raises the {@link #getVersion() version}, so code that applies
@@ -36,12 +37,12 @@ public final class ConfigFile<T extends ModConfig> {
     /**
      * Creates the file with default settings in effect; {@link #load()} reads it.
      *
-     * @param modId    id of the mod, the name of the file
+     * @param name     name of the file without its extension, the id of the mod or {@code <mod id>-client}
      * @param type     settings class, read and written by Gson
      * @param defaults creates settings with default values
      */
-    public ConfigFile(String modId, Class<T> type, Supplier<T> defaults) {
-        this.path = ObsidiaPlatform.INSTANCE.getConfigDir().resolve(modId + ".json");
+    public ConfigFile(String name, Class<T> type, Supplier<T> defaults) {
+        this.path = ObsidiaPlatform.INSTANCE.getConfigDir().resolve(name + ".json");
         this.type = type;
         this.defaults = defaults;
         this.current = defaults.get();

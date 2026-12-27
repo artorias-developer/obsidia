@@ -5,6 +5,9 @@ CurseForge.
 
 ## 1.2.0
 
+- Hints on the screen show what each key does; they can be moved or turned off in the settings. They also name the key to
+  get off, in place of the message above the hotbar.
+- Getting on and off a siege weapon can be heard.
 - Other mods can put players and mobs into the ammo seat of a siege weapon.
 - The seats next to the hotbar also show the faces of mobs.
 - The passenger of the ammo seat can no longer turn its head all the way round.

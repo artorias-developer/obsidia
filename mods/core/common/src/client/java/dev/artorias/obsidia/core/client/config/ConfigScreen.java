@@ -36,7 +36,7 @@ import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 
 /**
- * Base settings screen of an Obsidia mod, opened from Mod Menu. Edits a copy of the mod's {@link ConfigFile} settings
+ * Base settings screen of an Obsidia mod, opened from its {@link ConfigMenuScreen}. Edits a copy of one {@link ConfigFile} of the mod
  * and applies it on Done, so nothing changes until the player confirms. Fields with text that is not a number in the
  * allowed range turn red, as does the tab holding them, and disable Done. A mod subclasses it and lists its settings
  * in {@link #addSettings()}.
@@ -44,10 +44,11 @@ import java.util.function.ToIntFunction;
  * Every section is a separate tab: the tabs are listed in a sidebar on the left, the rows of the selected one, with
  * their subsection headers, fill the list on the right. On/off buttons show their value in green or red.
  * <p>
- * The settings are read by the logical server: they take effect in single player and LAN worlds hosted by this
- * client; on a remote server its own file is used, which the screen points out.
+ * The settings a mod lists are read by the logical server: they take effect in single player and LAN worlds hosted by
+ * this client; on a remote server its own file is used, which the screen points out. Those of the player are in
+ * {@link ClientConfigScreen}.
  * <p>
- * Translation keys: the title is {@code config.<mod id>.title}, every section and setting key is prefixed with
+ * Translation keys: the title is {@code config.<mod id>.title} with the name of the server settings, every section and setting key is prefixed with
  * {@code config.<mod id>.}; the shared texts (reset, allowed range, remote server note) belong to the core.
  *
  * @param <T> settings class of the mod
@@ -63,6 +64,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
     private static final int ROW_MARGIN = 20;
     private static final int FIELD_WIDTH = 80;
     private static final int FIELD_HEIGHT = 20;
+    private static final int CHOICE_WIDTH = 110;
     private static final int SIDEBAR_WIDTH = 120;
     private static final int TAB_HEIGHT = 20;
     private static final int TAB_MARGIN = 6;
@@ -89,18 +91,40 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
     private Button doneButton;
 
     /**
-     * Creates the screen editing a copy of the current settings.
+     * Creates the screen of the server settings, editing a copy of the current ones.
      *
      * @param parent screen to return to when this one is closed
      * @param modId  id of the mod, the namespace of the translation keys
      * @param file   settings file of the mod
      */
     protected ConfigScreen(@Nullable Screen parent, String modId, ConfigFile<T> file) {
-        super(Component.translatable("config." + modId + ".title"));
+        this(parent, modId, "server", "config." + modId + ".", file);
+    }
+
+    /**
+     * Creates a screen editing a copy of the current settings of any file.
+     *
+     * @param parent screen to return to when this one is closed
+     * @param modId  id of the mod, whose title is shown
+     * @param group  name of the group of settings, a core key, shown behind the title
+     * @param prefix start of the translation keys of the settings
+     * @param file   settings file
+     */
+    ConfigScreen(@Nullable Screen parent, String modId, String group, String prefix, ConfigFile<T> file) {
+        super(Component.translatable("config." + modId + ".title").append(": ").append(Component.translatable(CORE_PREFIX + group)));
         this.parent = parent;
         this.file = file;
-        this.prefix = "config." + modId + ".";
+        this.prefix = prefix;
         this.config = file.copy();
+    }
+
+    /**
+     * Tells whether the settings are read by the server, so those of this client do nothing on a remote one.
+     *
+     * @return true, false for the settings of the player
+     */
+    boolean isReadByServer() {
+        return true;
     }
 
     /**
@@ -115,7 +139,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
         GridLayout.RowHelper headerRows = header.createRowHelper(1);
         headerRows.addChild(new StringWidget(this.title, this.font));
 
-        if (isOnRemoteServer())
+        if (isReadByServer() && isOnRemoteServer())
             headerRows.addChild(new StringWidget(Component.translatable(CORE_PREFIX + "remote_server").withStyle(ChatFormatting.GRAY), this.font));
 
         GridLayout.RowHelper footer = this.layout.addToFooter(new GridLayout().columnSpacing(FOOTER_SPACING)).createRowHelper(3);
@@ -263,6 +287,42 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
     }
 
     /**
+     * Adds a row with a button that goes through named choices, wider than an on/off button. The label and tooltip are
+     * those of {@link #addToggle}.
+     *
+     * @param key    translation key suffix of the setting
+     * @param values the choices in order
+     * @param namer  returns the name of a choice
+     * @param getter reads the setting from the edited settings
+     * @param setter writes the new value into the edited settings
+     * @param <V>    type of the setting
+     */
+    protected <V> void addChoice(String key, V[] values, Function<V, Component> namer, Function<T, V> getter, BiConsumer<T, V> setter) {
+        addButton(key, CHOICE_WIDTH, CycleButton.builder(namer).withValues(values), getter.apply(this.config), setter);
+    }
+
+    /**
+     * Adds a row with a button that goes through the values of one setting. The label is {@code config.<mod id>.<key>},
+     * the tooltip {@code config.<mod id>.<key>.tooltip}.
+     *
+     * @param key     translation key suffix of the setting
+     * @param width   width of the button
+     * @param builder the button with its values
+     * @param value   value shown first
+     * @param setter  writes a chosen value into the edited settings
+     * @param <V>     type of the setting
+     */
+    private <V> void addButton(String key, int width, CycleButton.Builder<V> builder, V value, BiConsumer<T, V> setter) {
+        Component label = Component.translatable(this.prefix + key);
+        Tooltip tooltip = Tooltip.create(Component.translatable(this.prefix + key + ".tooltip"));
+
+        addRow(new ButtonEntry(label, builder.withInitialValue(value)
+                .displayOnlyValue()
+                .withTooltip(shown -> tooltip)
+                .create(0, 0, width, FIELD_HEIGHT, label, (button, chosen) -> setter.accept(this.config, chosen))));
+    }
+
+    /**
      * Adds a row with an on/off button bound to one setting, showing its value in green or red. The label is
      * {@code config.<mod id>.<key>}, the tooltip {@code config.<mod id>.<key>.tooltip}.
      *
@@ -271,17 +331,8 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
      * @param setter writes the new value into the edited settings
      */
     protected void addToggle(String key, Predicate<T> getter, BiConsumer<T, Boolean> setter) {
-        Component label = Component.translatable(this.prefix + key);
-        Tooltip tooltip = Tooltip.create(Component.translatable(this.prefix + key + ".tooltip"));
-        CycleButton<Boolean> button = CycleButton.booleanBuilder(
-                        CommonComponents.OPTION_ON.copy().withStyle(ChatFormatting.GREEN),
-                        CommonComponents.OPTION_OFF.copy().withStyle(ChatFormatting.RED))
-                .withInitialValue(getter.test(this.config))
-                .displayOnlyValue()
-                .withTooltip(value -> tooltip)
-                .create(0, 0, FIELD_WIDTH, FIELD_HEIGHT, label, (cycle, value) -> setter.accept(this.config, value));
-
-        addRow(new ToggleEntry(label, button));
+        addButton(key, FIELD_WIDTH, CycleButton.booleanBuilder(CommonComponents.OPTION_ON.copy().withStyle(ChatFormatting.GREEN),
+                CommonComponents.OPTION_OFF.copy().withStyle(ChatFormatting.RED)), getter.test(this.config), setter);
     }
 
     /**
@@ -781,19 +832,19 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
     }
 
     /**
-     * Row with a setting label on the left and an on/off button on the right.
+     * Row with a setting label on the left and a button that changes the value on the right.
      */
-    private class ToggleEntry extends Row {
+    private class ButtonEntry extends Row {
         private final Component label;
-        private final CycleButton<Boolean> button;
+        private final CycleButton<?> button;
 
         /**
          * Creates the row.
          *
          * @param label  setting name
-         * @param button on/off button
+         * @param button on/off button or one that goes through the choices
          */
-        ToggleEntry(Component label, CycleButton<Boolean> button) {
+        ButtonEntry(Component label, CycleButton<?> button) {
             this.label = label;
             this.button = button;
         }
@@ -817,7 +868,7 @@ public abstract class ConfigScreen<T extends ModConfig> extends Screen {
                            boolean hovering, float partialTick) {
             graphics.drawString(ConfigScreen.this.font, this.label, left,
                     top + (height - ConfigScreen.this.font.lineHeight) / 2, LABEL_COLOR);
-            this.button.setPosition(left + width - FIELD_WIDTH, top + (height - FIELD_HEIGHT) / 2);
+            this.button.setPosition(left + width - this.button.getWidth(), top + (height - FIELD_HEIGHT) / 2);
             this.button.render(graphics, mouseX, mouseY, partialTick);
         }
 

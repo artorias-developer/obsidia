@@ -2,8 +2,9 @@ package dev.artorias.obsidia.torture.capture;
 
 import dev.artorias.obsidia.core.api.LockedPassengers;
 import dev.artorias.obsidia.core.api.PassengerSeatVehicle;
+import dev.artorias.obsidia.torture.entity.PrisonSeatEntity;
 import dev.artorias.obsidia.torture.mixin.EntityInvoker;
-import java.util.function.IntConsumer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -18,16 +19,13 @@ import net.minecraft.world.item.Items;
 
 /**
  * Prisoners in vehicles: a captor leading a prisoner who clicks a vehicle with a passenger seat (a boat, a minecart, a
- * camel, a {@link PassengerSeatVehicle} of another mod such as a siege weapon) is asked whether to seat the prisoner there.
+ * camel, a {@link PassengerSeatVehicle} of another mod such as a siege weapon) seats the prisoner there.
  * A seated prisoner cannot get off ({@link LockedPassengers}) nor control the vehicle, and any player takes it out with a
  * click on it ({@link Leading#toggle}). All of it is told from who rides what and the shackles, so nothing more is
  * stored or synced.
  */
 public final class Seats {
     private static final int CAMEL_SEATS = 2;
-
-    private static IntConsumer seatQuestion = vehicleId -> {
-    };
 
     /**
      * Prevents instantiation; the class only holds static rules.
@@ -40,16 +38,6 @@ public final class Seats {
      */
     public static void init() {
         LockedPassengers.register(Seats::isSeated);
-    }
-
-    /**
-     * Sets what asks the captor whether to seat the prisoner. Called by the client initializer, because common code
-     * cannot reference client screens; on a dedicated server nothing is set.
-     *
-     * @param question opens the question on the client, given the entity id of the clicked vehicle
-     */
-    public static void setSeatQuestion(IntConsumer question) {
-        seatQuestion = question;
     }
 
     /**
@@ -87,7 +75,7 @@ public final class Seats {
      * @param prisoner the prisoner
      * @return {@code true} if a seat is free
      */
-    private static boolean isSeatFree(Entity vehicle, LivingEntity prisoner) {
+    static boolean isSeatFree(Entity vehicle, LivingEntity prisoner) {
         if (!vehicle.isAlive())
             return false;
 
@@ -116,51 +104,62 @@ public final class Seats {
     }
 
     /**
-     * Handles a captor's click on an entity other than the led prisoner. On a vehicle with a passenger seat the client
-     * asks whether to seat the prisoner ({@code SeatPrisonerPayload} carries the yes) and the server waits for it; with
-     * no seat free the server tells the captor. A sneaking captor, or one whose item is meant for the vehicle, uses it as
-     * usual.
+     * Tells whether a captor's click on an entity asks for a seat for the prisoner: it has one, the captor does not sneak
+     * and the item is not meant for the vehicle itself.
+     *
+     * @param captor  the captor
+     * @param vehicle the clicked entity
+     * @param stack   item in the clicking hand
+     * @return {@code true} if it does, whether a seat is free or not
+     */
+    static boolean isSeatClick(Player captor, Entity vehicle, ItemStack stack) {
+        return hasSeat(vehicle) && !captor.isSecondaryUseActive() && !isItemClick(vehicle, stack);
+    }
+
+    /**
+     * Handles a captor's click on an entity other than the led prisoner. On a vehicle with a passenger seat the server
+     * seats the prisoner and swings the captor's arm for everyone; with no seat free it tells the captor. The client ends the click,
+     * so a key still held does not take the prisoner out again or seat the captor. A sneaking captor, or one whose item is
+     * meant for the vehicle, uses it as usual.
      *
      * @param captor   the captor
      * @param hand     hand of the click
      * @param vehicle  the clicked entity
      * @param prisoner the led prisoner
-     * @return passed if the click is not about a seat, failure on the server if no seat is free, otherwise consumed
+     * @return passed if the click is not about a seat, on the server success or failure, on the client consumed
      */
     static InteractionResult onVehicleClick(Player captor, InteractionHand hand, Entity vehicle, LivingEntity prisoner) {
-        if (!hasSeat(vehicle) || captor.isSecondaryUseActive() || isItemClick(vehicle, captor.getItemInHand(hand)))
+        if (!isSeatClick(captor, vehicle, captor.getItemInHand(hand)))
             return InteractionResult.PASS;
 
-        boolean free = isSeatFree(vehicle, prisoner);
-
         if (captor.level().isClientSide) {
-            if (free)
-                seatQuestion.accept(vehicle.getId());
+            if (isSeatFree(vehicle, prisoner))
+                Prisons.endClick();
 
             return InteractionResult.CONSUME;
         }
 
-        return free ? InteractionResult.CONSUME : Shackles.fail(captor, "no_seat");
+        if (!seat(captor, vehicle, prisoner))
+            return Shackles.fail(captor, "no_seat");
+
+        captor.swing(hand, true);
+        return InteractionResult.SUCCESS;
     }
 
     /**
-     * Seats the led prisoner in a vehicle on the server, letting go of it; tells the captor when no seat is free any
-     * more.
+     * Seats the led prisoner in a vehicle on the server, letting go of it. Vanilla's vehicles are silent, so everyone near hears the prisoner sit down; a siege weapon sounds itself.
      *
      * @param captor   the captor
-     * @param vehicle  the vehicle
+     * @param vehicle  the vehicle, with a passenger seat
      * @param prisoner the led prisoner
-     * @return {@code true} if the prisoner sits in the vehicle now
+     * @return {@code true} if the prisoner sits in the vehicle now, {@code false} if no seat is free
      */
-    public static boolean seat(Player captor, Entity vehicle, LivingEntity prisoner) {
-        if (!hasSeat(vehicle))
-            return false;
-
+    private static boolean seat(Player captor, Entity vehicle, LivingEntity prisoner) {
         boolean seated = isSeatFree(vehicle, prisoner) && (vehicle instanceof PassengerSeatVehicle seats
                 ? seats.seatPassenger(prisoner, captor) : prisoner.startRiding(vehicle, true));
 
-        if (!seated)
-            Shackles.fail(captor, "no_seat");
+        if (seated && !(vehicle instanceof PassengerSeatVehicle))
+            Shackles.playAt(prisoner, SoundEvents.ARMOR_EQUIP_LEATHER, PrisonSeatEntity.SIT_PITCH);
 
         return seated;
     }

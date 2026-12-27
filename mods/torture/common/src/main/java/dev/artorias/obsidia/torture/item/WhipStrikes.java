@@ -49,6 +49,15 @@ public final class WhipStrikes {
     }
 
     /**
+     * Tells whether a hit of a whip lands right now, during vanilla's attack. Server thread only.
+     *
+     * @return {@code true} inside that attack
+     */
+    public static boolean isLanding() {
+        return landing;
+    }
+
+    /**
      * Takes over an attack of a player with the whip. The client only skips it, the server lets it land later. A click
      * while the last hit is on its way is ignored like the swing clients do not show, unless that hit is about to land:
      * packets may arrive a little closer together than they were sent, so it then lands at once.

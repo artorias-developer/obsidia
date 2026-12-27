@@ -1,6 +1,5 @@
 package dev.artorias.obsidia.torture.client;
 
-import dev.artorias.obsidia.torture.capture.Lock;
 import dev.artorias.obsidia.torture.capture.Sacks;
 import dev.artorias.obsidia.torture.capture.Shackles;
 import dev.artorias.obsidia.torture.registry.ModItems;
@@ -13,9 +12,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Lets a right click reach the prisoner of a cage through its bars ({@link CageAttackAim#aimThroughBars}) when it is meant
- * for the prisoner: a sack in the hand for one that can wear it or wears one, bound shackles for an unshackled one, an empty hand
- * aimed at a sacked head, or an empty hand
- * while sneaking, which searches. Any other click uses the cage. Searched only for such a click aimed at a cage, never per frame.
+ * for the prisoner: a sack in the hand for one that can wear it or wears one, shackles for an unshackled one, or an empty hand
+ * aimed at a sacked head. Any other click uses the cage. The caller looks behind the bars ({@link ClickAim}).
  */
 public final class CagedPrisonerAim {
     /**
@@ -29,15 +27,16 @@ public final class CagedPrisonerAim {
      *
      * @param player the own player
      * @param aimed  what was found before, or {@code null}
+     * @param behind what {@link CageAttackAim#aimThroughBars} found from it
      * @return a hit of the caged prisoner, or {@code aimed}
      */
-    public static @Nullable HitResult aim(LocalPlayer player, @Nullable HitResult aimed) {
+    public static @Nullable HitResult aim(LocalPlayer player, @Nullable HitResult aimed, @Nullable HitResult behind) {
         ItemStack stack = player.getMainHandItem();
 
-        if (!stack.isEmpty() && !stack.is(ModItems.SACK) && !(stack.is(ModItems.SHACKLES) && Lock.of(stack) != null))
+        if (!stack.isEmpty() && !stack.is(ModItems.SACK) && !stack.is(ModItems.SHACKLES))
             return aimed;
 
-        if (!(CageAttackAim.aimThroughBars(player, aimed) instanceof EntityHitResult hit) || !(hit.getEntity() instanceof LivingEntity prisoner))
+        if (behind == aimed || !(behind instanceof EntityHitResult hit) || !(hit.getEntity() instanceof LivingEntity prisoner))
             return aimed;
 
         return isMeantFor(player, prisoner, hit, stack) ? hit : aimed;
@@ -49,7 +48,7 @@ public final class CagedPrisonerAim {
      * @param player   the own player
      * @param prisoner the entity in the cage
      * @param hit      where it is hit
-     * @param stack    a sack, bound shackles or nothing, in the main hand
+     * @param stack    a sack, shackles or nothing, in the main hand
      * @return {@code true} if the prisoner gets the click instead of the cage
      */
     private static boolean isMeantFor(LocalPlayer player, LivingEntity prisoner, EntityHitResult hit, ItemStack stack) {
@@ -59,6 +58,6 @@ public final class CagedPrisonerAim {
         if (stack.is(ModItems.SHACKLES))
             return Shackles.canWear(prisoner);
 
-        return player.isShiftKeyDown() ? Shackles.isCaptive(prisoner) : Sacks.isTakenOff(player, prisoner, hit.getLocation());
+        return Sacks.isTakenOff(player, prisoner, hit.getLocation());
     }
 }

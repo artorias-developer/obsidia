@@ -9,12 +9,13 @@ import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
 import java.util.function.Consumer;
 
 /**
- * Data generator provider of the mod's crafting recipes: the shackles, the key, the lockpick, the whip, the sack, the cage, the pillory, the guillotine, the gallows and
+ * Data generator provider of the mod's crafting recipes: the shackles, the keys, the key ring, the lockpick, the whip, the sack, the cage, the pillory, the guillotine, the gallows and
  * the burning stake.
  */
 public class ModRecipeProvider extends FabricRecipeProvider {
@@ -30,9 +31,9 @@ public class ModRecipeProvider extends FabricRecipeProvider {
     /**
      * Generates the recipes and their recipe book unlock advancements. All but the cage, the pillory, the guillotine and the gallows are a single column, from top
      * to bottom: the shackles (a counted recipe) two iron ingots as the ball, a chain and an iron ring (a core
-     * crafting part) as the cuff; the key an iron ingot as the bow and two iron nuggets as the shaft and the bit; the lockpick
+     * crafting part) as the cuff; the keys an ingot of their metal as the bow and two nuggets as the shaft and the bit, of gold for the golden key and of iron for the others; the key ring an iron ring over an iron nugget as its clasp; the lockpick
      * an iron nugget as the pick and a stick as the grip; the whip two ropes (a core crafting part) as the lash and a
-     * stick. The shackles and the key come out empty, without a lock.
+     * stick. The shackles and the keys come out empty, without a lock.
      * The sack is a block of wool over a rope that ties it.
      * The cage is a counted recipe: a row of iron ingots as the roof, an iron door between two stacks of iron bars and a
      * row of planks as the floor; the pillory a row of planks as the boards, an iron ingot on each side as the hinge and the
@@ -56,13 +57,16 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .unlockedBy(getHasName(CoreItems.IRON_RING), has(CoreItems.IRON_RING))
                 .save(output);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.KEY)
-                .pattern("I")
+        saveKey(output, ModItems.COPPER_KEY, Items.COPPER_INGOT, Items.IRON_NUGGET);
+        saveKey(output, ModItems.IRON_KEY, Items.IRON_INGOT, Items.IRON_NUGGET);
+        saveKey(output, ModItems.GOLDEN_KEY, Items.GOLD_INGOT, Items.GOLD_NUGGET);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.KEY_RING)
+                .pattern("R")
                 .pattern("N")
-                .pattern("N")
-                .define('I', Items.IRON_INGOT)
+                .define('R', CoreItems.IRON_RING)
                 .define('N', Items.IRON_NUGGET)
-                .unlockedBy(getHasName(Items.IRON_INGOT), has(Items.IRON_INGOT))
+                .unlockedBy(getHasName(CoreItems.IRON_RING), has(CoreItems.IRON_RING))
                 .save(output);
 
         ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.LOCKPICK)
@@ -140,6 +144,25 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .define('S', Items.STICK, 3)
                 .define('H', Items.HAY_BLOCK)
                 .unlockedBy(getHasName(Items.HAY_BLOCK), has(Items.HAY_BLOCK))
+                .save(output);
+    }
+
+    /**
+     * Generates the recipe of a key.
+     *
+     * @param output receiver of the generated recipe
+     * @param key    the key
+     * @param ingot  ingot of its bow, which unlocks the recipe
+     * @param nugget nugget of its shaft and its bit
+     */
+    private static void saveKey(Consumer<FinishedRecipe> output, Item key, Item ingot, Item nugget) {
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, key)
+                .pattern("I")
+                .pattern("N")
+                .pattern("N")
+                .define('I', ingot)
+                .define('N', nugget)
+                .unlockedBy(getHasName(ingot), has(ingot))
                 .save(output);
     }
 }

@@ -6,12 +6,14 @@ import dev.artorias.obsidia.torture.capture.Shackles;
 import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.entity.PrisonSeatEntity;
 import dev.artorias.obsidia.torture.item.WhipStrikes;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -19,8 +21,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Keeps a shackled player on the ground, as this version has no jump strength attribute for players, delays the hit of a
- * whip until its lash cracks, keeps the pose of a player held by a pillory, a guillotine or a gallows and keeps a held
- * player from picking anything up.
+ * whip until its lash cracks, without the sound of a blow, and keeps the pose of a player held by a pillory, a guillotine
+ * or a gallows.
  */
 @Mixin(Player.class)
 public abstract class PlayerMixin {
@@ -55,17 +57,25 @@ public abstract class PlayerMixin {
     }
 
     /**
-     * Leaves items, arrows and tridents lying around a player held by a prison block that binds the hands
-     * ({@link Prisons#isHeld}, all but the cage): it cannot reach them. Experience and everything else touches it as
-     * usual. Costs a type check per touched entity and, for a player on no seat, one more per item.
+     * Leaves out vanilla's dull thud of an attack when it is the hit of a whip, whose crack every client plays itself. Other
+     * attacks cost a type check and a field read per sound.
      *
-     * @param entity the touched entity
-     * @param player the player
-     * @return {@code false} for an item or arrow and a held player
+     * @param level  level of the attack
+     * @param except player who does not hear the sound, or {@code null}
+     * @param x      x of the sound
+     * @param y      y of the sound
+     * @param z      z of the sound
+     * @param sound  the sound
+     * @param source category of the sound
+     * @param volume its volume
+     * @param pitch  its pitch
+     * @return whether vanilla plays it
      */
-    @WrapWithCondition(method = "touch", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;playerTouch(Lnet/minecraft/world/entity/player/Player;)V"))
-    private boolean obsidia$leaveItems(Entity entity, Player player) {
-        return !(entity instanceof ItemEntity || entity instanceof AbstractArrow) || !Prisons.isHeld(player);
+    @WrapWithCondition(method = "attack", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/player/Player;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"))
+    private boolean obsidia$muteWhipThud(Level level, @Nullable Player except, double x, double y, double z, SoundEvent sound, SoundSource source,
+            float volume, float pitch) {
+        return level.isClientSide || !WhipStrikes.isLanding();
     }
 
     /**

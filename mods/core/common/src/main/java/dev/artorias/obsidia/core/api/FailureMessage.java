@@ -8,8 +8,9 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * Tells one player why an action failed: a red message above the hotbar (action bar) and a failure click, both only
- * for that player, the same feedback siege weapons give. Called on the server; the message and the sound are one
- * vanilla packet each.
+ * for that player, the same feedback siege weapons give. Called on the server, where the message and the
+ * sound are one vanilla packet each, or on the client of that player, where nothing is sent. While a container screen is
+ * open the client draws the message above its window.
  */
 public final class FailureMessage {
     private static final float SOUND_VOLUME = 1.0F;

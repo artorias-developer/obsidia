@@ -2,6 +2,7 @@ package dev.artorias.obsidia.torture.capture;
 
 import dev.artorias.obsidia.torture.registry.ModItems;
 import dev.artorias.obsidia.torture.registry.ModTags;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -23,6 +24,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class Sacks {
     private static final double HEAD_RADIUS_SHARE = 0.5;
+
+    private static final float TAKE_OFF_PITCH = 1.2F;
 
     /**
      * Prevents instantiation; the class only holds static rules.
@@ -54,8 +57,8 @@ public final class Sacks {
     }
 
     /**
-     * Tells whether a right click of a player takes the sack off an entity: with an empty main hand, not sneaking (that
-     * searches), aimed at the sacked head. A captor's click on the prisoner they lead never does, since the head is
+     * Tells whether a right click of a player takes the sack off an entity: with an empty main hand,
+     * aimed at the sacked head. A captor's click on the prisoner they lead never does, since the head is
      * right in front of them and the click lets the prisoner go.
      *
      * @param player player clicking
@@ -64,7 +67,7 @@ public final class Sacks {
      * @return {@code true} if the click is meant for the sack
      */
     public static boolean isTakenOff(Player player, LivingEntity target, Vec3 point) {
-        return player.getMainHandItem().isEmpty() && !player.isShiftKeyDown() && isSacked(target) && target.getVehicle() != player
+        return player.getMainHandItem().isEmpty() && isSacked(target) && target.getVehicle() != player
                 && isHeadAimed(player, target, point);
     }
 
@@ -181,6 +184,7 @@ public final class Sacks {
         ItemStack sack = target.getItemBySlot(EquipmentSlot.HEAD).copy();
 
         Shackles.setWorn(target, EquipmentSlot.HEAD, ItemStack.EMPTY);
+        Shackles.playAt(target, SoundEvents.ARMOR_EQUIP_LEATHER, TAKE_OFF_PITCH);
         player.getInventory().placeItemBackInInventory(sack);
         player.swing(InteractionHand.MAIN_HAND, true);
         return InteractionResult.SUCCESS;

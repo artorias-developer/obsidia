@@ -1,7 +1,9 @@
 package dev.artorias.obsidia.siege.client.config;
 
+import dev.artorias.obsidia.core.client.config.ConfigMenuScreen;
 import dev.artorias.obsidia.core.client.config.ConfigScreen;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
+import dev.artorias.obsidia.siege.client.ObsidiaSiegeClient;
 import dev.artorias.obsidia.siege.config.base.ArmedWeaponConfig;
 import dev.artorias.obsidia.siege.config.BallistaConfig;
 import dev.artorias.obsidia.siege.config.CannonConfig;
@@ -22,6 +24,16 @@ import java.util.function.Function;
  * {@link ConfigScreen}.
  */
 public class SiegeConfigScreen extends ConfigScreen<SiegeConfig> {
+    /**
+     * Creates the first settings screen of the mod, from which this one and the client settings open.
+     *
+     * @param parent screen to return to when it is closed
+     * @return the screen
+     */
+    public static Screen createMenu(@Nullable Screen parent) {
+        return new ConfigMenuScreen(parent, ObsidiaSiege.MOD_ID, ObsidiaSiegeClient.CONFIG, SiegeConfigScreen::new);
+    }
+
     /**
      * Creates the screen.
      *

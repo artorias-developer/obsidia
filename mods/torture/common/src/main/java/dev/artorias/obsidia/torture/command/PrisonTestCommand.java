@@ -9,6 +9,7 @@ import dev.artorias.obsidia.torture.block.GuillotineBlock;
 import dev.artorias.obsidia.torture.block.PrisonBlock;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.Lock;
+import dev.artorias.obsidia.torture.capture.LockDifficulty;
 import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.capture.Shackles;
 import dev.artorias.obsidia.torture.entity.PrisonSeatEntity;
@@ -154,7 +155,7 @@ final class PrisonTestCommand {
     private static int spawn(CommandContext<CommandSourceStack> context, List<List<Kind>> layout, Mode mode) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
         Direction forward = player.getDirection();
-        Lock lock = new Lock(UUID.randomUUID(), TortureTestCommand.DEFAULT_NAME);
+        Lock lock = new Lock(UUID.randomUUID(), TortureTestCommand.DEFAULT_NAME, LockDifficulty.MEDIUM);
         int rowAhead = START_DISTANCE;
         int placed = 0;
 

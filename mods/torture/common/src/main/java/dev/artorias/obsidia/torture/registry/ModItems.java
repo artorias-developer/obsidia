@@ -2,8 +2,10 @@ package dev.artorias.obsidia.torture.registry;
 
 import dev.artorias.obsidia.core.api.ObsidiaCreativeTab;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
+import dev.artorias.obsidia.torture.capture.LockDifficulty;
 import dev.artorias.obsidia.torture.item.CageItem;
 import dev.artorias.obsidia.torture.item.KeyItem;
+import dev.artorias.obsidia.torture.item.KeyRingItem;
 import dev.artorias.obsidia.torture.item.LockpickItem;
 import dev.artorias.obsidia.torture.item.PrisonItem;
 import dev.artorias.obsidia.torture.item.SackItem;
@@ -22,9 +24,24 @@ public final class ModItems {
      */
     public static final ShacklesItem SHACKLES = ObsidiaTorture.REGISTRAR.item("ball_and_chain", new ShacklesItem(new Item.Properties().stacksTo(1)));
     /**
-     * Key, empty when crafted and bound to one lock afterwards. It does not stack, so binding never binds several keys.
+     * Copper key, whose locks are easy to pick; otherwise like the iron one.
      */
-    public static final KeyItem KEY = ObsidiaTorture.REGISTRAR.item("key", new KeyItem(new Item.Properties().stacksTo(1)));
+    public static final KeyItem COPPER_KEY = ObsidiaTorture.REGISTRAR.item("copper_key",
+            new KeyItem(LockDifficulty.EASY, new Item.Properties().stacksTo(1)));
+    /**
+     * Iron key, empty when crafted and bound to one lock of medium difficulty afterwards. It does not stack, so binding
+     * never binds several keys.
+     */
+    public static final KeyItem IRON_KEY = ObsidiaTorture.REGISTRAR.item("iron_key", new KeyItem(LockDifficulty.MEDIUM, new Item.Properties().stacksTo(1)));
+    /**
+     * Golden key, whose locks are hard to pick; otherwise like the iron one.
+     */
+    public static final KeyItem GOLDEN_KEY = ObsidiaTorture.REGISTRAR.item("golden_key",
+            new KeyItem(LockDifficulty.HARD, new Item.Properties().stacksTo(1)));
+    /**
+     * Key ring, which holds bound keys and opens their locks. It does not stack, as each holds its own keys.
+     */
+    public static final KeyRingItem KEY_RING = ObsidiaTorture.REGISTRAR.item("key_ring", new KeyRingItem(new Item.Properties().stacksTo(1)));
     /**
      * Lockpick, used up when it breaks. It stacks up to 16.
      */
@@ -71,7 +88,7 @@ public final class ModItems {
      * {@code ObsidiaTorture.init()} after the blocks.
      */
     public static void init() {
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, KEY, LOCKPICK, WHIP);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, COPPER_KEY, IRON_KEY, GOLDEN_KEY, KEY_RING, LOCKPICK, WHIP);
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.BLOCKS, SHACKLES, SACK, CAGE, PILLORY, GUILLOTINE, GALLOWS, BURNING_STAKE);
     }
 }

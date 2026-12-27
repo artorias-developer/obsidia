@@ -1,14 +1,15 @@
 package dev.artorias.obsidia.core.fabric.client;
 
 import dev.artorias.obsidia.core.ObsidiaCore;
+import dev.artorias.obsidia.core.client.api.ActionHints;
 import dev.artorias.obsidia.core.client.render.BlockOutlines;
 import dev.artorias.obsidia.core.client.tooltip.ItemDescriptions;
-import dev.artorias.obsidia.core.client.wheel.ActionWheelScreen;
 import dev.artorias.obsidia.core.model.ShapedEntities;
 import java.util.Collection;
 import java.util.Set;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
@@ -24,7 +25,6 @@ import net.minecraft.server.packs.resources.ResourceManager;
  */
 public class ObsidiaCoreFabricClient implements ClientModInitializer {
     private static final ResourceLocation DESCRIPTIONS_RELOAD_LISTENER_ID = ObsidiaCore.REGISTRAR.id("item_descriptions");
-    private static final ResourceLocation WHEEL_RELOAD_LISTENER_ID = ObsidiaCore.REGISTRAR.id("action_wheel");
 
     /**
      * Creates the initializer. Fabric instantiates it through the {@code client} entrypoint in {@code fabric.mod.json}.
@@ -34,17 +34,17 @@ public class ObsidiaCoreFabricClient implements ClientModInitializer {
 
     /**
      * Registers the item descriptions shown in tooltips, clearing their cache when resources reload and when tags are
-     * synced, clears the art of the action wheel when resources reload, and marks the chunks of the shaped entities loaded into the client level, removing the marks of unloaded
-     * ones, see {@link ShapedEntities}.
+     * synced, and marks the chunks of the shaped entities loaded into the client level, removing the marks of unloaded
+     * ones, see {@link ShapedEntities}. Finds the hints on the screen once per tick ({@link ActionHints}).
      */
     @Override
     public void onInitializeClient() {
         ItemTooltipCallback.EVENT.register(ItemDescriptions::appendDescription);
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new DescriptionsReloadListener());
-        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new WheelReloadListener());
         CommonLifecycleEvents.TAGS_LOADED.register((registries, client) -> ItemDescriptions.clearCache());
         ClientEntityEvents.ENTITY_LOAD.register(ShapedEntities::onLoad);
         ClientEntityEvents.ENTITY_UNLOAD.register(ShapedEntities::onUnload);
+        ClientTickEvents.END_CLIENT_TICK.register(ActionHints::tick);
         WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, hit) -> BlockOutlines.shouldDraw(context.world(), hit));
     }
 
@@ -87,38 +87,6 @@ public class ObsidiaCoreFabricClient implements ClientModInitializer {
         @Override
         public void onResourceManagerReload(ResourceManager manager) {
             ItemDescriptions.clearCache();
-        }
-    }
-
-    /**
-     * Forgets the art of the action wheel when the resources reload, so the next wheel reads it from the new resource
-     * packs.
-     */
-    private static final class WheelReloadListener implements SimpleSynchronousResourceReloadListener {
-        /**
-         * Creates the listener.
-         */
-        private WheelReloadListener() {
-        }
-
-        /**
-         * Returns the id of the listener.
-         *
-         * @return {@code obsidia_core:action_wheel}
-         */
-        @Override
-        public ResourceLocation getFabricId() {
-            return WHEEL_RELOAD_LISTENER_ID;
-        }
-
-        /**
-         * Clears the art; the next wheel reads it again.
-         *
-         * @param manager reloaded resources, unused
-         */
-        @Override
-        public void onResourceManagerReload(ResourceManager manager) {
-            ActionWheelScreen.clearCache();
         }
     }
 }

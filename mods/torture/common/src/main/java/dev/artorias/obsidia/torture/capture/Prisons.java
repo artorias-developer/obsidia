@@ -22,22 +22,15 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BucketItem;
-import net.minecraft.world.item.EggItem;
-import net.minecraft.world.item.EnderpearlItem;
-import net.minecraft.world.item.ExperienceBottleItem;
-import net.minecraft.world.item.FireChargeItem;
-import net.minecraft.world.item.FireworkRocketItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileWeaponItem;
-import net.minecraft.world.item.SnowballItem;
-import net.minecraft.world.item.ThrowablePotionItem;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -71,8 +64,6 @@ public final class Prisons {
 
     private static final int CORRECT_TOOL_DIVISOR = 30;
     private static final int WRONG_TOOL_DIVISOR = 100;
-    private static final List<Class<? extends Item>> THROWN_ITEMS = List.of(EnderpearlItem.class, SnowballItem.class, EggItem.class,
-            ThrowablePotionItem.class, ExperienceBottleItem.class, FireChargeItem.class, FireworkRocketItem.class);
 
     private static Runnable clickEnder = () -> {
     };
@@ -99,18 +90,6 @@ public final class Prisons {
      */
     public static boolean isHeld(Entity entity) {
         return entity.getVehicle() instanceof PrisonSeatEntity seat && seat.bindsHands();
-    }
-
-    /**
-     * Tells whether an entity cannot choose, move or drop its own items, since a pillory or a burning stake holds its hands
-     * themselves ({@link PrisonSeatEntity#tiesHands}). What it already has in the hands stays there, so a totem in them
-     * still works. The same in creative mode. Told from synced state on every side.
-     *
-     * @param entity the player or mob
-     * @return {@code true} if its items are out of its reach
-     */
-    public static boolean isTied(Entity entity) {
-        return entity.getVehicle() instanceof PrisonSeatEntity seat && seat.tiesHands();
     }
 
     /**
@@ -177,22 +156,8 @@ public final class Prisons {
     }
 
     /**
-     * Tells whether an entity can neither eat nor drink: its hands are tied ({@link #isTied}) or it hangs on a gallows,
-     * the noose closing its throat; on the stool it still can. Told from synced state on every side; an entity on no seat
-     * costs two field reads and type checks.
-     *
-     * @param entity the player or mob
-     * @return {@code true} if it cannot get anything down
-     */
-    public static boolean cannotSwallow(Entity entity) {
-        return isTied(entity) || Gallows.isHanged(entity);
-    }
-
-    /**
-     * Refuses the use of an item by a player held on a seat, on both sides, except eating and drinking where it can
-     * ({@link #cannotSwallow}) and throwing where its hands are free ({@link #isTied}). In a
-     * cage only shooting and buckets are refused. Called by the loader part from the item
-     * event.
+     * Refuses the use of an item by a player in a prison block, on both sides: any where its hands are bound
+     * ({@link #isHeld}), in a cage only shooting and buckets. Called by the loader part from the item event.
      *
      * @param player the player
      * @param hand   hand with the item
@@ -202,39 +167,20 @@ public final class Prisons {
         if (!isConfined(player))
             return InteractionResult.PASS;
 
-        ItemStack stack = player.getItemInHand(hand);
-        UseAnim use = stack.getUseAnimation();
-
-        if (!isHeld(player))
-            return isShotOrPoured(stack, use) ? InteractionResult.FAIL : InteractionResult.PASS;
-
-        boolean allowed = isThrown(stack, use) ? !isTied(player) : (use == UseAnim.EAT || use == UseAnim.DRINK) && !cannotSwallow(player);
-
-        return allowed ? InteractionResult.PASS : InteractionResult.FAIL;
+        return isHeld(player) || isShotOrPoured(player.getItemInHand(hand)) ? InteractionResult.FAIL : InteractionResult.PASS;
     }
 
     /**
      * Tells whether an item is a bow, a crossbow, a trident or the like, or a bucket for fluids. Milk is none.
      *
      * @param stack the item
-     * @param use   its use animation
      * @return {@code true} if a prisoner in a cage may not use it
      */
-    private static boolean isShotOrPoured(ItemStack stack, UseAnim use) {
+    private static boolean isShotOrPoured(ItemStack stack) {
+        UseAnim use = stack.getUseAnimation();
+
         return use == UseAnim.BOW || use == UseAnim.CROSSBOW || use == UseAnim.SPEAR
                 || stack.getItem() instanceof ProjectileWeaponItem || stack.getItem() instanceof BucketItem;
-    }
-
-    /**
-     * Tells whether an item is thrown by a single click, like a pearl, a splash potion or a snowball. Tridents, which are
-     * aimed first, are not. Splash potions have the use animation of drinking, so this is asked before it.
-     *
-     * @param stack the item
-     * @param use   its use animation
-     * @return {@code true} if it is thrown at once
-     */
-    private static boolean isThrown(ItemStack stack, UseAnim use) {
-        return THROWN_ITEMS.stream().anyMatch(type -> type.isInstance(stack.getItem()));
     }
 
     /**
@@ -251,6 +197,7 @@ public final class Prisons {
     /**
      * Puts a led prisoner onto a new seat on the server, looking to the front, and closes the block, which every client
      * then moves and sounds from the synced state.
+     * Everyone near hears the prisoner put in only if the block does not close with a sound of its own.
      *
      * @param level    level of the block
      * @param prison   block entity of the block
@@ -259,8 +206,15 @@ public final class Prisons {
      * @param seat     the seat, not in the level yet
      */
     public static void seat(ServerLevel level, PrisonBlockEntity prison, Player captor, LivingEntity prisoner, PrisonSeatEntity seat) {
-        if (putOnSeat(level, prisoner, seat))
-            setOpen(level, prison, captor, false);
+        boolean sounds = prison.isOpen() && prison.hasMoveSounds();
+
+        if (!putOnSeat(level, prisoner, seat))
+            return;
+
+        setOpen(level, prison, captor, false);
+
+        if (!sounds)
+            Shackles.playAt(prisoner, SoundEvents.ARMOR_EQUIP_LEATHER, PrisonSeatEntity.SIT_PITCH);
     }
 
     /**
@@ -272,6 +226,8 @@ public final class Prisons {
      * @return {@code true} if the seat could be added
      */
     public static boolean putOnSeat(ServerLevel level, LivingEntity prisoner, PrisonSeatEntity seat) {
+        seat.getEscape().sync(seat);
+
         if (!level.addFreshEntity(seat))
             return false;
 
@@ -281,9 +237,7 @@ public final class Prisons {
         prisoner.setYHeadRot(seat.getYRot());
         prisoner.startRiding(seat, true);
 
-        if (prisoner instanceof Player player)
-            Escape.showHint(seat, player);
-        else
+        if (!(prisoner instanceof Player))
             seat.getEscape().roll(seat);
 
         return true;
@@ -443,7 +397,8 @@ public final class Prisons {
      * for any player, the one inside a cage too ({@link Lockpicking}); on a block with a lock
      * ({@link PrisonBlock#isLockable}) an empty key starts binding an unbound block (the client opens the screen for the
      * name and the server waits for it); the key of its lock locks or unlocks it, closing an open one; any other bound
-     * key, and an empty one on a locked block, fails with a message. Both sides decide the same from synced state;
+     * key, and an empty one on a locked block, fails with a message. A key ring works like the fitting key on it, an empty
+     * one never binds. Both sides decide the same from synced state;
      * only the server changes it, and vanilla swings the arm for everyone on success.
      *
      * @param stack  item in the hand
@@ -476,13 +431,20 @@ public final class Prisons {
             return InteractionResult.CONSUME;
         }
 
-        return stack.is(ModItems.KEY) && block.isLockable() ? useKey(stack, level, pos, prison, player) : InteractionResult.PASS;
+        if (stack.is(ModItems.LOCKPICK) && block.isLockable()) {
+            if (!level.isClientSide)
+                Shackles.fail(player, "not_locked");
+
+            return InteractionResult.FAIL;
+        }
+
+        return Shackles.isKeyOrRing(stack) && block.isLockable() ? useKey(stack, level, pos, prison, player) : InteractionResult.PASS;
     }
 
     /**
-     * Handles a right click with a key, see {@link #useItem}.
+     * Handles a right click with a key or a key ring, see {@link #useItem}.
      *
-     * @param stack  the key
+     * @param stack  the key or the key ring
      * @param level  level of the block
      * @param pos    position of the used part
      * @param prison block entity of the block
@@ -490,25 +452,25 @@ public final class Prisons {
      * @return the result of the click
      */
     private static InteractionResult useKey(ItemStack stack, Level level, BlockPos pos, PrisonBlockEntity prison, Player player) {
-        Lock key = Lock.of(stack);
+        boolean bound = Shackles.isBound(stack);
         Lock lock = prison.getLock();
 
-        if (key == null && lock == null) {
+        if (lock == null && KeyItem.isEmptyKey(stack)) {
             if (level.isClientSide)
                 KeyItem.openLockNameScreen(name -> new BindPrisonPayload(pos, name));
 
             return InteractionResult.CONSUME;
         }
 
-        if (key == null && !prison.isLocked())
+        if (!bound && !prison.isLocked())
             return InteractionResult.PASS;
 
         if (prison.isMoving())
             return InteractionResult.CONSUME;
 
-        if (key == null || lock == null || !key.id().equals(lock.id())) {
+        if (lock == null || !Shackles.isKey(stack, lock)) {
             if (!level.isClientSide)
-                Shackles.fail(player, "wrong_key");
+                Shackles.fail(player, Shackles.getWrongKeyMessage(stack));
 
             return InteractionResult.FAIL;
         }
@@ -603,7 +565,7 @@ public final class Prisons {
      * @param prison block entity of the block
      * @return {@code true} if it can
      */
-    private static boolean canClose(Level level, PrisonBlockEntity prison) {
+    static boolean canClose(Level level, PrisonBlockEntity prison) {
         return !(prison.getBlockState().getBlock() instanceof PrisonBlock block) || block.canClose(level, prison);
     }
 
