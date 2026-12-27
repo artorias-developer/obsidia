@@ -4,7 +4,7 @@ import dev.artorias.obsidia.core.api.ObsidiaNetworking;
 import dev.artorias.obsidia.torture.network.c2s.BindPrisonPayload;
 import dev.artorias.obsidia.torture.network.c2s.BindShacklesPayload;
 import dev.artorias.obsidia.torture.network.c2s.LockpickActionPayload;
-import dev.artorias.obsidia.torture.network.c2s.SeatPrisonerPayload;
+import dev.artorias.obsidia.torture.network.c2s.SearchPrisonerPayload;
 
 /**
  * Registry of the mod's custom network payloads and the server handlers of client-to-server payloads.
@@ -23,7 +23,7 @@ public final class ModPayloads {
     public static void init() {
         ObsidiaNetworking.registerServerbound(BindShacklesPayload.TYPE, BindShacklesPayload::handle);
         ObsidiaNetworking.registerServerbound(BindPrisonPayload.TYPE, BindPrisonPayload::handle);
-        ObsidiaNetworking.registerServerbound(SeatPrisonerPayload.TYPE, SeatPrisonerPayload::handle);
+        ObsidiaNetworking.registerServerbound(SearchPrisonerPayload.TYPE, SearchPrisonerPayload::handle);
         ObsidiaNetworking.registerServerbound(LockpickActionPayload.TYPE, LockpickActionPayload::handle);
     }
 }

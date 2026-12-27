@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Lets a right click on the stool kicked away from a gallows set it up again. The fallen stool lies in the block in
  * front of the gallows, where vanilla's ray never asks the gallows for its shape, so the click would go through it.
- * Searched once per click, never per frame; the server gets an ordinary click on the front of the gallows, its point on
+ * Searched once per click and once per tick by the hints, never per frame; the server gets an ordinary click on the front of the gallows, its point on
  * the face behind the stool, and checks it like any other.
  */
 public final class GallowsStoolAim {

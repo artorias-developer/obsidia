@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.torture.item;
 
 import dev.artorias.obsidia.torture.capture.Lock;
+import dev.artorias.obsidia.torture.capture.LockDifficulty;
 import dev.artorias.obsidia.torture.capture.Shackles;
 import dev.artorias.obsidia.torture.network.c2s.BindShacklesPayload;
 import dev.artorias.obsidia.torture.registry.ModItems;
@@ -19,22 +20,55 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Key. Crafted empty; a right click with an empty key and shackles not bound yet, one in each hand, or with an empty
+ * Key of one metal, which decides how hard the lock bound with it is to pick ({@link LockDifficulty}). Crafted empty; a right click with an empty key and shackles not bound yet, one in each hand, or with an empty
  * key in the main hand on an unbound cage, opens the screen for the name of the lock, after which the server binds
- * both to one new lock ({@code BindShacklesPayload}, {@code BindCagePayload}). A bound key opens only that lock, see
+ * both to one new lock ({@code BindShacklesPayload}, {@code BindPrisonPayload}). A bound key opens only that lock, see
  * {@link Shackles}.
  */
 public class KeyItem extends Item {
     private static Consumer<Function<String, ObsidiaPayload>> lockNameScreen = payload -> {
     };
 
+    private final LockDifficulty difficulty;
+
     /**
      * Creates the item.
      *
+     * @param difficulty difficulty of the locks bound with the key
      * @param properties item properties
      */
-    public KeyItem(Properties properties) {
+    public KeyItem(LockDifficulty difficulty, Properties properties) {
         super(properties);
+        this.difficulty = difficulty;
+    }
+
+    /**
+     * Tells whether an item is a key of any metal, bound or empty.
+     *
+     * @param stack the item
+     * @return {@code true} for a key
+     */
+    public static boolean isKey(ItemStack stack) {
+        return stack.getItem() instanceof KeyItem;
+    }
+
+    /**
+     * Tells whether an item is a key not bound to a lock yet.
+     *
+     * @param stack the item
+     * @return {@code true} for an empty key
+     */
+    public static boolean isEmptyKey(ItemStack stack) {
+        return isKey(stack) && !Lock.isBound(stack);
+    }
+
+    /**
+     * Returns the difficulty of the locks bound with this key.
+     *
+     * @return the difficulty
+     */
+    public LockDifficulty getDifficulty() {
+        return this.difficulty;
     }
 
     /**
@@ -73,10 +107,19 @@ public class KeyItem extends Item {
         if (!canBind(player))
             return InteractionResultHolder.pass(stack);
 
+        startBinding(level);
+        return InteractionResultHolder.consume(stack);
+    }
+
+    /**
+     * Opens the screen for the name of the lock of the key and the shackles in the hands ({@link #canBind}) on the client;
+     * the server waits for the name.
+     *
+     * @param level level of the player
+     */
+    public static void startBinding(Level level) {
         if (level.isClientSide)
             openLockNameScreen(BindShacklesPayload::new);
-
-        return InteractionResultHolder.consume(stack);
     }
 
     /**
@@ -90,23 +133,21 @@ public class KeyItem extends Item {
         ItemStack main = player.getMainHandItem();
         ItemStack off = player.getOffhandItem();
 
-        return isUnbound(main, ModItems.KEY) && isUnbound(off, ModItems.SHACKLES)
-                || isUnbound(main, ModItems.SHACKLES) && isUnbound(off, ModItems.KEY);
+        return isEmptyKey(main) && isUnboundShackles(off) || isUnboundShackles(main) && isEmptyKey(off);
     }
 
     /**
-     * Tells whether a stack is the item and not bound to a lock.
+     * Tells whether a stack is shackles not bound to a lock yet.
      *
      * @param stack the stack
-     * @param item  the item
-     * @return {@code true} for an unbound stack of the item
+     * @return {@code true} for unbound shackles
      */
-    private static boolean isUnbound(ItemStack stack, Item item) {
-        return stack.is(item) && Lock.of(stack) == null;
+    private static boolean isUnboundShackles(ItemStack stack) {
+        return stack.is(ModItems.SHACKLES) && !Lock.isBound(stack);
     }
 
     /**
-     * Adds the name of the lock of a bound key.
+     * Adds the name of the lock of a bound key and the difficulty, which an empty key shows too.
      *
      * @param stack   the key
      * @param level   level the tooltip is shown in, or null, unused
@@ -115,6 +156,11 @@ public class KeyItem extends Item {
      */
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
-        Lock.addTooltip(Lock.of(stack), lines);
+        Lock lock = Lock.of(stack);
+
+        if (lock == null)
+            lines.add(this.difficulty.getTooltip());
+        else
+            Lock.addTooltip(lock, lines);
     }
 }

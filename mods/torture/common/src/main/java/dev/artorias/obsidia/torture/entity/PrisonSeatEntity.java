@@ -4,6 +4,7 @@ import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.Escape;
 import dev.artorias.obsidia.torture.capture.Leading;
 import dev.artorias.obsidia.torture.capture.Prisons;
+import dev.artorias.obsidia.torture.capture.Shackles;
 import dev.artorias.obsidia.torture.config.PrisonBreakConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -11,6 +12,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -40,9 +42,15 @@ public abstract class PrisonSeatEntity extends Entity {
      * Length of one heave of a prisoner getting out alone, in ticks; its moves and sounds repeat with it.
      */
     public static final int HEAVE_TICKS = 40;
+    /**
+     * Pitch of the sound of a prisoner put on a seat.
+     */
+    public static final float SIT_PITCH = 0.9F;
 
     private static final EntityDataAccessor<Long> STRUGGLE_START = SynchedEntityData.defineId(PrisonSeatEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Integer> STRUGGLE_TICKS = SynchedEntityData.defineId(PrisonSeatEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long> ESCAPE_AT = SynchedEntityData.defineId(PrisonSeatEntity.class, EntityDataSerializers.LONG);
+    private static final float GET_OFF_PITCH = 1.1F;
     private static final float STRENGTH_TICKS = 10.0F;
     private static final float STRUGGLE_EASE_TICKS = 6.0F;
     private static final int PULL_TICK = 3;
@@ -138,16 +146,6 @@ public abstract class PrisonSeatEntity extends Entity {
      */
     public boolean bindsHands() {
         return true;
-    }
-
-    /**
-     * Tells whether the prisoner's hands are locked or tied up themselves, so it cannot even choose, move or drop its own
-     * items ({@link Prisons#isTied}).
-     *
-     * @return {@code false} by default
-     */
-    public boolean tiesHands() {
-        return false;
     }
 
     /**
@@ -306,6 +304,26 @@ public abstract class PrisonSeatEntity extends Entity {
     }
 
     /**
+     * Lets everyone near hear a living prisoner get off on the server where the block does not open with a sound of its own.
+     * Silent when the block is gone, the seat is unloaded or the prisoner died or left the game.
+     *
+     * @param passenger the prisoner
+     */
+    @Override
+    protected void removePassenger(Entity passenger) {
+        super.removePassenger(passenger);
+
+        if (level().isClientSide || isRemoved() || passenger.isRemoved() || !(passenger instanceof LivingEntity prisoner) || !prisoner.isAlive()
+                || prisoner instanceof ServerPlayer player && player.hasDisconnected())
+            return;
+
+        PrisonBlockEntity prison = getPrison();
+
+        if (prison != null && !prison.hasMoveSounds())
+            Shackles.playAt(prisoner, SoundEvents.ARMOR_EQUIP_LEATHER, GET_OFF_PITCH);
+    }
+
+    /**
      * Pistons leave the seat where its block stands.
      *
      * @return always {@link PushReaction#IGNORE}
@@ -348,6 +366,25 @@ public abstract class PrisonSeatEntity extends Entity {
             this.entityData.set(STRUGGLE_START, level().getGameTime());
 
         this.entityData.set(STRUGGLE_TICKS, ticks);
+    }
+
+    /**
+     * Sets the game time from which the prisoner can try to get out, sent to every client when it changes. Called on the
+     * server.
+     *
+     * @param time the time, {@link Long#MAX_VALUE} for never
+     */
+    public void setEscapeAt(long time) {
+        this.entityData.set(ESCAPE_AT, time);
+    }
+
+    /**
+     * Returns the game time from which the prisoner can try to get out, on every side.
+     *
+     * @return the time, {@link Long#MAX_VALUE} for never
+     */
+    public long getEscapeAt() {
+        return this.entityData.get(ESCAPE_AT);
     }
 
     /**
@@ -412,12 +449,13 @@ public abstract class PrisonSeatEntity extends Entity {
     }
 
     /**
-     * Syncs the running attempt to get out: when it started and how long it lasts.
+     * Syncs the running attempt to get out, when it started and how long it lasts, and when the next one can start.
      */
     @Override
     protected void defineSynchedData() {
         this.entityData.define(STRUGGLE_START, 0L);
         this.entityData.define(STRUGGLE_TICKS, 0);
+        this.entityData.define(ESCAPE_AT, 0L);
     }
 
     /**
@@ -427,7 +465,7 @@ public abstract class PrisonSeatEntity extends Entity {
      */
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
-        this.escape.load(tag);
+        this.escape.load(this, tag);
     }
 
     /**

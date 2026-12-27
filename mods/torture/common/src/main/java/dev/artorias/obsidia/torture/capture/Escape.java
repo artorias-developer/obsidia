@@ -40,16 +40,24 @@ public final class Escape {
     }
 
     /**
-     * Tells a player just put on a seat how to get out, if it can.
+     * Tells the clients when the next attempt can start, for the hint on the screen ({@link #canTry}): when the seat is
+     * filled or loaded, when an attempt fails and when a player tries. Vanilla sends it only if it changed.
      *
-     * @param seat   the seat
-     * @param player the player
+     * @param seat the seat
      */
-    static void showHint(PrisonSeatEntity seat, Player player) {
-        PrisonBlockEntity prison = seat.getPrison();
+    void sync(PrisonSeatEntity seat) {
+        seat.setEscapeAt(seat.getSettings().escapeTime > 0.0F ? this.nextAt : Long.MAX_VALUE);
+    }
 
-        if (seat.getSettings().escapeTime > 0.0F && prison != null && !prison.isLocked())
-            player.displayClientMessage(Component.translatable(MESSAGE + "hint", Component.keybind("key.sneak")), true);
+    /**
+     * Tells whether holding the sneak key gets the prisoner out now or already does. Told from synced state, the same on every
+     * side.
+     *
+     * @param seat the seat
+     * @return {@code true} during an attempt and while one can start
+     */
+    public static boolean canTry(PrisonSeatEntity seat) {
+        return seat.isStruggling() || seat.level().getGameTime() >= seat.getEscapeAt() && canGetOut(seat);
     }
 
     /**
@@ -147,6 +155,8 @@ public final class Escape {
         long wait = this.nextAt - seat.level().getGameTime();
         String locked = Prisons.getLockedMessage(seat);
 
+        sync(seat);
+
         if (seat.getSettings().escapeTime <= 0.0F)
             return;
 
@@ -171,6 +181,7 @@ public final class Escape {
 
         seat.setStruggle(0);
         this.nextAt = seat.level().getGameTime() + wait;
+        sync(seat);
 
         if (wait > 0L && canGetOut(seat))
             showWait(player, wait);
@@ -231,10 +242,12 @@ public final class Escape {
     /**
      * Reads the wait back.
      *
-     * @param tag data of the seat
+     * @param seat the seat
+     * @param tag  data of the seat
      */
-    public void load(CompoundTag tag) {
+    public void load(PrisonSeatEntity seat, CompoundTag tag) {
         this.nextAt = tag.getLong(NEXT_TAG);
         this.mobTries = tag.getBoolean(MOB_TAG);
+        sync(seat);
     }
 }

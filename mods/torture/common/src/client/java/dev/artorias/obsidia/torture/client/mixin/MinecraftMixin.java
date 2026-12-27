@@ -6,22 +6,14 @@ import dev.artorias.obsidia.torture.capture.Leading;
 import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.capture.Shackles;
 import dev.artorias.obsidia.torture.client.CageAttackAim;
-import dev.artorias.obsidia.torture.client.CageDoorAim;
-import dev.artorias.obsidia.torture.client.CagedPrisonerAim;
-import dev.artorias.obsidia.torture.client.GallowsStoolAim;
-import dev.artorias.obsidia.torture.client.GuillotineAim;
-import net.minecraft.client.KeyMapping;
+import dev.artorias.obsidia.torture.client.ClickAim;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -31,10 +23,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Lets a right click hit the open door of a cage ({@link CageDoorAim}), the fallen stool of a gallows
- * ({@link GallowsStoolAim}) or the winch and lever of a guillotine ({@link GuillotineAim}), a left click hit the prisoner of a cage through
- * its bars ({@link CageAttackAim}), a right click with a sack or to search it too ({@link CagedPrisonerAim}), lets a captor let go of the prisoner they lead without aiming at it, keeps a
- * shackled player from swinging at the air and one with tied hands from choosing items.
+ * Lets a right click hit the open door of a cage, the fallen stool of a gallows, the winch and lever of a guillotine or
+ * a caged prisoner it is meant for ({@link ClickAim}), a left click hit the prisoner of a cage through
+ * its bars ({@link CageAttackAim}), lets a captor let go of the prisoner they lead without aiming at it and keeps a
+ * shackled player from swinging at the air.
  */
 @Mixin(Minecraft.class)
 public abstract class MinecraftMixin {
@@ -50,12 +42,6 @@ public abstract class MinecraftMixin {
     @Shadow
     @Nullable
     public LocalPlayer player;
-    /**
-     * Shadow of the settings with the keys.
-     */
-    @Shadow
-    @Final
-    public Options options;
     /**
      * Whether the running use comes from the key being held, not from a new press.
      */
@@ -108,54 +94,14 @@ public abstract class MinecraftMixin {
     }
 
     /**
-     * Before vanilla uses what the player aims at, puts the cage there if its open door is in front of it, the gallows
-     * if its fallen stool is, the guillotine if its winch or lever is, or the prisoner of a cage if the click is meant
-     * for it. Without any of them in the way the aim stays
-     * vanilla's. A held player aims at nothing, so that whatever is in front of them does not keep them from eating
-     * and drinking ({@link Prisons#onItemUsed}).
+     * Before vanilla uses what the player aims at, puts there what the click is meant for ({@link ClickAim}).
      *
      * @param info callback of the injection, unused
      */
     @Inject(method = "startUseItem", at = @At("HEAD"))
     private void obsidia$aimAtCageDoor(CallbackInfo info) {
-        if (this.player != null && Prisons.isHeld(this.player)) {
-            this.hitResult = BlockHitResult.miss(this.player.getEyePosition(), this.player.getDirection(), this.player.blockPosition());
-            return;
-        }
-
         if (this.player != null)
-            this.hitResult = CagedPrisonerAim.aim(this.player, GuillotineAim.aim(this.player, GallowsStoolAim.aim(this.player, CageDoorAim.aim(this.player, this.hitResult))));
-    }
-
-    /**
-     * Forgets the presses of the keys that choose, swap, drop or pick items while the hands of the player are tied
-     * ({@link Prisons#isTied}), before vanilla acts on them. Otherwise costs a field read and a type check per tick.
-     *
-     * @param info callback of the injection, unused
-     */
-    @Inject(method = "handleKeybinds", at = @At("HEAD"))
-    private void obsidia$keepItems(CallbackInfo info) {
-        if (this.player == null || !Prisons.isTied(this.player))
-            return;
-
-        for (KeyMapping slot : this.options.keyHotbarSlots) {
-            obsidia$forgetPresses(slot);
-        }
-
-        obsidia$forgetPresses(this.options.keySwapOffhand);
-        obsidia$forgetPresses(this.options.keyDrop);
-        obsidia$forgetPresses(this.options.keyPickItem);
-    }
-
-    /**
-     * Uses up the waiting presses of a key.
-     *
-     * @param key the key
-     */
-    @Unique
-    private static void obsidia$forgetPresses(KeyMapping key) {
-        while (key.consumeClick()) {
-        }
+            this.hitResult = ClickAim.aim(this.player, this.hitResult);
     }
 
     /**
@@ -175,8 +121,7 @@ public abstract class MinecraftMixin {
     /**
      * Lets go of the led prisoner when a new right click was used by nothing else: vanilla leaves the method earlier when
      * an entity, a block or an item took the click. Sends the server an ordinary click on the prisoner, which it checks
-     * like any other. An empty hand while sneaking is meant for the prisoner itself (searching), so missing with it does
-     * nothing.
+     * like any other.
      *
      * @param info callback of the injection, unused
      */
@@ -186,12 +131,8 @@ public abstract class MinecraftMixin {
             return;
 
         LivingEntity prisoner = Leading.getPrisoner(this.player);
-        ItemStack stack = this.player.getMainHandItem();
-        boolean sneaking = this.player.isShiftKeyDown();
 
-        if (prisoner == null || sneaking && stack.isEmpty())
-            return;
-
-        this.player.connection.send(ServerboundInteractPacket.createInteractionPacket(prisoner, sneaking, InteractionHand.MAIN_HAND));
+        if (prisoner != null)
+            this.player.connection.send(ServerboundInteractPacket.createInteractionPacket(prisoner, this.player.isShiftKeyDown(), InteractionHand.MAIN_HAND));
     }
 }

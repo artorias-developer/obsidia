@@ -8,7 +8,7 @@ import dev.artorias.obsidia.torture.block.PrisonBlock;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.Lock;
 import dev.artorias.obsidia.torture.capture.Prisons;
-import dev.artorias.obsidia.torture.registry.ModItems;
+import dev.artorias.obsidia.torture.item.KeyItem;
 import net.minecraft.network.FriendlyByteBuf;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -65,7 +65,7 @@ public record BindPrisonPayload(BlockPos pos, String name) implements ObsidiaPay
         String name = Lock.toName(payload.name());
         ItemStack key = player.getMainHandItem();
 
-        if (name == null || player.isSpectator() || Prisons.isHeld(player) || !key.is(ModItems.KEY) || Lock.of(key) != null
+        if (name == null || player.isSpectator() || Prisons.isHeld(player) || !(key.getItem() instanceof KeyItem item) || Lock.isBound(key)
                 || !PlayerReach.canReachBlock(player, payload.pos(), REACH_MARGIN))
             return;
 
@@ -74,7 +74,7 @@ public record BindPrisonPayload(BlockPos pos, String name) implements ObsidiaPay
         if (prison == null || prison.getLock() != null || !(prison.getBlockState().getBlock() instanceof PrisonBlock block) || !block.isLockable())
             return;
 
-        Lock lock = new Lock(UUID.randomUUID(), name);
+        Lock lock = new Lock(UUID.randomUUID(), name, item.getDifficulty());
 
         prison.setLock(lock);
         lock.attach(key);

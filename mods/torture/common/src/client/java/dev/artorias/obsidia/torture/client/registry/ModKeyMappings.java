@@ -16,6 +16,12 @@ public final class ModKeyMappings {
     public static final KeyMapping TURN_LOCK = ObsidiaKeyMappings.register(ObsidiaTorture.MOD_ID, "turn_lock", GLFW.GLFW_KEY_W);
 
     /**
+     * Searches the prisoner aimed at, R by default ({@code SearchKey}; shared with reloading a siege weapon, on which it
+     * does nothing).
+     */
+    public static final KeyMapping SEARCH = ObsidiaKeyMappings.register(ObsidiaTorture.MOD_ID, "search", GLFW.GLFW_KEY_R);
+
+    /**
      * Prevents instantiation; the class only holds static key mappings.
      */
     private ModKeyMappings() {

@@ -11,8 +11,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -31,6 +29,8 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -97,15 +97,11 @@ public class BurningStakeBlock extends HorizontalDirectionalBlock implements Ent
     };
     private static final double FIRE_REACH = 12.0 / ModelUnits.PIXELS_PER_BLOCK;
     private static final double FIRE_HEIGHT = 1.0;
-    private static final int SOUND_CHANCE = 24;
-    private static final float SOUND_VOLUME = 1.0F;
     private static final int SMOKE_COUNT = 2;
     private static final double SMOKE_SPREAD = 1.0;
     private static final double SMOKE_HEIGHT = 1.4;
     private static final double SMOKE_RISE = 0.05;
     private static final double POST_OFFSET = 0.5;
-    private static final float CRACKLE_PITCH = 0.3F;
-    private static final float CRACKLE_PITCH_SPREAD = 0.7F;
 
     private final Map<BlockState, VoxelShape> shapes = new HashMap<>();
 
@@ -486,7 +482,7 @@ public class BurningStakeBlock extends HorizontalDirectionalBlock implements Ent
     }
 
     /**
-     * Plays the crackle of the fire and lets smoke rise from a burning stake, on the client only, from the main part.
+     * Lets smoke rise from a burning stake, on the client only, from the main part.
      *
      * @param state  state of the part
      * @param level  level of the stake
@@ -499,10 +495,6 @@ public class BurningStakeBlock extends HorizontalDirectionalBlock implements Ent
             return;
 
         Vec3 post = getPost(pos, state.getValue(FACING));
-
-        if (random.nextInt(SOUND_CHANCE) == 0)
-            level.playLocalSound(post.x, post.y, post.z, SoundEvents.FIRE_AMBIENT, SoundSource.BLOCKS, SOUND_VOLUME + random.nextFloat(),
-                    random.nextFloat() * CRACKLE_PITCH_SPREAD + CRACKLE_PITCH, false);
 
         for (int i = 0; i < SMOKE_COUNT; i++) {
             level.addParticle(ParticleTypes.LARGE_SMOKE, post.x + (random.nextDouble() - 0.5) * SMOKE_SPREAD,
@@ -614,5 +606,26 @@ public class BurningStakeBlock extends HorizontalDirectionalBlock implements Ent
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return getMainPos(pos, state).equals(pos) ? new BurningStakeBlockEntity(pos, state) : null;
+    }
+
+    /**
+     * Returns what plays the sound of the fire ({@link BurningStakeBlockEntity#tickFireSound}): only on a client and only
+     * while the stake burns. Vanilla asks again whenever the state changes.
+     *
+     * @param level level of the stake
+     * @param state state of the main part
+     * @param type  type of the block entity
+     * @param <T>   class of the block entity
+     * @return the ticker, or {@code null}
+     */
+    @Override
+    public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        if (!level.isClientSide || !state.getValue(LIT))
+            return null;
+
+        return (tickLevel, pos, tickState, entity) -> {
+            if (entity instanceof BurningStakeBlockEntity stake)
+                stake.tickFireSound();
+        };
     }
 }

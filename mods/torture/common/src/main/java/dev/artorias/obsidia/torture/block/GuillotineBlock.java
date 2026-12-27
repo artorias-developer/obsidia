@@ -68,6 +68,7 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
     private static final double FULL = 16.0;
     private static final double HALF_BLOCK = 8.0;
     private static final double MECHANISM_MARGIN = 0.5;
+    private static final double CLICK_TOLERANCE = 1.0E-3;
     private static final double[][] FRAME = {
             {-10, 0, -8, -7, 3, 24},
             {7, 0, -8, 10, 3, 24},
@@ -93,6 +94,7 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
             {-7, 11, 2.75, -2.5, 13, 4.75},
             {2.5, 11, 2.75, 7, 13, 4.75}
     };
+    private static final double BOARD_RISE = 7.0;
     private static final double[] WINCH_ZONE = {-11, 16, -7, -6, 26, 0};
     private static final double[] LEVER_DOWN_ZONE = {7, 14, -3.5, 10, 23, 0};
     private static final double[] LEVER_UP_ZONE = {7, 19.5, -7.5, 10, 27, 0};
@@ -120,8 +122,8 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
     }
 
     /**
-     * Builds the shape of a state: the share of its block in the frame, the winch, the lever and the blade where it
-     * stands and, while closed, in the upper board.
+     * Builds the shape of a state: the share of its block in the frame, the winch, the lever, and the blade and the
+     * upper board where they stand, so a raised board can be clicked too.
      *
      * @param state state of the part
      * @return the shape of the state
@@ -133,10 +135,8 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
             shape = Shapes.or(shape, cut(box, state, 0.0));
         }
 
-        if (!state.getValue(OPEN)) {
-            for (double[] box : UPPER_BOARD) {
-                shape = Shapes.or(shape, cut(box, state, 0.0));
-            }
+        for (double[] box : UPPER_BOARD) {
+            shape = Shapes.or(shape, cut(box, state, state.getValue(OPEN) ? BOARD_RISE : 0.0));
         }
 
         shape = Shapes.or(shape, cut(BLADE_DOWN, state, state.getValue(BLADE) == GuillotineBlade.DOWN ? 0.0 : BLADE_RISE));
@@ -410,10 +410,10 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         BlockPos main = getMainPos(pos, state);
 
-        if (getWinchZone(main, state).contains(hit.getLocation()))
+        if (isOnWinch(main, state, hit.getLocation()))
             return hand == InteractionHand.MAIN_HAND ? Guillotines.useWinch(level, main) : InteractionResult.PASS;
 
-        if (getLeverZone(main, state).contains(hit.getLocation()))
+        if (isOnLever(main, state, hit.getLocation()))
             return hand == InteractionHand.MAIN_HAND ? Guillotines.useLever(level, main, player) : InteractionResult.PASS;
 
         InteractionResult used = Prisons.useItem(player.getItemInHand(hand), level, pos, player, hand);
@@ -451,6 +451,42 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
      */
     public static AABB getLeverZone(BlockPos main, BlockState state) {
         return toZone(state.getValue(BLADE) == GuillotineBlade.UP ? LEVER_UP_ZONE : LEVER_DOWN_ZONE, main, state.getValue(FACING));
+    }
+
+    /**
+     * Tells whether a click hits the winch.
+     *
+     * @param main  position of the main part
+     * @param state state of any part
+     * @param point the clicked point
+     * @return {@code true} if it lies in {@link #getWinchZone} or on any of its faces
+     */
+    public static boolean isOnWinch(BlockPos main, BlockState state, Vec3 point) {
+        return isIn(getWinchZone(main, state), point);
+    }
+
+    /**
+     * Tells whether a click hits the lever.
+     *
+     * @param main  position of the main part
+     * @param state state of any part
+     * @param point the clicked point
+     * @return {@code true} if it lies in {@link #getLeverZone} or on any of its faces
+     */
+    public static boolean isOnLever(BlockPos main, BlockState state, Vec3 point) {
+        return isIn(getLeverZone(main, state), point);
+    }
+
+    /**
+     * Tells whether a point lies in a box or on its faces. A ray ends exactly on a face, and {@link AABB#contains(Vec3)}
+     * leaves out three of the six; the tolerance also covers the rounding of a point sent to the server.
+     *
+     * @param zone  the box
+     * @param point the point
+     * @return {@code true} if it does
+     */
+    private static boolean isIn(AABB zone, Vec3 point) {
+        return zone.inflate(CLICK_TOLERANCE).contains(point);
     }
 
     /**

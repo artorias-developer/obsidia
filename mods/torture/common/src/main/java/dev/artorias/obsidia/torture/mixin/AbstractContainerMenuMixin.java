@@ -1,6 +1,5 @@
 package dev.artorias.obsidia.torture.mixin;
 
-import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.capture.WornShackles;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -12,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Lets worn shackles leave the boots slot only with their key or a picked lock ({@link WornShackles}), in every menu that
- * shows the slot, and keeps a player whose hands are tied ({@link Prisons#isTied}) from moving any item.
+ * shows the slot.
  */
 @Mixin(AbstractContainerMenu.class)
 public abstract class AbstractContainerMenuMixin {
@@ -23,9 +22,8 @@ public abstract class AbstractContainerMenuMixin {
     }
 
     /**
-     * Takes a click on worn shackles, one that puts them on a searched prisoner, or any of a player with tied hands away
-     * from vanilla; the tabs of the creative screen, which click here too, stay free, its inventory tab is closed by the
-     * client. Runs once per click on both sides.
+     * Takes a click on worn shackles, or one that puts them on a searched prisoner, away from vanilla. Runs once per
+     * click on both sides.
      *
      * @param slotId index of the clicked slot
      * @param button button of the click, or the hotbar slot of a swap
@@ -35,7 +33,7 @@ public abstract class AbstractContainerMenuMixin {
      */
     @Inject(method = "clicked", at = @At("HEAD"), cancellable = true)
     private void obsidia$clickWornShackles(int slotId, int button, ClickType type, Player player, CallbackInfo info) {
-        if (Prisons.isTied(player) && !player.isCreative() || WornShackles.onClicked((AbstractContainerMenu) (Object) this, slotId, button, type, player))
+        if (WornShackles.onClicked((AbstractContainerMenu) (Object) this, slotId, button, type, player))
             info.cancel();
     }
 }

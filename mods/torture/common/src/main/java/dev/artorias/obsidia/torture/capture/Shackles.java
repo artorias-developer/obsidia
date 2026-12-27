@@ -6,6 +6,8 @@ import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.config.ShacklesConfig;
 import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.entity.PrisonSeatEntity;
+import dev.artorias.obsidia.torture.item.KeyItem;
+import dev.artorias.obsidia.torture.item.KeyRingItem;
 import dev.artorias.obsidia.torture.menu.MobEquipmentContainer;
 import dev.artorias.obsidia.torture.menu.SearchMenu;
 import dev.artorias.obsidia.torture.registry.ModAttachments;
@@ -22,6 +24,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -68,6 +72,9 @@ public final class Shackles {
     public static final UUID MODIFIER_ID = UUID.nameUUIDFromBytes(MODIFIER_NAME.getBytes(StandardCharsets.UTF_8));
 
     private static final double PERCENT = 100.0;
+    private static final float SOUND_VOLUME = 1.0F;
+    private static final float PUT_ON_PITCH = 0.8F;
+    private static final float TAKE_OFF_PITCH = 1.1F;
 
     /**
      * Prevents instantiation; the class only holds static rules.
@@ -110,14 +117,14 @@ public final class Shackles {
 
     /**
      * Handles a right click of a player on an entity, before vanilla's interaction (which would open a villager's
-     * trades). A click about the sack over the head of a prisoner comes first ({@link Sacks#onUseEntity}). Shackles bound to a lock go on a target of {@code obsidia_torture:shackleable}. A click with the main
+     * trades). A click about the sack over the head of a prisoner comes first ({@link Sacks#onUseEntity}). Shackles bound to a lock go on a target of {@code obsidia_torture:shackleable}, unbound ones fail with a message, unless the other hand holds an empty key: that click binds them ({@link #isBindingClick}). A click with the main
      * hand on a shackled target is always taken: a bound key of its lock takes the shackles off, another or an empty key fails, a lockpick starts picking them ({@link Lockpicking}; neither on the prisoner one leads),
-     * an empty hand while sneaking opens the search menu ({@link SearchMenu}), anything else starts or stops leading
+     * anything else starts or stops leading
      * it, whoever clicks ({@link Leading}); a click on an unshackled prisoner held on a seat of a prison block
-     * ({@link PrisonSeatEntity}) opens the search too with an empty main hand while sneaking and is otherwise consumed without anything, so vanilla does not trade with it; a click on the prisoner one leads
+     * ({@link PrisonSeatEntity}) is consumed without anything, so vanilla does not trade with it; a click on the prisoner one leads
      * with a prison block in reach behind it puts the prisoner in instead ({@link Prisons#onPrisonClick}), since the
-     * prisoner in front would hide the block from the click. A captor's click on a vehicle with a passenger seat asks
-     * whether to seat the prisoner ({@link Seats#onVehicleClick}). A client knows the items, the tags,
+     * prisoner in front would hide the block from the click. A captor's click on a vehicle with a passenger seat
+     * seats the prisoner ({@link Seats#onVehicleClick}). A client knows the items, the tags,
      * the game modes and whether the target is shackled, but not the health limit, so it only consumes
      * the click and the server decides; on success the server swings the arm for everyone, the clicking player
      * included. The server also refuses every entity interaction of a shackled player, which a modified client could
@@ -155,25 +162,23 @@ public final class Shackles {
         if (sack != InteractionResult.PASS)
             return sack;
 
-        Lock lock = Lock.of(stack);
+        if (isBindingClick(player, target)) {
+            KeyItem.startBinding(level);
+            return InteractionResult.CONSUME;
+        }
 
         if (!isShackled(target)) {
-            if (lock != null && stack.is(ModItems.SHACKLES))
+            if (stack.is(ModItems.SHACKLES))
                 return tryShackle(player, hand, stack, target);
 
-            if (!isCaptive(target))
-                return InteractionResult.PASS;
-
-            boolean search = hand == InteractionHand.MAIN_HAND && player.isShiftKeyDown() && stack.isEmpty();
-
-            return search && !level.isClientSide ? openSearch(player, target) : InteractionResult.CONSUME;
+            return isCaptive(target) ? InteractionResult.CONSUME : InteractionResult.PASS;
         }
 
         if (hand != InteractionHand.MAIN_HAND)
             return InteractionResult.PASS;
 
         if (level.isClientSide) {
-            if (target.getVehicle() == player && !(player.isShiftKeyDown() && stack.isEmpty())) {
+            if (target.getVehicle() == player) {
                 BlockPos prison = Prisons.findPrisonBehind(player);
 
                 if (prison != null)
@@ -185,11 +190,11 @@ public final class Shackles {
 
         boolean leads = target.getVehicle() == player;
 
-        if (!leads && stack.is(ModItems.KEY)) {
+        if (!leads && isKeyOrRing(stack)) {
             Lock own = getLock(target);
 
             if (own == null || !isKey(stack, own))
-                return fail(player, "wrong_key");
+                return fail(player, getWrongKeyMessage(stack));
 
             releaseTo(player, target);
             player.swing(hand, true);
@@ -200,9 +205,6 @@ public final class Shackles {
             Lockpicking.startOnShackles(picker, hand, target);
             return InteractionResult.SUCCESS;
         }
-
-        if (player.isShiftKeyDown() && stack.isEmpty())
-            return openSearch(player, target);
 
         BlockPos prison = leads ? Prisons.findPrisonBehind(player) : null;
 
@@ -250,7 +252,20 @@ public final class Shackles {
     }
 
     /**
-     * Puts bound shackles on a target. The shackles are used up, also in creative mode, so a lock never exists twice.
+     * Tells whether a click on an entity binds the empty key and the unbound shackles in the hands instead: on one the
+     * shackles would go on or a captive, whose click would otherwise be taken. On any other entity vanilla gets the click
+     * and uses the item, which binds them too.
+     *
+     * @param player the player
+     * @param target the clicked entity
+     * @return {@code true} if it does
+     */
+    static boolean isBindingClick(Player player, LivingEntity target) {
+        return !isShackled(target) && KeyItem.canBind(player) && (canWear(target) || isCaptive(target));
+    }
+
+    /**
+     * Puts bound shackles on a target; unbound ones only tell the player to bind a key first. The shackles are used up, also in creative mode, so a lock never exists twice.
      * A shackled mob no longer despawns, so the shackles are not lost with it.
      *
      * @param player player holding the shackles
@@ -266,6 +281,9 @@ public final class Shackles {
         if (player.level().isClientSide)
             return InteractionResult.CONSUME;
 
+        if (!Lock.isBound(stack))
+            return fail(player, "not_bound");
+
         InteractionResult result = putOn(player, stack, target);
 
         if (result == InteractionResult.SUCCESS)
@@ -276,7 +294,7 @@ public final class Shackles {
 
     /**
      * Puts bound shackles of a player on a target on the server, if its health and the rules of PvP allow it, otherwise
-     * tells the player why not.
+     * tells the player why not. Everyone near hears the chain.
      *
      * @param player the captor
      * @param stack  the shackles, used up
@@ -290,18 +308,31 @@ public final class Shackles {
             return fail(player, failure);
 
         wear(target, stack.split(1));
+        playAt(target, SoundEvents.ARMOR_EQUIP_CHAIN, PUT_ON_PITCH);
         return InteractionResult.SUCCESS;
     }
 
     /**
-     * Opens the search of a captive player or mob for a player: the target's live items, laid out by its kind. Runs
-     * on the server; vanilla opens the screen on the client and syncs the slots.
+     * Tells whether a player may search an entity: it is another captive ({@link #isCaptive}) and the player is neither
+     * shackled, held nor a spectator. Told from synced state on every side.
+     *
+     * @param player the searcher
+     * @param target the entity
+     * @return {@code true} if the search key is meant for it
+     */
+    public static boolean canSearch(Player player, LivingEntity target) {
+        return target != player && isCaptive(target) && !player.isSpectator() && !isShackled(player) && !Prisons.isHeld(player);
+    }
+
+    /**
+     * Opens the search ({@link SearchMenu}) of a captive player or mob for a player: the target's live items, laid out by
+     * its kind; nothing for an entity that is neither. Runs on the server after {@link #canSearch}; vanilla opens the
+     * screen on the client and syncs the slots.
      *
      * @param player the searcher
      * @param target the captive
-     * @return success, or pass for an entity that is neither a player nor a mob
      */
-    private static InteractionResult openSearch(Player player, LivingEntity target) {
+    public static void search(Player player, LivingEntity target) {
         SearchMenu.Layout layout;
         Container items;
 
@@ -315,12 +346,11 @@ public final class Shackles {
             layout = SearchMenu.Layout.MOB;
             items = new MobEquipmentContainer(mob, null);
         } else {
-            return InteractionResult.PASS;
+            return;
         }
 
         player.openMenu(new SimpleMenuProvider((id, inventory, searcher) -> new SearchMenu(layout, id, inventory, items, target),
                 Component.translatable("screen.obsidia_torture.search", target.getDisplayName())));
-        return InteractionResult.SUCCESS;
     }
 
     /**
@@ -388,13 +418,17 @@ public final class Shackles {
     }
 
     /**
-     * Returns a key bound to a lock.
+     * Returns a key bound to a lock, of the metal of its difficulty.
      *
      * @param lock the lock
      * @return a new key
      */
     public static ItemStack createKey(Lock lock) {
-        ItemStack key = new ItemStack(ModItems.KEY);
+        ItemStack key = new ItemStack(switch (lock.difficulty()) {
+            case EASY -> ModItems.COPPER_KEY;
+            case MEDIUM -> ModItems.IRON_KEY;
+            case HARD -> ModItems.GOLDEN_KEY;
+        });
 
         lock.attach(key);
         return key;
@@ -407,7 +441,29 @@ public final class Shackles {
      * @param target the shackled entity, may be the player
      */
     static void releaseTo(Player player, LivingEntity target) {
-        player.getInventory().placeItemBackInInventory(release(target));
+        player.getInventory().placeItemBackInInventory(open(target));
+    }
+
+    /**
+     * Takes the shackles off an entity whose lock was opened; everyone near hears the chain. Runs on the server.
+     *
+     * @param target the shackled entity
+     * @return the shackles, still bound
+     */
+    static ItemStack open(LivingEntity target) {
+        playAt(target, SoundEvents.ARMOR_EQUIP_CHAIN, TAKE_OFF_PITCH);
+        return release(target);
+    }
+
+    /**
+     * Plays the sound of something done to a prisoner for everyone near. Runs on the server.
+     *
+     * @param target the prisoner
+     * @param sound  the sound
+     * @param pitch  its pitch
+     */
+    public static void playAt(LivingEntity target, SoundEvent sound, float pitch) {
+        target.level().playSound(null, target.getX(), target.getY(), target.getZ(), sound, target.getSoundSource(), SOUND_VOLUME, pitch);
     }
 
     /**
@@ -421,7 +477,7 @@ public final class Shackles {
     }
 
     /**
-     * Tells whether a player carries a key of a lock, in the inventory or on the cursor of an open menu.
+     * Tells whether a player carries a key of a lock, also on a key ring, in the inventory or on the cursor of an open menu.
      *
      * @param player the player
      * @param lock   the lock
@@ -432,16 +488,49 @@ public final class Shackles {
     }
 
     /**
-     * Tells whether an item is a key of a lock.
+     * Tells whether an item is a key of a lock or a key ring with one on it.
      *
      * @param stack the item
      * @param lock  the lock
      * @return {@code true} if it opens the lock
      */
-    private static boolean isKey(ItemStack stack, Lock lock) {
-        Lock key = stack.is(ModItems.KEY) ? Lock.of(stack) : null;
+    static boolean isKey(ItemStack stack, Lock lock) {
+        if (stack.is(ModItems.KEY_RING))
+            return KeyRingItem.hasKey(stack, lock);
+
+        Lock key = KeyItem.isKey(stack) ? Lock.of(stack) : null;
 
         return key != null && key.id().equals(lock.id());
+    }
+
+    /**
+     * Tells whether an item is a key or a key ring, bound or empty.
+     *
+     * @param stack the item
+     * @return {@code true} if a click with it is about a lock
+     */
+    static boolean isKeyOrRing(ItemStack stack) {
+        return KeyItem.isKey(stack) || stack.is(ModItems.KEY_RING);
+    }
+
+    /**
+     * Tells whether a key is bound to a lock, or a key ring holds any key.
+     *
+     * @param stack the key or the key ring
+     * @return {@code true} if it opens some lock
+     */
+    static boolean isBound(ItemStack stack) {
+        return stack.is(ModItems.KEY_RING) ? KeyRingItem.hasKeys(stack) : Lock.isBound(stack);
+    }
+
+    /**
+     * Returns the message for a key or a key ring that does not open a lock.
+     *
+     * @param stack the key or the key ring
+     * @return name of the message for {@link #fail}
+     */
+    static String getWrongKeyMessage(ItemStack stack) {
+        return stack.is(ModItems.KEY_RING) ? "no_key_on_ring" : "wrong_key";
     }
 
     /**
@@ -473,7 +562,7 @@ public final class Shackles {
 
     /**
      * Tells a player why a click failed, in red above the hotbar with a failure click ({@link FailureMessage}).
-     * Called on the server.
+     * Called on the server, or only on the client of the player for a click it decides itself.
      *
      * @param player the player
      * @param name   name of the message, {@code message.obsidia_torture.<name>}

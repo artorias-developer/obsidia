@@ -8,6 +8,7 @@ import dev.artorias.obsidia.torture.item.KeyItem;
 import net.minecraft.network.FriendlyByteBuf;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Client-to-server packet sent when a player confirms the name of a lock on the screen opened by an empty key held
@@ -57,9 +58,15 @@ public record BindShacklesPayload(String name) implements ObsidiaPayload {
         if (name == null || player.isSpectator() || !KeyItem.canBind(player))
             return;
 
-        Lock lock = new Lock(UUID.randomUUID(), name);
+        ItemStack main = player.getMainHandItem();
+        ItemStack off = player.getOffhandItem();
 
-        lock.attach(player.getMainHandItem());
-        lock.attach(player.getOffhandItem());
+        if (!((KeyItem.isKey(main) ? main : off).getItem() instanceof KeyItem key))
+            return;
+
+        Lock lock = new Lock(UUID.randomUUID(), name, key.getDifficulty());
+
+        lock.attach(main);
+        lock.attach(off);
     }
 }

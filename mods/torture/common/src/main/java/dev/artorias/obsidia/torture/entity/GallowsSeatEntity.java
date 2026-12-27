@@ -239,13 +239,13 @@ public class GallowsSeatEntity extends PrisonSeatEntity {
     }
 
     /**
-     * The prisoner works at a rope.
+     * The prisoner strains against a rope.
      *
-     * @return the sound of a rope
+     * @return the creak of leather, the closest to a rope pulled tight
      */
     @Override
     protected SoundEvent getStruggleSound() {
-        return SoundEvents.LEASH_KNOT_PLACE;
+        return SoundEvents.ARMOR_EQUIP_LEATHER;
     }
 
     /**
