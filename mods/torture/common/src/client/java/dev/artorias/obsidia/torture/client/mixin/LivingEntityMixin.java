@@ -1,12 +1,13 @@
 package dev.artorias.obsidia.torture.client.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.capture.Leading;
 import dev.artorias.obsidia.torture.item.WhipItem;
 import dev.artorias.obsidia.torture.item.WhipStrikes;
 import dev.artorias.obsidia.torture.mixin.LivingEntityAccessor;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,9 +29,13 @@ public abstract class LivingEntityMixin {
     @Unique
     private static final double OBSIDIA$CRACK_DISTANCE = 6.0;
     @Unique
-    private static final float OBSIDIA$CRACK_VOLUME = 0.8F;
+    private static final float OBSIDIA$CRACK_VOLUME = 1.5F;
     @Unique
-    private static final float OBSIDIA$CRACK_PITCH = 1.9F;
+    private static final float OBSIDIA$CRACK_PITCH = 1.0F;
+    @Unique
+    private static final int OBSIDIA$SWISH_TICKS = 3;
+    @Unique
+    private static final SoundEvent OBSIDIA$CRACK = SoundEvent.createVariableRangeEvent(ObsidiaTorture.REGISTRAR.id("item.whip.crack"));
 
     /**
      * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
@@ -65,8 +70,8 @@ public abstract class LivingEntityMixin {
     }
 
     /**
-     * Plays the crack of a whip in the tick its lash reaches the target, for every swing the client draws, in front of
-     * the entity where the tip is. The server lands the hit in the same tick of its own swing ({@link WhipStrikes}) and
+     * Plays the swish and the crack of a whip, one sound that starts {@code OBSIDIA$SWISH_TICKS} before the lash reaches the
+     * target, so it cracks in that tick, for every swing the client draws, in front of the entity where the tip is. The server lands the hit in the same tick of its own swing ({@link WhipStrikes}) and
      * sends no sound. An entity that is not swinging costs a field read.
      *
      * @param info callback of the injection, unused
@@ -76,12 +81,12 @@ public abstract class LivingEntityMixin {
         LivingEntity self = (LivingEntity) (Object) this;
 
         if (!self.swinging || !self.level().isClientSide || !(self.getItemInHand(self.swingingArm).getItem() instanceof WhipItem)
-                || self.swingTime != WhipStrikes.getCrackTick(((LivingEntityAccessor) self).obsidia$getSwingDuration()))
+                || self.swingTime != Math.max(0, WhipStrikes.getCrackTick(((LivingEntityAccessor) self).obsidia$getSwingDuration()) - OBSIDIA$SWISH_TICKS))
             return;
 
         Vec3 tip = self.getEyePosition().add(self.getLookAngle().scale(OBSIDIA$CRACK_DISTANCE));
 
-        self.level().playLocalSound(tip.x, tip.y, tip.z, SoundEvents.FIREWORK_ROCKET_BLAST, self.getSoundSource(), OBSIDIA$CRACK_VOLUME, OBSIDIA$CRACK_PITCH, false);
+        self.level().playLocalSound(tip.x, tip.y, tip.z, OBSIDIA$CRACK, self.getSoundSource(), OBSIDIA$CRACK_VOLUME, OBSIDIA$CRACK_PITCH, false);
     }
 
     /**

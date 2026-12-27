@@ -39,7 +39,7 @@ public class RepairHammerItem extends Item {
      * @param player player holding the hammer
      * @return whether the weapon is damaged and not dying and the player does not ride it
      */
-    private static boolean needsRepair(SiegeWeaponEntity weapon, Player player) {
+    public static boolean needsRepair(SiegeWeaponEntity weapon, Player player) {
         return !weapon.isDying() && weapon.getHealth() < weapon.getMaxHealth() && player.getVehicle() != weapon;
     }
 

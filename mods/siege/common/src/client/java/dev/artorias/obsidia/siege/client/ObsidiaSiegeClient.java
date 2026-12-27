@@ -1,5 +1,10 @@
 package dev.artorias.obsidia.siege.client;
 
+import dev.artorias.obsidia.core.client.api.ActionHints;
+import dev.artorias.obsidia.core.client.config.ClientConfig;
+import dev.artorias.obsidia.core.config.ConfigFile;
+import dev.artorias.obsidia.siege.ObsidiaSiege;
+import dev.artorias.obsidia.siege.client.hud.SiegeWeaponHints;
 import dev.artorias.obsidia.siege.client.registry.ModKeyMappings;
 import dev.artorias.obsidia.siege.client.tooltip.SiegeWeaponTooltips;
 
@@ -11,16 +16,23 @@ import dev.artorias.obsidia.siege.client.tooltip.SiegeWeaponTooltips;
  */
 public final class ObsidiaSiegeClient {
     /**
+     * Client settings of the mod, {@code config/obsidia_siege-client.json}.
+     */
+    public static final ConfigFile<ClientConfig> CONFIG = ClientConfig.createFile(ObsidiaSiege.MOD_ID);
+
+    /**
      * Prevents instantiation; the class only holds the client initialization of the mod.
      */
     private ObsidiaSiegeClient() {
     }
 
     /**
-     * Registers the key mappings and the tooltip lines. Called once by the loader part of the mod.
+     * Loads the client settings, registers the key mappings, the tooltip lines and the hints on the screen. Called once by the loader part of the mod.
      */
     public static void init() {
+        CONFIG.load();
         ModKeyMappings.init();
         SiegeWeaponTooltips.init();
+        ActionHints.register(CONFIG, SiegeWeaponHints::collect);
     }
 }

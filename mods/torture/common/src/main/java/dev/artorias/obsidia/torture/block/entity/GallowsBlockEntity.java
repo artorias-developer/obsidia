@@ -69,20 +69,14 @@ public class GallowsBlockEntity extends PrisonBlockEntity {
     private static final float BURST_BEAT_SHARE = 0.2F;
     private static final float BURST_FLOOR = 0.25F;
     private static final float GOLDEN_RATIO = 0.618034F;
-    private static final int ROPE_TICK = 1;
     private static final int LAND_TICK = 8;
     private static final int BOUNCE_TICK = 11;
-    private static final int[] CREAK_TICKS = {15, 45, 75};
-    private static final float[] CREAK_VOLUMES = {0.5F, 0.35F, 0.25F};
     private static final int STAND_TICK = 13;
     private static final float KICK_VOLUME = 1.0F;
-    private static final float KICK_PITCH = 0.8F;
-    private static final float ROPE_VOLUME = 0.8F;
-    private static final float ROPE_PITCH = 0.6F;
+    private static final float KICK_PITCH = 1.1F;
     private static final float LAND_VOLUME = 0.7F;
     private static final float BOUNCE_VOLUME = 0.3F;
     private static final float LAND_PITCH = 0.7F;
-    private static final float CREAK_PITCH = 0.5F;
     private static final float STAND_VOLUME = 1.0F;
     private static final float STAND_PITCH = 0.9F;
 
@@ -397,7 +391,7 @@ public class GallowsBlockEntity extends PrisonBlockEntity {
     }
 
     /**
-     * The noose makes no sound when a prisoner is put in or taken out.
+     * The noose itself makes no sound; the prisoner put in or taken out does ({@link #hasMoveSounds}).
      *
      * @param level unused
      * @param open  unused
@@ -407,18 +401,22 @@ public class GallowsBlockEntity extends PrisonBlockEntity {
     }
 
     /**
-     * Plays the sounds of a kick at their moments of the animation and of the swing: the kick, the rope pulled tight,
-     * the stool landing and bouncing, then the beam creaking at the first swings.
+     * Nothing moves with a sound, so the prisoner itself is heard.
+     *
+     * @return always {@code false}
+     */
+    @Override
+    public boolean hasMoveSounds() {
+        return false;
+    }
+
+    /**
+     * Plays the sounds of a kick at their moments of the animation: the kick, the stool landing and bouncing. Nothing sounds once the stool lies still.
      */
     private void playKickSounds() {
-        playLater(SoundEvents.WOOD_HIT, KICK_VOLUME, KICK_PITCH, 0);
-        playLater(SoundEvents.LEASH_KNOT_PLACE, ROPE_VOLUME, ROPE_PITCH, ROPE_TICK);
+        playLater(SoundEvents.WOOD_PLACE, KICK_VOLUME, KICK_PITCH, 0);
         playLater(SoundEvents.WOODEN_TRAPDOOR_CLOSE, LAND_VOLUME, LAND_PITCH, LAND_TICK);
         playLater(SoundEvents.WOODEN_TRAPDOOR_CLOSE, BOUNCE_VOLUME, LAND_PITCH, BOUNCE_TICK);
-
-        for (int i = 0; i < CREAK_TICKS.length; i++) {
-            playLater(SoundEvents.LADDER_STEP, CREAK_VOLUMES[i], CREAK_PITCH, CREAK_TICKS[i]);
-        }
     }
 
     /**

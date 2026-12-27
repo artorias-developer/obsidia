@@ -33,7 +33,7 @@ import org.lwjgl.glfw.GLFW;
  * of the keyhole's round part. In a cylinder that stops short the pick trembles and wears; the wear stays between
  * turns, and at {@link Lockpicking#STRAIN_TICKS} the client ends the turn itself, as it does after a full turn. The
  * server judges every end of a turn by its own clock and answers with the result. A broken pick falls apart and the
- * next one slides in upright.
+ * next one slides in upright. An opened lock stays turned for a moment before the screen closes.
  */
 public class LockpickScreen extends Screen {
     private static final Component TITLE = Component.translatable("screen.obsidia_torture.lockpick");
@@ -61,6 +61,7 @@ public class LockpickScreen extends Screen {
     private static final float DEGREES_PER_STEP = 0.15F;
     private static final float TREMBLE_DEGREES = 1.5F;
     private static final int BREAK_TICKS = 10;
+    private static final int OPENED_TICKS = 14;
     private static final int INSERT_TICKS = 4;
     private static final float INSERT_DISTANCE = 18.0F;
     private static final float FALL_DISTANCE = 100.0F;
@@ -77,6 +78,7 @@ public class LockpickScreen extends Screen {
     private int strain;
     private boolean held;
     private int nextPick;
+    private int opened;
     private float brokenAngle;
     private float brokenTurn;
     private double lastMouseX = Double.NaN;
@@ -144,7 +146,7 @@ public class LockpickScreen extends Screen {
 
         this.lastMouseX = mouseX;
 
-        if (Double.isNaN(moved) || this.turning || this.nextPick > 0)
+        if (Double.isNaN(moved) || this.turning || this.nextPick > 0 || this.opened > 0)
             return;
 
         double degrees = moved * MouseTurn.stepsPerPixel(this.minecraft.options) * DEGREES_PER_STEP;
@@ -272,7 +274,8 @@ public class LockpickScreen extends Screen {
 
     /**
      * Turns the lock towards the reach while the key is held, adds to the pick's strain in a lock that stopped short
-     * and ends the turn itself after a full turn or too much strain; otherwise lets the lock spring back.
+     * and ends the turn itself after a full turn or too much strain; otherwise lets the lock spring back. A fully turned lock stays
+     * so until the server answers, and an opened one until the screen closes by itself {@code OPENED_TICKS} later.
      */
     @Override
     public void tick() {
@@ -282,6 +285,18 @@ public class LockpickScreen extends Screen {
 
         if (this.nextPick > 0)
             this.nextPick--;
+
+        if (this.opened > 0) {
+            this.turn = Math.min(1.0F, this.turn + 1.0F / Lockpicking.TURN_TICKS);
+
+            if (--this.opened == 0)
+                onClose();
+
+            return;
+        }
+
+        if (this.waiting && this.turn >= 1.0F)
+            return;
 
         if (!this.turning) {
             this.turn = Math.max(0.0F, this.turn - RETURN_SPEED / Lockpicking.TURN_TICKS);
@@ -321,7 +336,8 @@ public class LockpickScreen extends Screen {
                 this.pickAngle = Lockpicking.MAX_ANGLE / 2;
                 this.nextPick = BREAK_TICKS + INSERT_TICKS;
             }
-            case BROKE_LAST, OPENED, CLOSED -> onClose();
+            case OPENED -> this.opened = OPENED_TICKS;
+            case BROKE_LAST, CLOSED -> onClose();
             case STARTED -> {
             }
         }

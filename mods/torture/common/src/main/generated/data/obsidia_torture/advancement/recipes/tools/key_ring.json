@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_iron_ingot": {
+    "has_iron_ring": {
       "conditions": {
         "items": [
           {
-            "items": "minecraft:iron_ingot"
+            "items": "obsidia_core:iron_ring"
           }
         ]
       },
@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "obsidia_torture:key"
+        "recipe": "obsidia_torture:key_ring"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -21,12 +21,12 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_iron_ingot"
+      "has_iron_ring"
     ]
   ],
   "rewards": {
     "recipes": [
-      "obsidia_torture:key"
+      "obsidia_torture:key_ring"
     ]
   }
 }

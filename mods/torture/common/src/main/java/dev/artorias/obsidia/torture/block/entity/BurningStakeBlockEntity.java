@@ -7,9 +7,12 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -33,7 +36,17 @@ public class BurningStakeBlockEntity extends PrisonBlockEntity {
     private static final String GROW_TICKS_KEY = "grow_ticks";
     private static final String BURNING_KEY = "burning";
 
+    private static final int SOUND_TICKS = 35;
+    private static final long BEAT_UNKNOWN = -2L;
+    private static final int SOUND_PITCHES = 3;
+    private static final float SOUND_PITCH = 0.75F;
+    private static final float SOUND_PITCH_STEP = 0.1F;
+    private static final float SOUND_VOLUME = 0.7F;
+    private static final double SOUND_HEIGHT = 0.5;
+    private static final double SOUND_RANGE = 24.0;
+
     private long fireChangedAt = Long.MIN_VALUE;
+    private long soundBeat = BEAT_UNKNOWN;
     private float fireFrom;
     private int growTicks;
     private boolean burning;
@@ -67,6 +80,34 @@ public class BurningStakeBlockEntity extends PrisonBlockEntity {
 
         this.fireFrom = getFire(wasLit, 0.0F);
         this.fireChangedAt = this.level.getGameTime();
+        this.soundBeat = -1L;
+    }
+
+    /**
+     * Plays the crackle of the burning fire again and again, louder as it grows, at the same moments and pitches on every
+     * client, told from the time it was lit; a client that loads the stake between two sounds waits for the next one. Called each client tick while the stake burns; costs a division until the
+     * next sound is due, and only then looks for a player in earshot.
+     */
+    public void tickFireSound() {
+        if (this.level == null)
+            return;
+
+        long since = this.level.getGameTime() - (this.fireChangedAt == Long.MIN_VALUE ? 0L : this.fireChangedAt);
+        long beat = since / SOUND_TICKS;
+
+        if (this.soundBeat == BEAT_UNKNOWN)
+            this.soundBeat = since % SOUND_TICKS == 0L ? beat - 1L : beat;
+
+        if (beat <= this.soundBeat)
+            return;
+
+        this.soundBeat = beat;
+
+        Vec3 post = BurningStakeBlock.getPost(getBlockPos(), getBlockState().getValue(BurningStakeBlock.FACING));
+
+        if (this.level.getNearestPlayer(post.x, post.y, post.z, SOUND_RANGE, null) != null)
+            this.level.playLocalSound(post.x, post.y + SOUND_HEIGHT, post.z, SoundEvents.FIRE_AMBIENT, SoundSource.BLOCKS,
+                    SOUND_VOLUME + SOUND_VOLUME * getFire(0.0F), SOUND_PITCH + beat % SOUND_PITCHES * SOUND_PITCH_STEP, false);
     }
 
     /**
@@ -192,13 +233,23 @@ public class BurningStakeBlockEntity extends PrisonBlockEntity {
     }
 
     /**
-     * The stake makes no sound when a prisoner is tied to it or untied.
+     * The stake itself makes no sound; the prisoner tied to it or untied does ({@link #hasMoveSounds}).
      *
      * @param level unused
      * @param open  unused
      */
     @Override
     protected void playMoveSounds(Level level, boolean open) {
+    }
+
+    /**
+     * Nothing moves with a sound, so the prisoner itself is heard.
+     *
+     * @return always {@code false}
+     */
+    @Override
+    public boolean hasMoveSounds() {
+        return false;
     }
 
     /**

@@ -22,6 +22,6 @@ public class ModMenuIntegration implements ModMenuApi {
      */
     @Override
     public ConfigScreenFactory<?> getModConfigScreenFactory() {
-        return TortureConfigScreen::new;
+        return TortureConfigScreen::createMenu;
     }
 }

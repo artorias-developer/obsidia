@@ -146,7 +146,6 @@ public final class Gallows {
 
             if (kick) {
                 gallows.kick(player.getUUID());
-                stopSwallowing(level, main);
                 level.scheduleTick(main, state.getBlock(), Math.max(1, getChokeDelay()));
             } else {
                 gallows.setBack();
@@ -157,27 +156,13 @@ public final class Gallows {
     }
 
     /**
-     * Ends the meal or the drink of whoever starts to hang, on the server: nothing goes down a closed throat
-     * ({@link Prisons#cannotSwallow}).
-     *
-     * @param level level of the gallows
-     * @param main  position of its main part
-     */
-    private static void stopSwallowing(Level level, BlockPos main) {
-        for (PrisonSeatEntity seat : Prisons.getSeats(level, main)) {
-            if (seat.getFirstPassenger() instanceof LivingEntity prisoner)
-                prisoner.stopUsingItem();
-        }
-    }
-
-    /**
      * Tells whether the last movement of the stool has ended.
      *
      * @param level   level of the gallows
      * @param gallows block entity of the gallows
      * @return {@code true} if it never moved or its animation is over
      */
-    private static boolean hasStoolStopped(Level level, GallowsBlockEntity gallows) {
+    static boolean hasStoolStopped(Level level, GallowsBlockEntity gallows) {
         long moved = gallows.getStoolMovedAt();
 
         return moved == Long.MIN_VALUE || level.getGameTime() - moved >= (gallows.isKicked() ? GallowsBlockEntity.KICK_TICKS : GallowsBlockEntity.SET_TICKS);

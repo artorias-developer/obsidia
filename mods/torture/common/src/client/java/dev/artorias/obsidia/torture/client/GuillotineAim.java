@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
  * Lets a right click hit the winch or the lever of a guillotine anywhere in their enlarged boxes
  * ({@link GuillotineBlock#getWinchZone}, {@link GuillotineBlock#getLeverZone}). Both stick out of the side of the frame
  * block, where vanilla's ray never asks the guillotine for its shape, so a click on them would go through. Searched once
- * per click, never per frame; the server gets an ordinary click on the frame block, its point in the box, and checks it
+ * per click and once per tick by the hints, never per frame; the server gets an ordinary click on the frame block, its point in the box, and checks it
  * like any other.
  */
 public final class GuillotineAim {

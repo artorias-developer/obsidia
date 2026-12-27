@@ -28,6 +28,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.server.level.ServerEntity;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -268,6 +269,9 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private static final double BREAK_REACH_MARGIN = 1.0;
     private static final float AMMO_PLACE_SOUND_VOLUME = 1.0F;
     private static final float AMMO_PLACE_SOUND_PITCH = 0.8F;
+    private static final float SEAT_SOUND_VOLUME = 1.0F;
+    private static final float MOUNT_SOUND_PITCH = 0.9F;
+    private static final float DISMOUNT_SOUND_PITCH = 1.1F;
     private static final float DRY_FIRE_SOUND_VOLUME = 0.8F;
     private static final float DRY_FIRE_SOUND_PITCH = 1.2F;
     private static final float FAILURE_SOUND_VOLUME = 1.0F;
@@ -349,6 +353,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private int stateTicks;
     private boolean propellantLoaded;
     private boolean launchPending;
+    private boolean launchingPassenger;
     private int selectedCell = -1;
     private boolean ammoSwapPending;
     private int lastSwapSoundTick = -SWAP_SOUND_COOLDOWN;
@@ -2468,6 +2473,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      * Seats a mounting player on the server: in the gunner seat when it is free, otherwise in the ammo seat
      * ({@link #canAddPassenger} lets nobody in without a free seat). An entity put there by a player
      * ({@link #seatPassenger}) always gets the ammo seat. Clients receive the seat as synced data.
+     * Everyone near hears it, but not for a weapon loaded together with its passengers.
      *
      * @param passenger entity that mounts the weapon
      */
@@ -2478,6 +2484,9 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
 
         if (level().isClientSide)
             return;
+
+        if (this.tickCount > 0)
+            playSeatSound(passenger, MOUNT_SOUND_PITCH);
 
         if (this.seatingPlayer != null) {
             takeAmmoSeat(passenger, this.seatingPlayer);
@@ -2557,8 +2566,20 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     }
 
     /**
+     * Plays the sound of getting on or off at the passenger, sent once by the server.
+     *
+     * @param passenger the passenger
+     * @param pitch     pitch of the sound
+     */
+    private void playSeatSound(Entity passenger, float pitch) {
+        level().playSound(null, passenger.getX(), passenger.getY(), passenger.getZ(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.PLAYERS,
+                SEAT_SOUND_VOLUME, pitch);
+    }
+
+    /**
      * Empties the seat of a passenger who leaves the weapon; a leaving gunner also resets the selection and publishes
-     * the final aim, see {@link #setGunner}.
+     * the final aim, see {@link #setGunner}. Heard by everyone near, but not when the weapon throws them, breaks or is
+     * unloaded, nor when they died or left the game.
      *
      * @param passenger entity that leaves the weapon
      */
@@ -2569,6 +2590,11 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
 
         if (level().isClientSide)
             return;
+
+        boolean left = passenger instanceof ServerPlayer player && player.hasDisconnected();
+
+        if (!this.launchingPassenger && !left && !isRemoved() && !isDying() && passenger.isAlive())
+            playSeatSound(passenger, DISMOUNT_SOUND_PITCH);
 
         if (this.entityData.get(DATA_GUNNER) == passenger.getId())
             setGunner(null);
@@ -2755,10 +2781,13 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
             Vec3 slot = getAmmoSlotPosition();
             Vec3 direction = getLaunchDirection(gunner, slot);
 
-            if (passenger != null)
+            if (passenger != null) {
+                this.launchingPassenger = true;
                 launchPassenger(gunner, passenger, slot, direction);
-            else
+                this.launchingPassenger = false;
+            } else {
                 launch(gunner, ammo, slot, direction);
+            }
 
             startRecoil();
         }
@@ -3110,11 +3139,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
                 return result;
         }
 
-        if (player.isSecondaryUseActive())
-            return InteractionResult.PASS;
-
-        if (!canAddPassenger(player)) {
-            if (!level().isClientSide && !isDying() && player.getVehicle() != this)
+        if (!canMount(player)) {
+            if (!level().isClientSide && !player.isSecondaryUseActive() && !isDying() && player.getVehicle() != this)
                 reportAmmoSeatNotReady(player);
 
             return InteractionResult.PASS;
@@ -3124,6 +3150,17 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
             return player.startRiding(this) ? InteractionResult.CONSUME : InteractionResult.PASS;
 
         return InteractionResult.SUCCESS;
+    }
+
+    /**
+     * Tells whether a right click of a player who does not hold the repair hammer mounts the weapon. The same on every
+     * side.
+     *
+     * @param player the player
+     * @return whether the player neither sneaks nor rides the weapon and a seat is free
+     */
+    public boolean canMount(Player player) {
+        return !player.isSecondaryUseActive() && player.getVehicle() != this && canAddPassenger(player);
     }
 
     /**

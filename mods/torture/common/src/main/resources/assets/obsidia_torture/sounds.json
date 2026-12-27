@@ -1,0 +1,16 @@
+{
+  "item.whip.crack": {
+    "subtitle": "subtitles.obsidia_torture.whip_crack",
+    "sounds": [
+      "obsidia_torture:item/whip/whip_crack",
+      {
+        "name": "obsidia_torture:item/whip/whip_crack",
+        "pitch": 0.95
+      },
+      {
+        "name": "obsidia_torture:item/whip/whip_crack",
+        "pitch": 1.05
+      }
+    ]
+  }
+}
