@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.torture.client.render.entity;
 
+import dev.artorias.obsidia.core.api.Easing;
 import dev.artorias.obsidia.torture.block.entity.GallowsBlockEntity;
 import dev.artorias.obsidia.torture.entity.BurningStakeSeatEntity;
 import dev.artorias.obsidia.torture.entity.CageSeatEntity;
@@ -165,9 +166,7 @@ public final class HurtPose {
             return 0.0F;
 
         if (time < RISE) {
-            float rise = time / RISE;
-
-            return rise * rise * (3.0F - 2.0F * rise);
+            return Easing.smooth(time / RISE);
         }
 
         float after = (time - RISE) / (1.0F - RISE);

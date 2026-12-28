@@ -8,6 +8,7 @@ import dev.artorias.obsidia.siege.registry.ModDamageTypes;
 import dev.artorias.obsidia.siege.registry.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -28,7 +29,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Invisible projectile a player thrown by a catapult rides until it lands. It flies exactly like a
+ * Invisible projectile a player or a mob thrown by a catapult rides until it lands. It flies exactly like a
  * {@link CatapultBoulderEntity} (the arrow physics and exact velocity sync of {@link SiegeProjectileEntity}, the boulder's
  * gravity), so the player follows the boulder's path; the server moves it and every client simulates the same flight,
  * so the rider's view stays smooth. The rider lies face down along the flight (the player pose is set by
@@ -38,8 +39,9 @@ import org.jetbrains.annotations.Nullable;
  * off where the carrier enters it ({@link #landInPassable}). The arrow physics trace the move once a tick against both
  * kinds of blocks and fluids ({@link #clipFlightPath}, used by {@code AbstractArrowMixin}). The landing does no damage to what is touched; the rider
  * loses a share of their health unless the landing is soft ({@link #hurtOnLanding}) and the carrier vanishes on its
- * next tick, as it does as soon as nobody rides it. It is never saved (its entity type is not serialized) and carries
- * no item.
+ * next tick, as it does as soon as nobody rides it. It carries no item. In a chunk saved during the flight it is saved
+ * with a mob riding it, since vanilla saves a passenger only with its vehicle, and flies on once loaded; a player lands
+ * before leaving the game ({@link #landOnLogout}).
  */
 public class ThrownPassengerEntity extends SiegeProjectileEntity {
     /**
@@ -131,10 +133,10 @@ public class ThrownPassengerEntity extends SiegeProjectileEntity {
 
     /**
      * Ends the flight of a rider who logs out in the air, called on the server by {@code PlayerListMixin} before the
-     * player is saved: the carrier is not saved, so the player would otherwise come back hanging in the air and skip
-     * the landing. The carrier drops straight down to the first block or fluid below it in the same column, which lies
-     * in the rider's own loaded chunk, and lands there as usual ({@link #land}): the rider gets off on that spot and
-     * is hurt unless the landing is soft. Above the void the rider is left where they are.
+     * player is saved, so leaving the game does not put off the landing. The carrier drops straight down to the first
+     * block or fluid below it in the same column, which lies in the rider's own loaded chunk, and lands there as usual
+     * ({@link #land}): the rider gets off on that spot and is hurt unless the landing is soft. Above the void the rider
+     * is left where they are.
      */
     public void landOnLogout() {
         Vec3 from = position();
@@ -324,6 +326,17 @@ public class ThrownPassengerEntity extends SiegeProjectileEntity {
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
         return position();
+    }
+
+    /**
+     * Saves only the velocity: vanilla's arrow data holds the item, and an empty one cannot be saved. Everything left out
+     * has a default when loaded.
+     *
+     * @param tag entity data to write into
+     */
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        saveVelocity(tag);
     }
 
     /**

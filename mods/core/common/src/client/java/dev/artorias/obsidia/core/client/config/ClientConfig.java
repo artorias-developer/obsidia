@@ -31,7 +31,7 @@ public final class ClientConfig implements ModConfig {
      * @return the file with default settings in effect
      */
     public static ConfigFile<ClientConfig> createFile(String modId) {
-        return new ConfigFile<>(modId + "-client", ClientConfig.class, ClientConfig::new);
+        return ConfigFile.createClient(modId, ClientConfig.class, ClientConfig::new);
     }
 
     /**

@@ -222,7 +222,7 @@ public final class ModEntities {
     public static final EntityType<ThrownPassengerEntity> THROWN_PASSENGER = ObsidiaSiege.REGISTRAR.entityType("thrown_passenger",
             EntityType.Builder.<ThrownPassengerEntity>of(ThrownPassengerEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F)
-                    .noSave()
+                    .noSummon()
                     .clientTrackingRange(10)
                     .updateInterval(20));
 

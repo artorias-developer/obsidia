@@ -501,12 +501,12 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
     private static AABB toZone(double[] box, BlockPos main, Direction front) {
         Direction right = front.getClockWise();
         Vec3 bottom = Vec3.atBottomCenterOf(main);
-        Vec3 a = bottom.add(-(box[0] * right.getStepX() + box[2] * front.getStepX()) / FULL, box[1] / FULL,
+        Vec3 low = bottom.add(-(box[0] * right.getStepX() + box[2] * front.getStepX()) / FULL, box[1] / FULL,
                 -(box[0] * right.getStepZ() + box[2] * front.getStepZ()) / FULL);
-        Vec3 b = bottom.add(-(box[3] * right.getStepX() + box[5] * front.getStepX()) / FULL, box[4] / FULL,
+        Vec3 high = bottom.add(-(box[3] * right.getStepX() + box[5] * front.getStepX()) / FULL, box[4] / FULL,
                 -(box[3] * right.getStepZ() + box[5] * front.getStepZ()) / FULL);
 
-        return new AABB(a, b).inflate(MECHANISM_MARGIN / FULL);
+        return new AABB(low, high).inflate(MECHANISM_MARGIN / FULL);
     }
 
     /**

@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.torture.block.entity;
 
+import dev.artorias.obsidia.core.api.Easing;
 import dev.artorias.obsidia.torture.block.GallowsBlock;
 import dev.artorias.obsidia.torture.entity.GallowsSeatEntity;
 import dev.artorias.obsidia.torture.registry.ModBlockEntities;
@@ -298,7 +299,7 @@ public class GallowsBlockEntity extends PrisonBlockEntity {
     private static float getOnset(float since) {
         float share = Mth.clamp(since / ONSET_TICKS, 0.0F, 1.0F);
 
-        return share * share * (3.0F - 2.0F * share);
+        return Easing.smooth(share);
     }
 
     /**

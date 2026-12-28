@@ -17,6 +17,9 @@ CurseForge.
 - Turning things with the mouse at the speed of the mouse sensitivity setting, in the API.
 - A tag of effects that bind the legs, which other mods can take off.
 - Settings screens can apply changed settings to what already exists in the world.
+- The file of the server settings is now `config/<mod id>-server.json`; the old `config/<mod id>.json` is renamed by itself.
+- The settings are no longer lost when the game stops while saving them.
+- Smooth easing of movements in the API.
 
 ## 1.1.0
 

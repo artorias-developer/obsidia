@@ -5,8 +5,8 @@ One section per release (`## <version>`, the tag `v<version>`); it becomes the n
 ## 2.0.0
 
 - Torture: new mod with the ball and chain, keys, the key ring, lockpicks, the head sack, the whip, the cage, the pillory, the guillotine, the gallows and the burning stake.
-- Siege: hints on the screen showing what each key does, with settings to move them or turn them off, the seats next to the hotbar also show the faces of mobs, the passenger of the ammo seat can no longer turn its head all the way round, a setting for each siege weapon whether it can be broken by hand, siege weapons with someone on them take much longer to break by hand, explosions no longer throw siege weapons into the air, shots of players no longer break or set fire to blocks where they may not build.
-- Core: settings split into client and server ones, messages of Obsidia mods shown above an open inventory instead of behind it, sub-tabs in the Obsidia creative tab, a separate category for the keys of each mod in the controls menu, one after another.
+- Siege: hints on the screen showing what each key does, with settings to move them or turn them off, sounds of getting on and off, the seats next to the hotbar also show the faces of mobs, the passenger of the ammo seat can no longer turn its head all the way round, a setting for each siege weapon whether it can be broken by hand, siege weapons with someone on them take much longer to break by hand, explosions no longer throw siege weapons into the air, shots of players no longer break or set fire to blocks where they may not build.
+- Core: settings split into client and server ones, messages of Obsidia mods shown above an open inventory instead of behind it, sub-tabs in the Obsidia creative tab, a separate category for the keys of each mod in the controls menu, one after another, settings are no longer lost when the game stops while saving them, the file of the server settings is now `config/<mod id>-server.json` (the old one is renamed by itself).
 
 ## 1.1.1
 

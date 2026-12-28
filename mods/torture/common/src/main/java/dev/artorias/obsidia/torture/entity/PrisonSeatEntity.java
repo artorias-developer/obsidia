@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.torture.entity;
 
+import dev.artorias.obsidia.core.api.Easing;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.Escape;
 import dev.artorias.obsidia.torture.capture.Leading;
@@ -56,6 +57,9 @@ public abstract class PrisonSeatEntity extends Entity {
     private static final int PULL_TICK = 3;
     private static final int JERK_TICK = 15;
     private static final float STRUGGLE_VOLUME = 0.6F;
+    private static final float STRUGGLE_PITCH = 0.75F;
+    private static final float STRUGGLE_PITCH_STEP = 0.1F;
+    private static final long STRUGGLE_PITCHES = 3L;
 
     private final Escape escape = new Escape();
     private float struggle;
@@ -344,7 +348,8 @@ public abstract class PrisonSeatEntity extends Entity {
 
         if (heave == PULL_TICK || heave == JERK_TICK)
             level().playLocalSound(getX(), getY() + 1.0, getZ(), getStruggleSound(), SoundSource.BLOCKS, STRUGGLE_VOLUME,
-                    0.75F + ticks / HEAVE_TICKS % 3L * 0.1F + (heave == JERK_TICK ? 0.1F : 0.0F), false);
+                    STRUGGLE_PITCH + ticks / HEAVE_TICKS % STRUGGLE_PITCHES * STRUGGLE_PITCH_STEP
+                            + (heave == JERK_TICK ? STRUGGLE_PITCH_STEP : 0.0F), false);
     }
 
     /**
@@ -445,7 +450,7 @@ public abstract class PrisonSeatEntity extends Entity {
 
         this.struggle = Mth.approach(this.struggle, struggling ? 1.0F : 0.0F, (float) Math.max(0.0, passed) / STRUGGLE_EASE_TICKS);
         this.struggleTime = time;
-        return this.struggle * this.struggle * (3.0F - 2.0F * this.struggle);
+        return Easing.smooth(this.struggle);
     }
 
     /**

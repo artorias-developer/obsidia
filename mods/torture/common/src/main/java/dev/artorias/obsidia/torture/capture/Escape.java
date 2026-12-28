@@ -5,6 +5,7 @@ import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.config.PrisonBreakConfig;
 import dev.artorias.obsidia.torture.entity.PrisonSeatEntity;
 import net.minecraft.ChatFormatting;
+import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Mob;
@@ -22,7 +23,6 @@ import net.minecraft.world.entity.player.Player;
  * Once out it runs away ({@link RunAwayGoal}).
  */
 public final class Escape {
-    private static final int TICKS_PER_SECOND = 20;
     private static final int PERCENT = 100;
     private static final String MOB_TAG = "MobEscape";
     private static final String NEXT_TAG = "NextEscape";
@@ -142,7 +142,7 @@ public final class Escape {
      * @param seat the seat
      */
     private static void struggle(PrisonSeatEntity seat) {
-        seat.setStruggle(Math.max(1, Math.round(seat.getSettings().escapeTime * TICKS_PER_SECOND)));
+        seat.setStruggle(Math.max(1, Math.round(seat.getSettings().escapeTime * SharedConstants.TICKS_PER_SECOND)));
     }
 
     /**
@@ -194,8 +194,9 @@ public final class Escape {
      * @param ticks  the wait in ticks
      */
     private static void showWait(Player player, long ticks) {
-        player.displayClientMessage(Component.translatable(MESSAGE + "wait", (ticks + TICKS_PER_SECOND - 1) / TICKS_PER_SECOND)
-                .withStyle(ChatFormatting.RED), true);
+        long seconds = (ticks + SharedConstants.TICKS_PER_SECOND - 1) / SharedConstants.TICKS_PER_SECOND;
+
+        player.displayClientMessage(Component.translatable(MESSAGE + "wait", seconds).withStyle(ChatFormatting.RED), true);
     }
 
     /**
@@ -217,7 +218,7 @@ public final class Escape {
      * @return the wait in ticks
      */
     private static long getCooldown(PrisonSeatEntity seat) {
-        return Math.round(seat.getSettings().escapeCooldown * TICKS_PER_SECOND);
+        return Math.round(seat.getSettings().escapeCooldown * SharedConstants.TICKS_PER_SECOND);
     }
 
     /**

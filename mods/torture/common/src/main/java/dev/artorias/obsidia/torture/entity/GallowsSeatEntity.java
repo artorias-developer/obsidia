@@ -38,7 +38,6 @@ public class GallowsSeatEntity extends PrisonSeatEntity {
     private float headTop = DEFAULT_NECK + 2.0F * DEFAULT_HALF_WIDTH;
     private float headLeft = -DEFAULT_HALF_WIDTH;
     private float headRight = DEFAULT_HALF_WIDTH;
-    private float headFront = -DEFAULT_HALF_WIDTH;
     private float headBack = DEFAULT_HALF_WIDTH;
     private float bodyFront = -DEFAULT_HALF_WIDTH / 2.0F;
     private boolean handsFree;
@@ -125,15 +124,13 @@ public class GallowsSeatEntity extends PrisonSeatEntity {
      * @param top   height of the top of the head above the feet
      * @param left  least X of the head
      * @param right greatest X of the head
-     * @param front least Z of the head, its face
      * @param back  greatest Z of the head
      */
-    public void setHead(float neck, float top, float left, float right, float front, float back) {
+    public void setHead(float neck, float top, float left, float right, float back) {
         this.neck = neck;
         this.headTop = top;
         this.headLeft = left;
         this.headRight = right;
-        this.headFront = front;
         this.headBack = back;
     }
 
@@ -171,15 +168,6 @@ public class GallowsSeatEntity extends PrisonSeatEntity {
      */
     public float getHeadRight() {
         return this.headRight;
-    }
-
-    /**
-     * Returns the least Z of the head of the prisoner, its face, as last drawn on this client.
-     *
-     * @return the Z in blocks
-     */
-    public float getHeadFront() {
-        return this.headFront;
     }
 
     /**

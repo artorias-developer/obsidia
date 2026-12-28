@@ -31,7 +31,7 @@ public final class ObsidiaSiege {
     }
 
     /**
-     * Loads the settings from {@code config/obsidia_siege.json}, then registers all content. Every registry class
+     * Loads the settings from {@code config/obsidia_siege-server.json}, then registers all content. Every registry class
      * lives in {@code registry} and exposes an {@code init()}. Particle types go first, then mob effects, then entities, because items
      * reference their types; the items add themselves to the Obsidia creative tab. Called once by the loader part of
      * the mod.
