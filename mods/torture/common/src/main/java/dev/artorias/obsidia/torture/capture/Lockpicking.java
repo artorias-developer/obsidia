@@ -57,6 +57,8 @@ public final class Lockpicking {
     private static final double REACH_MARGIN = 1.0;
     private static final double WEARER_REACH_MARGIN = 4.0;
     private static final int START_SOUND_TICKS = 10;
+    private static final int TURN_SOUND_TICKS = 4;
+    private static final int MIN_WEAR = 1;
     private static final float START_VOLUME = 0.5F;
     private static final float START_PITCH = 1.7F;
     private static final float TURN_VOLUME = 0.6F;
@@ -68,6 +70,7 @@ public final class Lockpicking {
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
     private static final Map<UUID, Long> STARTED_AT = new HashMap<>();
+    private static final Map<UUID, Long> TURNED_AT = new HashMap<>();
     private static Runnable screen = () -> {
     };
 
@@ -133,14 +136,28 @@ public final class Lockpicking {
      * @param player the picker
      */
     private static void playStart(Player player) {
+        if (isDue(STARTED_AT, player, START_SOUND_TICKS))
+            playSound(player, SoundEvents.LEVER_CLICK, START_VOLUME, START_PITCH);
+    }
+
+    /**
+     * Tells whether an effect others notice may play again for a picker, and notes the time if so, so repeated packets do
+     * not multiply it.
+     *
+     * @param playedAt game time the effect last played, by picker
+     * @param player   the picker
+     * @param ticks    least ticks between two effects
+     * @return {@code true} if it may play now
+     */
+    private static boolean isDue(Map<UUID, Long> playedAt, Player player, int ticks) {
         long now = player.level().getGameTime();
-        Long last = STARTED_AT.get(player.getUUID());
+        Long last = playedAt.get(player.getUUID());
 
-        if (last != null && now - last < START_SOUND_TICKS)
-            return;
+        if (last != null && now - last < ticks)
+            return false;
 
-        STARTED_AT.put(player.getUUID(), now);
-        playSound(player, SoundEvents.LEVER_CLICK, START_VOLUME, START_PITCH);
+        playedAt.put(player.getUUID(), now);
+        return true;
     }
 
     /**
@@ -182,6 +199,10 @@ public final class Lockpicking {
         session.turnStart = player.level().getGameTime();
         session.reach = getReach(Mth.clamp(angle, 0.0F, MAX_ANGLE), session.right, session.difficulty);
         send(player, LockpickResultPayload.Result.REACH, session.reach);
+
+        if (!isDue(TURNED_AT, player, TURN_SOUND_TICKS))
+            return;
+
         player.swing(session.hand == null ? InteractionHand.MAIN_HAND : session.hand, true);
         playSound(player, SoundEvents.CHAIN_STEP, TURN_VOLUME, TURN_PITCH);
     }
@@ -189,7 +210,8 @@ public final class Lockpicking {
     /**
      * Ends a turn and judges it by the time held: a full turn held long enough opens the lock, a stuck one wears the
      * pick and breaks it once worn out, anything else lets the lock spring back. The wear leaves out the player's
-     * latency, because the lock starts to turn on their screen only when the reach arrives.
+     * latency, because the lock starts to turn on their screen only when the reach arrives, but every turn of a lock that
+     * stops short wears it by at least {@code MIN_WEAR}, so angles cannot be tried for free.
      *
      * @param player the picker
      */
@@ -206,7 +228,7 @@ public final class Lockpicking {
         if (session.reach < 1.0F) {
             long latency = player.latency / MILLIS_PER_TICK;
 
-            session.wear += (int) Mth.clamp(held - latency - Mth.ceil(session.reach * TURN_TICKS), 0L, STRAIN_TICKS);
+            session.wear += (int) Mth.clamp(held - latency - Mth.ceil(session.reach * TURN_TICKS), MIN_WEAR, STRAIN_TICKS);
         }
 
         if (session.reach >= 1.0F && held >= TURN_TICKS - MARGIN_TICKS) {
@@ -235,6 +257,7 @@ public final class Lockpicking {
     public static void onLeave(ServerPlayer player) {
         SESSIONS.remove(player.getUUID());
         STARTED_AT.remove(player.getUUID());
+        TURNED_AT.remove(player.getUUID());
     }
 
     /**

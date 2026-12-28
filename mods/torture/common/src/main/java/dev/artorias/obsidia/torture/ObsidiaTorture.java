@@ -35,7 +35,7 @@ public final class ObsidiaTorture {
     }
 
     /**
-     * Loads the settings from {@code config/obsidia_torture.json}, then registers all content. Every registry class
+     * Loads the settings from {@code config/obsidia_torture-server.json}, then registers all content. Every registry class
      * lives in {@code registry} and exposes an {@code init()}. Data components go before the items that use them,
      * blocks before the block entity types and the items that reference them; the items add themselves to the
      * Obsidia creative tab. Called once by the loader part of the mod.

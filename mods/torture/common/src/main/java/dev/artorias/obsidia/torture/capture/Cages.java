@@ -2,7 +2,6 @@ package dev.artorias.obsidia.torture.capture;
 
 import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.block.CageBlock;
-import dev.artorias.obsidia.torture.block.CagePart;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.entity.CageSeatEntity;

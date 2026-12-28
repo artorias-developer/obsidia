@@ -18,6 +18,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
 
 /**
  * Pose of a prisoner held by a guillotine: lying face down on the bench, the body straight in its rest pose, the arms
@@ -31,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class GuillotinePose {
     private static final float PIXELS_PER_BLOCK = (float) ModelUnits.PIXELS_PER_BLOCK;
-    private static final float LIE_DOWN = 90.0F;
+    private static final Quaternionf LYING = Axis.XP.rotationDegrees(90.0F);
     private static final float MAX_HEAD_NOD = 25.0F * Mth.DEG_TO_RAD;
     private static final float MAX_HEAD_TURN = Leading.MAX_HEAD_TURN * Mth.DEG_TO_RAD;
 
@@ -106,7 +107,7 @@ public final class GuillotinePose {
         PartPose rest = neck.getInitialPose();
 
         poseStack.translate(-side / scale, PrisonerParts.MODEL_ORIGIN - offset.y / scale, back / scale);
-        poseStack.mulPose(Axis.XP.rotationDegrees(LIE_DOWN));
+        poseStack.mulPose(LYING);
         poseStack.translate(-rest.x / PIXELS_PER_BLOCK, -rest.y / PIXELS_PER_BLOCK, -rest.z / PIXELS_PER_BLOCK);
     }
 
