@@ -174,8 +174,8 @@ public final class ModelShape {
             Matrix4fc transform = this.placements[i] == null ? pose.transform(this.bones[i])
                     : placed.set(pose.transform(this.bones[i])).mul(this.placements[i]);
 
-            for (int c = 0; c < 8; c++) {
-                corner.set(cornerCoordinate(i, 0, c), cornerCoordinate(i, 1, c), cornerCoordinate(i, 2, c));
+            for (int index = 0; index < 8; index++) {
+                corner.set(cornerCoordinate(i, 0, index), cornerCoordinate(i, 1, index), cornerCoordinate(i, 2, index));
                 transform.transformPosition(corner);
                 farthest = Math.max(farthest, corner.length());
             }
