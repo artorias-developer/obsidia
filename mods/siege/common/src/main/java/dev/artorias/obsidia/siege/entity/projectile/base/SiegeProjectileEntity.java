@@ -285,7 +285,15 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.put(ITEM_TAG, this.pickupItem.save(new CompoundTag()));
+        saveVelocity(tag);
+    }
 
+    /**
+     * Saves the exact velocity under {@link #VELOCITY_TAG}.
+     *
+     * @param tag entity data to write into
+     */
+    protected final void saveVelocity(CompoundTag tag) {
         Vec3 motion = getDeltaMovement();
 
         tag.put(VELOCITY_TAG, newDoubleList(motion.x, motion.y, motion.z));

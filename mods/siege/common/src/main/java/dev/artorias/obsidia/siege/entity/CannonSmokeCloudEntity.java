@@ -366,14 +366,16 @@ public class CannonSmokeCloudEntity extends Entity {
     }
 
     /**
-     * Reads the radius, the duration ({@link #DEFAULT_DURATION_TICKS} for a cloud saved without one) and the ticks the
-     * cloud had left when saved, so it ends as many ticks after loading.
+     * Reads the radius (the default for a cloud saved without one), the duration ({@link #DEFAULT_DURATION_TICKS} for a
+     * cloud saved without one) and the ticks the cloud had left when saved, so it ends as many ticks after loading.
      *
      * @param tag saved data of the cloud
      */
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
-        this.entityData.set(DATA_RADIUS, tag.getFloat(RADIUS_TAG));
+        if (tag.contains(RADIUS_TAG))
+            this.entityData.set(DATA_RADIUS, tag.getFloat(RADIUS_TAG));
+
         this.entityData.set(DATA_DURATION, tag.contains(DURATION_TAG) ? tag.getInt(DURATION_TAG) : DEFAULT_DURATION_TICKS);
         this.entityData.set(DATA_END_TIME, level().getGameTime() + Math.max(0, tag.getInt(TICKS_LEFT_TAG)));
     }
