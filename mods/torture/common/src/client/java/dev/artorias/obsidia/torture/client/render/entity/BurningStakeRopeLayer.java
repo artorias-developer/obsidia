@@ -2,7 +2,6 @@ package dev.artorias.obsidia.torture.client.render.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.core.client.mixin.ModelPartAccessor;
 import dev.artorias.obsidia.core.client.render.EntityLegs;
@@ -24,6 +23,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
@@ -64,6 +64,7 @@ public class BurningStakeRopeLayer<T extends LivingEntity, M extends EntityModel
     private static final int[] HULL = new int[MAX_POINTS + 1];
     private static final Vector3f[] CORNERS = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f(),
             new Vector3f(), new Vector3f()};
+    private static final Quaternionf TURN = new Quaternionf();
     private static final int MAX_DEPTH = 8;
     private static final Matrix4f[] MATRICES = new Matrix4f[MAX_DEPTH + 1];
 
@@ -197,7 +198,6 @@ public class BurningStakeRopeLayer<T extends LivingEntity, M extends EntityModel
      * Adds the points where the cubes of a part and of its children cross a height to the points of the turn. The pose
      * of the part goes into the matrix of its depth; children deeper than {@link #MAX_DEPTH} are left out.
      *
-     * @param depth depth of the part, 0 for a part of the root
      * @param part  the part
      * @param y     the height
      */
@@ -386,12 +386,14 @@ public class BurningStakeRopeLayer<T extends LivingEntity, M extends EntityModel
             int size = corners % 2 == 1 && i == corners - 1 ? 2 : i % 2;
             float thick = 1.0F + 2.0F * THICKER * size / ROPE;
 
+            TURN.rotationY(angle);
+
             for (int index = 0; index < pieces; index++) {
                 float along = start + step * (index + 0.5F);
 
                 poseStack.pushPose();
                 poseStack.translate(x0 + dx * along, y, z0 + dz * along);
-                poseStack.mulPose(Axis.YP.rotation(angle));
+                poseStack.mulPose(TURN);
                 poseStack.scale(step / PIECE, thick, thick);
                 piece.draw(poseStack.last(), buffer, light, OverlayTexture.NO_OVERLAY);
                 poseStack.popPose();

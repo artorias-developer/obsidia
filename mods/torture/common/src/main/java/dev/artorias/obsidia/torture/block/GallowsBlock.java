@@ -564,10 +564,10 @@ public class GallowsBlock extends HorizontalDirectionalBlock implements EntityBl
     public static AABB getFallenStool(BlockPos main, Direction front) {
         Direction right = front.getClockWise();
         Vec3 middle = getMiddle(main, front);
-        Vec3 a = toLevel(middle, front, right, FALLEN_STOOL[0], FALLEN_STOOL[1], FALLEN_STOOL[2]);
-        Vec3 b = toLevel(middle, front, right, FALLEN_STOOL[3], FALLEN_STOOL[4], FALLEN_STOOL[5]);
+        Vec3 low = toLevel(middle, front, right, FALLEN_STOOL[0], FALLEN_STOOL[1], FALLEN_STOOL[2]);
+        Vec3 high = toLevel(middle, front, right, FALLEN_STOOL[3], FALLEN_STOOL[4], FALLEN_STOOL[5]);
 
-        return new AABB(a, b);
+        return new AABB(low, high);
     }
 
     /**

@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.torture.entity;
 
+import dev.artorias.obsidia.core.api.Easing;
 import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.block.BurningStakeBlock;
 import dev.artorias.obsidia.torture.block.entity.BurningStakeBlockEntity;
@@ -122,7 +123,7 @@ public class BurningStakeSeatEntity extends PrisonSeatEntity {
         this.agony = this.agony < 0.0F ? target
                 : Mth.approach(this.agony, target, (float) Math.max(0.0, time - this.agonyTime) / AGONY_TICKS);
         this.agonyTime = time;
-        return this.agony * this.agony * (3.0F - 2.0F * this.agony);
+        return Easing.smooth(this.agony);
     }
 
     /**

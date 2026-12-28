@@ -228,7 +228,7 @@ public final class GallowsPose {
         float half = (Math.max(-box[MIN_X], box[MAX_X]) + gap) * scale;
 
         seat.setHead((MODEL_ORIGIN - box[MAX_Y]) * scale, (MODEL_ORIGIN - box[MIN_Y] + (sacked ? SackLayer.TOP_GAP : 0.0F)) * scale, -half, half,
-                (box[MIN_Z] - gap) * scale, (box[MAX_Z] + gap) * scale);
+                (box[MAX_Z] + gap) * scale);
 
         seat.setHandsFree(parts.rightArm() != null && parts.rightArm().visible);
 
