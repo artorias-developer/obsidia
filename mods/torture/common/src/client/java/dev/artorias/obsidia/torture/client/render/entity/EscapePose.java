@@ -1,7 +1,7 @@
 package dev.artorias.obsidia.torture.client.render.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import dev.artorias.obsidia.core.api.Easing;
 import dev.artorias.obsidia.torture.entity.BurningStakeSeatEntity;
 import dev.artorias.obsidia.torture.entity.CageSeatEntity;
 import dev.artorias.obsidia.torture.entity.GallowsSeatEntity;
@@ -101,7 +101,7 @@ public final class EscapePose {
         float share = seat.getStruggle(partialTick);
 
         if (share > 0.0F)
-            poseStack.mulPose(Axis.YP.rotationDegrees(share * getTurnToDoor(seat, entity, partialTick)));
+            poseStack.mulPose(TURN.rotationY(share * getTurnToDoor(seat, entity, partialTick) * Mth.DEG_TO_RAD));
     }
 
     /**
@@ -200,9 +200,7 @@ public final class EscapePose {
      * @return the eased share
      */
     private static float smooth(float share) {
-        float limited = Mth.clamp(share, 0.0F, 1.0F);
-
-        return limited * limited * (3.0F - 2.0F * limited);
+        return Easing.smooth(Mth.clamp(share, 0.0F, 1.0F));
     }
 
     /**

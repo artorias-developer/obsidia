@@ -29,10 +29,6 @@ import org.joml.Vector3f;
  */
 public abstract class SiegeProjectileEntity extends AbstractArrow {
     /**
-     * Gravity of a vanilla arrow, in blocks per tick squared.
-     */
-    public static final double ARROW_GRAVITY = 0.05;
-    /**
      * Largest velocity component vanilla motion packets can carry, in blocks per tick; faster components are clamped.
      */
     public static final double PACKET_VELOCITY_LIMIT = 3.9;
@@ -230,7 +226,15 @@ public abstract class SiegeProjectileEntity extends AbstractArrow {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        saveVelocity(tag);
+    }
 
+    /**
+     * Saves the exact velocity under {@link #VELOCITY_TAG}.
+     *
+     * @param tag entity data to write into
+     */
+    protected final void saveVelocity(CompoundTag tag) {
         Vec3 motion = getDeltaMovement();
 
         tag.put(VELOCITY_TAG, newDoubleList(motion.x, motion.y, motion.z));

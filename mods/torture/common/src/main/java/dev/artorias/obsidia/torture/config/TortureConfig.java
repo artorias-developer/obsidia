@@ -5,14 +5,14 @@ import dev.artorias.obsidia.core.config.ModConfig;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 
 /**
- * Settings of Obsidia Torture stored in {@code config/obsidia_torture.json}, one section per device. Loading, saving
+ * Settings of Obsidia Torture stored in {@code config/obsidia_torture-server.json}, one section per device. Loading, saving
  * and the immutable current snapshot come from {@link ConfigFile}.
  */
 public final class TortureConfig implements ModConfig {
     /**
      * File of the settings; its current snapshot is read with {@link #get()}.
      */
-    public static final ConfigFile<TortureConfig> FILE = new ConfigFile<>(ObsidiaTorture.MOD_ID, TortureConfig.class, TortureConfig::new);
+    public static final ConfigFile<TortureConfig> FILE = ConfigFile.createServer(ObsidiaTorture.MOD_ID, TortureConfig.class, TortureConfig::new);
 
     /**
      * Shackles settings.

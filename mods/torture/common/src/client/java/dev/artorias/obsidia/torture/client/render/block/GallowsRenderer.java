@@ -9,7 +9,6 @@ import dev.artorias.obsidia.torture.block.entity.GallowsBlockEntity;
 import dev.artorias.obsidia.torture.client.render.entity.EscapePose;
 import dev.artorias.obsidia.torture.client.render.entity.GallowsPose;
 import dev.artorias.obsidia.torture.entity.GallowsSeatEntity;
-import java.util.List;
 import mod.azure.azurelib.common.cache.object.GeoCube;
 import mod.azure.azurelib.common.cache.object.GeoQuad;
 import mod.azure.azurelib.common.cache.object.GeoVertex;
@@ -95,7 +94,6 @@ public class GallowsRenderer extends AzBlockEntityRenderer<GallowsBlockEntity> {
         private static final float KNOT_HEIGHT = 3.0F * PIXEL;
         private static final float KNOT_MIDDLE = 45.5F * PIXEL;
         private static final float KNOT_BELOW_COLLAR = 0.25F * PIXEL;
-        private static final float CLEARANCE = 0.0F;
         private static final float GROW = 0.025F * PIXEL;
         private static final float HIDDEN_END = 0.5F * PIXEL;
         private static final float END_TOLERANCE = 1.0E-5F;
@@ -244,12 +242,12 @@ public class GallowsRenderer extends AzBlockEntityRenderer<GallowsBlockEntity> {
                                        GallowsSeatEntity seat, float pull) {
             float neck = STOOL_TOP + seat.getNeck();
             float middle = neck + ROPE / 2.0F;
-            float half = Math.max(-seat.getHeadLeft(), seat.getHeadRight()) + CLEARANCE;
-            float back = seat.getHeadBack() + CLEARANCE;
+            float half = Math.max(-seat.getHeadLeft(), seat.getHeadRight());
+            float back = seat.getHeadBack();
             float outerHalf = half + ROPE;
             float outerBack = back + ROPE;
             float chin = neck - ROPE / 2.0F;
-            float frontRope = seat.getBodyFront() - CLEARANCE - ROPE / 2.0F - pull;
+            float frontRope = seat.getBodyFront() - ROPE / 2.0F - pull;
             float backRope = back + ROPE / 2.0F;
             float sideRope = half + ROPE / 2.0F;
 
@@ -271,7 +269,7 @@ public class GallowsRenderer extends AzBlockEntityRenderer<GallowsBlockEntity> {
             super.renderCube(context, knot);
             poseStack.popPose();
 
-            float bend = Math.max(knotTop, STOOL_TOP + seat.getHeadTop() + CLEARANCE);
+            float bend = Math.max(knotTop, STOOL_TOP + seat.getHeadTop());
             float top = BEAM_BOTTOM + HIDDEN_END;
             float fall = top - bend;
             float slant = (float) Math.sqrt(fall * fall + backRope * backRope);

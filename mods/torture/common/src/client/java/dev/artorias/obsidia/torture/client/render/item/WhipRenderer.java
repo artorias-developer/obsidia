@@ -2,6 +2,7 @@ package dev.artorias.obsidia.torture.client.render.item;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.artorias.obsidia.core.api.Easing;
 import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.core.model.ModelAnimation;
 import dev.artorias.obsidia.core.model.ModelPose;
@@ -497,6 +498,6 @@ public final class WhipRenderer {
     private static float smooth(float start, float end, float value) {
         float share = Mth.clamp((value - start) / (end - start), 0.0F, 1.0F);
 
-        return share * share * (3.0F - 2.0F * share);
+        return Easing.smooth(share);
     }
 }

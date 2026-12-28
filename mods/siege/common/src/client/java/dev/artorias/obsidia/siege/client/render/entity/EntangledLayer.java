@@ -380,22 +380,22 @@ public class EntangledLayer<T extends LivingEntity, M extends EntityModel<T>> ex
     private static void drawBox(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay, Face face, int axis) {
         for (int normalAxis = X; normalAxis <= Z; normalAxis++) {
             for (int side = 0; side < 2; side++) {
-                int b = (normalAxis + 1) % 3;
-                int c = (normalAxis + 2) % 3;
+                int first = (normalAxis + 1) % 3;
+                int second = (normalAxis + 2) % 3;
 
                 if (side == 0) {
-                    int swap = b;
+                    int swap = first;
 
-                    b = c;
-                    c = swap;
+                    first = second;
+                    second = swap;
                 }
 
-                int along = b == axis ? b : c == axis ? c : b;
-                int across = along == b ? c : b;
+                int along = second == axis ? second : first;
+                int across = along == first ? second : first;
 
                 setRectangle(face, axis, normalAxis, side, (BOX_TO[along] - BOX_FROM[along]) * TEXELS_PER_PIXEL,
                         (BOX_TO[across] - BOX_FROM[across]) * TEXELS_PER_PIXEL);
-                drawFace(pose, buffer, light, overlay, normalAxis, side, b, c, along);
+                drawFace(pose, buffer, light, overlay, normalAxis, side, first, second, along);
             }
         }
     }

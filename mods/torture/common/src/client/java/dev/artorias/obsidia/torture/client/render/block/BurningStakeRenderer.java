@@ -2,6 +2,7 @@ package dev.artorias.obsidia.torture.client.render.block;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.artorias.obsidia.core.api.Easing;
 import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.block.BurningStakeBlock;
@@ -134,7 +135,7 @@ public class BurningStakeRenderer extends AzBlockEntityRenderer<BurningStakeBloc
 
         poseStack.pushPose();
         poseStack.translate(HALF_BLOCK + x, 0.0F, HALF_BLOCK + z);
-        drawFire(poseStack, source.getBuffer(Sheets.cutoutBlockSheet()), fire * fire * (3.0F - 2.0F * fire));
+        drawFire(poseStack, source.getBuffer(Sheets.cutoutBlockSheet()), Easing.smooth(fire));
         poseStack.popPose();
     }
 

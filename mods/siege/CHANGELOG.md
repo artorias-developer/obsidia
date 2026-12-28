@@ -22,6 +22,8 @@ CurseForge.
   coils; every rope has the same colours.
 - The ropes of the lowered catapult arm come out of the coils on the winch from above; both ropes leave a wider
   iron lug on the arm.
+- The settings file is now `config/obsidia_siege-server.json`; the old `config/obsidia_siege.json` is renamed by itself.
+- Drawing the loaded ammo of siege weapons takes less work on the client.
 
 ## 1.1.1
 

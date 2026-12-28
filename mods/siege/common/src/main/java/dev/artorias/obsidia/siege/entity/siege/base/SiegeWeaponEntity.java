@@ -2472,7 +2472,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     /**
      * Seats a mounting player on the server: in the gunner seat when it is free, otherwise in the ammo seat
      * ({@link #canAddPassenger} lets nobody in without a free seat). An entity put there by a player
-     * ({@link #seatPassenger}) always gets the ammo seat. Clients receive the seat as synced data.
+     * ({@link #seatPassenger}) always gets the ammo seat; so does one that is no player and mounts by itself, as a mob
+     * loaded together with the weapon does, unless ammo lies there. Clients receive the seat as synced data.
      * Everyone near hears it, but not for a weapon loaded together with its passengers.
      *
      * @param passenger entity that mounts the weapon
@@ -2493,8 +2494,12 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
             return;
         }
 
-        if (!(passenger instanceof Player player))
+        if (!(passenger instanceof Player player)) {
+            if (isSeatFree(SEAT_AMMO) && getLoadedAmmo().isEmpty())
+                this.entityData.set(DATA_AMMO_SEAT_PASSENGER, passenger.getId());
+
             return;
+        }
 
         if (isSeatFree(SEAT_GUNNER))
             setGunner(player);
