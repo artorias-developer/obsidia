@@ -5,14 +5,14 @@ import dev.artorias.obsidia.core.config.ModConfig;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 
 /**
- * Settings of Obsidia Siege stored in {@code config/obsidia_siege.json}, one section per weapon (the mantlet
+ * Settings of Obsidia Siege stored in {@code config/obsidia_siege-server.json}, one section per weapon (the mantlet
  * and the cloud ladder included) and one for the repair hammer. Loading, saving and the immutable current snapshot come from {@link ConfigFile}.
  */
 public final class SiegeConfig implements ModConfig {
     /**
      * File of the settings; its current snapshot is read with {@link #get()}.
      */
-    public static final ConfigFile<SiegeConfig> FILE = new ConfigFile<>(ObsidiaSiege.MOD_ID, SiegeConfig.class, SiegeConfig::new);
+    public static final ConfigFile<SiegeConfig> FILE = ConfigFile.createServer(ObsidiaSiege.MOD_ID, SiegeConfig.class, SiegeConfig::new);
 
     /**
      * Ballista settings.

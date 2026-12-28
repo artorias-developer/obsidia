@@ -5,6 +5,7 @@ import dev.artorias.obsidia.siege.entity.projectile.base.SiegeProjectileEntity;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import it.unimi.dsi.fastutil.Hash;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import mod.azure.azurelib.common.model.AzBakedModel;
 import mod.azure.azurelib.common.model.AzBone;
 import mod.azure.azurelib.common.render.AzRendererPipelineContext;
@@ -35,10 +36,15 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> implements AzRenderLay
      * so endless component variants cannot grow it without bound.
      */
     public static final int MAX_DUMMIES_PER_WEAPON = 32;
+    /**
+     * Maximum number of loaded stacks whose dummy projectile is remembered; the stacks are forgotten when it is reached.
+     */
+    public static final int MAX_KNOWN_STACKS = 256;
 
     private static final Hash.Strategy<ItemStack> SAME_ITEM_SAME_COMPONENTS = new SameItemSameComponents();
 
     private static final Map<EntityType<?>, Map<ItemStack, SiegeProjectileEntity>> DUMMIES = new HashMap<>();
+    private static final Map<ItemStack, SiegeProjectileEntity> KNOWN_STACKS = new Reference2ObjectOpenHashMap<>();
     @Nullable
     private static Level dummyLevel;
 
@@ -136,13 +142,19 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> implements AzRenderLay
      * @param ammo   ammo lying on the weapon
      * @return a never-spawned projectile for the ammo, cached per weapon type and per item with its components,
      * so loaded weapons with different ammo (e.g. arrows with different potions) each reuse their own projectile
-     * instead of recreating it every frame
+     * instead of recreating it every frame; the very stack seen before, which stays on the weapon until its ammo changes, is found
+     * without hashing its components
      */
     private static SiegeProjectileEntity getDummy(SiegeWeaponEntity weapon, ItemStack ammo) {
         if (dummyLevel != weapon.level()) {
             clearDummies();
             dummyLevel = weapon.level();
         }
+
+        SiegeProjectileEntity known = KNOWN_STACKS.get(ammo);
+
+        if (known != null)
+            return known;
 
         Map<ItemStack, SiegeProjectileEntity> dummies = DUMMIES.computeIfAbsent(weapon.getType(), LoadedAmmoLayer::newDummyMap);
         SiegeProjectileEntity projectile = dummies.get(ammo);
@@ -154,6 +166,11 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> implements AzRenderLay
             projectile = weapon.createProjectile(ammo);
             dummies.put(ammo.copy(), projectile);
         }
+
+        if (KNOWN_STACKS.size() >= MAX_KNOWN_STACKS)
+            KNOWN_STACKS.clear();
+
+        KNOWN_STACKS.put(ammo, projectile);
 
         return projectile;
     }
@@ -175,6 +192,7 @@ public class LoadedAmmoLayer<T extends SiegeWeaponEntity> implements AzRenderLay
      */
     public static void clearDummies() {
         DUMMIES.clear();
+        KNOWN_STACKS.clear();
         dummyLevel = null;
     }
 
