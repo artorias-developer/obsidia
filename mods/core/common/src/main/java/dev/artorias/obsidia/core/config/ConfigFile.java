@@ -5,16 +5,18 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import dev.artorias.obsidia.core.ObsidiaCore;
 import dev.artorias.obsidia.core.platform.ObsidiaPlatform;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.function.Supplier;
 
 /**
- * Settings of one mod stored as JSON in {@code config/<mod id>.json}, those of its client in
+ * Settings of one mod stored as JSON in {@code config/<mod id>-server.json}, those of its client in
  * {@code config/<mod id>-client.json}. Each mod keeps one instance of each in a constant.
  * <p>
  * The values of the first are read by the logical server, so on a dedicated server its own file decides, and in single player
@@ -29,6 +31,8 @@ public final class ConfigFile<T extends ModConfig> {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     private final Path path;
+    @Nullable
+    private final Path oldPath;
     private final Class<T> type;
     private final Supplier<T> defaults;
     private volatile T current;
@@ -37,15 +41,47 @@ public final class ConfigFile<T extends ModConfig> {
     /**
      * Creates the file with default settings in effect; {@link #load()} reads it.
      *
-     * @param name     name of the file without its extension, the id of the mod or {@code <mod id>-client}
+     * @param modId    id of the mod
+     * @param side     who the settings belong to, {@code server} or {@code client}, the end of the file's name
      * @param type     settings class, read and written by Gson
      * @param defaults creates settings with default values
+     * @param renamed  whether earlier versions kept these settings in {@code config/<mod id>.json}
      */
-    public ConfigFile(String name, Class<T> type, Supplier<T> defaults) {
-        this.path = ObsidiaPlatform.INSTANCE.getConfigDir().resolve(name + ".json");
+    private ConfigFile(String modId, String side, Class<T> type, Supplier<T> defaults, boolean renamed) {
+        Path directory = ObsidiaPlatform.INSTANCE.getConfigDir();
+
+        this.path = directory.resolve(modId + "-" + side + ".json");
+        this.oldPath = renamed ? directory.resolve(modId + ".json") : null;
         this.type = type;
         this.defaults = defaults;
         this.current = defaults.get();
+    }
+
+    /**
+     * Creates the file {@code config/<mod id>-server.json} of the settings read by the logical server. Settings saved
+     * by versions that named it {@code config/<mod id>.json} are taken over when it is loaded.
+     *
+     * @param modId    id of the mod
+     * @param type     settings class, read and written by Gson
+     * @param defaults creates settings with default values
+     * @param <T>      settings class
+     * @return the file with default settings in effect
+     */
+    public static <T extends ModConfig> ConfigFile<T> createServer(String modId, Class<T> type, Supplier<T> defaults) {
+        return new ConfigFile<>(modId, "server", type, defaults, true);
+    }
+
+    /**
+     * Creates the file {@code config/<mod id>-client.json} of the settings each player chooses for themselves.
+     *
+     * @param modId    id of the mod
+     * @param type     settings class, read and written by Gson
+     * @param defaults creates settings with default values
+     * @param <T>      settings class
+     * @return the file with default settings in effect
+     */
+    public static <T extends ModConfig> ConfigFile<T> createClient(String modId, Class<T> type, Supplier<T> defaults) {
+        return new ConfigFile<>(modId, "client", type, defaults, false);
     }
 
     /**
@@ -83,6 +119,8 @@ public final class ConfigFile<T extends ModConfig> {
      * settings; it is replaced only when settings are saved from the config screen.
      */
     public void load() {
+        takeOverOldFile();
+
         if (!Files.exists(this.path)) {
             apply(this.defaults.get());
             return;
@@ -103,6 +141,21 @@ public final class ConfigFile<T extends ModConfig> {
         }
 
         apply(config != null ? config : this.defaults.get());
+    }
+
+    /**
+     * Renames the file of earlier versions, unless one with the present name exists. When that fails it stays where it
+     * is and the failure is logged.
+     */
+    private void takeOverOldFile() {
+        if (this.oldPath == null || Files.exists(this.path) || !Files.exists(this.oldPath))
+            return;
+
+        try {
+            Files.move(this.oldPath, this.path);
+        } catch (IOException exception) {
+            ObsidiaCore.LOGGER.error("Failed to rename {} to {}", this.oldPath, this.path, exception);
+        }
     }
 
     /**
@@ -137,7 +190,8 @@ public final class ConfigFile<T extends ModConfig> {
     }
 
     /**
-     * Writes the settings to the file; failures are logged, the settings stay in effect.
+     * Writes the settings to a new file beside the old one and then puts it in its place, so a game that stops while
+     * writing leaves the old settings intact; failures are logged, the settings stay in effect.
      *
      * @param config settings to write
      */
@@ -145,9 +199,13 @@ public final class ConfigFile<T extends ModConfig> {
         try {
             Files.createDirectories(this.path.getParent());
 
-            try (Writer writer = Files.newBufferedWriter(this.path)) {
+            Path written = this.path.resolveSibling(this.path.getFileName() + ".tmp");
+
+            try (Writer writer = Files.newBufferedWriter(written)) {
                 GSON.toJson(config, writer);
             }
+
+            Files.move(written, this.path, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException exception) {
             ObsidiaCore.LOGGER.error("Failed to write {}", this.path, exception);
         }
