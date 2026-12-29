@@ -6,7 +6,7 @@
       "item": "minecraft:iron_block"
     },
     "L": {
-      "tag": "minecraft:logs"
+      "item": "obsidia_core:wooden_beam"
     },
     "P": {
       "tag": "minecraft:planks"
