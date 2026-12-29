@@ -24,6 +24,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
  * Quilt client initializer of the core: registers client features shared by every Obsidia mod. Quilt Loader runs the
  * {@code client} entrypoints with this interface; the events are those of Fabric API, which runs on Quilt.
  */
+@SuppressWarnings("deprecation")
 public class ObsidiaCoreQuiltClient implements ClientModInitializer {
     private static final ResourceLocation DESCRIPTIONS_RELOAD_LISTENER_ID = ObsidiaCore.REGISTRAR.id("item_descriptions");
 

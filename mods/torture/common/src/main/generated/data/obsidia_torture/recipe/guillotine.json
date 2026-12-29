@@ -16,8 +16,8 @@
     }
   },
   "pattern": [
-    "LBL",
     "LRL",
+    "LBL",
     "PPP"
   ],
   "result": {

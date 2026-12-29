@@ -20,6 +20,7 @@ CurseForge.
 - The file of the server settings is now `config/<mod id>-server.json`; the old `config/<mod id>.json` is renamed by itself.
 - The settings are no longer lost when the game stops while saving them.
 - Smooth easing of movements in the API.
+- No more data fixer errors in the log when the game starts.
 
 ## 1.1.0
 

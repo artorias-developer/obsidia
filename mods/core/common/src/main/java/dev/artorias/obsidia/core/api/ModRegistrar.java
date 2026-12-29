@@ -74,7 +74,7 @@ public record ModRegistrar(String namespace) {
      * @return the registered entity type
      */
     public <T extends Entity> EntityType<T> entityType(String path, EntityType.Builder<T> builder) {
-        return register(BuiltInRegistries.ENTITY_TYPE, path, builder.build(path));
+        return register(BuiltInRegistries.ENTITY_TYPE, path, ObsidiaPlatform.INSTANCE.entityType(builder));
     }
 
     /**

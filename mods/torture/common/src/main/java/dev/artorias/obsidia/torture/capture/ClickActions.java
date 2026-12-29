@@ -13,6 +13,7 @@ import dev.artorias.obsidia.torture.registry.ModDataComponents;
 import dev.artorias.obsidia.torture.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -23,6 +24,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -55,7 +57,7 @@ public final class ClickActions {
             return null;
 
         if (hit.getType() == HitResult.Type.MISS)
-            return letsGoInAir(player) ? "let_go" : null;
+            return KeyItem.canBind(player) ? "bind_key" : letsGoInAir(player) ? "let_go" : null;
 
         if (hit instanceof EntityHitResult entity)
             return Shackles.isShackled(player) ? null : findOnEntity(player, entity.getEntity(), entity.getLocation());
@@ -92,6 +94,26 @@ public final class ClickActions {
         BlockState state = level.getBlockState(pos);
 
         return !state.hasBlockEntity() && state.isCollisionShapeFullBlock(level, pos) && state.getMenuProvider(level, pos) == null;
+    }
+
+    /**
+     * Tells whether a click on a block that is no prison block binds the key and the shackles in the hands
+     * ({@link KeyItem#canBind}), which it does when the block does not take it. Blocks known to take clicks do not count:
+     * those with a menu or a block entity, doors, gates, buttons and levers.
+     *
+     * @param player the player
+     * @param level  level of the block
+     * @param pos    position of the block
+     * @return {@code true} if it does
+     */
+    private static boolean bindsOnBlock(Player player, Level level, BlockPos pos) {
+        if (!KeyItem.canBind(player))
+            return false;
+
+        BlockState state = level.getBlockState(pos);
+
+        return !state.hasBlockEntity() && !state.is(BlockTags.DOORS) && !state.is(BlockTags.TRAPDOORS) && !state.is(BlockTags.FENCE_GATES)
+                && !state.is(BlockTags.BUTTONS) && !state.is(Blocks.LEVER) && state.getMenuProvider(level, pos) == null;
     }
 
     /**
@@ -186,7 +208,8 @@ public final class ClickActions {
      * @param player the player
      * @param pos    position of the block
      * @param point  where it is hit
-     * @return the name, or {@code null}; a block that is no prison block only lets go of a led prisoner
+     * @return the name, or {@code null}; at a block that is no prison block only binding the shackles in the hands or letting go
+     *         of a led prisoner
      */
     private static @Nullable String findOnBlock(Player player, BlockPos pos, Vec3 point) {
         Level level = player.level();
@@ -194,7 +217,7 @@ public final class ClickActions {
         ItemStack stack = player.getMainHandItem();
 
         if (prison == null)
-            return letsGoOnBlock(player, level, pos) ? "let_go" : null;
+            return bindsOnBlock(player, level, pos) ? "bind_key" : letsGoOnBlock(player, level, pos) ? "let_go" : null;
 
         if (!(prison.getBlockState().getBlock() instanceof PrisonBlock block)
                 || player.isSecondaryUseActive() && !(stack.isEmpty() && player.getOffhandItem().isEmpty()))

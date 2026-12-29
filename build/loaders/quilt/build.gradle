@@ -23,6 +23,7 @@ def setUpLoom = { Project target ->
 
 		tasks.withType(JavaCompile).configureEach {
 			it.options.release = 21
+			it.options.compilerArgs << '-Xlint:deprecation'
 		}
 
 		java {
@@ -48,7 +49,7 @@ def dependOnMod = { Project target, String path ->
 		compileOnly dependencyCommon.sourceSets.main.output
 		clientCompileOnly dependencyCommon.sourceSets.client.output
 	}
-	target.loom.mods.register(dependency.mod_id) {
+	target.loom.mods.register(dependency.parent.mod_id) {
 		sourceSet("main", path)
 		sourceSet("client", path)
 	}
@@ -125,12 +126,12 @@ configure(quiltProjects) {
 	apply plugin: 'maven-publish'
 
 	// A mod's version is its own mod_version plus the Minecraft version of the branch: 1.2.0+1.21.1
-	version = "${project.mod_version}+${loader.minecraft_version}"
+	version = "${project.parent.mod_version}+${loader.minecraft_version}"
 	// Parts of different mods share their names (common, fabric, quilt), so each mod gets its own group to keep their
 	// project dependencies apart
 	group = "${loader.group}.${project.parent.name}"
 
-	def modId = project.mod_id
+	def modId = project.parent.mod_id
 	def common = project(project.parent.path + ':common')
 
 	evaluationDependsOn(common.path)
@@ -259,6 +260,10 @@ loom {
 	runs {
 		remove(getByName('client'))
 		remove(getByName('server'))
+		configureEach {
+			// Java 25 warns about native and Unsafe calls of the libraries of the game, which nothing here can change
+			vmArgs "--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow"
+		}
 		quiltClient {
 			client()
 			configName = "Minecraft Client (Quilt)"
@@ -285,6 +290,13 @@ tasks.named("generateDLIConfig") {
 		file.text = file.readLines().collectMany { line ->
 			line.startsWith("\tfabric.") ? [line, "\tloader." + line.substring("\tfabric.".length())] : [line]
 		}.join("\n") + "\n"
+	}
+}
+
+// The loader warns about class path folders that do not exist, like those of parts without resources
+tasks.withType(JavaExec).configureEach {
+	doFirst { task ->
+		task.classpath.files.findAll { !it.name.endsWith('.jar') }.each { it.mkdirs() }
 	}
 }
 

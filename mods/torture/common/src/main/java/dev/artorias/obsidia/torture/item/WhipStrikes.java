@@ -161,7 +161,7 @@ public final class WhipStrikes {
         AttributeInstance damage = player.getAttribute(Attributes.ATTACK_DAMAGE);
 
         player.getMainHandItem().forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
-            if (attribute.is(Attributes.ATTACK_DAMAGE))
+            if (attribute.equals(Attributes.ATTACK_DAMAGE))
                 damage.addOrUpdateTransientModifier(modifier);
         });
     }

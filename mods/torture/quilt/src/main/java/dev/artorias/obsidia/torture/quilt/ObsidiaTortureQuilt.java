@@ -29,6 +29,7 @@ import net.minecraft.world.InteractionResultHolder;
  * test command ({@link TortureTestCommand}) and moves its prisons on autopilot every server tick ({@link PrisonAutopilot#tick}). Quilt Loader runs the {@code main}
  * entrypoints with this interface, and Fabric API, which runs on Quilt, provides the events.
  */
+@SuppressWarnings("deprecation")
 public class ObsidiaTortureQuilt implements ModInitializer {
     /**
      * Creates the initializer. Quilt instantiates it through the {@code main} entrypoint in {@code quilt.mod.json}.
