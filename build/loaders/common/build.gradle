@@ -21,6 +21,7 @@ def setUpLoom = { Project target ->
 
 		tasks.withType(JavaCompile).configureEach {
 			it.options.release = 21
+			it.options.compilerArgs << '-Xlint:deprecation'
 		}
 
 		java {
@@ -43,9 +44,36 @@ def dependOnCommon = { Project target, String path ->
 
 commonProjects.each { setUpLoom(it) }
 
+repositories {
+	maven {
+		name = "Fabric"
+		url = "https://maven.fabricmc.net/"
+		content {
+			includeGroup("net.fabricmc")
+		}
+	}
+}
+
+configurations {
+	loaderApi { transitive = false }
+}
+
+dependencies {
+	loaderApi "net.fabricmc:fabric-loader:${loader.fabric_loader_version}"
+}
+
+// The annotation classes of Fabric Loader, taken out of its jar
+def loaderAnnotations = tasks.register("loaderAnnotations", Sync) {
+	from({ zipTree(configurations.loaderApi.singleFile) }) {
+		include 'net/fabricmc/api/Env*.class'
+	}
+	into layout.buildDirectory.dir("loader-annotations")
+	includeEmptyDirs = false
+}
+
 configure(commonProjects) {
 	// A mod's version is its own mod_version plus the Minecraft version of the branch: 1.2.0+1.21.1
-	version = "${project.mod_version}+${loader.minecraft_version}"
+	version = "${project.parent.mod_version}+${loader.minecraft_version}"
 	// Parts of different mods share their names (common, fabric, quilt), so each mod gets its own group to keep their
 	// project dependencies apart
 	group = "${loader.group}.${project.parent.name}"
@@ -63,6 +91,10 @@ configure(commonProjects) {
 	sourceSets.main.resources.srcDir 'src/main/generated'
 
 	dependencies {
+		// Only the annotations azurelib-common carries (@Environment), so javac can read its classes; nothing else of the
+		// loader is visible to common code
+		compileOnly files(loaderAnnotations)
+		clientCompileOnly files(loaderAnnotations)
 		compileOnly "net.fabricmc:sponge-mixin:${loader.mixin_version}"
 		compileOnly "io.github.llamalad7:mixinextras-common:${loader.mixinextras_version}"
 		compileOnly "mod.azure.azurelib:azurelib-common-${loader.minecraft_version}:${loader.azurelib_version}"

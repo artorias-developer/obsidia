@@ -91,6 +91,7 @@ public abstract class PrisonBlockEntity extends BlockEntity {
      * @param state new state of the main part
      */
     @Override
+    @SuppressWarnings("deprecation")
     public void setBlockState(BlockState state) {
         boolean wasOpen = isOpen();
 
@@ -304,6 +305,7 @@ public abstract class PrisonBlockEntity extends BlockEntity {
      * @param tag saved data of the block
      */
     @Override
+    @SuppressWarnings("deprecation")
     public void removeComponentsFromTag(CompoundTag tag) {
         super.removeComponentsFromTag(tag);
         tag.remove(LOCK_KEY);

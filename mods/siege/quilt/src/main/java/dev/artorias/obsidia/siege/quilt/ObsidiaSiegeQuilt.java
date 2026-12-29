@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
  * ({@link SiegeTestCommand}). Quilt Loader runs the {@code main} entrypoints with this interface; the events are those of
  * Fabric API, which runs on Quilt.
  */
+@SuppressWarnings("deprecation")
 public class ObsidiaSiegeQuilt implements ModInitializer {
     /**
      * Creates the initializer. Quilt instantiates it through the {@code main} entrypoint in {@code quilt.mod.json}.
