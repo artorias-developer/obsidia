@@ -5,6 +5,7 @@
   "mixins": [
     "DamageSourcesAccessor",
     "EntityMixin",
+    "EntityTypeBuilderMixin",
     "LevelEntityGetterAdapterAccessor",
     "LevelMixin",
     "MobAccessor",
