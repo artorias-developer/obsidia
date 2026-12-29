@@ -3,7 +3,7 @@
   "category": "misc",
   "key": {
     "L": {
-      "tag": "minecraft:logs"
+      "item": "obsidia_core:wooden_beam"
     },
     "P": {
       "tag": "minecraft:planks"

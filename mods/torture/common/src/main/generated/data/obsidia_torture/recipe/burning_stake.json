@@ -9,7 +9,7 @@
     },
     "L": {
       "ingredient": {
-        "tag": "minecraft:logs"
+        "item": "obsidia_core:wooden_beam"
       }
     },
     "S": {
