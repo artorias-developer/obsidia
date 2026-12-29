@@ -50,14 +50,23 @@ public final class Escape {
     }
 
     /**
-     * Tells whether holding the sneak key gets the prisoner out now or already does. Told from synced state, the same on every
-     * side.
+     * Tells whether the hint names the sneak key as the way out: it gets the prisoner out now or already does, or the block
+     * is locked, where the key answers that it is. Told from synced state, the same on every side.
      *
      * @param seat the seat
-     * @return {@code true} during an attempt and while one can start
+     * @return {@code true} during an attempt, while one can start and while the block is locked, never where getting out
+     *         alone is switched off
      */
     public static boolean canTry(PrisonSeatEntity seat) {
-        return seat.isStruggling() || seat.level().getGameTime() >= seat.getEscapeAt() && canGetOut(seat);
+        if (seat.isStruggling())
+            return true;
+
+        PrisonBlockEntity prison = seat.getPrison();
+
+        if (prison != null && prison.isLocked())
+            return seat.getEscapeAt() != Long.MAX_VALUE;
+
+        return seat.level().getGameTime() >= seat.getEscapeAt() && canGetOut(seat);
     }
 
     /**
