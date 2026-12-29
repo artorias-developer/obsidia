@@ -37,9 +37,9 @@ public class ModRecipeProvider extends FabricRecipeProvider {
      * The sack is a block of wool over a rope that ties it.
      * The cage is a counted recipe: a row of iron ingots as the roof, an iron door between two stacks of iron bars and a
      * row of planks as the floor; the pillory a row of planks as the boards, an iron ingot on each side as the hinge and the
-     * hasp and two logs as the posts; the guillotine an iron block as the blade between two columns of logs as the posts, a
-     * rope under it and a row of planks as the bench; the gallows a row of logs as the beam over a column of logs as the
-     * post, a rope as the noose under the beam and a plank as the stool under it; the burning stake (a counted recipe) two logs as
+     * hasp and two wooden beams (a core crafting part) as the posts; the guillotine an iron block as the blade between two columns of wooden beams as the posts, a
+     * rope under it and a row of planks as the bench; the gallows a row of wooden beams as the beam over a column of them as the
+     * post, a rope as the noose under the beam and a plank as the stool under it; the burning stake (a counted recipe) two wooden beams as
      * the post between sticks as the brushwood, three per cell, over two hay bales. The cage, the pillory and the
      * guillotine come out without a lock too.
      *
@@ -111,7 +111,7 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .pattern("L L")
                 .define('P', ItemTags.PLANKS)
                 .define('I', Items.IRON_INGOT)
-                .define('L', ItemTags.LOGS)
+                .define('L', CoreItems.WOODEN_BEAM)
                 .unlockedBy(getHasName(Items.IRON_INGOT), has(Items.IRON_INGOT))
                 .save(output);
 
@@ -119,7 +119,7 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .pattern("LRL")
                 .pattern("LBL")
                 .pattern("PPP")
-                .define('L', ItemTags.LOGS)
+                .define('L', CoreItems.WOODEN_BEAM)
                 .define('B', Items.IRON_BLOCK)
                 .define('R', CoreItems.ROPE)
                 .define('P', ItemTags.PLANKS)
@@ -130,7 +130,7 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .pattern("LLL")
                 .pattern("LR ")
                 .pattern("LP ")
-                .define('L', ItemTags.LOGS)
+                .define('L', CoreItems.WOODEN_BEAM)
                 .define('R', CoreItems.ROPE)
                 .define('P', ItemTags.PLANKS)
                 .unlockedBy(getHasName(CoreItems.ROPE), has(CoreItems.ROPE))
@@ -140,7 +140,7 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .pattern(" L ")
                 .pattern("SLS")
                 .pattern("HSH")
-                .define('L', ItemTags.LOGS, 1)
+                .define('L', CoreItems.WOODEN_BEAM)
                 .define('S', Items.STICK, 3)
                 .define('H', Items.HAY_BLOCK)
                 .unlockedBy(getHasName(Items.HAY_BLOCK), has(Items.HAY_BLOCK))
