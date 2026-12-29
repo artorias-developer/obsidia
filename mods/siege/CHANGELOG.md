@@ -24,6 +24,7 @@ CurseForge.
   iron lug on the arm.
 - The settings file is now `config/obsidia_siege-server.json`; the old `config/obsidia_siege.json` is renamed by itself.
 - Drawing the loaded ammo of siege weapons takes less work on the client.
+- The ammo tags have names in recipe viewers.
 
 ## 1.1.1
 
