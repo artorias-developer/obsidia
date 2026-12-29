@@ -270,7 +270,7 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
         poseStack.popPose();
 
         if (hanged)
-            BALL.set(0.0F, -1.0F, 0.0F).rotateX(Minecraft.getInstance().gameRenderer.getMainCamera().getXRot() * Mth.DEG_TO_RAD)
+            Minecraft.getInstance().gameRenderer.getMainCamera().rotation().transformInverse(BALL.set(0.0F, -1.0F, 0.0F)).mul(-1.0F, 1.0F, -1.0F)
                     .mul(TO_MODEL.set(poseStack.last().normal()).invert()).normalize(BALL_DISTANCE);
         else if (onStool)
             hangBehindStool();

@@ -3,11 +3,14 @@ package dev.artorias.obsidia.torture.client.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.artorias.obsidia.torture.capture.Shackles;
 import dev.artorias.obsidia.torture.client.SackOverlay;
+import dev.artorias.obsidia.torture.client.render.entity.GallowsPose;
 import dev.artorias.obsidia.torture.item.WhipItem;
 import dev.artorias.obsidia.torture.registry.ModItems;
 import java.util.function.Predicate;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
@@ -34,6 +37,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * a shackled player anyway ({@link Shackles}).
  * Also blurs the world and draws the cloth of a sack over the head of the own player between the world and the HUD
  * ({@link SackOverlay}). Not in the HUD itself, which vanilla leaves out when hidden.
+ * Also swings the first-person view of a player hanging from a gallows.
  */
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
@@ -43,6 +47,12 @@ public abstract class GameRendererMixin {
     @Shadow
     @Final
     Minecraft minecraft;
+    /**
+     * Shadow of the camera.
+     */
+    @Shadow
+    @Final
+    private Camera mainCamera;
 
     /**
      * Never called: Mixin does not instantiate mixin classes, it merges their members into the target class.
@@ -97,6 +107,23 @@ public abstract class GameRendererMixin {
 
         if (hit.getEntity() instanceof LivingEntity || hit.getEntity() instanceof ItemFrame)
             this.minecraft.crosshairPickEntity = hit.getEntity();
+    }
+
+    /**
+     * Turns the first-person view of a player hanging from a gallows with its body: this version draws the level by the
+     * angles of the camera, not by its rotation, which {@link CameraMixin} turns. Other players cost a few field reads and
+     * type checks per frame.
+     *
+     * @param partialTick fraction of the current tick
+     * @param limit       time the frame may take, unused
+     * @param poseStack   pose stack of the view, turned to where the player looks
+     * @param info        callback of the injection, unused
+     */
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;last()Lcom/mojang/blaze3d/vertex/PoseStack$Pose;",
+            ordinal = 1))
+    private void obsidia$swingHangedView(float partialTick, long limit, PoseStack poseStack, CallbackInfo info) {
+        if (!this.mainCamera.isDetached() && this.mainCamera.getEntity().isPassenger())
+            GallowsPose.swingView(poseStack, this.mainCamera.getEntity(), partialTick);
     }
 
     /**
