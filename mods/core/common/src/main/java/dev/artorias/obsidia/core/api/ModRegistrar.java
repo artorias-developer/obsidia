@@ -65,7 +65,8 @@ public record ModRegistrar(String namespace) {
     }
 
     /**
-     * Builds and registers an entity type under the mod namespace.
+     * Builds and registers an entity type under the mod namespace. It is built without a name, so vanilla does not look for a
+     * data fixer it has only for its own entities ({@code EntityTypeBuilderMixin}).
      *
      * @param <T>     entity class
      * @param path    id path of the entity type
@@ -73,7 +74,7 @@ public record ModRegistrar(String namespace) {
      * @return the registered entity type
      */
     public <T extends Entity> EntityType<T> entityType(String path, EntityType.Builder<T> builder) {
-        return register(BuiltInRegistries.ENTITY_TYPE, path, builder.build(path));
+        return register(BuiltInRegistries.ENTITY_TYPE, path, builder.build(null));
     }
 
     /**

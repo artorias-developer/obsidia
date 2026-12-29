@@ -171,6 +171,7 @@ public class PilloryBlock extends HorizontalDirectionalBlock implements EntityBl
      * @return the frame and the boards in this block
      */
     @Override
+    @SuppressWarnings("deprecation")
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return this.shapes.get(state);
     }
@@ -182,6 +183,7 @@ public class PilloryBlock extends HorizontalDirectionalBlock implements EntityBl
      * @return always {@link RenderShape#ENTITYBLOCK_ANIMATED}
      */
     @Override
+    @SuppressWarnings("deprecation")
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.ENTITYBLOCK_ANIMATED;
     }
@@ -196,6 +198,7 @@ public class PilloryBlock extends HorizontalDirectionalBlock implements EntityBl
      * @return always {@code false}
      */
     @Override
+    @SuppressWarnings("deprecation")
     public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
         return false;
     }
@@ -277,6 +280,7 @@ public class PilloryBlock extends HorizontalDirectionalBlock implements EntityBl
      * @return the new state of this part
      */
     @Override
+    @SuppressWarnings("deprecation")
     public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level,
                                   BlockPos pos, BlockPos neighborPos) {
         boolean vertical = direction == (state.getValue(HALF) == DoubleBlockHalf.LOWER ? Direction.UP : Direction.DOWN);
@@ -319,6 +323,7 @@ public class PilloryBlock extends HorizontalDirectionalBlock implements EntityBl
      * @param moved    whether a piston moved it
      */
     @Override
+    @SuppressWarnings("deprecation")
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!level.isClientSide && !newState.is(this) && getMainPos(pos, state).equals(pos))
             Prisons.release(level, pos);
@@ -340,6 +345,7 @@ public class PilloryBlock extends HorizontalDirectionalBlock implements EntityBl
      * @return the result of the click
      */
     @Override
+    @SuppressWarnings("deprecation")
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         InteractionResult used = Prisons.useItem(player.getItemInHand(hand), level, pos, player, hand);
 
@@ -365,6 +371,7 @@ public class PilloryBlock extends HorizontalDirectionalBlock implements EntityBl
      * @return the progress per tick
      */
     @Override
+    @SuppressWarnings("deprecation")
     public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         return Pillories.getDestroyProgress(state, player, getMainPos(pos, state));
     }

@@ -116,8 +116,8 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModItems.GUILLOTINE)
-                .pattern("LBL")
                 .pattern("LRL")
+                .pattern("LBL")
                 .pattern("PPP")
                 .define('L', ItemTags.LOGS)
                 .define('B', Items.IRON_BLOCK)

@@ -15,6 +15,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
@@ -273,20 +274,62 @@ public final class GallowsPose {
      * @param partialTick fraction of the current tick
      */
     public static void swing(PoseStack poseStack, LivingEntity entity, float partialTick) {
-        if (!(entity.getVehicle() instanceof GallowsSeatEntity seat) || !(seat.getPrison() instanceof GallowsBlockEntity gallows))
+        if (findSwing(entity, partialTick) == null)
             return;
 
-        if (!gallows.getSwing(partialTick, entity, ANGLES))
-            return;
+        poseStack.translate(0.0F, PIVOT_ABOVE_FEET, 0.0F);
+        poseStack.mulPose(SWING);
+        poseStack.translate(0.0F, -PIVOT_ABOVE_FEET, 0.0F);
+    }
+
+    /**
+     * Moves the eyes of an entity held by a gallows as its drawn body swings ({@link #swing}), for the view in first
+     * person.
+     *
+     * @param eyes        the eyes seen from the feet of the entity, moved to where the swinging body has them
+     * @param entity      the entity
+     * @param partialTick fraction of the current tick
+     * @return the turn of the body in the level, valid until the next call, or {@code null} if it does not swing
+     */
+    public static @Nullable Quaternionf swingEyes(Vector3f eyes, Entity entity, float partialTick) {
+        if (!(entity instanceof LivingEntity living) || findSwing(living, partialTick) == null)
+            return null;
+
+        eyes.sub(0.0F, PIVOT_ABOVE_FEET, 0.0F).rotate(SWING).add(0.0F, PIVOT_ABOVE_FEET, 0.0F);
+        return SWING;
+    }
+
+    /**
+     * Turns the view of an entity held by a gallows with its swinging body in first person, against the swing, since the
+     * level moves the other way before its eyes. Called once vanilla has turned the view to where the entity looks.
+     *
+     * @param poseStack   pose stack of the view
+     * @param entity      the entity
+     * @param partialTick fraction of the current tick
+     */
+    public static void swingView(PoseStack poseStack, Entity entity, float partialTick) {
+        if (entity instanceof LivingEntity living && findSwing(living, partialTick) != null)
+            poseStack.mulPose(SWING.conjugate());
+    }
+
+    /**
+     * Finds how far the body of an entity held by a gallows is turned around the bottom of the beam now.
+     *
+     * @param entity      the entity
+     * @param partialTick fraction of the current tick
+     * @return the turn in the level, valid until the next call, or {@code null} if it does not swing
+     */
+    private static @Nullable Quaternionf findSwing(LivingEntity entity, float partialTick) {
+        if (!(entity.getVehicle() instanceof GallowsSeatEntity seat) || !(seat.getPrison() instanceof GallowsBlockEntity gallows)
+                || !gallows.getSwing(partialTick, entity, ANGLES))
+            return null;
 
         Direction left = seat.getDirection().getClockWise();
         Direction back = seat.getDirection().getOpposite();
 
-        poseStack.translate(0.0F, PIVOT_ABOVE_FEET, 0.0F);
-        poseStack.mulPose(SWING.rotationAxis(ANGLES.z, back.getStepX(), 0.0F, back.getStepZ()));
-        poseStack.mulPose(SWING.rotationY(ANGLES.y));
-        poseStack.mulPose(SWING.rotationAxis(ANGLES.x, left.getStepX(), 0.0F, left.getStepZ()));
-        poseStack.translate(0.0F, -PIVOT_ABOVE_FEET, 0.0F);
+        return SWING.rotationAxis(ANGLES.z, back.getStepX(), 0.0F, back.getStepZ())
+                .rotateY(ANGLES.y)
+                .rotateAxis(ANGLES.x, left.getStepX(), 0.0F, left.getStepZ());
     }
 
     /**

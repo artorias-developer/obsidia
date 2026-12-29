@@ -88,6 +88,7 @@ public abstract class PrisonBlockEntity extends BlockEntity {
      * @param state new state of the main part
      */
     @Override
+    @SuppressWarnings("deprecation")
     public void setBlockState(BlockState state) {
         boolean wasOpen = isOpen();
 

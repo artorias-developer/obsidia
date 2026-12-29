@@ -230,6 +230,7 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
      * @return the parts of the guillotine in this block
      */
     @Override
+    @SuppressWarnings("deprecation")
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return this.shapes.get(state);
     }
@@ -241,6 +242,7 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
      * @return always {@link RenderShape#ENTITYBLOCK_ANIMATED}
      */
     @Override
+    @SuppressWarnings("deprecation")
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.ENTITYBLOCK_ANIMATED;
     }
@@ -255,6 +257,7 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
      * @return always {@code false}
      */
     @Override
+    @SuppressWarnings("deprecation")
     public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
         return false;
     }
@@ -345,6 +348,7 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
      * @return the new state of this part
      */
     @Override
+    @SuppressWarnings("deprecation")
     public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level,
                                   BlockPos pos, BlockPos neighborPos) {
         GuillotinePart expected = getNeighbour(state, direction);
@@ -385,6 +389,7 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
      * @param moved    whether a piston moved it
      */
     @Override
+    @SuppressWarnings("deprecation")
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!level.isClientSide && !newState.is(this) && getMainPos(pos, state).equals(pos))
             Prisons.release(level, pos);
@@ -407,6 +412,7 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
      * @return the result of the click
      */
     @Override
+    @SuppressWarnings("deprecation")
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         BlockPos main = getMainPos(pos, state);
 
@@ -519,6 +525,7 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
      * @param random unused
      */
     @Override
+    @SuppressWarnings("deprecation")
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         Guillotines.onBladeTick(level, pos, state);
     }
@@ -534,6 +541,7 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
      * @return the progress per tick
      */
     @Override
+    @SuppressWarnings("deprecation")
     public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         return Guillotines.getDestroyProgress(state, player, getMainPos(pos, state));
     }

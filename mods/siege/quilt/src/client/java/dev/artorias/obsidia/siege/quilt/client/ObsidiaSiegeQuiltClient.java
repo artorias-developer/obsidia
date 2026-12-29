@@ -17,6 +17,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRe
  * renderers, the particle providers, the client-side siege weapon controls and breaking, the clearing of the loaded
  * ammo render cache on disconnect and the layer drawing the ropes on entangled entities.
  */
+@SuppressWarnings("deprecation")
 public class ObsidiaSiegeQuiltClient implements ClientModInitializer {
     /**
      * Creates the initializer. Quilt instantiates it through the {@code client} entrypoint in {@code quilt.mod.json}.
