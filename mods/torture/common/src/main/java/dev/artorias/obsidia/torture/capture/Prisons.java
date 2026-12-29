@@ -18,15 +18,21 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
@@ -41,12 +47,13 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Rules shared by the blocks that hold a prisoner ({@link PrisonBlock}: the cage, see {@link Cages}, the pillory,
- * see {@link Pillories}, the guillotine, see {@link Guillotines}, the gallows, see {@link Gallows}, and the burning stake, see
- * {@link BurningStakes}): a captor leading a prisoner the block can hold
+ * see {@link Pillories}, the guillotine, see {@link Guillotines}, the gallows, see {@link Gallows}, the iron maiden,
+ * see {@link IronMaidens}, and the burning stake, see {@link BurningStakes}): a captor leading a prisoner the block can hold
  * ({@link PrisonBlock#getPrisoners}: {@link ModTags#IMPRISONABLE}, for the cage {@link ModTags#CAGEABLE}) puts it in with a right click, its shackles staying on, an empty key binds an
  * unbound block with a lock, the key of its lock locks and unlocks it, a locked one does not open, and players break it
  * with the hardness of the settings for an empty or an occupied block, which every client gets from the server once
@@ -67,6 +74,7 @@ public final class Prisons {
 
     private static Runnable clickEnder = () -> {
     };
+    private static @Nullable Vec3 dropTarget;
 
     /**
      * Prevents instantiation; the class only holds static rules.
@@ -280,6 +288,83 @@ public final class Prisons {
     }
 
     /**
+     * Kills a prisoner with a device that lets nobody live (a blade, spikes). Whoever used it gets the kill, like a player
+     * hitting the prisoner: its loot, its experience and the death message name them. It also kills a mob made
+     * invulnerable (the flag of commands, also set on the prisoners of the test command); a mob that survives, saved by a
+     * totem, keeps the flag. Creative players survive.
+     *
+     * @param level       level of the device
+     * @param prisoner    the prisoner
+     * @param executioner the player who used the device, or {@code null}
+     * @param damage      damage type of the device
+     * @return {@code true} if the prisoner died of it
+     */
+    static boolean execute(ServerLevel level, LivingEntity prisoner, @Nullable Player executioner, ResourceKey<DamageType> damage) {
+        if (executioner != null)
+            prisoner.setLastHurtByPlayer(executioner);
+
+        DamageSource source = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(damage));
+
+        boolean invulnerable = prisoner.isInvulnerable() && !(prisoner instanceof Player);
+
+        if (invulnerable)
+            prisoner.setInvulnerable(false);
+
+        boolean hurt = prisoner.hurt(source, Float.MAX_VALUE);
+
+        if (!prisoner.isDeadOrDying()) {
+            prisoner.setInvulnerable(invulnerable || prisoner.isInvulnerable());
+            return false;
+        }
+
+        return hurt;
+    }
+
+    /**
+     * Runs vanilla's death drops of a prisoner so they lie at one point of its device, if the device has one
+     * ({@link PrisonSeatEntity#getDropPoint}), without the random throw of vanilla: its items, equipment, inventory,
+     * experience and shackles would otherwise fly out of its body.
+     * While they run, every item and experience orb added to the level is put there before it is sent to clients
+     * ({@link #placeDrop}), so they see it only where it lies. Others drop where they are; the check is one field read
+     * and a type check per death.
+     *
+     * @param prisoner the dying entity
+     * @param drop     vanilla's drops
+     */
+    public static void dropInPlace(LivingEntity prisoner, Runnable drop) {
+        Vec3 point = prisoner.getVehicle() instanceof PrisonSeatEntity seat ? seat.getDropPoint() : null;
+
+        if (point == null) {
+            drop.run();
+            return;
+        }
+
+        dropTarget = point;
+
+        try {
+            drop.run();
+        } finally {
+            dropTarget = null;
+        }
+    }
+
+    /**
+     * Puts an item or experience orb added to the level during the drops of {@link #dropInPlace} to their point, at rest.
+     * Called by the torture mixin at the head of {@code ServerLevel.addFreshEntity}; outside those drops it costs one
+     * field read.
+     *
+     * @param entity the entity being added
+     */
+    public static void placeDrop(Entity entity) {
+        Vec3 target = dropTarget;
+
+        if (target != null && (entity instanceof ItemEntity || entity instanceof ExperienceOrb)) {
+            entity.setPos(target);
+            entity.setDeltaMovement(Vec3.ZERO);
+        }
+    }
+
+    /**
      * Returns the block entity of the prison block at a position.
      *
      * @param level level of the block
@@ -338,7 +423,11 @@ public final class Prisons {
         PrisonBlockEntity prison = getPrison(level, pos);
 
         if (prison != null && prison.getBlockState().getBlock() instanceof PrisonBlock block) {
-            block.imprison(level, prison, captor, prisoner);
+            if (block.mustOpenFirst(prison))
+                setOpen(level, prison, captor, true);
+            else
+                block.imprison(level, prison, captor, prisoner);
+
             captor.swing(InteractionHand.MAIN_HAND, true);
         }
 
@@ -533,6 +622,20 @@ public final class Prisons {
     }
 
     /**
+     * Tells whether a prison block is open now. Asked after a click ({@link #toggle}), which may be consumed without
+     * opening anything, like one on a block that still closes: its prisoner must not get out then.
+     *
+     * @param level level of the block
+     * @param pos   position of any of its parts
+     * @return {@code true} if there is such a block and it is open
+     */
+    public static boolean isOpen(Level level, BlockPos pos) {
+        PrisonBlockEntity prison = getPrison(level, pos);
+
+        return prison != null && prison.isOpen();
+    }
+
+    /**
      * Opens or closes a prison block on the server if it is not so already; after closing, the block may hold whoever
      * is still inside ({@link PrisonBlock#onClosed}).
      *
@@ -618,6 +721,7 @@ public final class Prisons {
         Guillotines.setServerBreakHardness(payload.guillotine());
         Gallows.setServerBreakHardness(payload.gallows());
         BurningStakes.setServerBreakHardness(payload.burningStake());
+        IronMaidens.setServerBreakHardness(payload.ironMaiden());
     }
 
     /**
@@ -630,6 +734,7 @@ public final class Prisons {
         Guillotines.setServerBreakHardness(null);
         Gallows.setServerBreakHardness(null);
         BurningStakes.setServerBreakHardness(null);
+        IronMaidens.setServerBreakHardness(null);
     }
 
     /**
@@ -641,6 +746,7 @@ public final class Prisons {
         TortureConfig config = TortureConfig.get();
 
         ObsidiaNetworking.sendToPlayer(player, new PrisonHardnessPayload(config.cage.getHardness(), config.pillory.getHardness(),
-                config.guillotine.getHardness(), config.gallows.getHardness(), config.burningStake.getHardness()));
+                config.guillotine.getHardness(), config.gallows.getHardness(), config.burningStake.getHardness(),
+                config.ironMaiden.getHardness()));
     }
 }

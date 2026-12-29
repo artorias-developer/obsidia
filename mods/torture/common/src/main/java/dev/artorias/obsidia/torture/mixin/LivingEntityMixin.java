@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import dev.artorias.obsidia.torture.capture.Guillotines;
+import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.capture.Shackles;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
@@ -18,8 +18,8 @@ import org.spongepowered.asm.mixin.injection.At;
  * Keeps a shackled mob from attacking: vanilla's targeting (goals, brains, revenge) asks whether the mob can attack
  * an entity before picking it and while keeping it, so a shackled mob picks no target and drops the one it has, melee
  * and ranged alike. Shackled players are held by the shackles' own rules.
- * Also lays the drops of a prisoner dying in a guillotine in front of its basket
- * ({@link Guillotines#dropIntoBasket}), and keeps a shackled entity from rising in water and lava, so it sinks unless it is led.
+ * Also lays the drops of a prisoner dying in a guillotine or an iron maiden inside it
+ * ({@link Prisons#dropInPlace}), and keeps a shackled entity from rising in water and lava, so it sinks unless it is led.
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
@@ -41,15 +41,16 @@ public abstract class LivingEntityMixin {
     }
 
     /**
-     * Lays the loot, equipment, inventory and experience of a prisoner dying in a guillotine in front of its basket.
+     * Lays the loot, equipment, inventory and experience of a prisoner dying in a guillotine or an iron
+     * maiden inside it.
      *
      * @param level    level of the entity
      * @param source   cause of the death
      * @param original vanilla's drops
      */
     @WrapMethod(method = "dropAllDeathLoot")
-    private void obsidia$dropLootBeforeBasket(ServerLevel level, DamageSource source, Operation<Void> original) {
-        Guillotines.dropIntoBasket((LivingEntity) (Object) this, () -> original.call(level, source));
+    private void obsidia$dropLootInPlace(ServerLevel level, DamageSource source, Operation<Void> original) {
+        Prisons.dropInPlace((LivingEntity) (Object) this, () -> original.call(level, source));
     }
 
     /**

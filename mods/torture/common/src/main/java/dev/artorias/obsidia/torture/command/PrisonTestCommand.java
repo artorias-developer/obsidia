@@ -6,6 +6,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.artorias.obsidia.torture.block.GallowsBlock;
 import dev.artorias.obsidia.torture.block.GuillotineBlade;
 import dev.artorias.obsidia.torture.block.GuillotineBlock;
+import dev.artorias.obsidia.torture.block.IronMaidenBlock;
 import dev.artorias.obsidia.torture.block.PrisonBlock;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.Lock;
@@ -53,16 +54,18 @@ import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Subcommands of {@link TortureTestCommand} that show every prison with every mob it takes.
- * {@code /obsidia_torture spawn <cage|pillory|guillotine|gallows|burning_stake|all>} places one prison, locked if it has a lock, with a
- * shackled prisoner for each mob that can be imprisoned in a square in front of the player, {@code all} one square of each
- * kind, the cages and the pillories side by side, the guillotines and the gallows behind them, the burning stakes behind those, and gives the player one key for all of them.
- * {@code /obsidia_torture live <...>} places the same and puts the guillotines, the gallows and the burning stakes on
- * autopilot ({@link PrisonAutopilot}): they execute their prisoners, get ready again and take a new one, over and over.
- * {@code /obsidia_torture escape <...>} places the same, not locked and each kind also with a test player
- * ({@link TestPlayers}), whose prisoners get out alone and are put back in, over and over ({@link EscapeAutopilot}).
- * {@code /obsidia_torture clear} removes everything these placed in the player's level, with its drops and keys, and every
- * prison part around the player left without its main part.
+ * Subcommands of {@link TortureTestCommand} that show every prison with every mob it takes. {@code /obsidia_torture
+ * spawn <cage|pillory|guillotine|gallows|burning_stake|iron_maiden|all>} places one prison, locked if it has a lock,
+ * with a shackled prisoner for each mob that can be imprisoned in a square in front of the player, {@code all} one
+ * square of each kind, the cages and the pillories side by side, the guillotines and the gallows behind them, the
+ * burning stakes and the iron maidens behind those, and gives the player one key for all of them. An iron maiden shuts
+ * on its prisoner at once, so it never holds one. {@code /obsidia_torture live <...>} places the same and puts the
+ * guillotines, the gallows, the burning stakes and the iron maidens on autopilot ({@link PrisonAutopilot}): they
+ * execute their prisoners, get ready again and take a new one, over and over. {@code /obsidia_torture escape <...>}
+ * places the same without the iron maidens, not locked and each kind also with a test player ({@link TestPlayers}),
+ * whose prisoners get out alone and are put back in, over and over ({@link EscapeAutopilot}). {@code /obsidia_torture
+ * clear} removes everything these placed in the player's level, with its drops and keys, and every prison part around
+ * the player left without its main part.
  */
 final class PrisonTestCommand {
     private static final String PRISONER_TAG = "obsidia_torture.test_prisoner";
@@ -76,8 +79,10 @@ final class PrisonTestCommand {
             state -> state.setValue(GuillotineBlock.BLADE, GuillotineBlade.UP));
     private static final Kind GALLOWS = new Kind("gallows", ModBlocks.GALLOWS, -2, UnaryOperator.identity());
     private static final Kind BURNING_STAKE = new Kind("burning_stake", ModBlocks.BURNING_STAKE, -2, UnaryOperator.identity());
-    private static final List<Kind> KINDS = List.of(CAGE, PILLORY, GUILLOTINE, GALLOWS, BURNING_STAKE);
-    private static final List<List<Kind>> ALL_LAYOUT = List.of(List.of(CAGE, PILLORY), List.of(GUILLOTINE, GALLOWS), List.of(BURNING_STAKE));
+    private static final Kind IRON_MAIDEN = new Kind("iron_maiden", ModBlocks.IRON_MAIDEN, 1, state -> state.setValue(IronMaidenBlock.OPEN, true));
+    private static final List<Kind> KINDS = List.of(CAGE, PILLORY, GUILLOTINE, GALLOWS, BURNING_STAKE, IRON_MAIDEN);
+    private static final List<List<Kind>> ALL_LAYOUT = List.of(List.of(CAGE, PILLORY), List.of(GUILLOTINE, GALLOWS),
+            List.of(BURNING_STAKE, IRON_MAIDEN));
 
     /**
      * Prevents instantiation; the class only holds the static subcommands.
@@ -123,6 +128,9 @@ final class PrisonTestCommand {
         LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal(name);
 
         for (Kind kind : KINDS) {
+            if (kind == IRON_MAIDEN && mode == Mode.ESCAPE)
+                continue;
+
             command.then(Commands.literal(kind.name()).executes(context -> spawn(context, List.of(List.of(kind)), mode)));
         }
 
@@ -164,6 +172,9 @@ final class PrisonTestCommand {
             int rowDepth = 0;
 
             for (Kind kind : row) {
+                if (kind == IRON_MAIDEN && mode == Mode.ESCAPE)
+                    continue;
+
                 List<LivingEntity> prisoners = new ArrayList<>(createPrisoners(player.serverLevel(), kind));
 
                 if (mode == Mode.ESCAPE)
@@ -216,7 +227,7 @@ final class PrisonTestCommand {
     }
 
     /**
-     * Places a closed prison on the ground and puts a prisoner into it the way a captor does, then locks it if it has a
+     * Places a prison on the ground and puts a prisoner into it the way a captor does, then locks it if it has a
      * lock and nobody should escape.
      *
      * @param player   player running the command, the captor
@@ -311,8 +322,8 @@ final class PrisonTestCommand {
 
     /**
      * Gives a mob its usual equipment and looks as an adult without a mount, marks it for {@code clear} and turns it to
-     * the front. It is invulnerable, so daylight does not kill the undead (only the blade of a guillotine does), and a
-     * piglin does not turn into a zombified one.
+     * the front. It is invulnerable, so daylight does not kill the undead (only the blade of a guillotine and the
+     * spikes of an iron maiden do), and a piglin does not turn into a zombified one.
      *
      * @param level  level of the mob
      * @param mob    the mob

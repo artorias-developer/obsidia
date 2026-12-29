@@ -5,6 +5,7 @@ import dev.artorias.obsidia.torture.block.entity.BurningStakeBlockEntity;
 import dev.artorias.obsidia.torture.block.entity.CageBlockEntity;
 import dev.artorias.obsidia.torture.block.entity.GallowsBlockEntity;
 import dev.artorias.obsidia.torture.block.entity.GuillotineBlockEntity;
+import dev.artorias.obsidia.torture.block.entity.IronMaidenBlockEntity;
 import dev.artorias.obsidia.torture.block.entity.PilloryBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
@@ -41,6 +42,12 @@ public final class ModBlockEntities {
      */
     public static final BlockEntityType<BurningStakeBlockEntity> BURNING_STAKE = ObsidiaTorture.REGISTRAR.blockEntityType("burning_stake",
             BurningStakeBlockEntity::new, ModBlocks.BURNING_STAKE);
+
+    /**
+     * Block entity of the lowest part of an iron maiden.
+     */
+    public static final BlockEntityType<IronMaidenBlockEntity> IRON_MAIDEN = ObsidiaTorture.REGISTRAR.blockEntityType("iron_maiden",
+            IronMaidenBlockEntity::new, ModBlocks.IRON_MAIDEN);
 
     /**
      * Prevents instantiation; the class only holds the registered block entity types.

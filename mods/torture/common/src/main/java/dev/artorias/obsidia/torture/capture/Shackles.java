@@ -587,7 +587,7 @@ public final class Shackles {
 
     /**
      * Lets go of a led prisoner when its captor or itself dies, then drops the shackles of a dead entity, still bound,
-     * where it died (into the basket in a guillotine, {@link Guillotines#dropIntoBasket}), if vanilla has not dropped them
+     * where it died (inside a guillotine or an iron maiden, {@link Prisons#dropInPlace}), if vanilla has not dropped them
      * with the other equipment (a baby, or game rules that keep items). Called by the loader part after every death on
      * the server; an entity that neither leads nor is shackled costs a few field reads.
      *
@@ -604,7 +604,7 @@ public final class Shackles {
 
         ItemStack shackles = release(entity);
 
-        Guillotines.dropIntoBasket(entity, () -> entity.spawnAtLocation(shackles));
+        Prisons.dropInPlace(entity, () -> entity.spawnAtLocation(shackles));
     }
 
     /**

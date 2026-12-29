@@ -15,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Block that holds a prisoner and, unless it has no lock (the gallows), locks with a key (a cage, a pillory, a
- * guillotine). It is made of several blocks with one block entity ({@link PrisonBlockEntity}) and has vanilla's
+ * guillotine, an iron maiden). It is made of several blocks with one block entity ({@link PrisonBlockEntity}) and has vanilla's
  * {@code open} property; the rules shared by all of them are in {@link Prisons}.
  */
 public interface PrisonBlock {
@@ -62,6 +62,16 @@ public interface PrisonBlock {
      */
     @Nullable
     String getFailure(PrisonBlockEntity prison, LivingEntity prisoner);
+
+    /**
+     * Tells whether a captor's click only opens the block, and the prisoner goes in with the next one.
+     *
+     * @param prison block entity of the block
+     * @return {@code false} by default
+     */
+    default boolean mustOpenFirst(PrisonBlockEntity prison) {
+        return false;
+    }
 
     /**
      * Puts a led prisoner in and closes the block. Runs on the server after every check.

@@ -31,8 +31,8 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Invisible vehicle in the main part of a prison block (a cage, a pillory, a guillotine, a gallows, a burning stake) that its prisoner rides, so vanilla
- * holds the prisoner in place, tells every client and saves it: a mob with the chunk, a player with their own data, so
+ * Invisible vehicle in the main part of a prison block (a cage, a pillory, a guillotine, a gallows, a burning stake,
+ * an iron maiden) that its prisoner rides, so vanilla holds the prisoner in place, tells every client and saves it: a mob with the chunk, a player with their own data, so
  * leaving the game does not free them. It faces like its block, places the rider where the block holds it and keeps its
  * body turned to the front. It exists only while somebody rides it; the server does nothing for it per tick but a look at
  * its passengers and at the sneak key of a player ({@link Escape}). The rules around it are in {@link Prisons}.
@@ -169,6 +169,15 @@ public abstract class PrisonSeatEntity extends Entity {
      */
     public boolean letsRainIn() {
         return true;
+    }
+
+    /**
+     * Returns the point where everything a prisoner dying here drops lies ({@link Prisons#dropInPlace}).
+     *
+     * @return the point in the level, or {@code null} for vanilla's drops, by default
+     */
+    public @Nullable Vec3 getDropPoint() {
+        return null;
     }
 
     /**

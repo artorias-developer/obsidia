@@ -11,7 +11,8 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * What the right-click aims of the prisons share ({@link CageDoorAim}, {@link GallowsStoolAim}, {@link GuillotineAim}):
+ * What the right-click aims of the prisons share ({@link CageDoorAim}, {@link GallowsStoolAim}, {@link GuillotineAim},
+ * {@link IronMaidenDoorAim}):
  * a ray from the eyes of the own player up to what vanilla found, through the blocks it passes, asking each for a part
  * vanilla's ray cannot hit.
  */

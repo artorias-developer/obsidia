@@ -4,6 +4,7 @@ import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.block.GuillotineBlade;
 import dev.artorias.obsidia.torture.block.entity.GuillotineBlockEntity;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
+import dev.artorias.obsidia.torture.capture.Guillotines;
 import dev.artorias.obsidia.torture.config.PrisonBreakConfig;
 import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.registry.ModEntities;
@@ -137,6 +138,16 @@ public class GuillotineSeatEntity extends PrisonSeatEntity {
         }
 
         return bench.add(0.0, BENCH_TOP, 0.0);
+    }
+
+    /**
+     * Returns where the drops of a prisoner lie: in the basket, with its head ({@link Guillotines#getBasket}).
+     *
+     * @return the point in the level
+     */
+    @Override
+    public Vec3 getDropPoint() {
+        return Guillotines.getBasket(blockPosition(), getDirection());
     }
 
     /**

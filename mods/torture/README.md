@@ -1,10 +1,14 @@
 # Obsidia Torture
 
-Adds medieval devices for capturing, holding and punishing prisoners. Each device has its own unique mechanics, and prisoners can try to break free.
+Adds medieval torture devices for capturing, holding and punishing prisoners. Each device has its own unique mechanics, and prisoners can try to break free.
+
+Other mods in the collection:
+
+- Obsidia Siege - medieval siege weapons for attacking and defending castles.
 
 ## Devices
 
-There are currently 5 devices available.
+There are currently 6 devices available.
 
 | Device | Description |
 |---|---|
@@ -13,6 +17,7 @@ There are currently 5 devices available.
 | Guillotine | A wooden frame with a lock and a heavy blade. The winch raises the blade, the lever drops it, and the head falls into the basket. |
 | Gallows | A noose and a stool. Kick the stool away and the prisoner hangs until they die or the stool is set up again. Gallows in a row join into one beam. |
 | Burning Stake | A post in a pile of brushwood. Light it and the prisoner burns until they die or the fire is put out with a shovel or a water bucket. |
+| Iron Maiden | An iron figure with a lock and two doors full of spikes. The doors shut on the prisoner and kill at once. |
 
 ## Items
 

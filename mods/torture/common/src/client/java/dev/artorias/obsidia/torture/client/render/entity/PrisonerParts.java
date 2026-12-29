@@ -17,7 +17,7 @@ import org.joml.Matrix4f;
 
 /**
  * Parts of a model the poses of held prisoners move ({@link PilloryPose}, {@link GuillotinePose},
- * {@link GallowsPose}); those the model lacks
+ * {@link GallowsPose}, {@link BurningStakePose}, {@link IronMaidenPose}); those the model lacks
  * are {@code null}. Humanoid models and hierarchical ones with vanilla's part names (villagers, illagers, witches) have
  * them; four-legged hierarchical ones with vanilla's names (the creeper: head, body, front and hind legs, no arms) give
  * their front legs as the legs and their hind legs besides ({@link #isFourLegged}). Also keeps the scale the renderer
@@ -175,6 +175,21 @@ public record PrisonerParts(@Nullable ModelPart head, @Nullable ModelPart body, 
         resetPose(this.rightHindLeg);
         resetPose(this.leftHindLeg);
         resetPose(this.crossedArms);
+    }
+
+    /**
+     * Gives every part its rest pose, the head turned as vanilla turned it.
+     */
+    public void stand() {
+        float headX = this.head == null ? 0.0F : this.head.xRot;
+        float headY = this.head == null ? 0.0F : this.head.yRot;
+
+        resetPose();
+
+        if (this.head != null) {
+            this.head.xRot = headX;
+            this.head.yRot = headY;
+        }
     }
 
     /**
