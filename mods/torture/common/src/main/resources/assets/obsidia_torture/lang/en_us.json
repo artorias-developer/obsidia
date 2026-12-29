@@ -26,6 +26,8 @@
   "block.obsidia_torture.gallows.desc": "Execution device. Strangles a prisoner with a noose.",
   "block.obsidia_torture.burning_stake": "Burning Stake",
   "block.obsidia_torture.burning_stake.desc": "Execution device. Burns a prisoner on a fire.",
+  "effect.obsidia_torture.shackled": "Shackled",
+  "tag.item.obsidia_torture.hits_through_bars": "Hits Through Bars",
   "tooltip.obsidia_torture.lock": "Lock: %s",
   "tooltip.obsidia_torture.difficulty": "Picking difficulty: %s",
   "tooltip.obsidia_torture.difficulty.easy": "low",

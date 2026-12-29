@@ -26,6 +26,8 @@
   "block.obsidia_torture.gallows.desc": "Знаряддя страти. Душить полоненого зашморгом.",
   "block.obsidia_torture.burning_stake": "Стовп для спалення",
   "block.obsidia_torture.burning_stake.desc": "Знаряддя страти. Спалює полоненого на вогнищі.",
+  "effect.obsidia_torture.shackled": "Закутий",
+  "tag.item.obsidia_torture.hits_through_bars": "Б'є крізь ґрати",
   "tooltip.obsidia_torture.lock": "Замок: %s",
   "tooltip.obsidia_torture.difficulty": "Складність зламу: %s",
   "tooltip.obsidia_torture.difficulty.easy": "низька",

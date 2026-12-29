@@ -26,6 +26,8 @@
   "block.obsidia_torture.gallows.desc": "Орудие казни. Душит пленника петлёй.",
   "block.obsidia_torture.burning_stake": "Столб для сожжения",
   "block.obsidia_torture.burning_stake.desc": "Орудие казни. Сжигает пленника на костре.",
+  "effect.obsidia_torture.shackled": "Закован",
+  "tag.item.obsidia_torture.hits_through_bars": "Бьёт сквозь прутья",
   "tooltip.obsidia_torture.lock": "Замок: %s",
   "tooltip.obsidia_torture.difficulty": "Сложность взлома: %s",
   "tooltip.obsidia_torture.difficulty.easy": "низкая",

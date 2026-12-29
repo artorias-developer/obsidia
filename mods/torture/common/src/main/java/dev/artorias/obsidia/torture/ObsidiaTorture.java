@@ -12,11 +12,12 @@ import dev.artorias.obsidia.torture.registry.ModDataComponents;
 import dev.artorias.obsidia.torture.registry.ModEntities;
 import dev.artorias.obsidia.torture.registry.ModItems;
 import dev.artorias.obsidia.torture.registry.ModMenus;
+import dev.artorias.obsidia.torture.registry.ModMobEffects;
 import dev.artorias.obsidia.torture.registry.ModPayloads;
 
 /**
  * Common initializer of Obsidia Torture: loads the settings, registers the item data components, the entity
- * attachments, the blocks, block entity types, entity types, items and network payloads, and holds the mod id and the registration
+ * attachments, the blocks, block entity types, entity types, items, mob effects and network payloads, and holds the mod id and the registration
  * helper. The loader part of the mod calls it and hooks the capture rules ({@code Shackles}) into the loader's events.
  */
 public final class ObsidiaTorture {
@@ -49,6 +50,7 @@ public final class ObsidiaTorture {
         ModBlockEntities.init();
         ModEntities.init();
         ModItems.init();
+        ModMobEffects.init();
         ModMenus.init();
         ModPayloads.init();
         Leading.init();
