@@ -15,6 +15,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -85,6 +87,16 @@ public interface ObsidiaPlatform {
      * @return the block entity type
      */
     <T extends BlockEntity> BlockEntityType<T> blockEntityType(BiFunction<BlockPos, BlockState, T> factory, Block... blocks);
+
+    /**
+     * Builds an entity type without looking for a data fixer, which vanilla has only for its own entities and otherwise
+     * logs an error for; not registered.
+     *
+     * @param builder builder of the entity type
+     * @param <T>     entity class
+     * @return the entity type
+     */
+    <T extends Entity> EntityType<T> entityType(EntityType.Builder<T> builder);
 
     /**
      * Creates a menu type, whose constructor vanilla keeps private; not registered.

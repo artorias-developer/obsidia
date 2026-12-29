@@ -24,6 +24,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -116,6 +117,18 @@ public final class QuiltPlatform implements ObsidiaPlatform {
     @Override
     public <T extends BlockEntity> BlockEntityType<T> blockEntityType(BiFunction<BlockPos, BlockState, T> factory, Block... blocks) {
         return BlockEntityType.Builder.of(factory::apply, blocks).build(null);
+    }
+
+    /**
+     * Builds the entity type with the builder method Fabric API adds, which skips vanilla's search for a data fixer.
+     *
+     * @param builder builder of the entity type
+     * @param <T>     entity class
+     * @return the entity type
+     */
+    @Override
+    public <T extends Entity> EntityType<T> entityType(EntityType.Builder<T> builder) {
+        return builder.build();
     }
 
     /**
