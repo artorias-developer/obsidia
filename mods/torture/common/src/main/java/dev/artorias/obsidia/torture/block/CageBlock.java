@@ -203,6 +203,7 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
      * @return the base or roof, the end of the chain and the walls
      */
     @Override
+    @SuppressWarnings("deprecation")
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return this.shapes.get(state);
     }
@@ -216,6 +217,7 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
      * {@link RenderShape#ENTITYBLOCK_ANIMATED}
      */
     @Override
+    @SuppressWarnings("deprecation")
     public RenderShape getRenderShape(BlockState state) {
         return state.getValue(HANGING) ? RenderShape.MODEL : RenderShape.ENTITYBLOCK_ANIMATED;
     }
@@ -230,6 +232,7 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
      * @return always {@code false}
      */
     @Override
+    @SuppressWarnings("deprecation")
     public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
         return false;
     }
@@ -288,6 +291,7 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
      * @return the new state of this part
      */
     @Override
+    @SuppressWarnings("deprecation")
     public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level,
                                   BlockPos pos, BlockPos neighborPos) {
         CagePart part = state.getValue(PART);
@@ -339,6 +343,7 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
      * @return the result of the click
      */
     @Override
+    @SuppressWarnings("deprecation")
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         InteractionResult result = Prisons.useItem(player.getItemInHand(hand), level, pos, player, hand);
 
@@ -366,6 +371,7 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
      * @param moved    whether a piston moved it
      */
     @Override
+    @SuppressWarnings("deprecation")
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!level.isClientSide && !newState.is(this) && state.getValue(PART) == CagePart.LOWER)
             Prisons.release(level, pos);
@@ -382,6 +388,7 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
      * @param random unused
      */
     @Override
+    @SuppressWarnings("deprecation")
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (state.getValue(OPEN))
             Prisons.release(level, pos);
@@ -480,6 +487,7 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
      * @return the progress per tick
      */
     @Override
+    @SuppressWarnings("deprecation")
     public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         return Cages.getDestroyProgress(state, player, pos);
     }

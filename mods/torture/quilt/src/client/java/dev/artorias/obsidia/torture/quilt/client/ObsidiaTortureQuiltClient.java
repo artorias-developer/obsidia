@@ -20,6 +20,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
  * Quilt client initializer of Obsidia Torture: runs the common client initialization, registers the block entity
  * and entity renderers and adds the layers of worn shackles and sacks.
  */
+@SuppressWarnings("deprecation")
 public class ObsidiaTortureQuiltClient implements ClientModInitializer {
     /**
      * Creates the initializer. Quilt instantiates it through the {@code client} entrypoint in {@code quilt.mod.json}.

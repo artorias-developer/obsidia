@@ -233,6 +233,7 @@ public class BurningStakeBlock extends HorizontalDirectionalBlock implements Ent
      * @return the parts of the stake in this block
      */
     @Override
+    @SuppressWarnings("deprecation")
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return this.shapes.get(state);
     }
@@ -244,6 +245,7 @@ public class BurningStakeBlock extends HorizontalDirectionalBlock implements Ent
      * @return always {@link RenderShape#ENTITYBLOCK_ANIMATED}
      */
     @Override
+    @SuppressWarnings("deprecation")
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.ENTITYBLOCK_ANIMATED;
     }
@@ -258,6 +260,7 @@ public class BurningStakeBlock extends HorizontalDirectionalBlock implements Ent
      * @return always {@code false}
      */
     @Override
+    @SuppressWarnings("deprecation")
     public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
         return false;
     }
@@ -350,6 +353,7 @@ public class BurningStakeBlock extends HorizontalDirectionalBlock implements Ent
      * @return the new state of this part
      */
     @Override
+    @SuppressWarnings("deprecation")
     public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level,
                                   BlockPos pos, BlockPos neighborPos) {
         Direction front = state.getValue(FACING);
@@ -404,6 +408,7 @@ public class BurningStakeBlock extends HorizontalDirectionalBlock implements Ent
      * @param moved    whether a piston moved it
      */
     @Override
+    @SuppressWarnings("deprecation")
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!level.isClientSide && !newState.is(this) && getMainPos(pos, state).equals(pos))
             Prisons.release(level, pos);
@@ -426,6 +431,7 @@ public class BurningStakeBlock extends HorizontalDirectionalBlock implements Ent
      * @return the result of the click
      */
     @Override
+    @SuppressWarnings("deprecation")
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack stack = player.getItemInHand(hand);
         BlockPos main = getMainPos(pos, state);
@@ -456,6 +462,7 @@ public class BurningStakeBlock extends HorizontalDirectionalBlock implements Ent
      * @param projectile the projectile
      */
     @Override
+    @SuppressWarnings("deprecation")
     public void onProjectileHit(Level level, BlockState state, BlockHitResult hit, Projectile projectile) {
         BurningStakes.onProjectileHit(level, getMainPos(hit.getBlockPos(), state), projectile);
     }
@@ -470,6 +477,7 @@ public class BurningStakeBlock extends HorizontalDirectionalBlock implements Ent
      * @param entity the entity
      */
     @Override
+    @SuppressWarnings("deprecation")
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (level.isClientSide || !state.getValue(LIT) || state.getValue(HEIGHT) != 0)
             return;
@@ -511,6 +519,7 @@ public class BurningStakeBlock extends HorizontalDirectionalBlock implements Ent
      * @param random unused
      */
     @Override
+    @SuppressWarnings("deprecation")
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         BurningStakes.onTick(level, pos, state);
     }
@@ -526,6 +535,7 @@ public class BurningStakeBlock extends HorizontalDirectionalBlock implements Ent
      * @return the progress per tick
      */
     @Override
+    @SuppressWarnings("deprecation")
     public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         return BurningStakes.getDestroyProgress(state, player, getMainPos(pos, state));
     }
