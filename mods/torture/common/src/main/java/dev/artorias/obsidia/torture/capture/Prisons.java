@@ -261,8 +261,8 @@ public final class Prisons {
     }
 
     /**
-     * Tells whether a seat that just appeared or was loaded still belongs to a closed block that can hold its prisoner
-     * and holds nobody else. A player who left the game on a seat comes back with it, while the block may be gone, open
+     * Tells whether a seat that just appeared or was loaded still belongs to a block that can hold its prisoner, closed
+     * unless the seat also holds in an open one ({@link PrisonSeatEntity#holdsWhileOpen}), and holds nobody else. A player who left the game on a seat comes back with it, while the block may be gone, open
      * or taken.
      *
      * @param seat the seat
@@ -271,7 +271,7 @@ public final class Prisons {
     public static boolean isValid(PrisonSeatEntity seat) {
         PrisonBlockEntity prison = seat.getPrison();
 
-        return prison != null && !prison.isOpen() && seat.canHold(prison) && getSeats(seat.level(), prison.getBlockPos()).size() == 1;
+        return prison != null && (!prison.isOpen() || seat.holdsWhileOpen()) && seat.canHold(prison) && getSeats(seat.level(), prison.getBlockPos()).size() == 1;
     }
 
     /**
@@ -654,7 +654,7 @@ public final class Prisons {
         level.gameEvent(player, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, main);
 
         if (!open && level instanceof ServerLevel server && prison.getBlockState().getBlock() instanceof PrisonBlock block)
-            block.onClosed(server, prison);
+            block.onClosed(server, prison, player);
     }
 
     /**

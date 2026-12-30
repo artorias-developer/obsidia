@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Block entity of the lowest part of an iron maiden: its lock and the movement of its doors, counted by clients (see
- * {@link PrisonBlockEntity}). The server also keeps, for the few ticks until the doors shut on a prisoner, who put it in,
+ * {@link PrisonBlockEntity}). The server also keeps, for the few ticks until the doors shut on a prisoner, who closed them,
  * never saved or synced.
  */
 public class IronMaidenBlockEntity extends PrisonBlockEntity {
@@ -50,7 +50,7 @@ public class IronMaidenBlockEntity extends PrisonBlockEntity {
     }
 
     /**
-     * Returns the player who put the prisoner in, until the doors shut. Server only.
+     * Returns the player who closed the doors on the prisoner, until the doors shut. Server only.
      *
      * @return the id of the player, or {@code null}
      */
@@ -59,7 +59,7 @@ public class IronMaidenBlockEntity extends PrisonBlockEntity {
     }
 
     /**
-     * Notes the player who put the prisoner in, until the doors shut. Server only, never saved.
+     * Notes the player who closed the doors on the prisoner, until the doors shut. Server only, never saved.
      *
      * @param executioner the id of the player, or {@code null}
      */

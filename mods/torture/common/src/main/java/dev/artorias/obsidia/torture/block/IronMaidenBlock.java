@@ -45,7 +45,7 @@ import org.jetbrains.annotations.Nullable;
  * one places the others, removing any removes all, and only the lowest one drops the item (its loot table). The doors face
  * the player who placed it ({@link #FACING}); using it opens or closes them ({@link #OPEN}), every client then moves them
  * and plays their sounds from the synced state alone. It is a prison ({@link Prisons}, {@link IronMaidens}): it can be
- * bound to a key, locked, and given a led prisoner, on whom the doors shut and whom they kill. The shape is the base, the
+ * bound to a key, locked, and given a led prisoner, who stands between the open doors until closing them kills it. The shape is the base, the
  * walls, the front one only while the doors are closed, the shoulders and the head, built once per state; it is hollow, so
  * the drops of the prisoner lie inside. The open doors stand outside of the block, where no shape of the block is found, so
  * a client looks for them on a click ({@code IronMaidenDoorAim}).
@@ -70,11 +70,11 @@ public class IronMaidenBlock extends HorizontalDirectionalBlock implements Entit
 
     private static final double FULL = 16.0;
     private static final double[] BASE = {0, 0, 0, 16, 5, 16};
-    private static final double[] SHOULDERS = {0.5, 35, 1.5, 15.5, 38, 14.5};
-    private static final double[] HEAD = {3, 38, 3, 13, 48, 13};
+    private static final double[] SHOULDERS = {0.5, 36, 1.5, 15.5, 39, 14.5};
+    private static final double[] HEAD = {3, 39, 3, 13, 48, 13};
     private static final double WALL = 2.0;
     private static final double WALL_BOTTOM = 5.0;
-    private static final double WALL_TOP = 35.0;
+    private static final double WALL_TOP = 36.0;
 
     private final Map<BlockState, VoxelShape> shapes = new HashMap<>();
 
@@ -322,7 +322,7 @@ public class IronMaidenBlock extends HorizontalDirectionalBlock implements Entit
 
     /**
      * Opens or closes the doors, unless the iron maiden is locked ({@link Prisons#toggle}); the other parts follow through
-     * {@link #updateShape}. A prisoner that survived gets out once the doors have swung open ({@link #tick});
+     * {@link #updateShape}. Closing them on a prisoner kills it ({@link #onClosed}). One that survived gets out once the doors have swung open ({@link #tick});
      * a click that opens nothing schedules nothing, or the tick would find closed doors and kill it.
      *
      * @param state  state of the used part
@@ -336,7 +336,8 @@ public class IronMaidenBlock extends HorizontalDirectionalBlock implements Entit
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         InteractionResult result = Prisons.toggle(level, pos, player);
 
-        if (!level.isClientSide && !state.getValue(OPEN) && Prisons.isOpen(level, pos))
+        if (!level.isClientSide && !state.getValue(OPEN) && Prisons.isOpen(level, pos)
+                && !Prisons.getSeats(level, getMainPos(pos, state)).isEmpty())
             level.scheduleTick(getMainPos(pos, state), this, IronMaidenBlockEntity.OPEN_TICKS);
 
         return result;
@@ -414,16 +415,28 @@ public class IronMaidenBlock extends HorizontalDirectionalBlock implements Entit
     }
 
     /**
-     * Puts the prisoner inside and shuts the doors on it ({@link IronMaidens#hold}).
+     * Puts the prisoner between the open doors ({@link IronMaidens#hold}).
      *
      * @param level    level of the iron maiden
      * @param prison   block entity of the iron maiden
-     * @param captor   the captor
+     * @param captor   unused
      * @param prisoner the led prisoner
      */
     @Override
     public void imprison(ServerLevel level, PrisonBlockEntity prison, Player captor, LivingEntity prisoner) {
-        IronMaidens.hold(level, prison, captor, prisoner);
+        IronMaidens.hold(level, prison, prisoner);
+    }
+
+    /**
+     * Kills whoever is held inside once the doors are shut ({@link IronMaidens#onClosed}).
+     *
+     * @param level  level of the iron maiden
+     * @param prison block entity of the iron maiden
+     * @param player player who closed the doors, or {@code null}
+     */
+    @Override
+    public void onClosed(ServerLevel level, PrisonBlockEntity prison, @Nullable Player player) {
+        IronMaidens.onClosed(level, prison, player);
     }
 
     /**

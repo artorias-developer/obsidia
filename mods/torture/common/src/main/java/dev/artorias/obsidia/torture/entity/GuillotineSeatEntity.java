@@ -24,8 +24,17 @@ import net.minecraft.world.phys.Vec3;
  * from the neck ({@link #getNeck}).
  */
 public class GuillotineSeatEntity extends PrisonSeatEntity {
-    private static final double NECK_HEIGHT = 11.0 / ModelUnits.PIXELS_PER_BLOCK;
-    private static final double NECK_BEHIND = 1.5 / ModelUnits.PIXELS_PER_BLOCK;
+    /**
+     * How far behind the middle of the main part the neck lies, in pixels.
+     */
+    public static final float NECK_BEHIND_PIXELS = 1.5F;
+    /**
+     * Height of the neck over the bottom of the main part, in pixels.
+     */
+    public static final float NECK_HEIGHT_PIXELS = 11.0F;
+
+    private static final double NECK_HEIGHT = NECK_HEIGHT_PIXELS / ModelUnits.PIXELS_PER_BLOCK;
+    private static final double NECK_BEHIND = NECK_BEHIND_PIXELS / ModelUnits.PIXELS_PER_BLOCK;
     private static final double HEAD_AHEAD = 2.5 / ModelUnits.PIXELS_PER_BLOCK;
     private static final double BENCH_TOP = 9.25 / ModelUnits.PIXELS_PER_BLOCK;
 
@@ -87,7 +96,8 @@ public class GuillotineSeatEntity extends PrisonSeatEntity {
      * the entity is wide around the eyes. So the body can be hit and clicked where it lies, and nothing reaches into the
      * floor. Both sides do it each tick after placing it; any other move of the prisoner gives it vanilla's box until
      * then, and getting off gives it back for good. The seat takes the same box, so others stand on the body
-     * ({@link #canBeCollidedWith}). Only the prisoner of a guillotine pays for it.
+     * ({@link #canBeCollidedWith}). On a client it also tells the guillotine whose seat this is, so its renderer hides the
+     * straps lying on the empty bench. Only the prisoner of a guillotine pays for it.
      *
      * @param passenger    the prisoner
      * @param moveFunction moves the prisoner
@@ -107,6 +117,9 @@ public class GuillotineSeatEntity extends PrisonSeatEntity {
 
         passenger.setBoundingBox(box);
         setBoundingBox(box);
+
+        if (level().isClientSide && getPrison() instanceof PrisonBlockEntity guillotine)
+            guillotine.setSeat(this);
     }
 
     /**

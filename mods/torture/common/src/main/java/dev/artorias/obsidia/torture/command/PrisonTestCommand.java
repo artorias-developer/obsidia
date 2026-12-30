@@ -58,11 +58,11 @@ import org.jetbrains.annotations.Nullable;
  * spawn <cage|pillory|guillotine|gallows|burning_stake|iron_maiden|all>} places one prison, locked if it has a lock,
  * with a shackled prisoner for each mob that can be imprisoned in a square in front of the player, {@code all} one
  * square of each kind, the cages and the pillories side by side, the guillotines and the gallows behind them, the
- * burning stakes and the iron maidens behind those, and gives the player one key for all of them. An iron maiden shuts
- * on its prisoner at once, so it never holds one. {@code /obsidia_torture live <...>} places the same and puts the
+ * burning stakes and the iron maidens behind those, and gives the player one key for all of them. An iron maiden holds
+ * its prisoner between open doors, so it is not locked. {@code /obsidia_torture live <...>} places the same and puts the
  * guillotines, the gallows, the burning stakes and the iron maidens on autopilot ({@link PrisonAutopilot}): they
  * execute their prisoners, get ready again and take a new one, over and over. {@code /obsidia_torture escape <...>}
- * places the same without the iron maidens, not locked and each kind also with a test player ({@link TestPlayers}),
+ * places the same, not locked and each kind also with a test player ({@link TestPlayers}),
  * whose prisoners get out alone and are put back in, over and over ({@link EscapeAutopilot}). {@code /obsidia_torture
  * clear} removes everything these placed in the player's level, with its drops and keys, and every prison part around
  * the player left without its main part.
@@ -128,9 +128,6 @@ final class PrisonTestCommand {
         LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal(name);
 
         for (Kind kind : KINDS) {
-            if (kind == IRON_MAIDEN && mode == Mode.ESCAPE)
-                continue;
-
             command.then(Commands.literal(kind.name()).executes(context -> spawn(context, List.of(List.of(kind)), mode)));
         }
 
@@ -172,9 +169,6 @@ final class PrisonTestCommand {
             int rowDepth = 0;
 
             for (Kind kind : row) {
-                if (kind == IRON_MAIDEN && mode == Mode.ESCAPE)
-                    continue;
-
                 List<LivingEntity> prisoners = new ArrayList<>(createPrisoners(player.serverLevel(), kind));
 
                 if (mode == Mode.ESCAPE)
@@ -268,7 +262,7 @@ final class PrisonTestCommand {
 
     /**
      * Puts a new mob or a test player into a standing prison the way a captor does, shackled with the lock, then locks the prison if it
-     * has a lock.
+     * has a lock and is closed.
      *
      * @param player   the captor
      * @param prison   block entity of the prison
@@ -293,7 +287,7 @@ final class PrisonTestCommand {
 
         if (block.isLockable()) {
             prison.setLock(lock);
-            prison.setLocked(true);
+            prison.setLocked(!prison.isOpen());
         }
 
         return true;

@@ -140,8 +140,8 @@ public final class PrisonAutopilot {
     }
 
     /**
-     * Starts the execution: drops the blade, kicks the stool away or lights the stake. The iron maiden has
-     * already shut on its prisoner.
+     * Starts the execution: drops the blade, kicks the stool away, lights the stake or closes the doors of the
+     * iron maiden.
      *
      * @param level  level of the prison
      * @param prison block entity of the prison
@@ -157,6 +157,8 @@ public final class PrisonAutopilot {
             Gallows.useStool(level, main, captor);
         } else if (block instanceof BurningStakeBlock) {
             BurningStakes.light(level, main, captor);
+        } else if (block instanceof IronMaidenBlock) {
+            Prisons.setOpen(level, prison, captor, false);
         }
     }
 

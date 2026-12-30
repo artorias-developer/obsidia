@@ -440,14 +440,19 @@ public final class Shackles {
     }
 
     /**
-     * Takes the shackles off an entity whose lock was opened; everyone near hears the chain. Runs on the server.
+     * Takes the shackles off an entity whose lock was opened; everyone near hears the chain. One held between the open
+     * doors of an iron maiden is free then ({@link IronMaidens#onUnshackled}). Runs on the server.
      *
      * @param target the shackled entity
      * @return the shackles, still bound
      */
     static ItemStack open(LivingEntity target) {
         playAt(target, SoundEvents.ARMOR_EQUIP_CHAIN.value(), TAKE_OFF_PITCH);
-        return release(target);
+
+        ItemStack shackles = release(target);
+
+        IronMaidens.onUnshackled(target);
+        return shackles;
     }
 
     /**

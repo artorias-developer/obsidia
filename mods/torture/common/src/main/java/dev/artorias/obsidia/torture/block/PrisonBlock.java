@@ -74,7 +74,7 @@ public interface PrisonBlock {
     }
 
     /**
-     * Puts a led prisoner in and closes the block. Runs on the server after every check.
+     * Puts a led prisoner in and closes the block, unless closing it is the execution (the iron maiden). Runs on the server after every check.
      *
      * @param level    level of the block
      * @param prison   block entity of the block
@@ -99,7 +99,8 @@ public interface PrisonBlock {
      *
      * @param level  level of the block
      * @param prison block entity of the block
+     * @param player player who closed it, or {@code null}
      */
-    default void onClosed(ServerLevel level, PrisonBlockEntity prison) {
+    default void onClosed(ServerLevel level, PrisonBlockEntity prison, @Nullable Player player) {
     }
 }

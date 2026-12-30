@@ -30,7 +30,8 @@ import java.util.List;
  * animated by {@link GuillotineAnimator}. The model is closed and has no see-through texels, so it is drawn with
  * back-face culling. The {@code rope}, shortened while the blade rises, keeps the density of its texture, held at the
  * weight of the blade; the texture of the {@code winch_rope} runs towards the winch while it turns, see
- * {@link RopeTextures}.
+ * {@link RopeTextures}. The bone {@code straps}, the straps around the empty bench, is hidden while a prisoner is held, who
+ * wears them then ({@code PrisonStrapLayer}).
  */
 public class GuillotineRenderer extends AzBlockEntityRenderer<GuillotineBlockEntity> {
     private static final ResourceLocation MODEL = ObsidiaTorture.REGISTRAR.id("geo/entity/guillotine.geo.json");
@@ -70,13 +71,14 @@ public class GuillotineRenderer extends AzBlockEntityRenderer<GuillotineBlockEnt
         }
 
         /**
-         * Renders the model, starting the rope handling of the pass first.
+         * Renders the model, starting the rope handling of the pass and showing the straps of an empty bench first.
          *
          * @param context    render context of the guillotine
          * @param isReRender whether a layer draws the model again
          */
         @Override
         public void render(AzRendererPipelineContext<Long, GuillotineBlockEntity> context, boolean isReRender) {
+            IronMaidenRenderer.showStraps(context.bakedModel(), context.animatable());
             this.ropes.begin(context.bakedModel());
             super.render(context, isReRender);
         }

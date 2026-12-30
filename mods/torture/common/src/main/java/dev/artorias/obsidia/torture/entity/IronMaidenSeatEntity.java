@@ -2,6 +2,7 @@ package dev.artorias.obsidia.torture.entity;
 
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.IronMaidens;
+import dev.artorias.obsidia.torture.capture.Shackles;
 import dev.artorias.obsidia.torture.config.PrisonBreakConfig;
 import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.registry.ModEntities;
@@ -18,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Seat of an iron maiden ({@link PrisonSeatEntity}): it stands in the lowest part and holds the prisoner standing in the
- * middle of the floor while the doors shut on it.
+ * middle of the floor, between the open doors until somebody shuts them on it.
  */
 public class IronMaidenSeatEntity extends PrisonSeatEntity {
     private static final double DISMOUNT_DISTANCE = 1.1;
@@ -59,6 +60,21 @@ public class IronMaidenSeatEntity extends PrisonSeatEntity {
     }
 
     /**
+     * Places the prisoner and, on a client, tells the iron maiden whose seat this is, so its renderer hides the straps
+     * hanging on the wall. Costs a block entity lookup per tick on a client while somebody is held.
+     *
+     * @param passenger    the prisoner
+     * @param moveFunction moves the prisoner
+     */
+    @Override
+    protected void positionRider(Entity passenger, MoveFunction moveFunction) {
+        super.positionRider(passenger, moveFunction);
+
+        if (level().isClientSide && getPrison() instanceof PrisonBlockEntity maiden)
+            maiden.setSeat(this);
+    }
+
+    /**
      * Lets the prisoner off in front of the doors, or on the floor if something stands there.
      *
      * @param passenger the prisoner
@@ -82,7 +98,30 @@ public class IronMaidenSeatEntity extends PrisonSeatEntity {
     }
 
     /**
-     * Lets only a living prisoner, one that survived the spikes, get out alone.
+     * The prisoner is held between the open doors; closing them kills it.
+     *
+     * @return always {@code true}
+     */
+    @Override
+    public boolean holdsWhileOpen() {
+        return true;
+    }
+
+    /**
+     * The prisoner is heard stepping out of open doors, whose own sound is long over, but not when its shackles were just
+     * taken off, which is heard instead.
+     *
+     * @param prison   block entity of the iron maiden
+     * @param prisoner the prisoner
+     * @return {@code true} if the doors are open and it wears shackles
+     */
+    @Override
+    protected boolean isHeardGettingOff(PrisonBlockEntity prison, LivingEntity prisoner) {
+        return prison.isOpen() && Shackles.isShackled(prisoner);
+    }
+
+    /**
+     * Lets only a living prisoner get out alone.
      *
      * @param prison block entity of the iron maiden
      * @return {@code true} if it is alive
@@ -113,7 +152,7 @@ public class IronMaidenSeatEntity extends PrisonSeatEntity {
     }
 
     /**
-     * The prisoner pushes against the doors.
+     * The prisoner strains against the iron around it.
      *
      * @return the sound of iron
      */

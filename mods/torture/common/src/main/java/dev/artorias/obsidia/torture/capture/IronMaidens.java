@@ -14,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,9 +26,9 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Rules of the iron maiden as a prison on top of the shared ones ({@link Prisons}): a led prisoner is put in through the
- * open doors and stands on an invisible seat ({@link IronMaidenSeatEntity}); the doors shut on it at once, and when the
- * second one is shut, one scheduled block tick kills it by the {@code obsidia_torture:iron_maiden} damage, credited to
- * whoever put it in. Its drops lie in the middle of the floor. Nobody else is hurt: the doors do not close while
+ * open doors and held between them on an invisible seat ({@link IronMaidenSeatEntity}) until somebody closes them. When
+ * the second door is shut, one scheduled block tick kills it by the {@code obsidia_torture:iron_maiden} damage, credited
+ * to whoever closed them. Its drops lie in the middle of the floor. Nobody else is hurt: the doors do not close while
  * somebody stands inside.
  */
 public final class IronMaidens {
@@ -38,7 +39,7 @@ public final class IronMaidens {
     /**
      * Height of an entity that still fits inside without looking out of the head, in blocks.
      */
-    public static final double INNER_HEIGHT = 34.0 / ModelUnits.PIXELS_PER_BLOCK;
+    public static final double INNER_HEIGHT = 35.0 / ModelUnits.PIXELS_PER_BLOCK;
     /**
      * Damage type of the spikes.
      */
@@ -95,24 +96,48 @@ public final class IronMaidens {
     }
 
     /**
-     * Puts a led prisoner in on the server: puts it on a new seat, looking to the front, closes the doors, which every
-     * client then moves and sounds from the synced state, and schedules the moment they are shut.
+     * Puts a led prisoner in on the server: puts it on a new seat, looking to the front, between the doors, which stay
+     * open; everyone near hears it.
      *
      * @param level    level of the iron maiden
      * @param maiden   block entity of the iron maiden
-     * @param captor   the captor
      * @param prisoner the led prisoner
      */
-    public static void hold(ServerLevel level, PrisonBlockEntity maiden, Player captor, LivingEntity prisoner) {
+    public static void hold(ServerLevel level, PrisonBlockEntity maiden, LivingEntity prisoner) {
+        if (Prisons.putOnSeat(level, prisoner,
+                new IronMaidenSeatEntity(level, maiden.getBlockPos(), maiden.getBlockState().getValue(IronMaidenBlock.FACING))))
+            Shackles.playAt(prisoner, SoundEvents.ARMOR_EQUIP_LEATHER.value(), PrisonSeatEntity.SIT_PITCH);
+    }
+
+    /**
+     * Starts the execution on the server when the doors close on a prisoner: schedules the moment they are shut. One entity
+     * search per closing.
+     *
+     * @param level  level of the iron maiden
+     * @param maiden block entity of the iron maiden
+     * @param player player who closed the doors, or {@code null}
+     */
+    public static void onClosed(ServerLevel level, PrisonBlockEntity maiden, @Nullable Player player) {
         BlockPos lowest = maiden.getBlockPos();
 
-        Prisons.seat(level, maiden, captor, prisoner,
-                new IronMaidenSeatEntity(level, lowest, maiden.getBlockState().getValue(IronMaidenBlock.FACING)));
+        if (!Prisons.isOccupied(level, lowest))
+            return;
 
         if (maiden instanceof IronMaidenBlockEntity executing)
-            executing.setExecutioner(captor.getUUID());
+            executing.setExecutioner(player == null ? null : player.getUUID());
 
         level.scheduleTick(lowest, maiden.getBlockState().getBlock(), IronMaidenBlockEntity.HIT_TICKS);
+    }
+
+    /**
+     * Lets a prisoner whose shackles were opened go out of open doors: nothing holds it there any more, and no click could
+     * let it out without closing them. Runs on the server once per opened shackles.
+     *
+     * @param prisoner the prisoner without shackles
+     */
+    static void onUnshackled(LivingEntity prisoner) {
+        if (prisoner.getVehicle() instanceof IronMaidenSeatEntity seat && seat.getPrison() instanceof PrisonBlockEntity maiden && maiden.isOpen())
+            prisoner.stopRiding();
     }
 
     /**

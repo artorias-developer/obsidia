@@ -106,6 +106,26 @@ public abstract class PrisonSeatEntity extends Entity {
     }
 
     /**
+     * Tells whether the seat also holds its prisoner while the block is open.
+     *
+     * @return {@code false} by default
+     */
+    public boolean holdsWhileOpen() {
+        return false;
+    }
+
+    /**
+     * Tells whether a living prisoner is heard getting off the seat ({@link #removePassenger}).
+     *
+     * @param prison   block entity of the block
+     * @param prisoner the prisoner
+     * @return by default whether the block opens without a sound of its own
+     */
+    protected boolean isHeardGettingOff(PrisonBlockEntity prison, LivingEntity prisoner) {
+        return !prison.hasMoveSounds();
+    }
+
+    /**
      * Tells whether the block can hold a prisoner in its present state, beyond being closed ({@link Prisons#isValid}).
      *
      * @param prison block entity of the block
@@ -311,7 +331,7 @@ public abstract class PrisonSeatEntity extends Entity {
     }
 
     /**
-     * Lets everyone near hear a living prisoner get off on the server where the block does not open with a sound of its own.
+     * Lets everyone near hear a living prisoner get off on the server ({@link #isHeardGettingOff}).
      * Silent when the block is gone, the seat is unloaded or the prisoner died or left the game.
      *
      * @param passenger the prisoner
@@ -326,7 +346,7 @@ public abstract class PrisonSeatEntity extends Entity {
 
         PrisonBlockEntity prison = getPrison();
 
-        if (prison != null && !prison.hasMoveSounds())
+        if (prison != null && isHeardGettingOff(prison, prisoner))
             Shackles.playAt(prisoner, SoundEvents.ARMOR_EQUIP_LEATHER.value(), GET_OFF_PITCH);
     }
 

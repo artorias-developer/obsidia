@@ -25,7 +25,7 @@ public final class IronMaidenDoorAim {
     private static final double HINGE = 9.8 / ModelUnits.PIXELS_PER_BLOCK;
     private static final double DEPTH = 8.8 / ModelUnits.PIXELS_PER_BLOCK;
     private static final double BOTTOM = 5.0 / ModelUnits.PIXELS_PER_BLOCK;
-    private static final double TOP = 35.0 / ModelUnits.PIXELS_PER_BLOCK;
+    private static final double TOP = 36.0 / ModelUnits.PIXELS_PER_BLOCK;
 
     /**
      * Prevents instantiation; the class only holds static methods.
