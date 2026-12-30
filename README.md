@@ -24,7 +24,7 @@ Download the latest version to start playing, and let us know if something doesn
 
 ## Mods
 
-### Obsidia Core
+### <img src="mods/core/common/src/main/resources/assets/obsidia_core/icon.png" alt="" height="32" align="top"> Obsidia Core
 
 Shared library behind every Obsidia mod. It holds the code, items and features that the Obsidia mods share, so each of them stays small and they all work the same way. It does nothing on its own, so install it together with the Obsidia mods you want to play with.
 
@@ -34,7 +34,7 @@ Download:
 
 ---
 
-### Obsidia Siege
+### <img src="mods/siege/common/src/main/resources/assets/obsidia_siege/icon.png" alt="" height="32" align="top"> Obsidia Siege
 
 Adds medieval siege weapons for attacking and defending castles. Each weapon has its own unique mechanics, and almost all of them have several types of ammo for different tactics.
 
@@ -44,7 +44,7 @@ Download:
 
 ---
 
-### Obsidia Torture
+### <img src="mods/torture/common/src/main/resources/assets/obsidia_torture/icon.png" alt="" height="32" align="top"> Obsidia Torture
 
 Adds medieval torture devices for capturing, holding and punishing prisoners. Each device has its own unique mechanics, and prisoners can try to break free.
 
