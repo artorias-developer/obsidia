@@ -85,7 +85,6 @@ public class GallowsBlockEntity extends PrisonBlockEntity {
     private long setBackAt = Long.MIN_VALUE;
     private long diedAt = Long.MIN_VALUE;
     private @Nullable UUID kicker;
-    private @Nullable GallowsSeatEntity seat;
 
     /**
      * Creates the block entity of a gallows.
@@ -371,24 +370,6 @@ public class GallowsBlockEntity extends PrisonBlockEntity {
             rest = Math.min(rest, 1.0F - (this.level.getGameTime() - this.diedAt + partialTick) / DEATH_FADE_TICKS);
 
         return Math.max(0.0F, rest);
-    }
-
-    /**
-     * Returns the seat whose prisoner a client last saw hang here. Client only.
-     *
-     * @return the seat, or {@code null}
-     */
-    public @Nullable GallowsSeatEntity getSeat() {
-        return this.seat;
-    }
-
-    /**
-     * Notes on a client the seat whose prisoner hangs here, so the renderer finds it without searching.
-     *
-     * @param seat the seat
-     */
-    public void setSeat(GallowsSeatEntity seat) {
-        this.seat = seat;
     }
 
     /**

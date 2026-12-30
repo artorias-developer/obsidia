@@ -58,10 +58,9 @@ import org.jetbrains.annotations.Nullable;
  * unbound block with a lock, the key of its lock locks and unlocks it, a locked one does not open, and players break it
  * with the hardness of the settings for an empty or an occupied block, which every client gets from the server once
  * when joining. Every block holds its prisoner on an invisible seat ({@link PrisonSeatEntity}): in the pillory, the
- * guillotine, the gallows and the burning stake its hands are bound, so it uses, hits and breaks nothing, and it gets out by itself
- * (sneaking) only while the block is not locked, it wears no shackles and the seat lets it (never on the gallows, the
- * burning stake or in the cage). Who is held
- * is told on every side from what it rides, so nothing more is stored or synced.
+ * guillotine, the gallows, the burning stake and the iron maiden its hands are bound, so it uses, hits and breaks nothing,
+ * and it gets out by itself (holding the sneak key) only while the block is not locked and the seat lets it
+ * ({@link Escape}). Who is held is told on every side from what it rides, so nothing more is stored or synced.
  */
 public final class Prisons {
     /**
@@ -285,6 +284,24 @@ public final class Prisons {
 
         if (prison != null && !prison.isLocked() && getSeats(seat.level(), prison.getBlockPos()).isEmpty())
             setOpen(seat.level(), prison, null, true);
+    }
+
+    /**
+     * Finishes on the server the execution of a player who leaves the game while the blade falls or the doors shut
+     * ({@link PrisonSeatEntity#finishExecution}): its scheduled tick would find nobody. A dead one gets off, so the seat is
+     * not saved with the player and the block opens as after any death. Called before vanilla saves the player; others cost
+     * a field read and a type check.
+     *
+     * @param player the player who logs out
+     */
+    public static void onLeave(ServerPlayer player) {
+        if (!(player.getVehicle() instanceof PrisonSeatEntity seat))
+            return;
+
+        seat.finishExecution(player.serverLevel());
+
+        if (player.isDeadOrDying())
+            player.stopRiding();
     }
 
     /**

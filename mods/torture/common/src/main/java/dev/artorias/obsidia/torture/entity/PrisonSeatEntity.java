@@ -13,6 +13,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -25,6 +26,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -65,6 +67,7 @@ public abstract class PrisonSeatEntity extends Entity {
     private double struggleTime;
     private float strength = -1.0F;
     private double strengthTime;
+    private @Nullable PrisonBlockEntity reportedTo;
 
     /**
      * Creates a seat, also used by the entity type.
@@ -147,6 +150,26 @@ public abstract class PrisonSeatEntity extends Entity {
     }
 
     /**
+     * Strikes at once when the prisoner leaves the game during an execution that ends at a scheduled moment
+     * ({@link Prisons#onLeave}). Runs on the server.
+     *
+     * @param level level of the seat
+     */
+    public void finishExecution(ServerLevel level) {
+    }
+
+    /**
+     * Tells whether the block kills its prisoner little by little now, by ticks that stop while nobody is held. They start
+     * again when a player who left the game comes back on its seat.
+     *
+     * @param state state of the main part
+     * @return {@code false} by default
+     */
+    protected boolean isExecuting(BlockState state) {
+        return false;
+    }
+
+    /**
      * Returns the settings of the block of the seat, read on the server.
      *
      * @return the current settings
@@ -209,8 +232,8 @@ public abstract class PrisonSeatEntity extends Entity {
     protected abstract Vec3 getRiderPosition(Entity passenger);
 
     /**
-     * Checks once after the seat appears or is loaded that its block still holds the prisoner, and removes a seat nobody
-     * rides any more ({@link Prisons#onLeft}); a player on it may try to get out ({@link Escape}). Vanilla's entity tick
+     * Checks once after the seat appears or is loaded that its block still holds the prisoner ({@link #settle}), and
+     * removes a seat nobody rides any more ({@link Prisons#onLeft}), once a block still closing has shut; a player on it may try to get out ({@link Escape}). Vanilla's entity tick
      * (fire, water, portals) is left out, and clients only play the sounds of such an attempt.
      */
     @Override
@@ -227,13 +250,53 @@ public abstract class PrisonSeatEntity extends Entity {
         else if (getFirstPassenger() instanceof Mob mob)
             this.escape.tickMob(this, mob);
 
-        if (this.tickCount <= 1 && !Prisons.isValid(this))
-            ejectPassengers();
+        if (this.tickCount <= 1)
+            settle();
 
-        if (getPassengers().isEmpty()) {
+        if (getPassengers().isEmpty() && !isClosing()) {
             discard();
             Prisons.onLeft(this);
         }
+    }
+
+    /**
+     * Tells whether the block still closes: it does not open again in the middle of that.
+     *
+     * @return {@code true} while it moves shut
+     */
+    private boolean isClosing() {
+        return getPrison() instanceof PrisonBlockEntity prison && !prison.isOpen() && prison.isMoving();
+    }
+
+    /**
+     * Lets the prisoner of a seat that just appeared or was loaded go if its block does not hold it any more
+     * ({@link Prisons#isValid}), otherwise goes on with an execution its absence has stopped ({@link #isExecuting}). A tick
+     * already scheduled stays the only one.
+     */
+    private void settle() {
+        if (!Prisons.isValid(this)) {
+            ejectPassengers();
+            return;
+        }
+
+        BlockState state = level().getBlockState(blockPosition());
+
+        if (isExecuting(state))
+            level().scheduleTick(blockPosition(), state.getBlock(), 1);
+    }
+
+    /**
+     * Tells the block on a client whose seat this is, so its renderer finds the prisoner without searching. The block is
+     * looked up only when it is new or has forgotten the seat.
+     */
+    protected void report() {
+        if (!level().isClientSide || this.reportedTo != null && !this.reportedTo.isRemoved() && this.reportedTo.getSeat() == this)
+            return;
+
+        this.reportedTo = getPrison();
+
+        if (this.reportedTo != null)
+            this.reportedTo.setSeat(this);
     }
 
     /**

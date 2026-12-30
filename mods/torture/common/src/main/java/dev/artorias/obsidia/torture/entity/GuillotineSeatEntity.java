@@ -10,6 +10,7 @@ import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -80,6 +81,16 @@ public class GuillotineSeatEntity extends PrisonSeatEntity {
     }
 
     /**
+     * Lets a falling blade strike at once ({@link Guillotines#strikeNow}).
+     *
+     * @param level level of the seat
+     */
+    @Override
+    public void finishExecution(ServerLevel level) {
+        Guillotines.strikeNow(level, blockPosition());
+    }
+
+    /**
      * Places the prisoner so that its eyes are in the middle of the head in front of the boards.
      *
      * @param passenger the prisoner
@@ -96,7 +107,7 @@ public class GuillotineSeatEntity extends PrisonSeatEntity {
      * the entity is wide around the eyes. So the body can be hit and clicked where it lies, and nothing reaches into the
      * floor. Both sides do it each tick after placing it; any other move of the prisoner gives it vanilla's box until
      * then, and getting off gives it back for good. The seat takes the same box, so others stand on the body
-     * ({@link #canBeCollidedWith}). On a client it also tells the guillotine whose seat this is, so its renderer hides the
+     * ({@link #canBeCollidedWith}). On a client it also tells the guillotine whose seat this is ({@link #report}), so its renderer hides the
      * straps lying on the empty bench. Only the prisoner of a guillotine pays for it.
      *
      * @param passenger    the prisoner
@@ -117,9 +128,7 @@ public class GuillotineSeatEntity extends PrisonSeatEntity {
 
         passenger.setBoundingBox(box);
         setBoundingBox(box);
-
-        if (level().isClientSide && getPrison() instanceof PrisonBlockEntity guillotine)
-            guillotine.setSeat(this);
+        report();
     }
 
     /**

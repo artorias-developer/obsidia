@@ -36,10 +36,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * and still legs. Its body
  * keeps facing where the captor's body faces ({@code LivingEntityMixin}) and only the head turns, while vanilla turns the body
  * of a rider after its head. Also bends an entity held by a pillory into its boards ({@link PilloryPose}), lays one
- * held by a guillotine on its bench ({@link GuillotinePose}) and stands one held by a gallows straight, swinging on the
- * rope ({@link GallowsPose}), and ties one held by a burning stake to its post ({@link BurningStakePose}, writhing
- * while it burns), and stands one held by an iron maiden straight ({@link IronMaidenPose}). A hurt prisoner of any of the first four or of a cage flinches ({@link HurtPose}), at the stake not at the hits
- * of the fire. The head under a sack is left out ({@link SackLayer#hideHead}).
+ * held by a guillotine on its bench ({@link GuillotinePose}), stands one held by a gallows straight, swinging on the
+ * rope ({@link GallowsPose}), ties one held by a burning stake to its post ({@link BurningStakePose}, writhing
+ * while it burns), and stands one held by an iron maiden straight ({@link IronMaidenPose}). A hurt prisoner of any of
+ * them or of a cage flinches ({@link HurtPose}), at the stake not at the hits of the fire. The head under a sack is left out ({@link SackLayer#hideHead}).
  */
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin {

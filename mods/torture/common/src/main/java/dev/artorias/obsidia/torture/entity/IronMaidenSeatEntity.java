@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.torture.entity;
 
+import dev.artorias.obsidia.torture.block.entity.IronMaidenBlockEntity;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.IronMaidens;
 import dev.artorias.obsidia.torture.capture.Shackles;
@@ -8,9 +9,10 @@ import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -23,6 +25,9 @@ import net.minecraft.world.phys.Vec3;
  */
 public class IronMaidenSeatEntity extends PrisonSeatEntity {
     private static final double DISMOUNT_DISTANCE = 1.1;
+    private static final String SHUT_KEY = "ShutAt";
+
+    private long shutAt;
 
     /**
      * Creates a seat, also used by the entity type.
@@ -54,14 +59,12 @@ public class IronMaidenSeatEntity extends PrisonSeatEntity {
      */
     @Override
     protected Vec3 getRiderPosition(Entity passenger) {
-        double sink = Mth.clamp(passenger.getBbHeight() - IronMaidens.INNER_HEIGHT, 0.0, IronMaidens.FLOOR);
-
-        return position().add(0.0, IronMaidens.FLOOR - sink, 0.0);
+        return position().add(0.0, IronMaidens.FLOOR - IronMaidens.getSink(passenger), 0.0);
     }
 
     /**
      * Places the prisoner and, on a client, tells the iron maiden whose seat this is, so its renderer hides the straps
-     * hanging on the wall. Costs a block entity lookup per tick on a client while somebody is held.
+     * hanging on the wall ({@link #report}).
      *
      * @param passenger    the prisoner
      * @param moveFunction moves the prisoner
@@ -69,9 +72,7 @@ public class IronMaidenSeatEntity extends PrisonSeatEntity {
     @Override
     protected void positionRider(Entity passenger, MoveFunction moveFunction) {
         super.positionRider(passenger, moveFunction);
-
-        if (level().isClientSide && getPrison() instanceof PrisonBlockEntity maiden)
-            maiden.setSeat(this);
+        report();
     }
 
     /**
@@ -105,6 +106,59 @@ public class IronMaidenSeatEntity extends PrisonSeatEntity {
     @Override
     public boolean holdsWhileOpen() {
         return true;
+    }
+
+    /**
+     * Notes on the server that the doors shut on this prisoner.
+     *
+     * @param time game time of the closing, the same as the iron maiden notes ({@link IronMaidenBlockEntity#setShutAt})
+     */
+    public void setShutAt(long time) {
+        this.shutAt = time;
+    }
+
+    /**
+     * Holds a prisoner between open doors, and behind shut ones only if they shut on it: a player who left the game before
+     * and comes back is let out, one that survived the spikes stays.
+     *
+     * @param prison block entity of the iron maiden
+     * @return {@code true} if it stays
+     */
+    @Override
+    public boolean canHold(PrisonBlockEntity prison) {
+        return prison.isOpen() || prison instanceof IronMaidenBlockEntity maiden && maiden.getShutAt() == this.shutAt;
+    }
+
+    /**
+     * Lets shutting doors kill at once ({@link IronMaidens#killNow}).
+     *
+     * @param level level of the seat
+     */
+    @Override
+    public void finishExecution(ServerLevel level) {
+        IronMaidens.killNow(level, blockPosition());
+    }
+
+    /**
+     * Reads when the doors shut on the prisoner, besides what every seat keeps.
+     *
+     * @param tag data of the seat
+     */
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.shutAt = tag.getLong(SHUT_KEY);
+    }
+
+    /**
+     * Saves when the doors shut on the prisoner, besides what every seat keeps.
+     *
+     * @param tag data of the seat
+     */
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putLong(SHUT_KEY, this.shutAt);
     }
 
     /**

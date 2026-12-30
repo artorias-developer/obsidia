@@ -15,6 +15,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -110,22 +111,35 @@ public final class IronMaidens {
     }
 
     /**
-     * Starts the execution on the server when the doors close on a prisoner: schedules the moment they are shut. One entity
-     * search per closing.
+     * Starts the execution on the server when the doors close on a prisoner: schedules the moment they are shut. Notes the
+     * closing on the block and on the seat it holds, so a player who was away meanwhile is not taken for one they shut on
+     * ({@link IronMaidenSeatEntity#canHold}). One entity search per closing.
      *
      * @param level  level of the iron maiden
      * @param maiden block entity of the iron maiden
      * @param player player who closed the doors, or {@code null}
      */
     public static void onClosed(ServerLevel level, PrisonBlockEntity maiden, @Nullable Player player) {
-        BlockPos lowest = maiden.getBlockPos();
-
-        if (!Prisons.isOccupied(level, lowest))
+        if (!(maiden instanceof IronMaidenBlockEntity closing))
             return;
 
-        if (maiden instanceof IronMaidenBlockEntity executing)
-            executing.setExecutioner(player == null ? null : player.getUUID());
+        BlockPos lowest = maiden.getBlockPos();
+        long time = level.getGameTime();
+        boolean occupied = false;
 
+        closing.setShutAt(time);
+
+        for (PrisonSeatEntity seat : Prisons.getSeats(level, lowest)) {
+            if (seat.isVehicle() && seat instanceof IronMaidenSeatEntity held) {
+                held.setShutAt(time);
+                occupied = true;
+            }
+        }
+
+        if (!occupied)
+            return;
+
+        closing.setExecutioner(player == null ? null : player.getUUID());
         level.scheduleTick(lowest, maiden.getBlockState().getBlock(), IronMaidenBlockEntity.HIT_TICKS);
     }
 
@@ -167,6 +181,32 @@ public final class IronMaidens {
                     Prisons.execute(level, prisoner, executioner == null ? null : level.getPlayerByUUID(executioner), DAMAGE);
             }
         }
+    }
+
+    /**
+     * Kills the prisoner at once if the doors are closing on it and are not shut yet. The tick scheduled for that moment
+     * finds nobody then.
+     *
+     * @param level  level of the iron maiden
+     * @param lowest position of its lowest part
+     */
+    public static void killNow(ServerLevel level, BlockPos lowest) {
+        BlockState state = level.getBlockState(lowest);
+
+        if (state.getBlock() instanceof IronMaidenBlock && !state.getValue(IronMaidenBlock.OPEN)
+                && level.getBlockTicks().hasScheduledTick(lowest, state.getBlock()))
+            onDoorTick(level, lowest, state);
+    }
+
+    /**
+     * Returns how far a prisoner taller than the inside (a wither skeleton) stands in the base, so its head does not look
+     * out of the head of the iron maiden.
+     *
+     * @param prisoner the prisoner
+     * @return the depth of its feet under the floor, in blocks
+     */
+    public static double getSink(Entity prisoner) {
+        return Mth.clamp(prisoner.getBbHeight() - INNER_HEIGHT, 0.0, FLOOR);
     }
 
     /**

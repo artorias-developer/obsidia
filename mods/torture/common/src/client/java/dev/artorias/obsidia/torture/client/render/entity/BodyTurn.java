@@ -38,6 +38,7 @@ final class BodyTurn {
     }
 
     private static int count;
+    private static int corners;
 
     /**
      * Prevents instantiation; the class only holds static helpers.
@@ -179,11 +180,9 @@ final class BodyTurn {
 
     /**
      * Finds the convex outline of the points of the turn (Andrew's monotone chain) into {@link #HULL}, counterclockwise
-     * seen with x to the right and z down, without points on its edges.
-     *
-     * @return number of corners of the outline
+     * seen with x to the right and z down, without points on its edges, and counts its corners into {@link #corners}.
      */
-    private static int hull() {
+    private static void hull() {
         for (int i = 0; i < count; i++) {
             ORDER[i] = i;
         }
@@ -220,7 +219,7 @@ final class BodyTurn {
             HULL[size++] = ORDER[i];
         }
 
-        return size - 1;
+        corners = size - 1;
     }
 
     /**
@@ -252,7 +251,7 @@ final class BodyTurn {
      * @param gap       how far clothes and armor stand out of the parts
      */
     static void draw(PoseStack poseStack, VertexConsumer buffer, int light, Part piece, float length, float thickness, float y, float gap) {
-        int corners = hull();
+        hull();
 
         if (corners < 3)
             return;
@@ -317,7 +316,7 @@ final class BodyTurn {
      * @param gap       how far clothes and armor stand out of the parts
      */
     static void drawClosed(PoseStack poseStack, VertexConsumer buffer, int light, Part piece, float length, float thickness, float y, float gap) {
-        int corners = hull();
+        hull();
 
         if (corners < 3)
             return;
@@ -403,7 +402,8 @@ final class BodyTurn {
     }
 
     /**
-     * Draws something on the front or the back of the turn drawn last, in its middle: a buckle.
+     * Draws something on the front or the back of the turn drawn last, in its middle: a buckle. Uses the outline found
+     * for that turn.
      *
      * @param poseStack pose stack in model pixels
      * @param buffer    vertex buffer
@@ -414,8 +414,6 @@ final class BodyTurn {
      * @param back      whether it goes on the back
      */
     static void drawBuckle(PoseStack poseStack, VertexConsumer buffer, int light, Part piece, float y, float out, boolean back) {
-        int corners = hull();
-
         for (int i = 0; i < corners; i++) {
             float x = XS[HULL[i]];
             float dx = XS[HULL[(i + 1) % corners]] - x;

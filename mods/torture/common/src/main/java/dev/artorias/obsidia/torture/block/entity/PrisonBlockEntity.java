@@ -167,6 +167,15 @@ public abstract class PrisonBlockEntity extends BlockEntity {
     }
 
     /**
+     * Returns the seat that last reported to a client ({@link #setSeat}), which may be gone or empty by now.
+     *
+     * @return the seat, or {@code null}
+     */
+    public @Nullable PrisonSeatEntity getSeat() {
+        return this.reported;
+    }
+
+    /**
      * Notes on a client the seat whose prisoner is held here, so the renderer knows it without searching.
      *
      * @param seat the seat

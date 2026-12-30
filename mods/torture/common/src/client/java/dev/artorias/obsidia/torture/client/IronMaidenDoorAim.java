@@ -3,24 +3,21 @@ package dev.artorias.obsidia.torture.client;
 import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.block.IronMaidenBlock;
 import java.util.Optional;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Lets a right click on an open door of an iron maiden use it. The open doors stand in the blocks beside it, where
- * vanilla's ray never asks the iron maiden for its shape, so the click would go through them. Searched once per click and
- * once per tick by the hints, never per frame; the server gets an ordinary click on the iron maiden and does nothing more.
+ * vanilla's ray never asks the iron maiden for its shape, so the click would go through them. Searched by
+ * {@link ZoneAim}; the server gets an ordinary click on the iron maiden and does nothing more.
  */
-public final class IronMaidenDoorAim {
+final class IronMaidenDoorAim {
     private static final float OPEN_ANGLE = 115.0F * Mth.DEG_TO_RAD;
     private static final double HINGE = 9.8 / ModelUnits.PIXELS_PER_BLOCK;
     private static final double DEPTH = 8.8 / ModelUnits.PIXELS_PER_BLOCK;
@@ -34,49 +31,24 @@ public final class IronMaidenDoorAim {
     }
 
     /**
-     * Returns what a right click of the own player hits: the iron maiden whose open door is in front of everything else the
-     * player aims at, otherwise what vanilla found. A sneaking player with something in a hand uses the item, not the iron
-     * maiden, so the doors are left out.
+     * Looks for the open doors of an iron maiden, which stand in the eight blocks around its column.
      *
-     * @param player the own player
-     * @param aimed  what vanilla found, or {@code null}
-     * @return a hit of the iron maiden, or {@code aimed}
-     */
-    public static @Nullable HitResult aim(LocalPlayer player, @Nullable HitResult aimed) {
-        return ZoneAim.aim(player, aimed, IronMaidenDoorAim::findDoor);
-    }
-
-    /**
-     * Looks for an open door standing in a block the ray passes: one of the eight blocks around it is an open iron maiden.
-     *
-     * @param level level of the player
-     * @param pos   position of the passed block
-     * @param eye   start of the ray
-     * @param end   end of the ray
+     * @param block  the iron maiden
+     * @param state  state of the part of the iron maiden
+     * @param part   position of the part
+     * @param passed position of the passed block
+     * @param eye    start of the ray
+     * @param end    end of the ray
      * @return a hit of the iron maiden, or {@code null} if the ray meets no door there
      */
-    private static @Nullable BlockHitResult findDoor(Level level, BlockPos pos, Vec3 eye, Vec3 end) {
-        BlockPos.MutableBlockPos part = new BlockPos.MutableBlockPos();
+    static @Nullable BlockHitResult findDoor(IronMaidenBlock block, BlockState state, BlockPos part, BlockPos passed, Vec3 eye, Vec3 end) {
+        if (!state.getValue(IronMaidenBlock.OPEN) || part.equals(passed))
+            return null;
 
-        for (int x = -1; x <= 1; x++) {
-            for (int z = -1; z <= 1; z++) {
-                if (x == 0 && z == 0)
-                    continue;
+        Direction facing = state.getValue(IronMaidenBlock.FACING);
+        Vec3 hit = hitDoors(Vec3.atBottomCenterOf(block.getMainPos(part, state)), facing, eye, end);
 
-                BlockState state = level.getBlockState(part.setWithOffset(pos, x, 0, z));
-
-                if (!(state.getBlock() instanceof IronMaidenBlock block) || !state.getValue(IronMaidenBlock.OPEN))
-                    continue;
-
-                Direction facing = state.getValue(IronMaidenBlock.FACING);
-                Vec3 hit = hitDoors(Vec3.atBottomCenterOf(block.getMainPos(part, state)), facing, eye, end);
-
-                if (hit != null)
-                    return new BlockHitResult(ZoneAim.clampInto(part, hit), facing, part.immutable(), false);
-            }
-        }
-
-        return null;
+        return hit == null ? null : new BlockHitResult(ZoneAim.clampInto(part, hit), facing, part, false);
     }
 
     /**

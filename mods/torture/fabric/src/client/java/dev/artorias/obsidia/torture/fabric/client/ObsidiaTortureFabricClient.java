@@ -31,7 +31,7 @@ public class ObsidiaTortureFabricClient implements ClientModInitializer {
     /**
      * Initializes the client side of the mod: the common client initialization runs, then the block entity renderers
      * go to vanilla's registration, which Fabric API opens to mods, the entity renderers to Fabric API, and the layer
-     * of worn shackles, the one of the rope of a burning stake, the one of the straps of an iron maiden and the one of worn sacks to every living entity renderer, players included. The end of the chain of a hanging cage is drawn
+     * of worn shackles, the one of the rope of a burning stake, the one of the straps of an iron maiden and a guillotine and the one of worn sacks to every living entity renderer, players included. The end of the chain of a hanging cage is drawn
      * with holes, like the chain. The search key is read at the end of every client tick ({@link SearchKey#tick}).
      */
     @Override

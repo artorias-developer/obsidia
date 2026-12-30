@@ -17,6 +17,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -66,7 +67,7 @@ public class BurningStakeSeatEntity extends PrisonSeatEntity {
 
     /**
      * Places the prisoner and, on a client, tells the stake whose seat this is, so its renderer hides the rope wound
-     * around the post. Costs a block entity lookup per tick on a client while somebody is tied.
+     * around the post ({@link #report}).
      *
      * @param passenger    the prisoner
      * @param moveFunction moves the prisoner
@@ -74,9 +75,7 @@ public class BurningStakeSeatEntity extends PrisonSeatEntity {
     @Override
     protected void positionRider(Entity passenger, MoveFunction moveFunction) {
         super.positionRider(passenger, moveFunction);
-
-        if (level().isClientSide && getPrison() instanceof BurningStakeBlockEntity stake)
-            stake.setSeat(this);
+        report();
     }
 
     /**
@@ -155,5 +154,16 @@ public class BurningStakeSeatEntity extends PrisonSeatEntity {
     @Override
     public boolean canEscape(PrisonBlockEntity prison) {
         return !prison.getBlockState().getValue(BurningStakeBlock.LIT);
+    }
+
+    /**
+     * The prisoner burns while the stake is lit.
+     *
+     * @param state state of the main part
+     * @return {@code true} if it does
+     */
+    @Override
+    protected boolean isExecuting(BlockState state) {
+        return state.getValue(BurningStakeBlock.LIT);
     }
 }

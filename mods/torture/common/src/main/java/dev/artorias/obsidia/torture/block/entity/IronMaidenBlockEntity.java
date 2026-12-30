@@ -3,6 +3,8 @@ package dev.artorias.obsidia.torture.block.entity;
 import dev.artorias.obsidia.torture.registry.ModBlockEntities;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -11,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Block entity of the lowest part of an iron maiden: its lock and the movement of its doors, counted by clients (see
  * {@link PrisonBlockEntity}). The server also keeps, for the few ticks until the doors shut on a prisoner, who closed them,
- * never saved or synced.
+ * never saved or synced, and saves when they last closed, which tells whom they shut on.
  */
 public class IronMaidenBlockEntity extends PrisonBlockEntity {
     /**
@@ -37,7 +39,10 @@ public class IronMaidenBlockEntity extends PrisonBlockEntity {
     private static final float FIRST_HIT_PITCH = 0.7F;
     private static final float HIT_PITCH = 0.55F;
 
+    private static final String SHUT_KEY = "shut_at";
+
     private @Nullable UUID executioner;
+    private long shutAt;
 
     /**
      * Creates the block entity of an iron maiden.
@@ -65,6 +70,51 @@ public class IronMaidenBlockEntity extends PrisonBlockEntity {
      */
     public void setExecutioner(@Nullable UUID executioner) {
         this.executioner = executioner;
+    }
+
+    /**
+     * Returns when the doors last closed. Server only.
+     *
+     * @return the game time, 0 if they never did
+     */
+    public long getShutAt() {
+        return this.shutAt;
+    }
+
+    /**
+     * Notes when the doors close. Server only.
+     *
+     * @param time the game time
+     */
+    public void setShutAt(long time) {
+        this.shutAt = time;
+        setChanged();
+    }
+
+    /**
+     * Saves when the doors last closed, besides the lock.
+     *
+     * @param tag        tag to write to
+     * @param registries registry access
+     */
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+
+        if (this.shutAt != 0L)
+            tag.putLong(SHUT_KEY, this.shutAt);
+    }
+
+    /**
+     * Reads when the doors last closed, besides the lock.
+     *
+     * @param tag        tag to read from
+     * @param registries registry access
+     */
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        this.shutAt = tag.getLong(SHUT_KEY);
     }
 
     /**

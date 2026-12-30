@@ -78,7 +78,9 @@ public class GuillotineRenderer extends AzBlockEntityRenderer<GuillotineBlockEnt
          */
         @Override
         public void render(AzRendererPipelineContext<Long, GuillotineBlockEntity> context, boolean isReRender) {
-            IronMaidenRenderer.showStraps(context.bakedModel(), context.animatable());
+            if (this.blockEntityRendererPipeline.getRenderer().getAnimator() instanceof GuillotineAnimator animator)
+                animator.getStraps().update(context.bakedModel(), context.animatable());
+
             this.ropes.begin(context.bakedModel());
             super.render(context, isReRender);
         }

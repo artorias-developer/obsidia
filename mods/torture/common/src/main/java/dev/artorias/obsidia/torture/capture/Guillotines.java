@@ -206,6 +206,20 @@ public final class Guillotines {
     }
 
     /**
+     * Strikes the prisoner at once if the blade falls and has not hit yet. The tick scheduled for the hit finds nobody then.
+     *
+     * @param level level of the guillotine
+     * @param main  position of its main part
+     */
+    public static void strikeNow(ServerLevel level, BlockPos main) {
+        BlockState state = level.getBlockState(main);
+
+        if (state.getBlock() instanceof GuillotineBlock && state.getValue(GuillotineBlock.BLADE) == GuillotineBlade.DOWN
+                && level.getBlockTicks().hasScheduledTick(main, state.getBlock()))
+            onBladeTick(level, main, state);
+    }
+
+    /**
      * Returns the point a head and the drops of an executed prisoner fall to: in the middle of the basket, just above its
      * bottom.
      *

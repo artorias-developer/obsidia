@@ -7,6 +7,7 @@ import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.block.BurningStakeBlock;
 import dev.artorias.obsidia.torture.block.entity.BurningStakeBlockEntity;
+import dev.artorias.obsidia.torture.client.render.entity.PrisonerParts;
 import mod.azure.azurelib.common.model.cache.AzBakedModelCache;
 import mod.azure.azurelib.common.model.AzBakedModel;
 import mod.azure.azurelib.common.model.AzBone;
@@ -31,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
  * AzureLib to the facing of the block; it has no animations. The model is closed and has no see-through texels, so it is
  * drawn with back-face culling. Its bone {@code rope}, the piece the rope around a tied prisoner is drawn of
  * ({@code BurningStakeRopeLayer}), is hidden, and so is its bone {@code wraps}, the rope wound around the post, while a
- * prisoner is tied to it ({@link BurningStakeBlockEntity#isOccupied}), whose own rope goes around both. Over the pyre it draws vanilla's fire (the animated {@code fire_0} and {@code fire_1}
+ * prisoner is tied to it ({@link PrisonerParts#isBound}), whose own rope goes around both. Over the pyre it draws vanilla's fire (the animated {@code fire_0} and {@code fire_1}
  * sprites of the block atlas, fully lit, seen from both sides): an outer ring of flames over the edge of the pile, an
  * inner one around the post and two crossed tall ones through it, each plane a height of its own. Their height and width
  * follow the size of the fire ({@link BurningStakeBlockEntity#getFire}), so it grows and dies down smoothly and the same
@@ -121,7 +122,7 @@ public class BurningStakeRenderer extends AzBlockEntityRenderer<BurningStakeBloc
         hideRope();
 
         if (wraps != null)
-            wraps.setHidden(stake.isOccupied());
+            wraps.setHidden(PrisonerParts.isBound(stake));
 
         poseStack.pushPose();
         poseStack.translate(x, 0.0F, z);

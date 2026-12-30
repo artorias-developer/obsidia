@@ -2,9 +2,6 @@ package dev.artorias.obsidia.torture.client.render.block;
 
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.block.entity.IronMaidenBlockEntity;
-import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
-import mod.azure.azurelib.common.model.AzBakedModel;
-import mod.azure.azurelib.common.model.AzBone;
 import mod.azure.azurelib.common.render.AzLayerRenderer;
 import mod.azure.azurelib.common.render.AzRendererPipelineContext;
 import mod.azure.azurelib.common.render.block.AzBlockEntityModelRenderer;
@@ -24,7 +21,6 @@ import net.minecraft.resources.ResourceLocation;
 public class IronMaidenRenderer extends AzBlockEntityRenderer<IronMaidenBlockEntity> {
     private static final ResourceLocation MODEL = ObsidiaTorture.REGISTRAR.id("geo/entity/iron_maiden.geo.json");
     private static final ResourceLocation TEXTURE = ObsidiaTorture.REGISTRAR.id("textures/entity/iron_maiden.png");
-    private static final String STRAPS_BONE = "straps";
 
     /**
      * Creates the renderer of every iron maiden.
@@ -35,21 +31,6 @@ public class IronMaidenRenderer extends AzBlockEntityRenderer<IronMaidenBlockEnt
                 .setRenderType(RenderType.entityCutout(TEXTURE))
                 .setModelRenderer((pipeline, layers) -> new ModelRenderer((AzBlockEntityRendererPipeline<IronMaidenBlockEntity>) pipeline, layers))
                 .build());
-    }
-
-    /**
-     * Shows or hides the bone {@code straps} of the model drawn next. An animated block entity is drawn from its own copy of
-     * the baked model, made by AzureLib at its first frame, so the bone must be taken from the model of the render context: one
-     * from the cache would leave every block as it was first seen.
-     *
-     * @param model  model of the render context
-     * @param prison the drawn block, whose prisoner wears the straps ({@code PrisonStrapLayer})
-     */
-    static void showStraps(AzBakedModel model, PrisonBlockEntity prison) {
-        AzBone straps = model.getBoneOrNull(STRAPS_BONE);
-
-        if (straps != null)
-            straps.setHidden(prison.isOccupied());
     }
 
     /**
@@ -74,7 +55,9 @@ public class IronMaidenRenderer extends AzBlockEntityRenderer<IronMaidenBlockEnt
          */
         @Override
         public void render(AzRendererPipelineContext<Long, IronMaidenBlockEntity> context, boolean isReRender) {
-            showStraps(context.bakedModel(), context.animatable());
+            if (this.blockEntityRendererPipeline.getRenderer().getAnimator() instanceof IronMaidenAnimator animator)
+                animator.getStraps().update(context.bakedModel(), context.animatable());
+
             super.render(context, isReRender);
         }
     }

@@ -6,6 +6,7 @@ import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.core.client.render.EntityLegs;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
+import dev.artorias.obsidia.torture.capture.IronMaidens;
 import dev.artorias.obsidia.torture.entity.GuillotineSeatEntity;
 import dev.artorias.obsidia.torture.entity.IronMaidenSeatEntity;
 import dev.artorias.obsidia.torture.entity.PrisonSeatEntity;
@@ -52,23 +53,11 @@ public class PrisonStrapLayer<T extends LivingEntity, M extends EntityModel<T>> 
     private static final float CLOTHES = 0.25F;
     private static final float CHESTPLATE_GAP = 1.0F;
     private static final float MODEL_FEET = (float) (PrisonerParts.MODEL_ORIGIN * ModelUnits.PIXELS_PER_BLOCK);
-    /**
-     * Heights of the middles of the straps of an iron maiden over the feet, in pixels of the world.
-     */
     private static final float[] MIDDLES = {12.5F, 17.5F};
-    /**
-     * How far the inner side of the back wall lies behind the prisoner at these heights, in pixels of the world.
-     */
     private static final float[] WALLS = {7.8F, 7.2F};
     private static final float WALL_HALF = 4.0F;
     private static final float LEGGINGS_GAP = 0.5F;
-    /**
-     * How far the middles of the straps of a guillotine lie behind the middle of its main part, in pixels.
-     */
     private static final float[] BENCH_MIDDLES = {10.5F, 17.0F};
-    /**
-     * Half the width, the top and the bottom of these straps on the empty bench, in pixels.
-     */
     private static final float BENCH_HALF = 5.25F;
     private static final float BENCH_TOP = 9.25F;
     private static final float BENCH_BOTTOM = 6.75F;
@@ -150,7 +139,9 @@ public class PrisonStrapLayer<T extends LivingEntity, M extends EntityModel<T>> 
     }
 
     /**
-     * Draws the straps of an iron maiden.
+     * Draws the straps of an iron maiden: their middles {@code MIDDLES} over the floor, where the staples are, so higher over
+     * the feet of a prisoner standing in the base ({@link IronMaidens#getSink}), and around the inner side of the back wall,
+     * {@code WALLS} behind the prisoner at these heights; all in pixels of the world.
      *
      * @param poseStack pose stack in model pixels
      * @param buffer    vertex buffer
@@ -162,9 +153,10 @@ public class PrisonStrapLayer<T extends LivingEntity, M extends EntityModel<T>> 
         float scale = PrisonerParts.getScale();
         float gap = getGap(entity, EquipmentSlot.CHEST, CHESTPLATE_GAP);
         float half = WALL_HALF / scale;
+        float sink = (float) (IronMaidens.getSink(entity) * ModelUnits.PIXELS_PER_BLOCK);
 
         for (int i = 0; i < MIDDLES.length; i++) {
-            float height = MODEL_FEET - MIDDLES[i] / scale;
+            float height = MODEL_FEET - (MIDDLES[i] + sink) / scale;
 
             if (!BodyTurn.start(parts, height))
                 continue;
@@ -178,7 +170,9 @@ public class PrisonStrapLayer<T extends LivingEntity, M extends EntityModel<T>> 
     /**
      * Draws the straps of a guillotine around the bench and what lies on it, also around the bench alone where a prisoner is
      * too short for them. The model lies on its front with its neck in the boards ({@link GuillotinePose#layDown}), so its Y
-     * runs along the bench and its Z up.
+     * runs along the bench and its Z up. The middles of the straps lie {@code BENCH_MIDDLES} behind the middle of the main
+     * part; {@code BENCH_HALF}, {@code BENCH_TOP} and {@code BENCH_BOTTOM} are half the width, the top and the bottom of the
+     * straps of the empty bench; all in pixels of the world.
      *
      * @param poseStack pose stack in model pixels
      * @param buffer    vertex buffer

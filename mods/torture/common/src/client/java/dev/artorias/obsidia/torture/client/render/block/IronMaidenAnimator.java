@@ -32,6 +32,7 @@ public class IronMaidenAnimator extends AzBlockAnimator<IronMaidenBlockEntity> {
 
     private final AzAnimationSequence openSequence = HeldAnimations.holdLastFrame(OPEN_ANIMATION);
     private final AzAnimationSequence closeSequence = HeldAnimations.holdLastFrame(CLOSE_ANIMATION);
+    private final StrapsBone straps = new StrapsBone();
     @Nullable
     private AzAnimationController<IronMaidenBlockEntity> controller;
     @Nullable
@@ -65,6 +66,15 @@ public class IronMaidenAnimator extends AzBlockAnimator<IronMaidenBlockEntity> {
     @Override
     public @NotNull ResourceLocation getAnimationLocation(IronMaidenBlockEntity maiden) {
         return ANIMATIONS;
+    }
+
+    /**
+     * Returns the straps of this iron maiden.
+     *
+     * @return the holder of their bone
+     */
+    StrapsBone getStraps() {
+        return this.straps;
     }
 
     /**

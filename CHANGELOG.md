@@ -4,8 +4,9 @@ One section per release (`## <version>`, the tag `v<version>`); it becomes the n
 
 ## 2.1.0
 
-- Torture: the iron maiden, repainted iron on the cage, the pillory, the guillotine and the ball and chain, the hook on the roof of the cage is always visible, a click on a pillory or a guillotine that is still closing no longer lets the prisoner out.
+- Torture: the iron maiden, repainted iron on the cage, the pillory, the guillotine and the ball and chain, the hook on the roof of the cage is always visible, a click on a pillory or a guillotine that is still closing no longer lets the prisoner out, leaving the game no longer saves a prisoner from the guillotine, the gallows and the burning stake, the rope of the stake no longer disappears around an invisible prisoner.
 - Siege: repainted iron on all siege weapons and their ammo.
+- Core: less work per frame when several weapons or devices with moving ropes are in view.
 
 ## 2.0.0
 

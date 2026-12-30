@@ -24,7 +24,7 @@ public final class ClickAim {
      * @return what the click hits
      */
     public static @Nullable HitResult aim(LocalPlayer player, @Nullable HitResult aimed) {
-        HitResult block = aimAtBlocks(player, aimed);
+        HitResult block = ZoneAim.aim(player, aimed);
 
         return CagedPrisonerAim.aim(player, block, CageAttackAim.aimThroughBars(player, block));
     }
@@ -39,19 +39,8 @@ public final class ClickAim {
      * @return what the click hits
      */
     static @Nullable HitResult aim(LocalPlayer player, @Nullable HitResult aimed, @Nullable HitResult behind) {
-        HitResult block = aimAtBlocks(player, aimed);
+        HitResult block = ZoneAim.aim(player, aimed);
 
         return CagedPrisonerAim.aim(player, block, block == aimed ? behind : CageAttackAim.aimThroughBars(player, block));
-    }
-
-    /**
-     * Returns the prison block whose door, stool, winch or lever is in front, otherwise what vanilla found.
-     *
-     * @param player the own player
-     * @param aimed  what vanilla found, or {@code null}
-     * @return what the click hits without a look behind the bars
-     */
-    private static @Nullable HitResult aimAtBlocks(LocalPlayer player, @Nullable HitResult aimed) {
-        return IronMaidenDoorAim.aim(player, GuillotineAim.aim(player, GallowsStoolAim.aim(player, CageDoorAim.aim(player, aimed))));
     }
 }
