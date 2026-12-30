@@ -48,5 +48,6 @@ public record PrisonHardnessPayload(BreakHardness cage, BreakHardness pillory, B
         this.guillotine.write(buf);
         this.gallows.write(buf);
         this.burningStake.write(buf);
+        this.ironMaiden.write(buf);
     }
 }
