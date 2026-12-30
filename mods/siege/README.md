@@ -1,6 +1,10 @@
 # Obsidia Siege
 
-Adds various siege weapons for attacking and defending castles. Each weapon has its own unique mechanics, and almost all of them have several types of ammo for different tactics.
+Adds medieval siege weapons for attacking and defending castles. Each weapon has its own unique mechanics, and almost all of them have several types of ammo for different tactics.
+
+Other mods in the collection:
+
+- Obsidia Torture - medieval torture devices for capturing, holding and punishing prisoners.
 
 ## Siege weapons
 
