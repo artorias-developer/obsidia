@@ -3,6 +3,10 @@
 One section per version of the mod (`## <mod_version>`); it becomes the changelog of that version on Modrinth and
 CurseForge.
 
+## 1.2.1
+
+- Repainted iron on all siege weapons and their ammo.
+
 ## 1.2.0
 
 - Hints on the screen show what each key does; they can be moved or turned off in the settings. They also name the key to
