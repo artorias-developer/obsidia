@@ -2,25 +2,22 @@ package dev.artorias.obsidia.torture.client;
 
 import dev.artorias.obsidia.torture.block.GuillotineBlock;
 import java.util.Optional;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Lets a right click hit the winch or the lever of a guillotine anywhere in their enlarged boxes
  * ({@link GuillotineBlock#getWinchZone}, {@link GuillotineBlock#getLeverZone}). Both stick out of the side of the frame
- * block, where vanilla's ray never asks the guillotine for its shape, so a click on them would go through. Searched once
- * per click and once per tick by the hints, never per frame; the server gets an ordinary click on the frame block, its point in the box, and checks it
+ * block, where vanilla's ray never asks the guillotine for its shape, so a click on them would go through.
+ * Searched by {@link ZoneAim}; the server gets an ordinary click on the frame block, its point in the box, and checks it
  * like any other.
  */
-public final class GuillotineAim {
+final class GuillotineAim {
     private static final double CELL_MARGIN = 1.0E-7;
 
     /**
@@ -30,56 +27,18 @@ public final class GuillotineAim {
     }
 
     /**
-     * Returns what a right click of the own player hits: the guillotine whose winch or lever box is in front of
-     * everything else the player aims at, otherwise what vanilla found. A sneaking player with something in a hand uses
-     * the item, not the guillotine, so the boxes are left out.
+     * Looks for the winch or lever box of a guillotine entered by the ray inside the passed block. The boxes reach at most
+     * into the blocks beside the frame.
      *
-     * @param player the own player
-     * @param aimed  what vanilla found, or {@code null}
-     * @return a hit of the guillotine, or {@code aimed}
-     */
-    public static @Nullable HitResult aim(LocalPlayer player, @Nullable HitResult aimed) {
-        return ZoneAim.aim(player, aimed, GuillotineAim::findMechanism);
-    }
-
-    /**
-     * Looks for a winch or lever box entered in a block the ray passes: the boxes reach at most into the blocks beside
-     * the frame, so the block itself and the four beside it are asked.
-     *
-     * @param level level of the player
-     * @param pos   position of the passed block
-     * @param eye   start of the ray
-     * @param end   end of the ray
-     * @return a hit of the guillotine, or {@code null} if the ray enters no box there
-     */
-    private static @Nullable BlockHitResult findMechanism(Level level, BlockPos pos, Vec3 eye, Vec3 end) {
-        BlockHitResult hit = findMechanism(level, pos, pos, eye, end);
-
-        for (Direction side : Direction.Plane.HORIZONTAL) {
-            if (hit == null)
-                hit = findMechanism(level, pos.relative(side), pos, eye, end);
-        }
-
-        return hit;
-    }
-
-    /**
-     * Looks for the winch or lever box of the guillotine one block belongs to, entered by the ray inside the passed
-     * block.
-     *
-     * @param level  level of the player
-     * @param part   position of the block that may be a part of a guillotine
+     * @param block  the guillotine
+     * @param state  state of the part of the guillotine
+     * @param part   position of the part
      * @param passed position of the passed block
      * @param eye    start of the ray
      * @param end    end of the ray
      * @return a hit of the frame block holding the point, or {@code null}
      */
-    private static @Nullable BlockHitResult findMechanism(Level level, BlockPos part, BlockPos passed, Vec3 eye, Vec3 end) {
-        BlockState state = level.getBlockState(part);
-
-        if (!(state.getBlock() instanceof GuillotineBlock block))
-            return null;
-
+    static @Nullable BlockHitResult findMechanism(GuillotineBlock block, BlockState state, BlockPos part, BlockPos passed, Vec3 eye, Vec3 end) {
         BlockPos main = block.getMainPos(part, state);
         AABB cell = new AABB(passed).inflate(CELL_MARGIN);
         BlockHitResult winch = hitZone(GuillotineBlock.getWinchZone(main, state), main, cell, eye, end);

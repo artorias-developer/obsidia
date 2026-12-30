@@ -13,6 +13,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -25,14 +26,15 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Invisible vehicle in the main part of a prison block (a cage, a pillory, a guillotine, a gallows, a burning stake) that its prisoner rides, so vanilla
- * holds the prisoner in place, tells every client and saves it: a mob with the chunk, a player with their own data, so
+ * Invisible vehicle in the main part of a prison block (a cage, a pillory, a guillotine, a gallows, a burning stake,
+ * an iron maiden) that its prisoner rides, so vanilla holds the prisoner in place, tells every client and saves it: a mob with the chunk, a player with their own data, so
  * leaving the game does not free them. It faces like its block, places the rider where the block holds it and keeps its
  * body turned to the front. It exists only while somebody rides it; the server does nothing for it per tick but a look at
  * its passengers and at the sneak key of a player ({@link Escape}). The rules around it are in {@link Prisons}.
@@ -65,6 +67,7 @@ public abstract class PrisonSeatEntity extends Entity {
     private double struggleTime;
     private float strength = -1.0F;
     private double strengthTime;
+    private @Nullable PrisonBlockEntity reportedTo;
 
     /**
      * Creates a seat, also used by the entity type.
@@ -106,6 +109,26 @@ public abstract class PrisonSeatEntity extends Entity {
     }
 
     /**
+     * Tells whether the seat also holds its prisoner while the block is open.
+     *
+     * @return {@code false} by default
+     */
+    public boolean holdsWhileOpen() {
+        return false;
+    }
+
+    /**
+     * Tells whether a living prisoner is heard getting off the seat ({@link #removePassenger}).
+     *
+     * @param prison   block entity of the block
+     * @param prisoner the prisoner
+     * @return by default whether the block opens without a sound of its own
+     */
+    protected boolean isHeardGettingOff(PrisonBlockEntity prison, LivingEntity prisoner) {
+        return !prison.hasMoveSounds();
+    }
+
+    /**
      * Tells whether the block can hold a prisoner in its present state, beyond being closed ({@link Prisons#isValid}).
      *
      * @param prison block entity of the block
@@ -124,6 +147,26 @@ public abstract class PrisonSeatEntity extends Entity {
      */
     public boolean canEscape(PrisonBlockEntity prison) {
         return canHold(prison);
+    }
+
+    /**
+     * Strikes at once when the prisoner leaves the game during an execution that ends at a scheduled moment
+     * ({@link Prisons#onLeave}). Runs on the server.
+     *
+     * @param level level of the seat
+     */
+    public void finishExecution(ServerLevel level) {
+    }
+
+    /**
+     * Tells whether the block kills its prisoner little by little now, by ticks that stop while nobody is held. They start
+     * again when a player who left the game comes back on its seat.
+     *
+     * @param state state of the main part
+     * @return {@code false} by default
+     */
+    protected boolean isExecuting(BlockState state) {
+        return false;
     }
 
     /**
@@ -172,6 +215,15 @@ public abstract class PrisonSeatEntity extends Entity {
     }
 
     /**
+     * Returns the point where everything a prisoner dying here drops lies ({@link Prisons#dropInPlace}).
+     *
+     * @return the point in the level, or {@code null} for vanilla's drops, by default
+     */
+    public @Nullable Vec3 getDropPoint() {
+        return null;
+    }
+
+    /**
      * Returns where the feet of the prisoner go.
      *
      * @param passenger the prisoner
@@ -180,8 +232,8 @@ public abstract class PrisonSeatEntity extends Entity {
     protected abstract Vec3 getRiderPosition(Entity passenger);
 
     /**
-     * Checks once after the seat appears or is loaded that its block still holds the prisoner, and removes a seat nobody
-     * rides any more ({@link Prisons#onLeft}); a player on it may try to get out ({@link Escape}). Vanilla's entity tick
+     * Checks once after the seat appears or is loaded that its block still holds the prisoner ({@link #settle}), and
+     * removes a seat nobody rides any more ({@link Prisons#onLeft}), once a block still closing has shut; a player on it may try to get out ({@link Escape}). Vanilla's entity tick
      * (fire, water, portals) is left out, and clients only play the sounds of such an attempt.
      */
     @Override
@@ -198,13 +250,53 @@ public abstract class PrisonSeatEntity extends Entity {
         else if (getFirstPassenger() instanceof Mob mob)
             this.escape.tickMob(this, mob);
 
-        if (this.tickCount <= 1 && !Prisons.isValid(this))
-            ejectPassengers();
+        if (this.tickCount <= 1)
+            settle();
 
-        if (getPassengers().isEmpty()) {
+        if (getPassengers().isEmpty() && !isClosing()) {
             discard();
             Prisons.onLeft(this);
         }
+    }
+
+    /**
+     * Tells whether the block still closes: it does not open again in the middle of that.
+     *
+     * @return {@code true} while it moves shut
+     */
+    private boolean isClosing() {
+        return getPrison() instanceof PrisonBlockEntity prison && !prison.isOpen() && prison.isMoving();
+    }
+
+    /**
+     * Lets the prisoner of a seat that just appeared or was loaded go if its block does not hold it any more
+     * ({@link Prisons#isValid}), otherwise goes on with an execution its absence has stopped ({@link #isExecuting}). A tick
+     * already scheduled stays the only one.
+     */
+    private void settle() {
+        if (!Prisons.isValid(this)) {
+            ejectPassengers();
+            return;
+        }
+
+        BlockState state = level().getBlockState(blockPosition());
+
+        if (isExecuting(state))
+            level().scheduleTick(blockPosition(), state.getBlock(), 1);
+    }
+
+    /**
+     * Tells the block on a client whose seat this is, so its renderer finds the prisoner without searching. The block is
+     * looked up only when it is new or has forgotten the seat.
+     */
+    protected void report() {
+        if (!level().isClientSide || this.reportedTo != null && !this.reportedTo.isRemoved() && this.reportedTo.getSeat() == this)
+            return;
+
+        this.reportedTo = getPrison();
+
+        if (this.reportedTo != null)
+            this.reportedTo.setSeat(this);
     }
 
     /**
@@ -302,7 +394,7 @@ public abstract class PrisonSeatEntity extends Entity {
     }
 
     /**
-     * Lets everyone near hear a living prisoner get off on the server where the block does not open with a sound of its own.
+     * Lets everyone near hear a living prisoner get off on the server ({@link #isHeardGettingOff}).
      * Silent when the block is gone, the seat is unloaded or the prisoner died or left the game.
      *
      * @param passenger the prisoner
@@ -317,7 +409,7 @@ public abstract class PrisonSeatEntity extends Entity {
 
         PrisonBlockEntity prison = getPrison();
 
-        if (prison != null && !prison.hasMoveSounds())
+        if (prison != null && isHeardGettingOff(prison, prisoner))
             Shackles.playAt(prisoner, SoundEvents.ARMOR_EQUIP_LEATHER.value(), GET_OFF_PITCH);
     }
 

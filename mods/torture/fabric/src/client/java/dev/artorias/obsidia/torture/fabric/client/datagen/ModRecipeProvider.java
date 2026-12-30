@@ -16,8 +16,8 @@ import net.minecraft.world.item.Items;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Data generator provider of the mod's crafting recipes: the shackles, the keys, the key ring, the lockpick, the whip, the sack, the cage, the pillory, the guillotine, the gallows and
- * the burning stake.
+ * Data generator provider of the mod's crafting recipes: the shackles, the keys, the key ring, the lockpick, the whip, the sack, the cage, the pillory, the guillotine, the gallows,
+ * the burning stake and the iron maiden.
  */
 public class ModRecipeProvider extends FabricRecipeProvider {
     /**
@@ -31,7 +31,7 @@ public class ModRecipeProvider extends FabricRecipeProvider {
     }
 
     /**
-     * Generates the recipes and their recipe book unlock advancements. All but the cage, the pillory, the guillotine and the gallows are a single column, from top
+     * Generates the recipes and their recipe book unlock advancements. All but the devices are a single column, from top
      * to bottom: the shackles (a counted recipe) two iron ingots as the ball, a chain and an iron ring (a core
      * crafting part) as the cuff; the keys an ingot of their metal as the bow and two nuggets as the shaft and the bit, of gold for the golden key and of iron for the others; the key ring an iron ring over an iron nugget as its clasp; the lockpick
      * an iron nugget as the pick and a stick as the grip; the whip two ropes (a core crafting part) as the lash and a
@@ -42,8 +42,9 @@ public class ModRecipeProvider extends FabricRecipeProvider {
      * hasp and two wooden beams (a core crafting part) as the posts; the guillotine an iron block as the blade between two columns of wooden beams as the posts, a
      * rope under it and a row of planks as the bench; the gallows a row of wooden beams as the beam over a column of them as the
      * post, a rope as the noose under the beam and a plank as the stool under it; the burning stake (a counted recipe) two wooden beams as
-     * the post between sticks as the brushwood, three per cell, over two hay bales. The cage, the pillory and the
-     * guillotine come out without a lock too.
+     * the post between sticks as the brushwood, three per cell, over two hay bales; the iron maiden
+     * (a counted recipe) an iron block as the head over two iron doors between iron nuggets as the spikes, six per cell,
+     * and a row of iron ingots as the base. The cage, the pillory, the guillotine and the iron maiden come out without a lock too.
      *
      * @param output receiver of the generated recipes and their advancements
      */
@@ -146,6 +147,17 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .define('S', Items.STICK, 3)
                 .define('H', Items.HAY_BLOCK)
                 .unlockedBy(getHasName(Items.HAY_BLOCK), has(Items.HAY_BLOCK))
+                .save(output);
+
+        CountedShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModItems.IRON_MAIDEN)
+                .pattern(" B ")
+                .pattern("NDN")
+                .pattern("III")
+                .define('B', Items.IRON_BLOCK)
+                .define('D', Items.IRON_DOOR, 2)
+                .define('N', Items.IRON_NUGGET, 6)
+                .define('I', Items.IRON_INGOT)
+                .unlockedBy(getHasName(Items.IRON_BLOCK), has(Items.IRON_BLOCK))
                 .save(output);
     }
 

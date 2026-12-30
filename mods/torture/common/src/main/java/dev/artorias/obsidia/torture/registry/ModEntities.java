@@ -5,6 +5,7 @@ import dev.artorias.obsidia.torture.entity.BurningStakeSeatEntity;
 import dev.artorias.obsidia.torture.entity.CageSeatEntity;
 import dev.artorias.obsidia.torture.entity.GallowsSeatEntity;
 import dev.artorias.obsidia.torture.entity.GuillotineSeatEntity;
+import dev.artorias.obsidia.torture.entity.IronMaidenSeatEntity;
 import dev.artorias.obsidia.torture.entity.PillorySeatEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -65,6 +66,17 @@ public final class ModEntities {
      */
     public static final EntityType<BurningStakeSeatEntity> BURNING_STAKE_SEAT = ObsidiaTorture.REGISTRAR.entityType("burning_stake_seat",
             EntityType.Builder.<BurningStakeSeatEntity>of(BurningStakeSeatEntity::new, MobCategory.MISC)
+                    .sized(SEAT_SIZE, SEAT_SIZE)
+                    .fireImmune()
+                    .noSummon()
+                    .clientTrackingRange(SEAT_TRACKING_RANGE)
+                    .updateInterval(Integer.MAX_VALUE));
+
+    /**
+     * Seat that holds the prisoner of an iron maiden. It never moves, so after it appears no position is sent for it.
+     */
+    public static final EntityType<IronMaidenSeatEntity> IRON_MAIDEN_SEAT = ObsidiaTorture.REGISTRAR.entityType("iron_maiden_seat",
+            EntityType.Builder.<IronMaidenSeatEntity>of(IronMaidenSeatEntity::new, MobCategory.MISC)
                     .sized(SEAT_SIZE, SEAT_SIZE)
                     .fireImmune()
                     .noSummon()

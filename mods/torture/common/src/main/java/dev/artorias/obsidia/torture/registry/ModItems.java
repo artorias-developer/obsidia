@@ -76,6 +76,10 @@ public final class ModItems {
      */
     public static final BlockItem BURNING_STAKE = ObsidiaTorture.REGISTRAR.item("burning_stake",
             new BlockItem(ModBlocks.BURNING_STAKE, new Item.Properties()));
+    /**
+     * Item that places an iron maiden.
+     */
+    public static final PrisonItem IRON_MAIDEN = ObsidiaTorture.REGISTRAR.item("iron_maiden", new PrisonItem(ModBlocks.IRON_MAIDEN, new Item.Properties()));
 
     /**
      * Prevents instantiation; the class only holds the registered items.
@@ -89,6 +93,7 @@ public final class ModItems {
      */
     public static void init() {
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, COPPER_KEY, IRON_KEY, GOLDEN_KEY, KEY_RING, LOCKPICK, WHIP);
-        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.BLOCKS, SHACKLES, SACK, CAGE, PILLORY, GUILLOTINE, GALLOWS, BURNING_STAKE);
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.BLOCKS, SHACKLES, SACK, CAGE, PILLORY, GUILLOTINE, GALLOWS, BURNING_STAKE,
+                IRON_MAIDEN);
     }
 }

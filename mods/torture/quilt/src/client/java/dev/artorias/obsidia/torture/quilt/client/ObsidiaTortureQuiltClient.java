@@ -5,6 +5,7 @@ import dev.artorias.obsidia.torture.client.SearchKey;
 import dev.artorias.obsidia.torture.client.registry.ModBlockEntityRenderers;
 import dev.artorias.obsidia.torture.client.registry.ModEntityRenderers;
 import dev.artorias.obsidia.torture.client.render.entity.BurningStakeRopeLayer;
+import dev.artorias.obsidia.torture.client.render.entity.PrisonStrapLayer;
 import dev.artorias.obsidia.torture.client.render.entity.SackLayer;
 import dev.artorias.obsidia.torture.client.render.entity.ShacklesLayer;
 import dev.artorias.obsidia.torture.registry.ModBlocks;
@@ -31,7 +32,7 @@ public class ObsidiaTortureQuiltClient implements ClientModInitializer {
     /**
      * Initializes the client side of the mod: the common client initialization runs, then the block entity renderers
      * go to vanilla's registration, which Fabric API (which runs on Quilt) opens to mods, the entity renderers to Fabric API, and the layer
-     * of worn shackles, the one of the rope of a burning stake and the one of worn sacks to every living entity renderer, players included. The end of the chain of a hanging cage is drawn
+     * of worn shackles, the one of the rope of a burning stake, the one of the straps of an iron maiden and a guillotine and the one of worn sacks to every living entity renderer, players included. The end of the chain of a hanging cage is drawn
      * with holes, like the chain. The search key is read at the end of every client tick ({@link SearchKey#tick}).
      */
     @Override
@@ -44,6 +45,7 @@ public class ObsidiaTortureQuiltClient implements ClientModInitializer {
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> {
             helper.register(ShacklesLayer.forRenderer(renderer));
             helper.register(BurningStakeRopeLayer.forRenderer(renderer));
+            helper.register(PrisonStrapLayer.forRenderer(renderer));
             helper.register(SackLayer.forRenderer(renderer));
         });
     }

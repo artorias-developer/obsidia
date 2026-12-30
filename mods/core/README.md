@@ -14,5 +14,5 @@ Shared library behind every Obsidia mod. It holds the code, items and features t
 
 ## Obsidia mods
 
-- Obsidia Siege - siege weapons for attacking and defending castles.
-- Obsidia Torture - medieval torture devices for holding and punishing prisoners.
+- Obsidia Siege - medieval siege weapons for attacking and defending castles.
+- Obsidia Torture - medieval torture devices for capturing, holding and punishing prisoners.

@@ -58,7 +58,7 @@ public class TortureConfigScreen extends ConfigScreen<TortureConfig> {
 
     /**
      * Adds the shackles section with its general subsection (the health limit for capture and the slowdown of a
-     * shackled entity), the cage, the pillory, the guillotine, the gallows and the burning stake sections with their general
+     * shackled entity), the cage, the pillory, the guillotine, the gallows, the burning stake and the iron maiden sections with their general
      * and escape subsections ({@link #addPrisonSection}), the gallows one also with a subsection for the choking damage and delay, the burning stake
      * one with a subsection for the fire damage and the delay until the fire reaches the prisoner, and the whip section with its strike subsection (the damage).
      */
@@ -89,6 +89,7 @@ public class TortureConfigScreen extends ConfigScreen<TortureConfig> {
                 BurningStakeConfig.MAX_FIRE_DAMAGE_PERCENT);
         addNumber("burning_stake.ignite_delay", config -> config.burningStake.igniteDelay,
                 (config, value) -> config.burningStake.igniteDelay = value, BurningStakeConfig.MIN_IGNITE_DELAY, BurningStakeConfig.MAX_IGNITE_DELAY);
+        addPrisonSection("iron_maiden", config -> config.ironMaiden);
         addSection("whip");
         addSubsection("whip.strike");
         addNumber("whip.damage", config -> config.whip.damage, (config, value) -> config.whip.damage = value,

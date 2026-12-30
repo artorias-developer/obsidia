@@ -199,7 +199,17 @@ public final class ClickActions {
         if (check == InteractionResult.PASS)
             return "let_go";
 
-        return check == InteractionResult.SUCCESS ? "imprison" : null;
+        return check == InteractionResult.SUCCESS ? nameImprisoning(Prisons.getPrison(player.level(), prison)) : null;
+    }
+
+    /**
+     * Returns the name of what a click with a led prisoner does to a block that can take it.
+     *
+     * @param prison block entity of the block
+     * @return opening it first ({@link PrisonBlock#mustOpenFirst}) or putting the prisoner in
+     */
+    private static String nameImprisoning(@Nullable PrisonBlockEntity prison) {
+        return prison != null && prison.getBlockState().getBlock() instanceof PrisonBlock block && block.mustOpenFirst(prison) ? "open" : "imprison";
     }
 
     /**
@@ -248,7 +258,7 @@ public final class ClickActions {
             InteractionResult check = Prisons.check(player, main, led);
 
             if (check != InteractionResult.PASS)
-                return check == InteractionResult.SUCCESS ? "imprison" : null;
+                return check == InteractionResult.SUCCESS ? nameImprisoning(prison) : null;
         }
 
         if (stack.is(ModItems.LOCKPICK) && block.isLockable())

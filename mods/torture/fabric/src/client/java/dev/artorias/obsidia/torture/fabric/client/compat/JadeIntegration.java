@@ -3,6 +3,7 @@ package dev.artorias.obsidia.torture.fabric.client.compat;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.block.CageBlock;
 import dev.artorias.obsidia.torture.block.GuillotineBlock;
+import dev.artorias.obsidia.torture.block.IronMaidenBlock;
 import dev.artorias.obsidia.torture.block.PilloryBlock;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.Lock;
@@ -20,7 +21,7 @@ import snownee.jade.api.WailaPlugin;
 import snownee.jade.api.config.IPluginConfig;
 
 /**
- * Jade integration: shows the name of the lock of the cage, the pillory or the guillotine the player looks at. Registered through the {@code jade}
+ * Jade integration: shows the name of the lock of the cage, the pillory, the guillotine or the iron maiden the player looks at. Registered through the {@code jade}
  * entrypoint, which is only read when Jade is installed, so Jade stays an optional dependency. Client only: the lock
  * is already synced with the block, so the server sends nothing for it.
  */
@@ -33,7 +34,7 @@ public class JadeIntegration implements IWailaPlugin {
     }
 
     /**
-     * Registers the lock line for every part of the cage, the pillory and the guillotine.
+     * Registers the lock line for every part of the cage, the pillory, the guillotine and the iron maiden.
      *
      * @param registration Jade client registration
      */
@@ -42,6 +43,7 @@ public class JadeIntegration implements IWailaPlugin {
         registration.registerBlockComponent(LockProvider.CAGE, CageBlock.class);
         registration.registerBlockComponent(LockProvider.PILLORY, PilloryBlock.class);
         registration.registerBlockComponent(LockProvider.GUILLOTINE, GuillotineBlock.class);
+        registration.registerBlockComponent(LockProvider.IRON_MAIDEN, IronMaidenBlock.class);
     }
 
     /**
@@ -60,7 +62,11 @@ public class JadeIntegration implements IWailaPlugin {
         /**
          * Line of the guillotine.
          */
-        GUILLOTINE("guillotine_lock");
+        GUILLOTINE("guillotine_lock"),
+        /**
+         * Line of the iron maiden.
+         */
+        IRON_MAIDEN("iron_maiden_lock");
 
         private final ResourceLocation uid;
 

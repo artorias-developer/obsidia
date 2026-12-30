@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.torture.block.entity;
 
 import dev.artorias.obsidia.torture.capture.Lock;
+import dev.artorias.obsidia.torture.entity.PrisonSeatEntity;
 import dev.artorias.obsidia.torture.registry.ModDataComponents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -48,6 +49,7 @@ public abstract class PrisonBlockEntity extends BlockEntity {
     private @Nullable Lock lock;
     private boolean locked;
     private boolean loaded;
+    private @Nullable PrisonSeatEntity reported;
 
     /**
      * Creates the block entity.
@@ -150,6 +152,36 @@ public abstract class PrisonBlockEntity extends BlockEntity {
      */
     public boolean isOpen() {
         return getBlockState().getValue(BlockStateProperties.OPEN);
+    }
+
+    /**
+     * Tells on a client whether a prisoner is held here now, as its seat last reported ({@link #setSeat}). Client only, and
+     * only for blocks whose seats report.
+     *
+     * @return {@code true} while the seat it last saw still carries somebody
+     */
+    public boolean isOccupied() {
+        PrisonSeatEntity held = this.reported;
+
+        return held != null && !held.isRemoved() && held.isVehicle();
+    }
+
+    /**
+     * Returns the seat that last reported to a client ({@link #setSeat}), which may be gone or empty by now.
+     *
+     * @return the seat, or {@code null}
+     */
+    public @Nullable PrisonSeatEntity getSeat() {
+        return this.reported;
+    }
+
+    /**
+     * Notes on a client the seat whose prisoner is held here, so the renderer knows it without searching.
+     *
+     * @param seat the seat
+     */
+    public void setSeat(PrisonSeatEntity seat) {
+        this.reported = seat;
     }
 
     /**

@@ -2,7 +2,6 @@ package dev.artorias.obsidia.torture.entity;
 
 import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.block.GallowsBlock;
-import dev.artorias.obsidia.torture.block.entity.GallowsBlockEntity;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.config.PrisonBreakConfig;
 import dev.artorias.obsidia.torture.config.TortureConfig;
@@ -15,6 +14,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -85,7 +85,7 @@ public class GallowsSeatEntity extends PrisonSeatEntity {
 
     /**
      * Places the prisoner and, on a client, tells the gallows whose seat this is, so its renderer finds the prisoner
-     * without searching. Costs a block entity lookup per tick on a client while somebody hangs.
+     * without searching ({@link #report}).
      *
      * @param passenger    the prisoner
      * @param moveFunction moves the prisoner
@@ -93,9 +93,7 @@ public class GallowsSeatEntity extends PrisonSeatEntity {
     @Override
     protected void positionRider(Entity passenger, MoveFunction moveFunction) {
         super.positionRider(passenger, moveFunction);
-
-        if (level().isClientSide && getPrison() instanceof GallowsBlockEntity gallows)
-            gallows.setSeat(this);
+        report();
     }
 
     /**
@@ -245,5 +243,16 @@ public class GallowsSeatEntity extends PrisonSeatEntity {
     @Override
     public boolean canEscape(PrisonBlockEntity prison) {
         return !prison.getBlockState().getValue(GallowsBlock.KICKED);
+    }
+
+    /**
+     * The prisoner chokes while the stool lies.
+     *
+     * @param state state of the main part
+     * @return {@code true} if it does
+     */
+    @Override
+    protected boolean isExecuting(BlockState state) {
+        return state.getValue(GallowsBlock.KICKED);
     }
 }

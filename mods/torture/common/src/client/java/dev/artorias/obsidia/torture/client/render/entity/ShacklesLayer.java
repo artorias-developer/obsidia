@@ -9,6 +9,7 @@ import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.capture.BurningStakes;
 import dev.artorias.obsidia.torture.capture.Gallows;
 import dev.artorias.obsidia.torture.capture.Guillotines;
+import dev.artorias.obsidia.torture.capture.IronMaidens;
 import dev.artorias.obsidia.torture.capture.Shackles;
 import mod.azure.azurelib.common.model.AzBakedModel;
 import mod.azure.azurelib.common.model.cache.AzBakedModelCache;
@@ -41,7 +42,7 @@ import java.util.List;
  * boat or minecart, on an entity lying face down on a guillotine it hangs straight down from the foot, and on one hanged
  * on a gallows it hangs plumb down from the cuff however the body swings; on one standing on the stool of a gallows it
  * hangs down just behind the back edge of the stool; on one tied to a burning stake it lies on the log at the side of the pyre, a little in front of the foot,
- * the post being behind. Everything follows from the pose of the model in this frame, so every player sees the same. A model
+ * the post being behind, and on one standing in an iron maiden beside the foot, clear of the wall behind. Everything follows from the pose of the model in this frame, so every player sees the same. A model
  * whose legs cannot be found, an invisible entity and entities drawn by other renderers (e.g. GeckoLib ones) show no
  * shackles. An entity without shackles costs one attribute lookup per frame.
  *
@@ -92,6 +93,7 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
     private static final float BENCH_HALF_WIDTH = 5.25F;
     private static final float STAKE_LOG_SIDE = 9.5F;
     private static final float STAKE_LOG_DROP = 2.0F;
+    private static final float MAIDEN_WALL = 8.5F;
     private static final Vector3f CHAIN_AXIS = new Vector3f(0.0F, 0.0F, 1.0F);
     private static final Quaternionf ROTATION = new Quaternionf();
     private static final Vector3f ANCHOR = new Vector3f();
@@ -158,7 +160,8 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
         PrisonerParts prisoner = lying ? PrisonerParts.of(model) : null;
 
         draw(poseStack, buffer, packedLight, OverlayTexture.NO_OVERLAY, shackles, leg, EntityLegs.armorGap(entity),
-             lying, prisoner != null && prisoner.isFourLegged(), Gallows.isHanged(entity), Gallows.isHeld(entity), BurningStakes.isHeld(entity));
+             lying, prisoner != null && prisoner.isFourLegged(), Gallows.isHanged(entity), Gallows.isHeld(entity), BurningStakes.isHeld(entity),
+             IronMaidens.isHeld(entity));
         poseStack.popPose();
     }
 
@@ -228,9 +231,10 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
      * @param hanged    whether the entity hangs on a gallows with the stool kicked away
      * @param onStool   whether the entity is held by a gallows, standing on its stool unless hanged
      * @param atStake   whether the entity is tied to a burning stake, whose post stands right behind its feet
+     * @param inMaiden  whether the entity stands in an iron maiden, whose wall is close behind its feet
      */
     private static void draw(PoseStack poseStack, VertexConsumer buffer, int light, int overlay, Parts shackles, EntityLegs.Leg leg, float gap,
-                             boolean lying, boolean beside, boolean hanged, boolean onStool, boolean atStake) {
+                             boolean lying, boolean beside, boolean hanged, boolean onStool, boolean atStake, boolean inMaiden) {
         ModelPart part = leg.part();
         ModelPart.Cube cube = ((ModelPartAccessor) (Object) part).obsidia$getCubes().getFirst();
         boolean sitting = !lying && part.xRot < SITTING_LEG_PITCH;
@@ -274,6 +278,8 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
             hangBehindStool();
         else if (atStake)
             lieBesideStake(y + cube.maxY);
+        else if (inMaiden)
+            lieInMaiden(y + cube.maxY);
         else if (beside)
             hangBesideBench();
         else
@@ -344,6 +350,22 @@ public class ShacklesLayer<T extends LivingEntity, M extends EntityModel<T>> ext
         float side = Mth.clamp(STAKE_LOG_SIDE / scale + ANCHOR.x, 0.0F, reach);
 
         BALL.set(-side, down, -Mth.sqrt(reach * reach - side * side));
+    }
+
+    /**
+     * Puts into {@link #BALL} the ball of an entity standing in an iron maiden: on the floor as far behind the foot as the
+     * wall lets it, with the rest of the chain outwards, measured from {@link #ANCHOR} at the length of the chain. The
+     * wall, measured in the pixels of the world, is brought to the pixels of the model by the scale the renderer draws the
+     * entity with.
+     *
+     * @param ground y of the floor under the feet
+     */
+    private static void lieInMaiden(float ground) {
+        float down = Mth.clamp(ground - BALL_RADIUS - ANCHOR.y, -BALL_DISTANCE, BALL_DISTANCE);
+        float reach = Mth.sqrt(BALL_DISTANCE * BALL_DISTANCE - down * down);
+        float back = Mth.clamp(MAIDEN_WALL / PrisonerParts.getScale() - BALL_RADIUS - ANCHOR.z, 0.0F, reach);
+
+        BALL.set(-Mth.sqrt(reach * reach - back * back), down, back);
     }
 
     /**

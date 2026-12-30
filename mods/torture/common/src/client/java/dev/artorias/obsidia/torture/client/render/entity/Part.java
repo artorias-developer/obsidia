@@ -20,7 +20,10 @@ import java.util.List;
  * @param vertices position (x, y, z), texture position (u, v) and normal (x, y, z) of every vertex, four per face
  */
 record Part(float[] vertices) {
-    private static final int VERTEX_SIZE = 8;
+    /**
+     * Number of values of a vertex.
+     */
+    static final int VERTEX_SIZE = 8;
 
     /**
      * Takes a bone out of a baked model. The model has y pointing up and the entity's right at positive x, vanilla's

@@ -6,6 +6,7 @@ import dev.artorias.obsidia.torture.client.render.entity.EscapePose;
 import dev.artorias.obsidia.torture.client.render.entity.GallowsPose;
 import dev.artorias.obsidia.torture.client.render.entity.GuillotinePose;
 import dev.artorias.obsidia.torture.client.render.entity.HurtPose;
+import dev.artorias.obsidia.torture.client.render.entity.IronMaidenPose;
 import dev.artorias.obsidia.torture.client.render.entity.PilloryPose;
 import dev.artorias.obsidia.torture.client.render.entity.SackLayer;
 import net.minecraft.client.model.EntityModel;
@@ -19,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Bends the clothes of a mob held by a pillory, a guillotine, a gallows or a burning stake (strays, drowned) like its body, and flinches
+ * Bends the clothes of a mob held by a pillory, a guillotine, a gallows, a burning stake or an iron maiden (strays, drowned) like its body, and flinches
  * them with a hurt one held by any of them or by a cage: vanilla poses their separate model again. Their head under a sack is left out.
  */
 @Mixin(RenderLayer.class)
@@ -31,7 +32,7 @@ public abstract class RenderLayerMixin {
     }
 
     /**
-     * Bends the model of the layer after vanilla posed it. Other entities cost five field reads, four type
+     * Bends the model of the layer after vanilla posed it. Other entities cost six field reads, five type
      * checks and a look at the head slot.
      *
      * @param parent          unused
@@ -58,6 +59,7 @@ public abstract class RenderLayerMixin {
         GuillotinePose.apply(model, entity);
         GallowsPose.apply(model, entity, partialTick);
         BurningStakePose.apply(model, entity, partialTick);
+        IronMaidenPose.apply(model, entity);
         EscapePose.apply(model, entity, partialTick);
         HurtPose.apply(model, entity, partialTick);
         SackLayer.hideHead(model, entity);
@@ -90,6 +92,7 @@ public abstract class RenderLayerMixin {
         GuillotinePose.restore(model, entity);
         GallowsPose.restore(model, entity);
         BurningStakePose.restore(model, entity);
+        IronMaidenPose.restore(model, entity);
         HurtPose.restore(model, entity, partialTick);
         EscapePose.restore(model, entity, partialTick);
         SackLayer.restoreHead(model, entity);

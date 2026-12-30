@@ -5,11 +5,13 @@ import dev.artorias.obsidia.torture.block.BurningStakeBlock;
 import dev.artorias.obsidia.torture.block.CageBlock;
 import dev.artorias.obsidia.torture.block.GallowsBlock;
 import dev.artorias.obsidia.torture.block.GuillotineBlock;
+import dev.artorias.obsidia.torture.block.IronMaidenBlock;
 import dev.artorias.obsidia.torture.block.PilloryBlock;
 import dev.artorias.obsidia.torture.config.BurningStakeConfig;
 import dev.artorias.obsidia.torture.config.CageConfig;
 import dev.artorias.obsidia.torture.config.GallowsConfig;
 import dev.artorias.obsidia.torture.config.GuillotineConfig;
+import dev.artorias.obsidia.torture.config.IronMaidenConfig;
 import dev.artorias.obsidia.torture.config.PilloryConfig;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Blocks;
@@ -75,6 +77,18 @@ public final class ModBlocks {
                     .strength(BurningStakeConfig.DEFAULT_BREAK_HARDNESS, RESISTANCE)
                     .lightLevel(BurningStakeBlock::getLight)
                     .noOcclusion()
+                    .pushReaction(PushReaction.BLOCK)));
+
+    /**
+     * Iron maiden; a pickaxe only breaks it faster, it drops with any tool, as hard as the cage by default. Pistons cannot
+     * move it, so its parts stay together.
+     */
+    public static final IronMaidenBlock IRON_MAIDEN = ObsidiaTorture.REGISTRAR.register(BuiltInRegistries.BLOCK, "iron_maiden",
+            new IronMaidenBlock(BlockBehaviour.Properties.of()
+                    .strength(IronMaidenConfig.DEFAULT_BREAK_HARDNESS, RESISTANCE)
+                    .sound(SoundType.METAL)
+                    .noOcclusion()
+                    .mapColor(MapColor.METAL)
                     .pushReaction(PushReaction.BLOCK)));
 
     /**

@@ -24,7 +24,7 @@ Download the latest version to start playing, and let us know if something doesn
 
 ## Mods
 
-### Obsidia Core
+### <img src="mods/core/common/src/main/resources/assets/obsidia_core/icon.png" alt="" height="32" align="top"> Obsidia Core
 
 Shared library behind every Obsidia mod. It holds the code, items and features that the Obsidia mods share, so each of them stays small and they all work the same way. It does nothing on its own, so install it together with the Obsidia mods you want to play with.
 
@@ -34,9 +34,9 @@ Download:
 
 ---
 
-### Obsidia Siege
+### <img src="mods/siege/common/src/main/resources/assets/obsidia_siege/icon.png" alt="" height="32" align="top"> Obsidia Siege
 
-Adds various siege weapons for attacking and defending castles. Each weapon has its own unique mechanics, and almost all of them have several types of ammo for different tactics.
+Adds medieval siege weapons for attacking and defending castles. Each weapon has its own unique mechanics, and almost all of them have several types of ammo for different tactics.
 
 Download:
   - [CurseForge](https://www.curseforge.com/minecraft/mc-mods/obsidia-siege)
@@ -44,9 +44,9 @@ Download:
 
 ---
 
-### Obsidia Torture
+### <img src="mods/torture/common/src/main/resources/assets/obsidia_torture/icon.png" alt="" height="32" align="top"> Obsidia Torture
 
-Adds medieval torture devices for capturing, holding and punishing prisoners, both mobs and players. Each device has its own unique mechanics, and prisoners can try to break free.
+Adds medieval torture devices for capturing, holding and punishing prisoners. Each device has its own unique mechanics, and prisoners can try to break free.
 
 Download:
   - [CurseForge](https://www.curseforge.com/minecraft/mc-mods/obsidia-torture)
@@ -261,12 +261,12 @@ Players and humanoid mobs: zombies, skeletons, piglins, villagers, wandering tra
 <details>
 <summary>How do I put a prisoner into a device?</summary>
 
-Right click a shackled prisoner to lead them, then right click the cage, pillory, guillotine, gallows or burning stake. Another right click lets the prisoner go.
+Right click a shackled prisoner to lead them, then right click the cage, pillory, guillotine, gallows, burning stake or iron maiden. If the doors of the iron maiden are closed, the first click opens them. Another right click lets the prisoner go.
 
 </details>
 
 <details>
-<summary>How do I lock a cage, a pillory or a guillotine?</summary>
+<summary>How do I lock a cage, a pillory, a guillotine or an iron maiden?</summary>
 
 Right click it with an empty key and name the lock. After that a right click with this key locks and unlocks it. The gallows and the burning stake have no lock.
 
@@ -282,7 +282,7 @@ The metal decides how hard the lock is to pick: copper is easy, iron is medium, 
 <details>
 <summary>I lost the key. What now?</summary>
 
-Pick the lock with a lockpick. A cage, pillory or guillotine can also be broken from outside, unless the settings forbid it.
+Pick the lock with a lockpick. A cage, pillory, guillotine or iron maiden can also be broken from outside, unless the settings forbid it.
 
 </details>
 

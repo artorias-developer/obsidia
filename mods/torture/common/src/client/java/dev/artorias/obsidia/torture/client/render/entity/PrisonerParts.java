@@ -2,22 +2,27 @@ package dev.artorias.obsidia.torture.client.render.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.artorias.obsidia.core.client.mixin.ModelPartAccessor;
+import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
+import dev.artorias.obsidia.torture.entity.PrisonSeatEntity;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartNames;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 /**
  * Parts of a model the poses of held prisoners move ({@link PilloryPose}, {@link GuillotinePose},
- * {@link GallowsPose}); those the model lacks
+ * {@link GallowsPose}, {@link BurningStakePose}, {@link IronMaidenPose}); those the model lacks
  * are {@code null}. Humanoid models and hierarchical ones with vanilla's part names (villagers, illagers, witches) have
  * them; four-legged hierarchical ones with vanilla's names (the creeper: head, body, front and hind legs, no arms) give
  * their front legs as the legs and their hind legs besides ({@link #isFourLegged}). Also keeps the scale the renderer
@@ -87,6 +92,20 @@ public record PrisonerParts(@Nullable ModelPart head, @Nullable ModelPart body, 
         PrisonerParts parts = CACHE.computeIfAbsent(model, PrisonerParts::find);
 
         return parts == NONE ? null : parts;
+    }
+
+    /**
+     * Tells whether the prisoner a block holds is drawn with the rope or the straps of the block around it: it is visible
+     * and its model has a body to wind them around. Otherwise the block goes on showing its own.
+     *
+     * @param prison the block
+     * @return {@code true} if somebody held there wears them
+     */
+    public static boolean isBound(PrisonBlockEntity prison) {
+        return prison.isOccupied() && prison.getSeat() instanceof PrisonSeatEntity seat && seat.getFirstPassenger() instanceof LivingEntity prisoner
+                && !prisoner.isInvisible()
+                && Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(prisoner) instanceof LivingEntityRenderer<?, ?> renderer
+                && of(renderer.getModel()) instanceof PrisonerParts parts && parts.body() != null;
     }
 
     /**
@@ -175,6 +194,21 @@ public record PrisonerParts(@Nullable ModelPart head, @Nullable ModelPart body, 
         resetPose(this.rightHindLeg);
         resetPose(this.leftHindLeg);
         resetPose(this.crossedArms);
+    }
+
+    /**
+     * Gives every part its rest pose, the head turned as vanilla turned it.
+     */
+    public void stand() {
+        float headX = this.head == null ? 0.0F : this.head.xRot;
+        float headY = this.head == null ? 0.0F : this.head.yRot;
+
+        resetPose();
+
+        if (this.head != null) {
+            this.head.xRot = headX;
+            this.head.yRot = headY;
+        }
     }
 
     /**

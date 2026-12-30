@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.artorias.obsidia.torture.capture.Cages;
 import dev.artorias.obsidia.torture.capture.Gallows;
 import dev.artorias.obsidia.torture.capture.Guillotines;
+import dev.artorias.obsidia.torture.capture.IronMaidens;
 import dev.artorias.obsidia.torture.capture.Leading;
 import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.client.render.entity.BurningStakePose;
@@ -14,6 +15,7 @@ import dev.artorias.obsidia.torture.client.render.entity.EscapePose;
 import dev.artorias.obsidia.torture.client.render.entity.GallowsPose;
 import dev.artorias.obsidia.torture.client.render.entity.GuillotinePose;
 import dev.artorias.obsidia.torture.client.render.entity.HurtPose;
+import dev.artorias.obsidia.torture.client.render.entity.IronMaidenPose;
 import dev.artorias.obsidia.torture.client.render.entity.PilloryPose;
 import dev.artorias.obsidia.torture.client.render.entity.PrisonerParts;
 import dev.artorias.obsidia.torture.client.render.entity.SackLayer;
@@ -34,10 +36,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * and still legs. Its body
  * keeps facing where the captor's body faces ({@code LivingEntityMixin}) and only the head turns, while vanilla turns the body
  * of a rider after its head. Also bends an entity held by a pillory into its boards ({@link PilloryPose}), lays one
- * held by a guillotine on its bench ({@link GuillotinePose}) and stands one held by a gallows straight, swinging on the
- * rope ({@link GallowsPose}), and ties one held by a burning stake to its post ({@link BurningStakePose}, writhing
- * while it burns). A hurt prisoner of any of them or of a cage flinches ({@link HurtPose}), at the stake not at the hits
- * of the fire. The head under a sack is left out ({@link SackLayer#hideHead}).
+ * held by a guillotine on its bench ({@link GuillotinePose}), stands one held by a gallows straight, swinging on the
+ * rope ({@link GallowsPose}), ties one held by a burning stake to its post ({@link BurningStakePose}, writhing
+ * while it burns), and stands one held by an iron maiden straight ({@link IronMaidenPose}). A hurt prisoner of any of
+ * them or of a cage flinches ({@link HurtPose}), at the stake not at the hits of the fire. The head under a sack is left out ({@link SackLayer#hideHead}).
  */
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin {
@@ -154,17 +156,17 @@ public abstract class LivingEntityRendererMixin {
 
     /**
      * Keeps an entity held by a guillotine from falling to its side while it dies: it already lies on the bench; one
-     * held by a gallows keeps hanging. Other entities cost a field read and a type check, only while they die or sleep.
+     * held by a gallows keeps hanging and one in an iron maiden has no room to fall. Other entities cost a field read and a type check, only while they die or sleep.
      *
      * @param renderer the renderer
      * @param entity   the drawn entity
      * @param original vanilla's call
-     * @return 0 for an entity held by a guillotine or a gallows, otherwise vanilla's angle
+     * @return 0 for an entity held by a guillotine, a gallows or an iron maiden, otherwise vanilla's angle
      */
     @WrapOperation(method = "setupRotations", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;getFlipDegrees(Lnet/minecraft/world/entity/LivingEntity;)F"))
     private float obsidia$keepHeldLying(LivingEntityRenderer<?, ?> renderer, LivingEntity entity, Operation<Float> original) {
-        return Guillotines.isHeld(entity) || Gallows.isHeld(entity) ? 0.0F : original.call(renderer, entity);
+        return Guillotines.isHeld(entity) || Gallows.isHeld(entity) || IronMaidens.isHeld(entity) ? 0.0F : original.call(renderer, entity);
     }
 
     /**
@@ -192,6 +194,7 @@ public abstract class LivingEntityRendererMixin {
             GallowsPose.apply(this.model, entity, partialTick);
             GallowsPose.measure(this.model, entity);
             BurningStakePose.apply(this.model, entity, partialTick);
+            IronMaidenPose.apply(this.model, entity);
         }
 
         EscapePose.apply(this.model, entity, partialTick);
@@ -201,8 +204,8 @@ public abstract class LivingEntityRendererMixin {
     }
 
     /**
-     * Gives the model its rest pose back after an entity held by a pillory, a guillotine, a gallows or a burning stake was
-     * drawn with it,
+     * Gives the model its rest pose back after an entity held by a pillory, a guillotine, a gallows, a burning stake or
+     * an iron maiden was drawn with it,
      * takes the flinch off a hurt caged one and shows the head hidden under a sack again.
      *
      * @param entity       the drawn entity
@@ -219,6 +222,7 @@ public abstract class LivingEntityRendererMixin {
         GuillotinePose.restore(this.model, entity);
         GallowsPose.restore(this.model, entity);
         BurningStakePose.restore(this.model, entity);
+        IronMaidenPose.restore(this.model, entity);
         HurtPose.restore(this.model, entity, partialTick);
         EscapePose.restore(this.model, entity, partialTick);
         SackLayer.restoreHead(this.model, entity);

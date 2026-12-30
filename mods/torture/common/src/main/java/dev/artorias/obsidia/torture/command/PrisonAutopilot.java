@@ -4,6 +4,7 @@ import dev.artorias.obsidia.torture.block.BurningStakeBlock;
 import dev.artorias.obsidia.torture.block.GallowsBlock;
 import dev.artorias.obsidia.torture.block.GuillotineBlade;
 import dev.artorias.obsidia.torture.block.GuillotineBlock;
+import dev.artorias.obsidia.torture.block.IronMaidenBlock;
 import dev.artorias.obsidia.torture.block.entity.GallowsBlockEntity;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.BurningStakes;
@@ -24,12 +25,13 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Autopilot of the prisons placed by {@code /obsidia_torture live}, in the development environment only. A guillotine
- * drops its blade, a gallows has its stool kicked away, a burning stake is lit; once the dead prisoner is gone the
- * guillotine winds its blade up, the gallows sets its stool up, the stake waits until its fire has gone out by itself,
- * then a new mob of the same type goes in, shackled with the same lock, and {@value #HOLD_TICKS} ticks later it starts
- * again. Every step goes through the rules of a player's click, credited to the player who ran the command, so the
- * server, the clients and the drops work as in a real game. The prisons are kept in memory only, so after a restart
- * they stand still; checked once per server tick while prisons are on autopilot, nothing otherwise.
+ * drops its blade, a gallows has its stool kicked away, a burning stake is lit, an iron maiden shuts by itself; once
+ * the dead prisoner is gone the guillotine winds its blade up, the gallows sets its stool up, the iron maiden opens,
+ * the stake waits until its fire has gone out by itself, then a new mob of the same type goes in, shackled with the
+ * same lock, and {@value #HOLD_TICKS} ticks later it starts again. Every step goes through the rules of a player's
+ * click, credited to the player who ran the command, so the server, the clients and the drops work as in a real game.
+ * The prisons are kept in memory only, so after a restart they stand still; checked once per server tick while prisons
+ * are on autopilot, nothing otherwise.
  */
 public final class PrisonAutopilot {
     private static final int HOLD_TICKS = 20;
@@ -130,14 +132,16 @@ public final class PrisonAutopilot {
      * Tells whether a prison block executes its prisoner.
      *
      * @param block the block
-     * @return {@code true} for the guillotine, the gallows and the burning stake
+     * @return {@code true} for the guillotine, the gallows, the burning stake and the iron maiden
      */
     private static boolean executes(Block block) {
-        return block instanceof GuillotineBlock || block instanceof GallowsBlock || block instanceof BurningStakeBlock;
+        return block instanceof GuillotineBlock || block instanceof GallowsBlock || block instanceof BurningStakeBlock
+                || block instanceof IronMaidenBlock;
     }
 
     /**
-     * Starts the execution: drops the blade, kicks the stool away or lights the stake.
+     * Starts the execution: drops the blade, kicks the stool away, lights the stake or closes the doors of the
+     * iron maiden.
      *
      * @param level  level of the prison
      * @param prison block entity of the prison
@@ -151,15 +155,17 @@ public final class PrisonAutopilot {
             Guillotines.useLever(level, main, captor);
         } else if (block instanceof GallowsBlock) {
             Gallows.useStool(level, main, captor);
-        } else {
+        } else if (block instanceof BurningStakeBlock) {
             BurningStakes.light(level, main, captor);
+        } else if (block instanceof IronMaidenBlock) {
+            Prisons.setOpen(level, prison, captor, false);
         }
     }
 
     /**
      * Gets an empty prison ready for the next prisoner, asked every tick until it is: winds up the blade of a guillotine
      * once its drop has ended, sets up the stool of a gallows once it has stopped and waits until it stands, waits until
-     * the fire of a burning stake has gone out.
+     * the fire of a burning stake has gone out, opens the doors of an iron maiden and waits until they stand.
      *
      * @param level  level of the prison
      * @param prison block entity of the prison
@@ -188,6 +194,11 @@ public final class PrisonAutopilot {
             long moved = prison instanceof GallowsBlockEntity gallows ? gallows.getStoolMovedAt() : Long.MIN_VALUE;
 
             return moved == Long.MIN_VALUE || level.getGameTime() - moved >= GallowsBlockEntity.SET_TICKS;
+        }
+
+        if (state.getBlock() instanceof IronMaidenBlock) {
+            Prisons.setOpen(level, prison, captor, true);
+            return !prison.isMoving();
         }
 
         return !state.getValue(BurningStakeBlock.LIT);
