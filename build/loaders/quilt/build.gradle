@@ -263,6 +263,8 @@ loom {
 		configureEach {
 			// Java 25 warns about native and Unsafe calls of the libraries of the game, which nothing here can change
 			vmArgs "--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow"
+			// Every branch loads the test mods of its own Minecraft version: run/mods_1.21.1, run/mods_1.20.1
+			vmArg "-Dloader.modsDir=mods_${loader.minecraft_version}"
 		}
 		quiltClient {
 			client()
