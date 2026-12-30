@@ -3,6 +3,10 @@
 One section per version of the mod (`## <mod_version>`); it becomes the changelog of that version on Modrinth and
 CurseForge.
 
+## 1.2.1
+
+- Less work per frame when several weapons or devices with moving ropes are in view.
+
 ## 1.2.0
 
 - Hints on the screen for the keys of Obsidia mods.
