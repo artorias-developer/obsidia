@@ -6,6 +6,7 @@ import dev.artorias.obsidia.torture.entity.BurningStakeSeatEntity;
 import dev.artorias.obsidia.torture.entity.CageSeatEntity;
 import dev.artorias.obsidia.torture.entity.GallowsSeatEntity;
 import dev.artorias.obsidia.torture.entity.GuillotineSeatEntity;
+import dev.artorias.obsidia.torture.entity.IronMaidenSeatEntity;
 import dev.artorias.obsidia.torture.entity.PillorySeatEntity;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -18,14 +19,14 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Flinch of a prisoner held by a cage, a pillory, a guillotine, a gallows or a burning stake when it is hurt: added over its pose for as
+ * Flinch of a prisoner held by a cage, a pillory, a guillotine, a gallows, a burning stake or an iron maiden when it is hurt: added over its pose for as
  * long as vanilla shows the hurt (red flash, {@link LivingEntity#hurtTime}), a jerk at the hit: the head first, thrown away from where the hit came from (the source
  * position vanilla sends every client with the hurt: sideways by the side of the hit, back from a hit in front,
  * forwards from one behind; to the side of the kicking leg when the hurt has no position) and easing back, the near arm and the legs a moment later, the
  * far arm later and weaker, the limbs rising fast, recoiling past the rest and settling by the end of the hurt. Each device moves the parts its prisoner can move: in the pillory the head jerks up and a leg kicks
  * back, on the guillotine a leg kicks up off the bench and the arms twitch, on the stool of the gallows the arms jerk up
  * and a leg kicks back (a hanged body only struggles, {@link GallowsPose}), at the burning stake the head jerks up and a leg kicks back like on the stool, the
- * arms tied in the rope stay (moving them threw the rope around them back), but not at the hits of the fire (it writhes, {@link BurningStakePose}), in the cage the head ducks and the arms come up to cover it. Derived from vanilla's synced hurt alone, nothing more is
+ * arms tied in the rope stay (moving them threw the rope around them back), but not at the hits of the fire (it writhes, {@link BurningStakePose}), in the iron maiden the same with a smaller nod, the arms under the straps, in the cage the head ducks and the arms come up to cover it. Derived from vanilla's synced hurt alone, nothing more is
  * stored or sent; the kicking leg comes from the entity id, so every client shows the same. An entity that is not hurt
  * costs a field read.
  */
@@ -34,6 +35,7 @@ public final class HurtPose {
     private static final Flinch GUILLOTINE = new Flinch(-10.0F, 14.0F, 15.0F, 0.0F, 30.0F, 10.0F, 0.0F);
     private static final Flinch GALLOWS = new Flinch(-10.0F, 12.0F, -25.0F, 12.0F, 20.0F, -6.0F, -12.0F);
     private static final Flinch BURNING_STAKE = new Flinch(-10.0F, 12.0F, 0.0F, 0.0F, 20.0F, -6.0F, 0.0F);
+    private static final Flinch IRON_MAIDEN = new Flinch(-4.0F, 10.0F, 0.0F, 0.0F, 20.0F, -6.0F, 0.0F);
     private static final Flinch CAGE = new Flinch(18.0F, 12.0F, -60.0F, -15.0F, 12.0F, -6.0F, -20.0F);
     private static final float RISE = 0.12F;
     private static final float BOUNCES = 1.5F;
@@ -193,6 +195,9 @@ public final class HurtPose {
 
         if (vehicle instanceof BurningStakeSeatEntity)
             return BURNING_STAKE;
+
+        if (vehicle instanceof IronMaidenSeatEntity)
+            return IRON_MAIDEN;
 
         return vehicle instanceof CageSeatEntity ? CAGE : null;
     }

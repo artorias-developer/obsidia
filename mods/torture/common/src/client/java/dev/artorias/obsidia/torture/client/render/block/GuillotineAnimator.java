@@ -47,6 +47,7 @@ public class GuillotineAnimator extends AzBlockAnimator<GuillotineBlockEntity> {
     private final AzAnimationSequence closeSequence = HeldAnimations.holdLastFrame(CLOSE_ANIMATION);
     private final AzAnimationSequence raiseSequence = HeldAnimations.holdLastFrame(RAISE_ANIMATION);
     private final AzAnimationSequence dropSequence = HeldAnimations.holdLastFrame(DROP_ANIMATION);
+    private final StrapsBone straps = new StrapsBone();
     @Nullable
     private AzAnimationController<GuillotineBlockEntity> board;
     @Nullable
@@ -86,6 +87,15 @@ public class GuillotineAnimator extends AzBlockAnimator<GuillotineBlockEntity> {
     @Override
     public @NotNull ResourceLocation getAnimationLocation(GuillotineBlockEntity guillotine) {
         return ANIMATIONS;
+    }
+
+    /**
+     * Returns the straps of this guillotine.
+     *
+     * @return the holder of their bone
+     */
+    StrapsBone getStraps() {
+        return this.straps;
     }
 
     /**

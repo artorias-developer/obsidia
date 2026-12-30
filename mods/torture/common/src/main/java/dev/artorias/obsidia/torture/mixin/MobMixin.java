@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.artorias.obsidia.torture.capture.Cages;
+import dev.artorias.obsidia.torture.capture.IronMaidens;
 import dev.artorias.obsidia.torture.capture.Sacks;
 import dev.artorias.obsidia.torture.capture.Shackles;
 import dev.artorias.obsidia.torture.registry.ModItems;
@@ -42,15 +43,15 @@ public abstract class MobMixin {
     }
 
     /**
-     * Daylight does not set a mob in a cage on fire. The cage is looked for only in the rare ticks vanilla would light
+     * Daylight does not set a mob in a cage or an iron maiden on fire. They are looked for only in the rare ticks vanilla would light
      * the mob, so other mobs cost nothing.
      *
      * @param burns whether vanilla lights the mob in this tick
-     * @return {@code false} for a mob in a cage, otherwise vanilla's answer
+     * @return {@code false} for a mob in either, otherwise vanilla's answer
      */
     @ModifyReturnValue(method = "isSunBurnTick", at = @At("RETURN"))
     private boolean obsidia$keepCagedFromBurning(boolean burns) {
-        return burns && !Cages.isInCage((Mob) (Object) this);
+        return burns && !Cages.isInCage((Mob) (Object) this) && !IronMaidens.isHeld((Mob) (Object) this);
     }
 
     /**

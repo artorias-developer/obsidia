@@ -38,6 +38,10 @@ public final class TortureConfig implements ModConfig {
      * Burning stake settings.
      */
     public BurningStakeConfig burningStake = new BurningStakeConfig();
+    /**
+     * Iron maiden settings.
+     */
+    public IronMaidenConfig ironMaiden = new IronMaidenConfig();
 
     /**
      * Whip settings.
@@ -82,6 +86,9 @@ public final class TortureConfig implements ModConfig {
         if (this.burningStake == null)
             this.burningStake = new BurningStakeConfig();
 
+        if (this.ironMaiden == null)
+            this.ironMaiden = new IronMaidenConfig();
+
         if (this.whip == null)
             this.whip = new WhipConfig();
 
@@ -91,6 +98,7 @@ public final class TortureConfig implements ModConfig {
         this.guillotine.validate();
         this.gallows.validate();
         this.burningStake.validate();
+        this.ironMaiden.validate();
         this.whip.validate();
     }
 }

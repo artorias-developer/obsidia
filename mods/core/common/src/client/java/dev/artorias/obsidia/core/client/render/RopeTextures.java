@@ -14,6 +14,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Keeps the density of the texture of moving ropes in an AzureLib model: only texture coordinates of the corners of
@@ -33,21 +35,18 @@ public final class RopeTextures {
     private static final int NO_ROPE = 0;
     private static final int SCALED_ROPE = 1;
     private static final int RUNNING_ROPE = 2;
-    private static final AzBone[] NO_BONES = new AzBone[0];
+    private static final RopeBones NO_BONES = new RopeBones(new AzBone[0], new boolean[0], new AzBone[0], new AzBone[0], new RunningRope[0]);
     private static final int QUAD_CORNERS = 4;
     private static final float ROPE_END_TOLERANCE = 1.0E-5F;
 
     private final List<ScaledRope> scaledRopes;
     private final List<RunningRope> runningRopes;
+    private final Map<AzBakedModel, RopeBones> bonesByModel = new WeakHashMap<>();
     private final Vector3f corner = new Vector3f();
     private final Vector3f ropeDrumPivot = new Vector3f();
     @Nullable
     private AzBakedModel ropesModel;
-    private AzBone[] scaledRopeBones = NO_BONES;
-    private boolean[] scaledRopesHeldAtPivot = new boolean[0];
-    private AzBone[] runningRopeBones = NO_BONES;
-    private AzBone[] runningRopeDrums = NO_BONES;
-    private RunningRope[] runningRopeTuning = new RunningRope[0];
+    private RopeBones ropes = NO_BONES;
     private int ropeMode = NO_ROPE;
     private int ropeAxis;
     private float ropeFactor;
@@ -111,16 +110,39 @@ public final class RopeTextures {
     }
 
     /**
-     * Starts a pass over a model: no rope is active, and the rope bones are found again when the baked model differs
-     * from the last one.
+     * Ropes found in one baked model.
+     *
+     * @param scaled      bones of the scaled ropes
+     * @param heldAtPivot whether the texture of each of them is held at the pivot
+     * @param running     bones of the running ropes
+     * @param drums       drum of each of them
+     * @param tuning      tuning of each of them
+     */
+    private record RopeBones(AzBone[] scaled, boolean[] heldAtPivot, AzBone[] running, AzBone[] drums, RunningRope[] tuning) {
+    }
+
+    /**
+     * Starts a pass over a model: no rope is active, and the ropes of the model are taken. AzureLib draws every animated
+     * object from its own copy of the baked model, so the ropes are kept per copy, found when it is first drawn and
+     * forgotten with it.
      *
      * @param model baked model drawn in the pass
      */
     public void begin(AzBakedModel model) {
         this.ropeMode = NO_ROPE;
 
-        if (model != this.ropesModel)
-            findRopeBones(model);
+        if (model == this.ropesModel)
+            return;
+
+        RopeBones found = this.bonesByModel.get(model);
+
+        if (found == null) {
+            found = findRopeBones(model);
+            this.bonesByModel.put(model, found);
+        }
+
+        this.ropesModel = model;
+        this.ropes = found;
     }
 
     /**
@@ -128,22 +150,23 @@ public final class RopeTextures {
      * model does not have are left out.
      *
      * @param model baked model
+     * @return the ropes of the model
      */
-    private void findRopeBones(AzBakedModel model) {
-        this.ropesModel = model;
+    private RopeBones findRopeBones(AzBakedModel model) {
         List<ScaledRope> scaled = this.scaledRopes.stream().filter(rope -> model.getBoneOrNull(rope.bone()) != null).toList();
-        this.scaledRopeBones = scaled.stream().map(rope -> model.getBoneOrNull(rope.bone())).toArray(AzBone[]::new);
-        this.scaledRopesHeldAtPivot = new boolean[scaled.size()];
+        boolean[] heldAtPivot = new boolean[scaled.size()];
 
-        for (int i = 0; i < scaled.size(); i++) {
-            this.scaledRopesHeldAtPivot[i] = scaled.get(i).heldAtPivot();
+        for (int i = 0; i < heldAtPivot.length; i++) {
+            heldAtPivot[i] = scaled.get(i).heldAtPivot();
         }
 
-        List<RunningRope> found = this.runningRopes.stream()
+        List<RunningRope> running = this.runningRopes.stream()
                 .filter(rope -> model.getBoneOrNull(rope.bone()) != null && model.getBoneOrNull(rope.drum()) != null).toList();
-        this.runningRopeTuning = found.toArray(RunningRope[]::new);
-        this.runningRopeBones = found.stream().map(rope -> model.getBoneOrNull(rope.bone())).toArray(AzBone[]::new);
-        this.runningRopeDrums = found.stream().map(rope -> model.getBoneOrNull(rope.drum())).toArray(AzBone[]::new);
+
+        return new RopeBones(scaled.stream().map(rope -> model.getBoneOrNull(rope.bone())).toArray(AzBone[]::new), heldAtPivot,
+                running.stream().map(rope -> model.getBoneOrNull(rope.bone())).toArray(AzBone[]::new),
+                running.stream().map(rope -> model.getBoneOrNull(rope.drum())).toArray(AzBone[]::new),
+                running.toArray(RunningRope[]::new));
     }
 
     /**
@@ -153,18 +176,20 @@ public final class RopeTextures {
      * @param bone bone whose cubes are drawn next
      */
     public void prepareBone(AzBone bone) {
+        RopeBones found = this.ropes;
+
         this.ropeMode = NO_ROPE;
 
-        for (int i = 0; i < this.scaledRopeBones.length; i++) {
-            if (this.scaledRopeBones[i] == bone) {
-                prepareScaledRope(bone, this.scaledRopesHeldAtPivot[i]);
+        for (int i = 0; i < found.scaled().length; i++) {
+            if (found.scaled()[i] == bone) {
+                prepareScaledRope(bone, found.heldAtPivot()[i]);
                 return;
             }
         }
 
-        for (int i = 0; i < this.runningRopeBones.length; i++) {
-            if (this.runningRopeBones[i] == bone) {
-                prepareRunningRope(this.runningRopeTuning[i], this.runningRopeDrums[i]);
+        for (int i = 0; i < found.running().length; i++) {
+            if (found.running()[i] == bone) {
+                prepareRunningRope(found.tuning()[i], found.drums()[i]);
                 return;
             }
         }

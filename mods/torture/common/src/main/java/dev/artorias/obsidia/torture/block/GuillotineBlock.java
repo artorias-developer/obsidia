@@ -429,7 +429,7 @@ public class GuillotineBlock extends HorizontalDirectionalBlock implements Entit
 
         InteractionResult result = Prisons.toggle(level, pos, player);
 
-        if (!level.isClientSide && result.consumesAction() && !state.getValue(OPEN))
+        if (!level.isClientSide && !state.getValue(OPEN) && Prisons.isOpen(level, pos))
             Prisons.release(level, main);
 
         return result;

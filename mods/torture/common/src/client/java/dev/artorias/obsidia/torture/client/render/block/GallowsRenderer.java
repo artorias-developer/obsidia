@@ -153,9 +153,7 @@ public class GallowsRenderer extends AzBlockEntityRenderer<GallowsBlockEntity> {
             if (this.rightPost != null)
                 this.rightPost.setHidden(!GallowsBlock.hasRightPost(state));
 
-            GallowsSeatEntity seat = gallows.getSeat();
-
-            this.hanged = !state.getValue(GallowsBlock.OPEN) && seat != null && !seat.isRemoved() && seat.isVehicle() ? seat : null;
+            this.hanged = !state.getValue(GallowsBlock.OPEN) && gallows.isOccupied() && gallows.getSeat() instanceof GallowsSeatEntity seat ? seat : null;
 
             if (this.noose != null) {
                 gallows.getSwing(context.partialTick(), this.hanged != null && this.hanged.getFirstPassenger() instanceof LivingEntity prisoner ? prisoner : null, this.swing);

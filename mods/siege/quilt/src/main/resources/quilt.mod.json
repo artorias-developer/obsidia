@@ -6,7 +6,7 @@
     "version": "${version}",
     "metadata": {
       "name": "Obsidia Siege",
-      "description": "Adds siege weapons for attacking and defending castles.",
+      "description": "Adds medieval siege weapons for attacking and defending castles.",
       "contributors": {
         "artorias-developer": "Owner"
       },

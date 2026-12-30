@@ -2,10 +2,12 @@ package dev.artorias.obsidia.torture.client.render.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.artorias.obsidia.core.api.Easing;
+import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.entity.BurningStakeSeatEntity;
 import dev.artorias.obsidia.torture.entity.CageSeatEntity;
 import dev.artorias.obsidia.torture.entity.GallowsSeatEntity;
 import dev.artorias.obsidia.torture.entity.GuillotineSeatEntity;
+import dev.artorias.obsidia.torture.entity.IronMaidenSeatEntity;
 import dev.artorias.obsidia.torture.entity.PillorySeatEntity;
 import dev.artorias.obsidia.torture.entity.PrisonSeatEntity;
 import net.minecraft.client.model.EntityModel;
@@ -169,6 +171,8 @@ public final class EscapePose {
         else if (seat instanceof GallowsSeatEntity)
             openNoose(parts, share, wind, jerk, rattle, side);
         else if (seat instanceof BurningStakeSeatEntity)
+            strainRope(parts, wind, jerk, rattle, side);
+        else if (seat instanceof IronMaidenSeatEntity && isBetweenDoors(seat.getPrison()))
             strainRope(parts, wind, jerk, rattle, side);
     }
 
@@ -342,8 +346,9 @@ public final class EscapePose {
     }
 
     /**
-     * Burning stake: a knee is drawn up, then the body throws itself forwards against the rope, one shoulder first, the
-     * other foot stamping. The hips stay at the post, the turns of the rope follow the body and the arms.
+     * Burning stake, iron maiden: a knee is drawn up, then the body throws itself forwards against the rope, one shoulder first, the
+     * other foot stamping. The hips stay at the post, the turns of the rope follow the body and the arms. The same against
+     * the straps of an iron maiden; behind its closed doors nobody sees it and it would reach through them, so it stands still.
      *
      * @param parts  the parts of the model
      * @param wind   how far it gathers itself
@@ -536,5 +541,15 @@ public final class EscapePose {
     private static void slideBack(@Nullable ModelPart arm, float pixels) {
         if (arm != null)
             arm.z += pixels;
+    }
+
+    /**
+     * Tells whether the doors of an iron maiden are not shut, so its prisoner can be seen throwing itself about.
+     *
+     * @param maiden block entity of the iron maiden, or {@code null}
+     * @return {@code true} while they are open or move
+     */
+    private static boolean isBetweenDoors(@Nullable PrisonBlockEntity maiden) {
+        return maiden != null && (maiden.isOpen() || maiden.isMoving());
     }
 }

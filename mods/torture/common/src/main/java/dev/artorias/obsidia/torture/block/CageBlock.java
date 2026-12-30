@@ -411,9 +411,10 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
      *
      * @param level  level of the cage
      * @param prison block entity of the cage
+     * @param player unused
      */
     @Override
-    public void onClosed(ServerLevel level, PrisonBlockEntity prison) {
+    public void onClosed(ServerLevel level, PrisonBlockEntity prison, @Nullable Player player) {
         Cages.onClosed(level, prison);
     }
 
