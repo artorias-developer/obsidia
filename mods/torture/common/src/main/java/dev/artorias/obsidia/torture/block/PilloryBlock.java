@@ -354,7 +354,7 @@ public class PilloryBlock extends HorizontalDirectionalBlock implements EntityBl
 
         InteractionResult result = Prisons.toggle(level, pos, player);
 
-        if (!level.isClientSide && result.consumesAction() && !state.getValue(OPEN))
+        if (!level.isClientSide && !state.getValue(OPEN) && Prisons.isOpen(level, pos))
             Prisons.release(level, getMainPos(pos, state));
 
         return result;

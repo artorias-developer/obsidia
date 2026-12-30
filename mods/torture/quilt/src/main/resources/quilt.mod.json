@@ -6,7 +6,7 @@
     "version": "${version}",
     "metadata": {
       "name": "Obsidia Torture",
-      "description": "Adds medieval torture devices for holding and punishing prisoners.",
+      "description": "Adds medieval torture devices for capturing, holding and punishing prisoners.",
       "contributors": {
         "artorias-developer": "Owner"
       },

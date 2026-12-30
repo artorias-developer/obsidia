@@ -20,11 +20,9 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -58,7 +56,6 @@ public final class Guillotines {
 
     private static final double BASKET_AHEAD = 4.0 / ModelUnits.PIXELS_PER_BLOCK;
     private static final double BASKET_HEIGHT = 2.0 / ModelUnits.PIXELS_PER_BLOCK;
-    private static @Nullable Vec3 dropTarget;
     private static final Map<EntityType<?>, Item> HEADS = Map.of(
             EntityType.ZOMBIE, Items.ZOMBIE_HEAD,
             EntityType.SKELETON, Items.SKELETON_SKULL,
@@ -210,6 +207,20 @@ public final class Guillotines {
     }
 
     /**
+     * Strikes the prisoner at once if the blade falls and has not hit yet. The tick scheduled for the hit finds nobody then.
+     *
+     * @param level level of the guillotine
+     * @param main  position of its main part
+     */
+    public static void strikeNow(ServerLevel level, BlockPos main) {
+        BlockState state = level.getBlockState(main);
+
+        if (state.getBlock() instanceof GuillotineBlock && state.getValue(GuillotineBlock.BLADE) == GuillotineBlade.DOWN
+                && level.getBlockTicks().hasScheduledTick(main, state.getBlock()))
+            onBladeTick(level, main, state);
+    }
+
+    /**
      * Returns the point a head and the drops of an executed prisoner fall to: in the middle of the basket, just above its
      * bottom.
      *
@@ -217,57 +228,12 @@ public final class Guillotines {
      * @param front side the front of the guillotine faces
      * @return the point in the level
      */
-    private static Vec3 getBasket(BlockPos main, Direction front) {
+    public static Vec3 getBasket(BlockPos main, Direction front) {
         return Vec3.atBottomCenterOf(main).add(Vec3.atLowerCornerOf(front.getNormal()).scale(BASKET_AHEAD)).add(0.0, BASKET_HEIGHT, 0.0);
     }
 
     /**
-     * Runs vanilla's death drops of a prisoner held by a guillotine so they lie in the basket with its head
-     * ({@link #getBasket}), without the random throw of vanilla: its items, equipment, inventory, experience and
-     * shackles would otherwise fly out of its body, which lies in the frame.
-     * While they run, every item and experience orb added to the level is put there before it is sent to clients
-     * ({@link #placeDrop}), so they see it only where it lies. Others drop where they are; the check is one field read
-     * and a type check per death.
-     *
-     * @param prisoner the dying entity
-     * @param drop     vanilla's drops
-     */
-    public static void dropIntoBasket(LivingEntity prisoner, Runnable drop) {
-        if (!(prisoner.getVehicle() instanceof GuillotineSeatEntity seat)) {
-            drop.run();
-            return;
-        }
-
-        dropTarget = getBasket(seat.blockPosition(), seat.getDirection());
-
-        try {
-            drop.run();
-        } finally {
-            dropTarget = null;
-        }
-    }
-
-    /**
-     * Puts an item or experience orb added to the level during the drops of {@link #dropIntoBasket} into the basket, at
-     * rest. Called by the torture mixin at the head of {@code ServerLevel.addFreshEntity}; outside those
-     * drops it costs one field read.
-     *
-     * @param entity the entity being added
-     */
-    public static void placeDrop(Entity entity) {
-        Vec3 target = dropTarget;
-
-        if (target != null && (entity instanceof ItemEntity || entity instanceof ExperienceOrb)) {
-            entity.setPos(target);
-            entity.setDeltaMovement(Vec3.ZERO);
-        }
-    }
-
-    /**
-     * Kills a prisoner with the blade and drops its head into the basket. Whoever pulled the lever gets the kill, like
-     * a player hitting it: its loot, its experience and the death message name them. The blade also kills a mob made
-     * invulnerable (the flag of commands, also set on the prisoners of the test command); a mob that survives, saved by a
-     * totem, keeps the flag. Creative players survive.
+     * Kills a prisoner with the blade ({@link Prisons#execute}) and drops its head into the basket.
      *
      * @param level       level of the guillotine
      * @param prisoner    the prisoner
@@ -275,24 +241,7 @@ public final class Guillotines {
      * @param basket      where the head falls
      */
     private static void behead(ServerLevel level, LivingEntity prisoner, @Nullable Player executioner, Vec3 basket) {
-        if (executioner != null)
-            prisoner.setLastHurtByPlayer(executioner);
-
-        DamageSource source = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE));
-
-        boolean invulnerable = prisoner.isInvulnerable() && !(prisoner instanceof Player);
-
-        if (invulnerable)
-            prisoner.setInvulnerable(false);
-
-        boolean hurt = prisoner.hurt(source, Float.MAX_VALUE);
-
-        if (!prisoner.isDeadOrDying()) {
-            prisoner.setInvulnerable(invulnerable || prisoner.isInvulnerable());
-            return;
-        }
-
-        if (!hurt)
+        if (!Prisons.execute(level, prisoner, executioner, DAMAGE))
             return;
 
         ItemStack head = getHead(level, prisoner);

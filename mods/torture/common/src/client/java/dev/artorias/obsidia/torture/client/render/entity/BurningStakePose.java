@@ -76,17 +76,7 @@ public final class BurningStakePose {
         if (parts == null)
             return;
 
-        ModelPart head = parts.head();
-        float headX = head == null ? 0.0F : head.xRot;
-        float headY = head == null ? 0.0F : head.yRot;
-
-        parts.resetPose();
-
-        if (head != null) {
-            head.xRot = headX;
-            head.yRot = headY;
-        }
-
+        parts.stand();
         turn(parts.rightArm(), ARM_BACK, 0.0F, -ARM_IN);
         turn(parts.leftArm(), ARM_BACK, 0.0F, ARM_IN);
 

@@ -1,7 +1,6 @@
 package dev.artorias.obsidia.torture.block.entity;
 
 import dev.artorias.obsidia.torture.block.BurningStakeBlock;
-import dev.artorias.obsidia.torture.entity.BurningStakeSeatEntity;
 import dev.artorias.obsidia.torture.registry.ModBlockEntities;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -50,7 +49,6 @@ public class BurningStakeBlockEntity extends PrisonBlockEntity {
     private int growTicks;
     private boolean burning;
     private @Nullable UUID lighter;
-    private @Nullable BurningStakeSeatEntity seat;
 
     /**
      * Creates the block entity of a burning stake.
@@ -209,26 +207,6 @@ public class BurningStakeBlockEntity extends PrisonBlockEntity {
      */
     public @Nullable UUID getLighter() {
         return this.lighter;
-    }
-
-    /**
-     * Tells on a client whether a prisoner is tied to the stake now, as its seat last reported. Client only.
-     *
-     * @return {@code true} while the seat it last saw still carries somebody
-     */
-    public boolean isOccupied() {
-        BurningStakeSeatEntity tied = this.seat;
-
-        return tied != null && !tied.isRemoved() && tied.isVehicle();
-    }
-
-    /**
-     * Notes on a client the seat whose prisoner is tied here, so the renderer knows it without searching.
-     *
-     * @param seat the seat
-     */
-    public void setSeat(BurningStakeSeatEntity seat) {
-        this.seat = seat;
     }
 
     /**

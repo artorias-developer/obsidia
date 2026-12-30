@@ -4,11 +4,13 @@ import dev.artorias.obsidia.core.api.ModelUnits;
 import dev.artorias.obsidia.torture.block.GuillotineBlade;
 import dev.artorias.obsidia.torture.block.entity.GuillotineBlockEntity;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
+import dev.artorias.obsidia.torture.capture.Guillotines;
 import dev.artorias.obsidia.torture.config.PrisonBreakConfig;
 import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -23,8 +25,17 @@ import net.minecraft.world.phys.Vec3;
  * from the neck ({@link #getNeck}).
  */
 public class GuillotineSeatEntity extends PrisonSeatEntity {
-    private static final double NECK_HEIGHT = 11.0 / ModelUnits.PIXELS_PER_BLOCK;
-    private static final double NECK_BEHIND = 1.5 / ModelUnits.PIXELS_PER_BLOCK;
+    /**
+     * How far behind the middle of the main part the neck lies, in pixels.
+     */
+    public static final float NECK_BEHIND_PIXELS = 1.5F;
+    /**
+     * Height of the neck over the bottom of the main part, in pixels.
+     */
+    public static final float NECK_HEIGHT_PIXELS = 11.0F;
+
+    private static final double NECK_HEIGHT = NECK_HEIGHT_PIXELS / ModelUnits.PIXELS_PER_BLOCK;
+    private static final double NECK_BEHIND = NECK_BEHIND_PIXELS / ModelUnits.PIXELS_PER_BLOCK;
     private static final double HEAD_AHEAD = 2.5 / ModelUnits.PIXELS_PER_BLOCK;
     private static final double BENCH_TOP = 9.25 / ModelUnits.PIXELS_PER_BLOCK;
 
@@ -70,6 +81,16 @@ public class GuillotineSeatEntity extends PrisonSeatEntity {
     }
 
     /**
+     * Lets a falling blade strike at once ({@link Guillotines#strikeNow}).
+     *
+     * @param level level of the seat
+     */
+    @Override
+    public void finishExecution(ServerLevel level) {
+        Guillotines.strikeNow(level, blockPosition());
+    }
+
+    /**
      * Places the prisoner so that its eyes are in the middle of the head in front of the boards.
      *
      * @param passenger the prisoner
@@ -86,7 +107,8 @@ public class GuillotineSeatEntity extends PrisonSeatEntity {
      * the entity is wide around the eyes. So the body can be hit and clicked where it lies, and nothing reaches into the
      * floor. Both sides do it each tick after placing it; any other move of the prisoner gives it vanilla's box until
      * then, and getting off gives it back for good. The seat takes the same box, so others stand on the body
-     * ({@link #canBeCollidedWith}). Only the prisoner of a guillotine pays for it.
+     * ({@link #canBeCollidedWith}). On a client it also tells the guillotine whose seat this is ({@link #report}), so its renderer hides the
+     * straps lying on the empty bench. Only the prisoner of a guillotine pays for it.
      *
      * @param passenger    the prisoner
      * @param moveFunction moves the prisoner
@@ -106,6 +128,7 @@ public class GuillotineSeatEntity extends PrisonSeatEntity {
 
         passenger.setBoundingBox(box);
         setBoundingBox(box);
+        report();
     }
 
     /**
@@ -137,6 +160,16 @@ public class GuillotineSeatEntity extends PrisonSeatEntity {
         }
 
         return bench.add(0.0, BENCH_TOP, 0.0);
+    }
+
+    /**
+     * Returns where the drops of a prisoner lie: in the basket, with its head ({@link Guillotines#getBasket}).
+     *
+     * @return the point in the level
+     */
+    @Override
+    public Vec3 getDropPoint() {
+        return Guillotines.getBasket(blockPosition(), getDirection());
     }
 
     /**

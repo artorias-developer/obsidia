@@ -1,0 +1,37 @@
+{
+  "type": "obsidia_core:crafting_shaped_counted",
+  "category": "misc",
+  "key": {
+    "B": {
+      "ingredient": {
+        "item": "minecraft:iron_block"
+      }
+    },
+    "D": {
+      "count": 2,
+      "ingredient": {
+        "item": "minecraft:iron_door"
+      }
+    },
+    "I": {
+      "ingredient": {
+        "item": "minecraft:iron_ingot"
+      }
+    },
+    "N": {
+      "count": 6,
+      "ingredient": {
+        "item": "minecraft:iron_nugget"
+      }
+    }
+  },
+  "pattern": [
+    " B ",
+    "NDN",
+    "III"
+  ],
+  "result": {
+    "item": "obsidia_torture:iron_maiden"
+  },
+  "show_notification": true
+}
