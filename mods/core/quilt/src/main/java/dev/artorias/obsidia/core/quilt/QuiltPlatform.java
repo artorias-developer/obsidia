@@ -3,13 +3,16 @@ package dev.artorias.obsidia.core.quilt;
 import com.mojang.serialization.Codec;
 import dev.artorias.obsidia.core.api.ObsidiaPayload;
 import dev.artorias.obsidia.core.api.PayloadType;
+import dev.artorias.obsidia.core.api.PlayerReach;
 import dev.artorias.obsidia.core.api.EntityAttachment;
 import dev.artorias.obsidia.core.platform.ObsidiaPlatform;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
@@ -23,14 +26,17 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 import org.quiltmc.loader.api.QuiltLoader;
 
@@ -149,6 +155,41 @@ public final class QuiltPlatform implements ObsidiaPlatform {
     @Override
     public <T> EntityAttachment<T> entityAttachment(ResourceLocation id, Codec<T> codec) {
         return new FabricEntityAttachment<>(AttachmentRegistry.createPersistent(id, codec));
+    }
+
+    /**
+     * Adds nothing: on Quilt only ender dragons have parts.
+     *
+     * @param level  level of the search
+     * @param except entity the search ignores, or null
+     * @param area   area of the search
+     * @param filter condition every found entity has to meet
+     * @param found  list the parts are added to
+     */
+    @Override
+    public void addEntityParts(Level level, @Nullable Entity except, AABB area, Predicate<? super Entity> filter, List<Entity> found) {
+    }
+
+    /**
+     * Returns the vanilla reach to blocks, as there is no attribute for it.
+     *
+     * @param player the player
+     * @return the reach in blocks, without what creative mode adds
+     */
+    @Override
+    public double getBlockReach(Player player) {
+        return PlayerReach.BLOCK;
+    }
+
+    /**
+     * Returns the vanilla reach to entities, as there is no attribute for it.
+     *
+     * @param player the player
+     * @return the reach in blocks, without what creative mode adds
+     */
+    @Override
+    public double getEntityReach(Player player) {
+        return PlayerReach.ENTITY;
     }
 
     /**

@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.core.model;
 
+import dev.artorias.obsidia.core.platform.ObsidiaPlatform;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.AbortableIterationConsumer;
@@ -202,7 +203,8 @@ public final class ShapedEntities {
      * ender dragon added with it), shaped entities by their hitboxes in the area grown by the largest reach, so
      * hitboxes reaching out of the entity's own box are found too and an own box touching the area while no hitbox
      * does is left out. Sections vanilla would visit are walked through all their entities, the others only through
-     * their shaped ones (the section's class index). Each section is looked up directly by its position.
+     * their shaped ones (the section's class index). Each section is looked up directly by its position. Parts of large mobs
+     * only the loader knows come from {@link ObsidiaPlatform#addEntityParts}.
      *
      * @param level  level of the search
      * @param except entity the search ignores, or null
@@ -248,6 +250,7 @@ public final class ShapedEntities {
             }
         }
 
+        ObsidiaPlatform.INSTANCE.addEntityParts(level, except, area, filter, candidates.found);
         return candidates.found;
     }
 

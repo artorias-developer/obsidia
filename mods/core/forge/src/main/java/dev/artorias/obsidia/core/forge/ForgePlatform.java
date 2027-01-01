@@ -8,10 +8,13 @@ import dev.artorias.obsidia.core.platform.ObsidiaPlatform;
 import io.netty.buffer.Unpooled;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.particles.ParticleOptions;
@@ -20,15 +23,22 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.common.ForgeMod;
+import net.minecraftforge.entity.PartEntity;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.loading.FMLPaths;
@@ -37,6 +47,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.event.EventNetworkChannel;
 import net.minecraftforge.registries.ForgeRegistry;
 import net.minecraftforge.registries.RegistryManager;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Forge implementation of {@link ObsidiaPlatform}. Every payload has a network channel of its own, named by the payload, so it looks the same
@@ -170,6 +181,50 @@ public final class ForgePlatform implements ObsidiaPlatform {
     @Override
     public <T> EntityAttachment<T> entityAttachment(ResourceLocation id, Codec<T> codec) {
         return ForgeEntityAttachment.create(id, codec);
+    }
+
+    /**
+     * Adds the parts Forge keeps for the whole level, like its own entity search; without large mobs it costs a field read.
+     *
+     * @param level  level of the search
+     * @param except entity the search ignores, or null
+     * @param area   area of the search
+     * @param filter condition every found entity has to meet
+     * @param found  list the parts are added to
+     */
+    @Override
+    public void addEntityParts(Level level, @Nullable Entity except, AABB area, Predicate<? super Entity> filter, List<Entity> found) {
+        Collection<PartEntity<?>> parts = level.getPartEntities();
+
+        if (parts.isEmpty())
+            return;
+
+        for (PartEntity<?> part : parts) {
+            if (part != except && !(part instanceof EnderDragonPart) && part.getBoundingBox().intersects(area) && filter.test(part))
+                found.add(part);
+        }
+    }
+
+    /**
+     * Returns the value of the Forge attribute for the reach to blocks.
+     *
+     * @param player the player
+     * @return the reach in blocks, without what creative mode adds
+     */
+    @Override
+    public double getBlockReach(Player player) {
+        return player.getAttributeValue(ForgeMod.BLOCK_REACH.get());
+    }
+
+    /**
+     * Returns the value of the Forge attribute for the reach to entities.
+     *
+     * @param player the player
+     * @return the reach in blocks, without what creative mode adds
+     */
+    @Override
+    public double getEntityReach(Player player) {
+        return player.getAttributeValue(ForgeMod.ENTITY_REACH.get());
     }
 
     /**
