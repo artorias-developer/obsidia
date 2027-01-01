@@ -49,7 +49,7 @@ public record ModRegistrar(String namespace) {
      * @return the same value, now registered
      */
     public <V, T extends V> T register(Registry<V> registry, String path, T value) {
-        return Registry.register(registry, id(path), value);
+        return ObsidiaPlatform.INSTANCE.register(registry, id(path), value);
     }
 
     /**

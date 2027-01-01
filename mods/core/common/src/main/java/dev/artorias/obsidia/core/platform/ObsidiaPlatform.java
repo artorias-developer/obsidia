@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.resources.ResourceLocation;
@@ -54,6 +55,20 @@ public interface ObsidiaPlatform {
      * @return the file, or empty if the mod is not loaded or has no such file
      */
     Optional<Path> findModFile(String modId, String path);
+
+    /**
+     * Registers an entry in a registry. Vanilla's registration is enough unless the loader keeps registries of its own.
+     *
+     * @param registry the registry
+     * @param id       id of the entry
+     * @param value    the entry
+     * @param <V>      type of the entries of the registry
+     * @param <T>      type of the entry
+     * @return the entry
+     */
+    default <V, T extends V> T register(Registry<V> registry, ResourceLocation id, T value) {
+        return Registry.register(registry, id, value);
+    }
 
     /**
      * Creates a builder of a creative tab placed after the vanilla tabs.

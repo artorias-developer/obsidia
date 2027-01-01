@@ -70,6 +70,18 @@ public final class Leading {
     }
 
     /**
+     * Checks whether an entity is a prisoner led by the entity it rides.
+     *
+     * @param entity the entity
+     * @return {@code true} while a captor leads it
+     */
+    public static boolean isLed(Entity entity) {
+        Entity vehicle = entity.getVehicle();
+
+        return vehicle != null && isLedBy(entity, vehicle);
+    }
+
+    /**
      * Returns the prisoner a player leads.
      *
      * @param captor the player

@@ -391,7 +391,7 @@ public class CageBlock extends HorizontalDirectionalBlock implements EntityBlock
     @SuppressWarnings("deprecation")
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (state.getValue(OPEN))
-            Prisons.release(level, pos);
+            Cages.letOut(level, pos);
     }
 
     /**

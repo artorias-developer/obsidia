@@ -45,7 +45,9 @@ jobs:
       - name: Set up JDK
         uses: actions/setup-java@v5
         with:
-          java-version: '25'
+          java-version: |
+            21
+            25
           distribution: 'microsoft'
       - name: Build every Minecraft version
         run: |

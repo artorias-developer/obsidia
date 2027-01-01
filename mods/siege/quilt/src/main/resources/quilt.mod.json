@@ -62,7 +62,8 @@
   },
   "mixin": [
     "obsidia_siege.mixins.json",
-    "obsidia_siege.client.mixins.json"
+    "obsidia_siege.client.mixins.json",
+    "obsidia_siege.quilt.client.mixins.json"
   ],
   "minecraft": {
     "environment": "*"

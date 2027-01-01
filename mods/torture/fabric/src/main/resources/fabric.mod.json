@@ -34,8 +34,13 @@
   },
   "mixins": [
     "obsidia_torture.mixins.json",
+    "obsidia_torture.fabric.mixins.json",
     {
       "config": "obsidia_torture.client.mixins.json",
+      "environment": "client"
+    },
+    {
+      "config": "obsidia_torture.fabric.client.mixins.json",
       "environment": "client"
     }
   ],

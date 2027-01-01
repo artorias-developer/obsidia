@@ -16,16 +16,8 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(DamageSources.class)
 public interface DamageSourcesAccessor {
     /**
-     * Creates a damage source of a damage type without an attacker.
-     *
-     * @param type key of the damage type
-     * @return the damage source
-     */
-    @Invoker("source")
-    DamageSource obsidia$source(ResourceKey<DamageType> type);
-
-    /**
-     * Creates a damage source of a damage type with the entity that dealt the damage and the entity responsible for it.
+     * Creates a damage source of a damage type with the entity that dealt the damage and the entity responsible for it,
+     * both {@code null} for damage without an attacker.
      *
      * @param type    key of the damage type
      * @param direct  entity that dealt the damage, such as a projectile

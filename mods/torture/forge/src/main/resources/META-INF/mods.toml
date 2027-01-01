@@ -1,0 +1,48 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "AGPL-3.0"
+issueTrackerURL = "https://github.com/artorias-developer/obsidia/issues"
+
+[[mods]]
+modId = "obsidia_torture"
+version = "${version}"
+displayName = "Obsidia Torture"
+displayURL = "https://github.com/artorias-developer/obsidia"
+logoFile = "assets/obsidia_torture/icon.png"
+authors = "artorias-developer"
+description = "Adds medieval torture devices for capturing, holding and punishing prisoners."
+
+[[dependencies.obsidia_torture]]
+modId = "forge"
+mandatory = true
+versionRange = "[47.3.10,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.obsidia_torture]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20.1,1.20.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.obsidia_torture]]
+modId = "azurelib"
+mandatory = true
+versionRange = "[3.2.11,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.obsidia_torture]]
+modId = "obsidia_core"
+mandatory = true
+versionRange = "[${core_version},)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.obsidia_torture]]
+modId = "jade"
+mandatory = false
+versionRange = "[0,)"
+ordering = "NONE"
+side = "CLIENT"

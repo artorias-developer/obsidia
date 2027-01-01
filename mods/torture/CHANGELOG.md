@@ -3,6 +3,11 @@
 One section per version of the mod (`## <mod_version>`); it becomes the changelog of that version on Modrinth and
 CurseForge.
 
+## 1.2.0
+
+- NeoForge support on Minecraft 1.21.1, and Forge support on Minecraft 1.20.1.
+- Mobs in a cage no longer stop turning around and walk out after it is opened.
+
 ## 1.1.0
 
 - Iron maiden: an iron figure with a lock and two doors full of spikes. It straps the prisoner in between the open doors and kills when they are closed.
