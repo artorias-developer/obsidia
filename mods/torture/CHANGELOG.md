@@ -10,6 +10,7 @@ CurseForge.
 - Players who come to a guillotine while its blade moves see and hear it like everyone else.
 - A search ends when the searching player is shackled or locked up.
 - The burning stake can no longer be lit or put out with items in adventure mode.
+- Mobs with a sack over the head do not attack, even without shackles.
 
 ## 1.1.0
 

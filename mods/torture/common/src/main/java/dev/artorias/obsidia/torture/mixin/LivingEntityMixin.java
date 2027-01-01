@@ -28,10 +28,10 @@ public abstract class LivingEntityMixin {
     }
 
     /**
-     * Answers that a shackled mob can attack nothing. Only an attack vanilla would allow costs the check.
+     * Answers that a shackled mob, one in a prison block or one with a sack over its head can attack nothing. Only an attack vanilla would allow costs the check.
      *
      * @param canAttack vanilla's answer
-     * @return {@code false} for a shackled mob, otherwise vanilla's answer
+     * @return {@code false} for such a mob, otherwise vanilla's answer
      */
     @ModifyReturnValue(method = "canAttack(Lnet/minecraft/world/entity/LivingEntity;)Z", at = @At("RETURN"))
     private boolean obsidia$disarmShackled(boolean canAttack) {

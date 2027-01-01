@@ -12,6 +12,7 @@ import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
+import net.minecraft.network.Connection;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -157,6 +158,14 @@ public interface ObsidiaPlatform {
      */
     <T extends CustomPacketPayload> void registerClientbound(CustomPacketPayload.Type<T> type,
                                                              StreamCodec<? super RegistryFriendlyByteBuf, T> codec);
+
+    /**
+     * Prepares the connection of a test player, which has no client, so that the mods may send it payloads like any other player.
+     * Called before the player joins.
+     *
+     * @param connection the connection, with its channel open
+     */
+    void prepareTestConnection(Connection connection);
 
     /**
      * Sends a server-to-client play payload to one player.

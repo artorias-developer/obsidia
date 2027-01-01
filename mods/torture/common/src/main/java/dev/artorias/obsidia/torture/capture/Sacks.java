@@ -190,7 +190,8 @@ public final class Sacks {
     }
 
     /**
-     * Puts a sack into the head slot; a mob always drops it on death and no longer despawns, so it is not lost.
+     * Puts a sack into the head slot; a mob always drops it on death and no longer despawns, so it is not lost, and it loses its
+     * target, as it sees nobody.
      *
      * @param target the wearer
      * @param sack   one sack
@@ -201,6 +202,7 @@ public final class Sacks {
         if (target instanceof Mob mob) {
             mob.setGuaranteedDrop(EquipmentSlot.HEAD);
             mob.setPersistenceRequired();
+            mob.setTarget(null);
         }
     }
 

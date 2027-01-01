@@ -20,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
+import net.minecraft.network.Connection;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -46,6 +47,7 @@ import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.entity.PartEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.jetbrains.annotations.Nullable;
@@ -266,14 +268,27 @@ public final class NeoforgePlatform implements ObsidiaPlatform {
     }
 
     /**
-     * Sends the payload with NeoForge.
+     * Marks every payload as taken by the connection, as NeoForge does for the players of its game tests. Without it NeoForge throws when a
+     * mod sends one to the joining player.
+     *
+     * @param connection the connection, with its channel open
+     */
+    @Override
+    public void prepareTestConnection(Connection connection) {
+        NetworkRegistry.configureMockConnection(connection);
+    }
+
+    /**
+     * Sends the payload with NeoForge. A client that does not take the payload gets nothing, as on the other loaders; NeoForge would
+     * throw an exception.
      *
      * @param player  the player
      * @param payload the payload
      */
     @Override
     public void sendToPlayer(ServerPlayer player, CustomPacketPayload payload) {
-        PacketDistributor.sendToPlayer(player, payload);
+        if (player.connection.hasChannel(payload))
+            PacketDistributor.sendToPlayer(player, payload);
     }
 
     /**
