@@ -1,0 +1,19 @@
+{
+  "type": "obsidia_furniture:crafting_shaped_cloth",
+  "category": "misc",
+  "color": "cyan",
+  "group": "tablecloth_plain",
+  "key": {
+    "W": {
+      "item": "minecraft:cyan_wool"
+    }
+  },
+  "pattern": [
+    "WW",
+    "WW"
+  ],
+  "result": {
+    "item": "obsidia_furniture:tablecloth_plain"
+  },
+  "show_notification": true
+}

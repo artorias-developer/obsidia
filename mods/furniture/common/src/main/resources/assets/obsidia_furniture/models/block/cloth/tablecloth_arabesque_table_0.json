@@ -1,0 +1,8 @@
+{
+  "parent": "obsidia_furniture:block/cloth/tablecloth_form_table_0",
+  "textures": {
+    "particle": "obsidia_furniture:block/cloth/tablecloth_arabesque_table",
+    "cloth": "obsidia_furniture:block/cloth/tablecloth_arabesque_table",
+    "pattern": "obsidia_furniture:block/cloth/tablecloth_arabesque_table_thread"
+  }
+}

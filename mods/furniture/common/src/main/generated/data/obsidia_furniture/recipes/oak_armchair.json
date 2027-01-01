@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "obsidia_core:wooden_beam"
+    },
+    "P": {
+      "item": "minecraft:oak_planks"
+    }
+  },
+  "pattern": [
+    "P  ",
+    "PPP",
+    "B B"
+  ],
+  "result": {
+    "item": "obsidia_furniture:oak_armchair"
+  },
+  "show_notification": true
+}

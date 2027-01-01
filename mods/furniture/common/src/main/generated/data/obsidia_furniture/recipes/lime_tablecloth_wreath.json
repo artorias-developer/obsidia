@@ -1,0 +1,22 @@
+{
+  "type": "obsidia_furniture:crafting_shaped_cloth",
+  "category": "misc",
+  "color": "lime",
+  "group": "tablecloth_wreath",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "W": {
+      "item": "minecraft:lime_wool"
+    }
+  },
+  "pattern": [
+    "WSW",
+    "WSW"
+  ],
+  "result": {
+    "item": "obsidia_furniture:tablecloth_wreath"
+  },
+  "show_notification": true
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "obsidia_furniture:block/cloth/runner_form_table_1_joined",
+  "textures": {
+    "particle": "obsidia_furniture:block/cloth/runner_border_table_joined",
+    "cloth": "obsidia_furniture:block/cloth/runner_border_table_joined",
+    "pattern": "obsidia_furniture:block/cloth/runner_border_table_joined_thread"
+  }
+}

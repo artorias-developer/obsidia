@@ -1,0 +1,23 @@
+{
+  "type": "obsidia_furniture:crafting_shaped_cloth",
+  "category": "misc",
+  "color": "yellow",
+  "group": "tablecloth_arabesque",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "W": {
+      "item": "minecraft:yellow_wool"
+    }
+  },
+  "pattern": [
+    " W ",
+    "WSW",
+    " W "
+  ],
+  "result": {
+    "item": "obsidia_furniture:tablecloth_arabesque"
+  },
+  "show_notification": true
+}
