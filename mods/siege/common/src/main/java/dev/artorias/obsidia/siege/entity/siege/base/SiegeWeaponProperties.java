@@ -430,7 +430,9 @@ public record SiegeWeaponProperties(
          */
         public SiegeWeaponProperties build() {
             return new SiegeWeaponProperties(this.name, this.ammoTag, this.reloadTicks, this.fireTicks, this.launchTicks, this.minPitch, this.maxPitch,
-                    this.yawSpeed, this.pitchSpeed, this.lobAngle, this.rollSpeed, this.wheelRadius, this.recoilDistance, this.recoilTicks, this.seatDistance, this.seatHeight, this.seatRight, this.cameraOffset, this.cameraFollowsPitch, this.yawPivotBack, this.pitchPivotHeight,
+                    this.yawSpeed, this.pitchSpeed, this.lobAngle, this.rollSpeed, this.wheelRadius,
+                    this.recoilDistance, this.recoilTicks, this.seatDistance, this.seatHeight, this.seatRight, this.cameraOffset,
+                    this.cameraFollowsPitch, this.yawPivotBack, this.pitchPivotHeight,
                     this.pitchPivotBack, this.ammoSlotForward, this.ammoSlotUp, this.maxHealth, this.ammoSeat, this.breakHardness,
                     this.yawBone, this.pitchBone, this.armed);
         }
