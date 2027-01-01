@@ -20,6 +20,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -51,6 +52,7 @@ public class ObsidiaTortureForge {
             if (event.phase == TickEvent.Phase.END)
                 WhipStrikes.tick(event.getServer());
         });
+        ForgeInit.listen(MinecraftForge.EVENT_BUS, ServerStoppedEvent.class, event -> WhipStrikes.clear());
         ForgeInit.listen(MinecraftForge.EVENT_BUS, PlayerEvent.PlayerLoggedInEvent.class, event -> Prisons.onJoin((ServerPlayer) event.getEntity()));
 
         if (ObsidiaPlatform.INSTANCE.isDevelopmentEnvironment()) {

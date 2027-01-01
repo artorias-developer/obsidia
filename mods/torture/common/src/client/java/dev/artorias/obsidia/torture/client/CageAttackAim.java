@@ -58,7 +58,7 @@ public final class CageAttackAim {
         if (!(state.getBlock() instanceof CageBlock))
             return aimed;
 
-        double reach = player.isCreative() ? PlayerReach.CREATIVE : PlayerReach.ENTITY;
+        double reach = PlayerReach.getEntityReach(player);
         Vec3 eye = player.getEyePosition();
         Vec3 end = eye.add(player.getViewVector(1.0F).scale(reach));
         AABB inside = Cages.getInside(Cages.getLowerPos(block.getBlockPos(), state));

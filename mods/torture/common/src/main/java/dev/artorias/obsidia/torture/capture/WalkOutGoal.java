@@ -19,7 +19,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * outside, was caught or has not made it in {@value #MAX_TICKS} ticks, so other mobs cost nothing. Not saved.
  */
 final class WalkOutGoal extends Goal {
-    private static final int PRIORITY = -1;
     private static final int MAX_TICKS = 100;
     private static final int MAX_DROP = 3;
     private static final double WALK_SPEED = 0.18;
@@ -63,7 +62,7 @@ final class WalkOutGoal extends Goal {
         AABB ahead = walker.getBoundingBox().move(front.getStepX(), 0.0, front.getStepZ());
 
         if (!touchesBlocks(walker, ahead) && touchesBlocks(walker, ahead.expandTowards(0.0, -MAX_DROP, 0.0)))
-            ((MobAccessor) walker).obsidia$getGoalSelector().addGoal(PRIORITY, new WalkOutGoal(walker, cage, front));
+            LeavingGoals.give(walker, new WalkOutGoal(walker, cage, front));
     }
 
     /**
