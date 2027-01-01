@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import dev.artorias.obsidia.core.ObsidiaCore;
+import dev.artorias.obsidia.core.api.ModOrder;
 import dev.artorias.obsidia.core.api.ObsidiaCreativeTab;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -31,7 +32,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * on the left side of the Obsidia tab. Vanilla tab icons can only be item stacks, and registering a fake item just
  * for the icon would leak it into commands and item list mods, so the icon is a GUI sprite drawn in place of the
  * item. The first sub-tab, with the core emblem, shows every item; each next one shows only the items of one
- * Obsidia mod, sorted by mod id whatever order the mods load in, with the {@code <mod id>:creative_tab} sprite as its
+ * Obsidia mod, in {@link ModOrder} whatever order the mods load in, with the {@code <mod id>:creative_tab} sprite as its
  * icon. The title of the tab is the name of the selected mod. The sub-tabs only filter the items the client already has, so the server is not involved.
  */
 @Mixin(CreativeModeInventoryScreen.class)
@@ -96,7 +97,7 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
     private static CreativeModeTab selectedTab;
 
     /**
-     * Mod ids of the sub-tabs in display order, the core first and the others sorted, rebuilt whenever the screen
+     * Mod ids of the sub-tabs in display order, the core first and the others in {@link ModOrder}, rebuilt whenever the screen
      * fills the Obsidia tab.
      */
     @Unique
@@ -325,7 +326,7 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
                 obsidia$namespaces.add(namespace);
         }
 
-        obsidia$namespaces.subList(1, obsidia$namespaces.size()).sort(null);
+        obsidia$namespaces.subList(1, obsidia$namespaces.size()).sort(ModOrder.COMPARATOR);
         obsidia$tooltips.clear();
         obsidia$icons.clear();
 
