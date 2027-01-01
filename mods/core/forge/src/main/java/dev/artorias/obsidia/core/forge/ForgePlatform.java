@@ -129,12 +129,7 @@ public final class ForgePlatform implements ObsidiaPlatform {
     @SuppressWarnings("deprecation")
     public <T extends ParticleOptions> ParticleType<T> particleType(boolean alwaysShow, Codec<T> codec,
                                                                     ParticleOptions.Deserializer<T> deserializer) {
-        return new ParticleType<>(alwaysShow, deserializer) {
-            @Override
-            public Codec<T> codec() {
-                return codec;
-            }
-        };
+        return new CodecParticleType<>(alwaysShow, codec, deserializer);
     }
 
     /**
@@ -239,5 +234,38 @@ public final class ForgePlatform implements ObsidiaPlatform {
 
         context.enqueueWork(() -> handler.accept(payload, context));
         context.setPacketHandled(true);
+    }
+
+    /**
+     * Particle type with a fixed codec. It is not an anonymous class: CI compiles against the binary Minecraft jar, where both parameters of
+     * the constructor of {@link ParticleType} have the same name, which the compiler refuses in an anonymous class.
+     *
+     * @param <T> options class
+     */
+    private static final class CodecParticleType<T extends ParticleOptions> extends ParticleType<T> {
+        private final Codec<T> codec;
+
+        /**
+         * Creates the particle type.
+         *
+         * @param alwaysShow   {@code true} to spawn the particles whatever the distance to the camera and the particle setting
+         * @param codec        codec of the options in saved data
+         * @param deserializer reader of the options from commands and packets
+         */
+        @SuppressWarnings("deprecation")
+        private CodecParticleType(boolean alwaysShow, Codec<T> codec, ParticleOptions.Deserializer<T> deserializer) {
+            super(alwaysShow, deserializer);
+            this.codec = codec;
+        }
+
+        /**
+         * Returns the codec given to the constructor.
+         *
+         * @return the codec of the options
+         */
+        @Override
+        public Codec<T> codec() {
+            return codec;
+        }
     }
 }
