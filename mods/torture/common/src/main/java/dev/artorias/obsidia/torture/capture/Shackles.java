@@ -580,14 +580,15 @@ public final class Shackles {
     }
 
     /**
-     * Tells whether a mob is shackled or in a prison block, the cage included, and so may not attack: it picks no target and drops the one it has. Called by
-     * the torture mixins on the server when a mob checks or sets a target; costs a look at the boots slot and two type checks.
+     * Tells whether a mob is shackled, in a prison block, the cage included, or sees nothing for a sack over its head, and so may not
+     * attack: it picks no target and drops the one it has. Called by the torture mixins on the server when a mob checks or sets a target;
+     * costs a look at the boots and the head slot and two type checks.
      *
      * @param mob the mob
      * @return {@code true} if it cannot attack
      */
     public static boolean isDisarmed(LivingEntity mob) {
-        return mob instanceof Mob && (isShackled(mob) || mob.getVehicle() instanceof PrisonSeatEntity);
+        return mob instanceof Mob && (isShackled(mob) || mob.getVehicle() instanceof PrisonSeatEntity || Sacks.isSacked(mob));
     }
 
     /**

@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Keeps a shackled mob without a target also when vanilla sets one directly, past the attack check (a called
+ * Keeps a shackled or sacked mob without a target also when vanilla sets one directly, past the attack check (a called
  * reinforcement, an angered neutral mob), so its ranged and melee goals have nobody to attack. Also keeps daylight from
  * burning a mob in a cage, and a mob from putting on a sack it finds or swapping the sack or the shackles it wears for a
  * found helmet or boots.
@@ -32,10 +32,10 @@ public abstract class MobMixin {
     }
 
     /**
-     * Replaces a new target of a shackled mob with none. Only setting a target costs the check.
+     * Replaces a new target of a mob that can attack nothing ({@link Shackles#isDisarmed}) with none. Only setting a target costs the check.
      *
      * @param target the new target
-     * @return {@code null} for a shackled mob, otherwise the target
+     * @return {@code null} for such a mob, otherwise the target
      */
     @ModifyVariable(method = "setTarget", at = @At("HEAD"), argsOnly = true)
     private @Nullable LivingEntity obsidia$keepShackledUnarmed(@Nullable LivingEntity target) {
