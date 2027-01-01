@@ -1,0 +1,7 @@
+{
+  "parent": "obsidia_furniture:item/cloth/runner_plain",
+  "textures": {
+    "particle": "obsidia_furniture:item/runner_plain",
+    "cloth": "obsidia_furniture:item/runner_plain"
+  }
+}

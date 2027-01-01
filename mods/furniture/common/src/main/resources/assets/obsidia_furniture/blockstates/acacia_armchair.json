@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "obsidia_furniture:block/acacia_armchair"
+    },
+    "facing=east": {
+      "model": "obsidia_furniture:block/acacia_armchair",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "obsidia_furniture:block/acacia_armchair",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "obsidia_furniture:block/acacia_armchair",
+      "y": 270
+    }
+  }
+}

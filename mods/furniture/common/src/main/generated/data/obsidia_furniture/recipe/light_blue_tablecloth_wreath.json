@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "tablecloth_wreath",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "W": {
+      "item": "minecraft:light_blue_wool"
+    }
+  },
+  "pattern": [
+    "WSW",
+    "WSW"
+  ],
+  "result": {
+    "components": {
+      "minecraft:base_color": "light_blue"
+    },
+    "count": 1,
+    "id": "obsidia_furniture:tablecloth_wreath"
+  }
+}

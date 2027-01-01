@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "runner_pomegranate",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "W": {
+      "item": "minecraft:green_wool"
+    }
+  },
+  "pattern": [
+    "WS",
+    "SW"
+  ],
+  "result": {
+    "components": {
+      "minecraft:base_color": "green"
+    },
+    "count": 1,
+    "id": "obsidia_furniture:runner_pomegranate"
+  }
+}

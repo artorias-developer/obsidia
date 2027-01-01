@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "tablecloth_arabesque",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "W": {
+      "item": "minecraft:gray_wool"
+    }
+  },
+  "pattern": [
+    " W ",
+    "WSW",
+    " W "
+  ],
+  "result": {
+    "components": {
+      "minecraft:base_color": "gray"
+    },
+    "count": 1,
+    "id": "obsidia_furniture:tablecloth_arabesque"
+  }
+}

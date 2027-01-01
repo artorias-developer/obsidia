@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "obsidia_furniture",
+  "version": "${version}",
+  "name": "Obsidia Furniture",
+  "description": "Adds medieval furniture and decorations for castles, taverns and houses.",
+  "authors": [
+    "artorias-developer"
+  ],
+  "contact": {
+    "homepage": "https://github.com/artorias-developer/obsidia",
+    "sources": "https://github.com/artorias-developer/obsidia",
+    "issues": "https://github.com/artorias-developer/obsidia/issues"
+  },
+  "license": "AGPL-3.0",
+  "icon": "assets/obsidia_furniture/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.artorias.obsidia.furniture.fabric.ObsidiaFurnitureFabric"
+    ],
+    "client": [
+      "dev.artorias.obsidia.furniture.fabric.client.ObsidiaFurnitureFabricClient"
+    ],
+    "fabric-datagen": [
+      "dev.artorias.obsidia.furniture.fabric.client.datagen.ObsidiaFurnitureDataGenerator"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.17.2",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "obsidia_core": ">=${core_version}"
+  },
+  "custom": {
+    "modmenu": {
+      "parent": "obsidia_core"
+    }
+  }
+}

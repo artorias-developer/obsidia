@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "runner_sun",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "W": {
+      "item": "minecraft:cyan_wool"
+    }
+  },
+  "pattern": [
+    "W",
+    "S",
+    "W"
+  ],
+  "result": {
+    "components": {
+      "minecraft:base_color": "cyan"
+    },
+    "count": 1,
+    "id": "obsidia_furniture:runner_sun"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "obsidia_core:wooden_beam"
+    },
+    "P": {
+      "item": "minecraft:mangrove_planks"
+    }
+  },
+  "pattern": [
+    "PPP",
+    "PPP",
+    "B B"
+  ],
+  "result": {
+    "count": 1,
+    "id": "obsidia_furniture:mangrove_feast_table"
+  }
+}

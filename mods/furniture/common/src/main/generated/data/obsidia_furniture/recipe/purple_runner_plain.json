@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "runner_plain",
+  "key": {
+    "W": {
+      "item": "minecraft:purple_wool"
+    }
+  },
+  "pattern": [
+    "W",
+    "W"
+  ],
+  "result": {
+    "components": {
+      "minecraft:base_color": "purple"
+    },
+    "count": 1,
+    "id": "obsidia_furniture:runner_plain"
+  }
+}

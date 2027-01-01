@@ -1,0 +1,8 @@
+{
+  "parent": "obsidia_furniture:item/cloth/runner_form",
+  "textures": {
+    "particle": "obsidia_furniture:item/runner_sun",
+    "cloth": "obsidia_furniture:item/runner_sun",
+    "pattern": "obsidia_furniture:item/runner_sun_thread"
+  }
+}

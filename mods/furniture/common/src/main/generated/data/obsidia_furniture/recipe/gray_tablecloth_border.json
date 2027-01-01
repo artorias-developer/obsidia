@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "tablecloth_border",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "W": {
+      "item": "minecraft:gray_wool"
+    }
+  },
+  "pattern": [
+    "SWS",
+    "W W",
+    "SWS"
+  ],
+  "result": {
+    "components": {
+      "minecraft:base_color": "gray"
+    },
+    "count": 1,
+    "id": "obsidia_furniture:tablecloth_border"
+  }
+}
