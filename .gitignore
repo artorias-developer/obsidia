@@ -27,6 +27,9 @@ bin/
 # fabric
 run/
 
+# neoforge (only on 1.21.1; its local output stays after switching branches)
+neoforge/
+
 # java
 hs_err_*.log
 replay_*.log
