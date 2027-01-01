@@ -8,6 +8,8 @@ GRADLE = cd build && JAVA_HOME=$(GRADLE_JAVA_HOME) ./gradlew
 	run-fabric-server r\:f\:s \
 	run-quilt-client r\:q\:c \
 	run-quilt-server r\:q\:s \
+	run-forge-client r\:fo\:c \
+	run-forge-server r\:fo\:s \
 	run-core-datagen r\:c\:d \
 	run-siege-datagen r\:s\:d \
 	run-torture-datagen r\:t\:d \
@@ -36,6 +38,14 @@ r\:q\:c: run-quilt-client
 run-quilt-server:
 	$(GRADLE) :loaders:quilt:runQuiltServer
 r\:q\:s: run-quilt-server
+
+run-forge-client:
+	$(GRADLE) :loaders:forge:runForgeClient
+r\:fo\:c: run-forge-client
+
+run-forge-server:
+	$(GRADLE) :loaders:forge:runForgeServer
+r\:fo\:s: run-forge-server
 
 run-core-datagen:
 	$(GRADLE) :mods:core:fabric:runDatagen

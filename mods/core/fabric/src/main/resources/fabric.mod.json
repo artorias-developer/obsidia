@@ -37,6 +37,10 @@
     {
       "config": "obsidia_core.client.mixins.json",
       "environment": "client"
+    },
+    {
+      "config": "obsidia_core.fabric.client.mixins.json",
+      "environment": "client"
     }
   ],
   "depends": {

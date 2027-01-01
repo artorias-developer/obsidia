@@ -282,7 +282,7 @@ public class ThrownPassengerEntity extends SiegeProjectileEntity {
         float lost = rider.getHealth() * (1.0F - SiegeConfig.get().catapult.landingHealthKept / FULL_HEALTH_PERCENT);
 
         if (lost > 0.0F)
-            rider.hurt(((DamageSourcesAccessor) damageSources()).obsidia$source(ModDamageTypes.CATAPULT_LANDING), lost + rider.getAbsorptionAmount());
+            rider.hurt(((DamageSourcesAccessor) damageSources()).obsidia$source(ModDamageTypes.CATAPULT_LANDING, null, null), lost + rider.getAbsorptionAmount());
     }
 
     /**

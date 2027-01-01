@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "dev.artorias.obsidia.core.forge.client.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "ClientEntityCallbacksMixin",
+    "KeyMappingMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

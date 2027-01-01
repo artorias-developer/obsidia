@@ -5,6 +5,7 @@ import dev.artorias.obsidia.torture.block.CageBlock;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.entity.CageSeatEntity;
+import dev.artorias.obsidia.torture.entity.PrisonSeatEntity;
 import dev.artorias.obsidia.torture.network.s2c.BreakHardness;
 import dev.artorias.obsidia.torture.registry.ModTags;
 import java.util.List;
@@ -12,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -95,6 +97,24 @@ public final class Cages {
      */
     public static boolean isInCage(Entity entity) {
         return entity.level().getBlockState(entity.blockPosition()).getBlock() instanceof CageBlock;
+    }
+
+    /**
+     * Lets the prisoner of an opened cage out on the server; a mob walks out of the door ({@link WalkOutGoal}).
+     *
+     * @param level level of the cage
+     * @param lower position of the lower part
+     */
+    public static void letOut(Level level, BlockPos lower) {
+        for (PrisonSeatEntity seat : Prisons.getSeats(level, lower)) {
+            Entity prisoner = seat.getFirstPassenger();
+
+            seat.ejectPassengers();
+            seat.discard();
+
+            if (prisoner instanceof Mob mob)
+                WalkOutGoal.start(mob, seat.position(), seat.getDirection());
+        }
     }
 
     /**

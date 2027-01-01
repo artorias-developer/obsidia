@@ -1,0 +1,291 @@
+// Forge: sets up the Forge part of every mod (mods/<name>/forge) and runs
+// the game on Forge with every mod (gradlew runForgeClient). Versions live in gradle.properties next to this file.
+
+import net.neoforged.nfrtgradle.CreateMinecraftArtifacts
+
+def loader = project
+def forgeProjects = rootProject.subprojects.findAll { it.parent?.parent?.path == ':mods' && it.name == 'forge' }
+
+// The common parts are set up before the Forge parts read them
+evaluationDependsOn(':loaders:common')
+
+// Sets up a project built with ModDevGradle: Mojang names, the client classes apart from the server ones and Java 17
+def setUpModDev = { Project target, String forgeVersion ->
+	configure(target) {
+		apply plugin: 'java-library'
+		apply plugin: 'net.neoforged.moddev.legacyforge'
+
+		sourceSets {
+			client {
+				compileClasspath += main.output
+				runtimeClasspath += main.output
+			}
+		}
+
+		configurations {
+			clientImplementation.extendsFrom implementation
+			clientCompileOnly.extendsFrom compileOnly
+			clientRuntimeOnly.extendsFrom runtimeOnly
+		}
+
+		legacyForge {
+			version = "${loader.minecraft_version}-${forgeVersion}"
+			addModdingDependenciesTo(sourceSets.client)
+		}
+
+		tasks.withType(JavaCompile).configureEach {
+			it.options.encoding = 'UTF-8'
+			it.options.release = 17
+			// Forge deprecates vanilla methods in favour of its own, which the common code cannot call; the builds of the other
+			// loaders list the deprecated calls of the common code
+			it.options.compilerArgs << '-Xlint:-deprecation' << '-Xlint:-removal' << '-XDsuppressNotes'
+		}
+
+		// The classes are for Java 17, which the game asks for; the compiler and the runs use Java 21, as on 1.21.1, so one
+		// installation is enough for both versions
+		java {
+			toolchain.languageVersion = JavaLanguageVersion.of(21)
+			sourceCompatibility = JavaVersion.VERSION_17
+			targetCompatibility = JavaVersion.VERSION_17
+		}
+
+		tasks.withType(CreateMinecraftArtifacts).configureEach {
+			toolsJavaExecutable = javaToolchains.launcherFor(java.toolchain).map { it.executablePath.asFile.absolutePath }
+		}
+	}
+}
+
+// Makes another mod (and its client classes) available to a part of this loader or to this project; the classes of its
+// common part are also compile-only, so the IDE resolves them
+def dependOnMod = { Project target, String path ->
+	def dependency = project(path)
+	def dependencyCommon = project(dependency.parent.path + ':common')
+
+	target.evaluationDependsOn(path)
+	target.evaluationDependsOn(dependencyCommon.path)
+	target.dependencies {
+		compileOnly dependency.sourceSets.main.output
+		clientCompileOnly dependency.sourceSets.client.output
+		compileOnly dependencyCommon.sourceSets.main.output
+		clientCompileOnly dependencyCommon.sourceSets.client.output
+	}
+}
+
+// Lists the names of the mixin configs of the given parts
+def findMixinConfigs = { List<Project> parts ->
+	parts.collectMany { part ->
+		['main', 'client'].collectMany { part.fileTree("src/${it}/resources") { include '*.mixins.json' }.files*.name }
+	}.sort()
+}
+
+setUpModDev(project, loader.forge_run_version)
+forgeProjects.each { setUpModDev(it, loader.forge_version) }
+
+configure([project] + forgeProjects) {
+	repositories {
+		maven {
+			name = "AzureLib"
+			url = "https://maven.azuredoom.com/mods"
+			content {
+				includeGroupAndSubgroups("mod.azure")
+			}
+		}
+		maven {
+			name = "TerraformersMC"
+			url = "https://maven.terraformersmc.com/releases/"
+			content {
+				includeGroup("dev.emi")
+			}
+		}
+		maven {
+			name = "Modrinth"
+			url = "https://api.modrinth.com/maven"
+			content {
+				includeGroup("maven.modrinth")
+			}
+		}
+		maven {
+			name = "BlameJared"
+			url = "https://maven.blamejared.com/"
+			content {
+				includeGroup("mezz.jei")
+				includeGroupAndSubgroups("net.mezzdev")
+			}
+		}
+	}
+
+	dependencies {
+		// AzureLib: animated entity/block/item models (Blockbench .geo.json + .animation.json)
+		modImplementation "mod.azure.azurelib:azurelib-neo-${loader.minecraft_version}:${loader.azurelib_version}"
+
+		// Optional integrations: Jade shows siege weapon health and locks, EMI and JEI show counted recipes
+		modCompileOnly "maven.modrinth:jade:${loader.jade_version}"
+		modCompileOnly "dev.emi:emi-forge:${loader.emi_version}:api"
+		modCompileOnly "mezz.jei:jei-${loader.minecraft_version}-common-api:${loader.jei_version}"
+	}
+}
+
+configure(forgeProjects) {
+	apply plugin: 'maven-publish'
+
+	// A mod's version is its own mod_version plus the Minecraft version of the branch: 1.2.0+1.21.1
+	version = "${project.parent.mod_version}+${loader.minecraft_version}"
+	// Parts of different mods share their names (common, fabric, quilt, forge), so each mod gets its own group to keep
+	// their project dependencies apart
+	group = "${loader.group}.${project.parent.name}"
+
+	def modId = project.parent.mod_id
+	def common = project(project.parent.path + ':common')
+
+	evaluationDependsOn(common.path)
+
+	// The IDE does not see sources added to the compile tasks, so the common classes are also on the compile classpath
+	dependencies {
+		compileOnly common.sourceSets.main.output
+		clientCompileOnly common.sourceSets.client.output
+
+		// Forge for 1.20.1 has no MixinExtras of its own, so the jar of the core, which every mod needs, carries it
+		compileOnly "io.github.llamalad7:mixinextras-common:${loader.mixinextras_version}"
+		runtimeOnly "io.github.llamalad7:mixinextras-forge:${loader.mixinextras_version}"
+		if (modId == 'obsidia_core') {
+			jarJar "io.github.llamalad7:mixinextras-forge:${loader.mixinextras_version}"
+		}
+		['annotationProcessor', 'clientAnnotationProcessor'].each { processor ->
+			add(processor, "io.github.llamalad7:mixinextras-common:${loader.mixinextras_version}")
+			add(processor, "org.spongepowered:mixin:${loader.mixin_version}:processor")
+		}
+	}
+
+	// Outside of the development environment the game has the SRG names; the refmaps translate the names the mixins use to them
+	def mixinConfigs = findMixinConfigs([common, project])
+	if (mixinConfigs) {
+		[main: 'processResources', client: 'processClientResources'].each { sources, task ->
+			def refmap = sources == 'main' ? "${modId}.refmap.json" : "${modId}.client.refmap.json"
+
+			mixin.add(sourceSets[sources], refmap)
+			tasks.named(task, ProcessResources) {
+				inputs.property "mixinProperties", "${refmap} 0.8.5"
+				filesMatching("*.mixins.json") {
+					filter { line -> line.replace('"required": true,', "\"required\": true, \"minVersion\": \"0.8.5\", \"refmap\": \"${refmap}\",") }
+				}
+			}
+		}
+		// Forge for 1.20.1 finds the mixin configs in the manifest, not in mods.toml
+		tasks.named("jar", Jar) {
+			manifest.attributes("MixinConfigs": mixinConfigs.join(','))
+			// ModDevGradle adds only the refmap of the main sources
+			dependsOn(tasks.named("compileClientJava"))
+			from(layout.buildDirectory.file("mixin/${modId}.client.refmap.json"))
+		}
+	}
+
+	tasks.named("compileJava", JavaCompile) { source(common.sourceSets.main.java) }
+	tasks.named("compileClientJava", JavaCompile) { source(common.sourceSets.client.java) }
+	// The cache of the data generator stays out of the jar
+	tasks.named("processResources", ProcessResources) { from(common.sourceSets.main.resources) { exclude '.cache/**' } }
+	tasks.named("processClientResources", ProcessResources) { from(common.sourceSets.client.resources) }
+
+	// The jar name carries the loader: obsidia_siege-forge-1.2.0+1.20.1.jar
+	base {
+		archivesName = "${modId}-forge"
+	}
+
+	// mods.toml gets the mod's version and the core version it depends on at least
+	processResources {
+		def version = project.version
+		def coreVersion = project(':mods:core').property('mod_version')
+		inputs.property "version", version
+		inputs.property "coreVersion", coreVersion
+
+		filesMatching("META-INF/mods.toml") {
+			expand "version": version, "core_version": coreVersion
+		}
+	}
+
+	java {
+		withSourcesJar()
+	}
+
+	tasks.named("sourcesJar", Jar) {
+		from(sourceSets.client.allSource)
+		from(common.sourceSets.main.allSource)
+		from(common.sourceSets.client.allSource)
+	}
+
+	jar {
+		inputs.property "modId", modId
+
+		from(sourceSets.client.output)
+		from(rootProject.file("../LICENSE")) {
+			rename { "${it}_${modId}" }
+		}
+	}
+
+	publishing {
+		publications {
+			create("mavenJava", MavenPublication) {
+				groupId = loader.group
+				artifactId = "${modId}-forge"
+				from components.java
+			}
+		}
+	}
+}
+
+// Every mod depends on the core and on no other mod
+forgeProjects.findAll { it.path != ':mods:core:forge' }.each { dependOnMod(it, ':mods:core:forge') }
+
+forgeProjects.each { evaluationDependsOn(it.path) }
+
+// Jade and the recipe viewer named by recipe_viewer (emi, jei or none) run with the game
+dependencies {
+	modRuntimeOnly "maven.modrinth:jade:${loader.jade_version}"
+	if (loader.recipe_viewer == 'emi') {
+		modRuntimeOnly "dev.emi:emi-forge:${loader.emi_version}"
+	} else if (loader.recipe_viewer == 'jei') {
+		modRuntimeOnly "mezz.jei:jei-${loader.minecraft_version}-forge:${loader.jei_version}"
+		modRuntimeOnly "net.mezzdev.config:mezz_config-${loader.minecraft_version}-forge:${loader.mezz_config_version}"
+	}
+}
+
+// The game runs in run/<Minecraft version> next to this file, apart from the runs of the other loaders, so every branch loads
+// the test mods of its own version (run/1.20.1/mods): FML reads no other folder. The runs are named forgeClient and
+// forgeServer so that gradlew runClient and runServer keep starting only the Fabric ones
+mixin {
+	findMixinConfigs(forgeProjects.collectMany { [project(it.parent.path + ':common'), it] }).each { config(it) }
+}
+
+legacyForge {
+	mods {
+		forgeProjects.each { part ->
+			register(part.parent.mod_id) {
+				sourceSet part.sourceSets.main
+				sourceSet part.sourceSets.client
+			}
+		}
+	}
+
+	runs {
+		configureEach {
+			gameDirectory = file("run/${loader.minecraft_version}")
+		}
+		forgeClient {
+			client()
+			programArguments.addAll "--username", "ArtoriasDev"
+			// Lets Java Flight Recorder attribute samples to inlined methods precisely
+			jvmArguments.addAll "-XX:+UnlockDiagnosticVMOptions", "-XX:+DebugNonSafepoints"
+		}
+		forgeServer {
+			server()
+			// A folder of its own: client-only test mods like Oculus stop the server
+			gameDirectory = file("run/${loader.minecraft_version}-server")
+			programArgument "--nogui"
+		}
+	}
+}
+
+// The console of the server reads commands from the terminal
+tasks.named("runForgeServer", JavaExec) { standardInput = System.in }
+
+// This project has no sources of its own, so it builds no jar
+['jar', 'reobfJar'].each { name -> tasks.named(name) { enabled = false } }

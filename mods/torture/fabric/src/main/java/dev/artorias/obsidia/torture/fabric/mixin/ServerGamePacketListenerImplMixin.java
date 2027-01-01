@@ -1,4 +1,4 @@
-package dev.artorias.obsidia.torture.mixin;
+package dev.artorias.obsidia.torture.fabric.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.artorias.obsidia.torture.item.WhipItem;

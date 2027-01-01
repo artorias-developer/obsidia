@@ -37,6 +37,10 @@
     {
       "config": "obsidia_siege.client.mixins.json",
       "environment": "client"
+    },
+    {
+      "config": "obsidia_siege.fabric.client.mixins.json",
+      "environment": "client"
     }
   ],
   "depends": {

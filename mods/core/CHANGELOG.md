@@ -3,8 +3,9 @@
 One section per version of the mod (`## <mod_version>`); it becomes the changelog of that version on Modrinth and
 CurseForge.
 
-## 1.2.2
+## 1.3.0
 
+- NeoForge support on Minecraft 1.21.1, and Forge support on Minecraft 1.20.1.
 - The mods in the creative tab, its sub-tabs and the controls menu always follow the same order.
 - Items with several colours take one slot in the creative tab: the colours change every second, a right click opens all of them.
 
