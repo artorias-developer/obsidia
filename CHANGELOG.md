@@ -5,7 +5,7 @@ One section per release (`## <version>`, the tag `v<version>`); it becomes the n
 ## 2.2.0
 
 - All mods: NeoForge support on Minecraft 1.21.1, and Forge support on Minecraft 1.20.1 (Forge 47.3.10 or newer).
-- Torture: mobs in a cage no longer stop turning around and walk out after it is opened.
+- Torture: mobs in a cage no longer stop turning around and walk out after it is opened, players who come to a guillotine while its blade moves see and hear it like everyone else, a search ends when the searching player is shackled or locked up, the burning stake can no longer be lit or put out with items in adventure mode, mobs with a sack over the head do not attack, even without shackles.
 - Core: the mods in the creative tab, its sub-tabs and the controls menu always follow the same order, items with several colours take one slot in the creative tab, where the colours change every second and a right click opens all of them.
 
 ## 2.1.0
