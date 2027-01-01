@@ -151,7 +151,8 @@ public class SearchMenu extends AbstractContainerMenu {
     }
 
     /**
-     * Keeps the menu open while the searched entity is alive, a captive and within the searcher's reach for entities
+     * Keeps the menu open while the searched entity is alive, in the same level, still searchable for the searcher
+     * ({@link Shackles#canSearch}: a captive, and the searcher's own hands are free) and within its reach for entities
      * plus a margin like vanilla's containers. Always true on the client, which never closes it itself.
      *
      * @param player the searcher
@@ -159,7 +160,7 @@ public class SearchMenu extends AbstractContainerMenu {
      */
     @Override
     public boolean stillValid(Player player) {
-        return this.entity == null || this.entity.isAlive() && Shackles.isCaptive(this.entity)
+        return this.entity == null || this.entity.isAlive() && player.level() == this.entity.level() && Shackles.canSearch(player, this.entity)
                 && player.canInteractWithEntity(this.entity, REACH_MARGIN);
     }
 

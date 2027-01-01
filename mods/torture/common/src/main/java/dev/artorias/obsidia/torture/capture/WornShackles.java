@@ -73,7 +73,8 @@ public final class WornShackles {
      * Puts bound shackles of the searcher on the searched prisoner: from the cursor or with a hotbar key on its boots slot,
      * or with a shift click on them in the searcher's inventory. The rules are those of a click on the prisoner; unbound ones
      * on the boots slot fail with a message, a shift click moves them like any item. The client
-     * does not know the prisoner, so it only leaves the click to the server.
+     * does not know the prisoner, so it only leaves the click to the server. A swap with a slot no key belongs to, which only
+     * a changed client sends, is left to vanilla.
      *
      * @param menu   the search
      * @param slot   the clicked slot
@@ -89,7 +90,7 @@ public final class WornShackles {
 
         if (boots && type == ClickType.PICKUP)
             stack = menu.getCarried();
-        else if (boots && type == ClickType.SWAP)
+        else if (boots && type == ClickType.SWAP && (Inventory.isHotbarSlot(button) || button == Inventory.SLOT_OFFHAND))
             stack = player.getInventory().getItem(button);
         else if (own && type == ClickType.QUICK_MOVE)
             stack = slot.getItem();

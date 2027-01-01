@@ -44,6 +44,7 @@ public final class HurtPose {
     private static final float LEG_DELAY = 0.1F;
     private static final float OTHER_SIDE = 0.6F;
     private static final float HEAD_PUSH = 12.0F;
+    private static final double MIN_DISTANCE = 1.0E-4;
 
     /**
      * Prevents instantiation; the class only holds static helpers.
@@ -134,7 +135,7 @@ public final class HurtPose {
             double dz = from.z - entity.getZ();
             double length = Math.sqrt(dx * dx + dz * dz);
 
-            if (length > 1.0E-4) {
+            if (length > MIN_DISTANCE) {
                 float yaw = entity.yBodyRot * Mth.DEG_TO_RAD;
                 float sin = Mth.sin(yaw);
                 float cos = Mth.cos(yaw);

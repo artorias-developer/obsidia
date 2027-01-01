@@ -21,6 +21,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
@@ -47,6 +48,7 @@ public class ObsidiaTortureNeoforge {
         NeoForge.EVENT_BUS.addListener(ObsidiaTortureNeoforge::onUseItem);
         ServerEntityLoads.register(Shackles::onLoad);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> WhipStrikes.tick(event.getServer()));
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> WhipStrikes.clear());
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> Prisons.onJoin((ServerPlayer) event.getEntity()));
 
         if (ObsidiaPlatform.INSTANCE.isDevelopmentEnvironment()) {

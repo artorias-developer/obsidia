@@ -6,9 +6,11 @@ import dev.artorias.obsidia.core.api.EntityAttachment;
 import dev.artorias.obsidia.core.platform.ObsidiaPlatform;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
@@ -30,10 +32,12 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 import org.quiltmc.loader.api.QuiltLoader;
 
@@ -157,6 +161,19 @@ public final class QuiltPlatform implements ObsidiaPlatform {
     @Override
     public <T> EntityAttachment<T> entityAttachment(ResourceLocation id, Codec<T> codec) {
         return new FabricEntityAttachment<>(AttachmentRegistry.createPersistent(id, codec));
+    }
+
+    /**
+     * Adds nothing: on Quilt only ender dragons have parts.
+     *
+     * @param level  level of the search
+     * @param except entity the search ignores, or null
+     * @param area   area of the search
+     * @param filter condition every found entity has to meet
+     * @param found  list the parts are added to
+     */
+    @Override
+    public void addEntityParts(Level level, @Nullable Entity except, AABB area, Predicate<? super Entity> filter, List<Entity> found) {
     }
 
     /**

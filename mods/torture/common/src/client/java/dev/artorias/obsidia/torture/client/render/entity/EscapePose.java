@@ -50,6 +50,85 @@ public final class EscapePose {
     private static final float CLUTCH_BACK = 1.5F;
     private static final float CLUTCH_LENGTH = 0.8F;
     private static final float MAX_HEAD_TURN = 60.0F;
+    private static final float SHAKE_LEAN_WIND = 3.0F;
+    private static final float SHAKE_LEAN_JERK = 6.0F;
+    private static final float SHAKE_LEAN_RATTLE = 3.0F;
+    private static final float KICK_LEAN_WIND = 2.0F;
+    private static final float KICK_LEAN_JERK = 6.0F;
+    private static final float BARS_BACK = 0.3F;
+    private static final float SHAKE_BACK_WIND = 1.2F;
+    private static final float SHAKE_BACK_JERK = 1.0F;
+    private static final float SHAKE_BACK_RATTLE = 1.2F;
+    private static final float KICK_BACK_WIND = 0.6F;
+    private static final float KICK_BACK_JERK = 1.0F;
+    private static final float STANCE_SIDE = 0.5F;
+    private static final float STANCE_RIGHT = 2.0F;
+    private static final float STANCE_LEFT = 1.5F;
+    private static final float KICK_RAISE = 35.0F;
+    private static final float KICK_LEG = 44.0F;
+    private static final float KICK_LEG_RATTLE = 8.0F;
+    private static final float BARS_HEAD = 3.0F;
+    private static final float BARS_HEAD_JERK = 7.0F;
+    private static final float PULL_WEAK_HAND = 0.25F;
+    private static final float PULL_HAND = 3.0F;
+    private static final float PULL_HAND_RATTLE = 0.8F;
+    private static final float PULL_BODY_WIND = 3.0F;
+    private static final float PULL_BODY_JERK = 10.0F;
+    private static final float PULL_BODY_RATTLE = 2.0F;
+    private static final float PULL_TWIST_WIND = 3.0F;
+    private static final float PULL_TWIST_JERK = 8.0F;
+    private static final float PULL_BACK = 1.6F;
+    private static final float PULL_BRACE_WIND = 0.5F;
+    private static final float PULL_BRACE_JERK = 1.7F;
+    private static final float PULL_ARM = 12.0F;
+    private static final float PULL_ARM_RATTLE = 3.0F;
+    private static final float PULL_HEAD_WIND = 6.0F;
+    private static final float PULL_HEAD_JERK = 6.0F;
+    private static final float PULL_CROSSED = 18.0F;
+    private static final float PULL_CROSSED_RATTLE = 6.0F;
+    private static final float PUSH_UP_WIND = 6.0F;
+    private static final float PUSH_UP_JERK = 20.0F;
+    private static final float PUSH_UP_RATTLE = 3.0F;
+    private static final float BENCH_KICK_UP_WIND = 3.0F;
+    private static final float BENCH_KICK_UP_JERK = 9.0F;
+    private static final float BENCH_ROLL = 6.0F;
+    private static final float BENCH_FLUTTER = 26.0F;
+    private static final float BENCH_LEG_WIND = 4.0F;
+    private static final float BENCH_LEG_JERK = 16.0F;
+    private static final float BENCH_LEG_OUT = 4.0F;
+    private static final float PUSH_ARM = 46.0F;
+    private static final float PUSH_ARM_JERK = 16.0F;
+    private static final float PUSH_ARM_RATTLE = 3.0F;
+    private static final float PUSH_ARM_OUT = 16.0F;
+    private static final float PUSH_HEAD_WIND = 4.0F;
+    private static final float PUSH_HEAD_JERK = 9.0F;
+    private static final float NOOSE_RATTLE = 0.3F;
+    private static final float NOOSE_WEAK_HAND = 0.8F;
+    private static final float NOOSE_CROSSED = 8.0F;
+    private static final float NOOSE_CROSSED_RATTLE = 2.0F;
+    private static final float NOOSE_HEAD = 8.0F;
+    private static final float NOOSE_HEAD_WIND = 2.0F;
+    private static final float NOOSE_HEAD_JERK = 5.0F;
+    private static final float CLUTCH_PULL_OUT = 0.3F;
+    private static final float CLUTCH_PULL_FRONT = 0.7F;
+    private static final float CLUTCH_PULL_DOWN = 0.2F;
+    private static final float STRAIN_LEAN = 9.0F;
+    private static final float STRAIN_LEAN_RATTLE = 2.0F;
+    private static final float STRAIN_TWIST_WIND = 4.0F;
+    private static final float STRAIN_TWIST_JERK = 11.0F;
+    private static final float STRAIN_FRONT = 0.9F;
+    private static final float STRAIN_ARM = 6.0F;
+    private static final float STRAIN_ARM_RATTLE = 3.0F;
+    private static final float STRAIN_ARM_OUT = 5.0F;
+    private static final float STRAIN_CROSSED = 9.0F;
+    private static final float STRAIN_CROSSED_RATTLE = 4.0F;
+    private static final float STRAIN_KNEE_WIND = 34.0F;
+    private static final float STRAIN_KNEE_JERK = 8.0F;
+    private static final float STRAIN_HEAD_WIND = 3.0F;
+    private static final float STRAIN_HEAD_JERK = 10.0F;
+    private static final float STAMP_LEG = 24.0F;
+    private static final float STAMP_HEAD_WIND = 5.0F;
+    private static final float STAMP_HEAD_JERK = 8.0F;
     private static final Quaternionf TURN = new Quaternionf();
     private static final Vector3f POINT = new Vector3f();
 
@@ -224,8 +303,10 @@ public final class EscapePose {
         ModelPart body = parts.body();
         ModelPart leg = parts.rightLeg();
         float hip = leg == null ? GROUND / 2.0F : leg.getInitialPose().y - body.getInitialPose().y;
-        float lean = (shake ? 3.0F * wind - 6.0F * jerk + 3.0F * rattle : -2.0F * wind - 6.0F * jerk) * Mth.DEG_TO_RAD;
-        float back = 0.3F * share + (shake ? -1.2F * wind + 1.0F * jerk - 1.2F * rattle : 0.6F * wind + 1.0F * jerk);
+        float lean = (shake ? SHAKE_LEAN_WIND * wind - SHAKE_LEAN_JERK * jerk + SHAKE_LEAN_RATTLE * rattle
+                : -KICK_LEAN_WIND * wind - KICK_LEAN_JERK * jerk) * Mth.DEG_TO_RAD;
+        float back = BARS_BACK * share + (shake ? -SHAKE_BACK_WIND * wind + SHAKE_BACK_JERK * jerk - SHAKE_BACK_RATTLE * rattle
+                : KICK_BACK_WIND * wind + KICK_BACK_JERK * jerk);
 
         body.xRot += lean;
         body.y += hip * (1.0F - Mth.cos(lean));
@@ -233,15 +314,15 @@ public final class EscapePose {
         attachAll(parts);
         grip(parts.rightArm(), -GRIP_SIDE, share);
         grip(parts.leftArm(), GRIP_SIDE, share);
-        plant(parts.rightLeg(), -0.5F * share, -2.0F * share, share);
-        plant(parts.leftLeg(), 0.5F * share, 1.5F * share, share);
+        plant(parts.rightLeg(), -STANCE_SIDE * share, -STANCE_RIGHT * share, share);
+        plant(parts.leftLeg(), STANCE_SIDE * share, STANCE_LEFT * share, share);
 
         if (!shake) {
-            turn(leg, 35.0F * wind, 0.0F, 0.0F);
-            reach(leg, jerk, -44.0F + 8.0F * rattle, 0.0F, 0.0F);
+            turn(leg, KICK_RAISE * wind, 0.0F, 0.0F);
+            reach(leg, jerk, -KICK_LEG + KICK_LEG_RATTLE * rattle, 0.0F, 0.0F);
         }
 
-        turn(parts.head(), 3.0F * share + 7.0F * jerk, 0.0F, 0.0F);
+        turn(parts.head(), BARS_HEAD * share + BARS_HEAD_JERK * jerk, 0.0F, 0.0F);
     }
 
     /**
@@ -256,22 +337,23 @@ public final class EscapePose {
      */
     private static void pullOut(PrisonerParts parts, float wind, float jerk, float rattle, float side) {
         ModelPart body = parts.body();
-        float right = side > 0.0F ? 1.0F : 0.25F;
-        float left = 1.25F - right;
-        float pull = 3.0F * jerk - 0.8F * rattle;
+        float right = side > 0.0F ? 1.0F : PULL_WEAK_HAND;
+        float left = 1.0F + PULL_WEAK_HAND - right;
+        float pull = PULL_HAND * jerk - PULL_HAND_RATTLE * rattle;
 
-        turn(body, -3.0F * wind - 10.0F * jerk + 2.0F * rattle, side * (3.0F * wind - 8.0F * jerk), 0.0F);
-        body.z += 1.6F * jerk;
-        brace(parts.rightLeg(), body, -0.5F * wind - 1.7F * jerk);
-        brace(parts.leftLeg(), body, 0.5F * wind + 1.7F * jerk);
+        turn(body, -PULL_BODY_WIND * wind - PULL_BODY_JERK * jerk + PULL_BODY_RATTLE * rattle,
+                side * (PULL_TWIST_WIND * wind - PULL_TWIST_JERK * jerk), 0.0F);
+        body.z += PULL_BACK * jerk;
+        brace(parts.rightLeg(), body, -PULL_BRACE_WIND * wind - PULL_BRACE_JERK * jerk);
+        brace(parts.leftLeg(), body, PULL_BRACE_WIND * wind + PULL_BRACE_JERK * jerk);
         slideBack(parts.rightArm(), pull * right - wind);
         slideBack(parts.leftArm(), pull * left - wind);
-        turn(parts.rightArm(), 0.0F, 0.0F, (12.0F * jerk + 3.0F * rattle) * right);
-        turn(parts.leftArm(), 0.0F, 0.0F, -(12.0F * jerk + 3.0F * rattle) * left);
-        turn(parts.head(), 6.0F * wind - 6.0F * jerk, 0.0F, 0.0F);
+        turn(parts.rightArm(), 0.0F, 0.0F, (PULL_ARM * jerk + PULL_ARM_RATTLE * rattle) * right);
+        turn(parts.leftArm(), 0.0F, 0.0F, -(PULL_ARM * jerk + PULL_ARM_RATTLE * rattle) * left);
+        turn(parts.head(), PULL_HEAD_WIND * wind - PULL_HEAD_JERK * jerk, 0.0F, 0.0F);
 
         if (parts.crossedArms() != null)
-            turn(parts.crossedArms(), -18.0F * jerk + 6.0F * rattle, 0.0F, 0.0F);
+            turn(parts.crossedArms(), -PULL_CROSSED * jerk + PULL_CROSSED_RATTLE * rattle, 0.0F, 0.0F);
     }
 
     /**
@@ -289,20 +371,24 @@ public final class EscapePose {
     private static void pushOff(PrisonerParts parts, float share, float wind, float jerk, float rattle, float side, float ticks) {
         ModelPart body = parts.body();
         boolean push = side > 0.0F;
-        float up = push ? 6.0F * wind + 20.0F * jerk + 3.0F * rattle : 3.0F * wind + 9.0F * jerk;
-        float roll = push ? 0.0F : 6.0F * jerk * Mth.sin((ticks % PrisonSeatEntity.HEAVE_TICKS - JERK_START) * Mth.TWO_PI / ROLL_TICKS);
-        float flutter = 26.0F * Mth.sin(ticks * Mth.TWO_PI / FLUTTER_TICKS);
+        float up = push ? PUSH_UP_WIND * wind + PUSH_UP_JERK * jerk + PUSH_UP_RATTLE * rattle
+                : BENCH_KICK_UP_WIND * wind + BENCH_KICK_UP_JERK * jerk;
+        float roll = push ? 0.0F
+                : BENCH_ROLL * jerk * Mth.sin((ticks % PrisonSeatEntity.HEAVE_TICKS - JERK_START) * Mth.TWO_PI / ROLL_TICKS);
+        float flutter = BENCH_FLUTTER * Mth.sin(ticks * Mth.TWO_PI / FLUTTER_TICKS);
 
         turn(body, up, roll, 0.0F);
         attach(parts.rightLeg(), body);
         attach(parts.leftLeg(), body);
         attach(parts.crossedArms(), body);
         turn(parts.crossedArms(), up, roll, 0.0F);
-        turn(parts.rightLeg(), push ? -up : -4.0F * wind + jerk * (16.0F - flutter), 0.0F, push ? 0.0F : 4.0F * jerk);
-        turn(parts.leftLeg(), push ? -up : -4.0F * wind + jerk * (16.0F + flutter), 0.0F, push ? 0.0F : -4.0F * jerk);
-        reach(parts.rightArm(), share, -46.0F - 16.0F * jerk - 3.0F * rattle, 0.0F, 16.0F);
-        reach(parts.leftArm(), share, -46.0F - 16.0F * jerk - 3.0F * rattle, 0.0F, -16.0F);
-        turn(parts.head(), 4.0F * wind - 9.0F * jerk, 0.0F, 0.0F);
+        turn(parts.rightLeg(), push ? -up : -BENCH_LEG_WIND * wind + jerk * (BENCH_LEG_JERK - flutter), 0.0F,
+                push ? 0.0F : BENCH_LEG_OUT * jerk);
+        turn(parts.leftLeg(), push ? -up : -BENCH_LEG_WIND * wind + jerk * (BENCH_LEG_JERK + flutter), 0.0F,
+                push ? 0.0F : -BENCH_LEG_OUT * jerk);
+        reach(parts.rightArm(), share, -PUSH_ARM - PUSH_ARM_JERK * jerk - PUSH_ARM_RATTLE * rattle, 0.0F, PUSH_ARM_OUT);
+        reach(parts.leftArm(), share, -PUSH_ARM - PUSH_ARM_JERK * jerk - PUSH_ARM_RATTLE * rattle, 0.0F, -PUSH_ARM_OUT);
+        turn(parts.head(), PUSH_HEAD_WIND * wind - PUSH_HEAD_JERK * jerk, 0.0F, 0.0F);
     }
 
     /**
@@ -317,12 +403,12 @@ public final class EscapePose {
      * @param side   1 for the right hand, -1 for the left one
      */
     private static void openNoose(PrisonerParts parts, float share, float wind, float jerk, float rattle, float side) {
-        float pull = NOOSE_PULL * jerk + 0.3F * rattle;
+        float pull = NOOSE_PULL * jerk + NOOSE_RATTLE * rattle;
 
-        clutch(parts.rightArm(), share, pull * (side > 0.0F ? 1.0F : 0.8F), -1.0F);
-        clutch(parts.leftArm(), share, pull * (side > 0.0F ? 0.8F : 1.0F), 1.0F);
-        turn(parts.crossedArms(), -8.0F * jerk - 2.0F * rattle, 0.0F, 0.0F);
-        turn(parts.head(), -8.0F * share + 2.0F * wind - 5.0F * jerk, 0.0F, 0.0F);
+        clutch(parts.rightArm(), share, pull * (side > 0.0F ? 1.0F : NOOSE_WEAK_HAND), -1.0F);
+        clutch(parts.leftArm(), share, pull * (side > 0.0F ? NOOSE_WEAK_HAND : 1.0F), 1.0F);
+        turn(parts.crossedArms(), -NOOSE_CROSSED * jerk - NOOSE_CROSSED_RATTLE * rattle, 0.0F, 0.0F);
+        turn(parts.head(), -NOOSE_HEAD * share + NOOSE_HEAD_WIND * wind - NOOSE_HEAD_JERK * jerk, 0.0F, 0.0F);
     }
 
     /**
@@ -338,11 +424,12 @@ public final class EscapePose {
         if (arm == null)
             return;
 
-        arm.x += share * out * (CLUTCH_OUT + 0.3F * pull);
+        arm.x += share * out * (CLUTCH_OUT + CLUTCH_PULL_OUT * pull);
         arm.y += share * CLUTCH_DOWN;
-        arm.z += share * (CLUTCH_BACK - 0.7F * pull);
+        arm.z += share * (CLUTCH_BACK - CLUTCH_PULL_FRONT * pull);
         arm.yScale = Mth.lerp(share, 1.0F, CLUTCH_LENGTH);
-        POINT.set(out * (THROAT_SIDE + 0.3F * pull) - arm.x, THROAT_Y + 0.2F * pull - arm.y, THROAT_Z - pull - arm.z).normalize();
+        POINT.set(out * (THROAT_SIDE + CLUTCH_PULL_OUT * pull) - arm.x, THROAT_Y + CLUTCH_PULL_DOWN * pull - arm.y,
+                THROAT_Z - pull - arm.z).normalize();
         reach(arm, share, -(float) Math.acos(POINT.y) * Mth.RAD_TO_DEG, (float) Mth.atan2(-POINT.x, -POINT.z) * Mth.RAD_TO_DEG, 0.0F);
     }
 
@@ -361,21 +448,21 @@ public final class EscapePose {
         ModelPart body = parts.body();
         ModelPart leg = side > 0.0F ? parts.rightLeg() : parts.leftLeg();
         float hip = leg == null ? GROUND / 2.0F : leg.getInitialPose().y - body.getInitialPose().y;
-        float lean = (9.0F * jerk - 2.0F * rattle) * Mth.DEG_TO_RAD;
-        float twist = side * (4.0F * wind - 11.0F * jerk);
+        float lean = (STRAIN_LEAN * jerk - STRAIN_LEAN_RATTLE * rattle) * Mth.DEG_TO_RAD;
+        float twist = side * (STRAIN_TWIST_WIND * wind - STRAIN_TWIST_JERK * jerk);
 
         body.xRot += lean;
         body.yRot += twist * Mth.DEG_TO_RAD;
         body.y += hip * (1.0F - Mth.cos(lean));
-        body.z -= hip * Mth.sin(lean) + 0.9F * jerk;
+        body.z -= hip * Mth.sin(lean) + STRAIN_FRONT * jerk;
         attachAll(parts);
-        turn(parts.rightArm(), 6.0F * side * jerk + 3.0F * rattle, twist, 5.0F * jerk);
-        turn(parts.leftArm(), -6.0F * side * jerk - 3.0F * rattle, twist, -5.0F * jerk);
-        turn(parts.crossedArms(), 9.0F * jerk - 4.0F * rattle, twist, 0.0F);
+        turn(parts.rightArm(), STRAIN_ARM * side * jerk + STRAIN_ARM_RATTLE * rattle, twist, STRAIN_ARM_OUT * jerk);
+        turn(parts.leftArm(), -STRAIN_ARM * side * jerk - STRAIN_ARM_RATTLE * rattle, twist, -STRAIN_ARM_OUT * jerk);
+        turn(parts.crossedArms(), STRAIN_CROSSED * jerk - STRAIN_CROSSED_RATTLE * rattle, twist, 0.0F);
         plant(parts.rightLeg(), 0.0F, 0.0F, 1.0F);
         plant(parts.leftLeg(), 0.0F, 0.0F, 1.0F);
-        turn(leg, -34.0F * wind - 8.0F * jerk, 0.0F, 0.0F);
-        turn(parts.head(), -3.0F * wind + 10.0F * jerk, 0.0F, 0.0F);
+        turn(leg, -STRAIN_KNEE_WIND * wind - STRAIN_KNEE_JERK * jerk, 0.0F, 0.0F);
+        turn(parts.head(), -STRAIN_HEAD_WIND * wind + STRAIN_HEAD_JERK * jerk, 0.0F, 0.0F);
     }
 
     /**
@@ -387,9 +474,9 @@ public final class EscapePose {
      * @param ticks  ticks since the start
      */
     private static void stamp(PrisonerParts parts, float wind, float jerk, float ticks) {
-        float step = 24.0F * jerk * Mth.sin(ticks * Mth.TWO_PI / FLUTTER_TICKS);
+        float step = STAMP_LEG * jerk * Mth.sin(ticks * Mth.TWO_PI / FLUTTER_TICKS);
 
-        turn(parts.head(), 5.0F * wind - 8.0F * jerk, 0.0F, 0.0F);
+        turn(parts.head(), STAMP_HEAD_WIND * wind - STAMP_HEAD_JERK * jerk, 0.0F, 0.0F);
         turn(parts.rightLeg(), step, 0.0F, 0.0F);
         turn(parts.leftLeg(), -step, 0.0F, 0.0F);
         turn(parts.rightHindLeg(), -step, 0.0F, 0.0F);
