@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.artorias.obsidia.core.mixin.DamageSourcesAccessor;
@@ -15,8 +16,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Constant;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
 
 /**
  * Common mixin into arrows: lets the carrier of a player thrown by a catapult trace its move once a tick against
@@ -40,7 +39,7 @@ public abstract class AbstractArrowMixin {
      * @param gravity the vanilla arrow gravity
      * @return the gravity subtracted from the vertical velocity this tick
      */
-    @ModifyConstant(method = "tick", constant = @Constant(doubleValue = 0.05F))
+    @ModifyExpressionValue(method = "tick", at = @At(value = "CONSTANT", args = "doubleValue=0.05000000074505806"))
     private double obsidia$siegeProjectileGravity(double gravity) {
         if ((Object) this instanceof SiegeProjectileEntity projectile)
             return projectile.getGravity();

@@ -10,6 +10,7 @@ import dev.artorias.obsidia.torture.network.s2c.BreakHardness;
 import java.util.UUID;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -28,6 +29,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.level.gameevent.GameEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -112,7 +114,8 @@ public final class BurningStakes {
     /**
      * Handles a right click with an item that lights the stake (flint and steel, a fire charge) or puts it out (a
      * shovel, a water bucket), like a campfire. Both sides decide from the synced state and play the sound for the
-     * clicking player, the server for everyone else; only the server changes the state.
+     * clicking player, the server for everyone else; only the server changes the state. In adventure mode it does nothing,
+     * see {@link #mayUseFireItem}.
      *
      * @param stack  item in the hand
      * @param level  level of the stake
@@ -120,7 +123,7 @@ public final class BurningStakes {
      * @param player player using the item
      * @param hand   hand of the click
      * @return success, so the arm swings, consumed without anything for such an item that has nothing to do (lighting a
-     *         burning stake), so it neither unties the prisoner nor sets fire beside the stake, or passed for other items
+     *         burning stake, adventure mode), so it neither unties the prisoner nor sets fire beside the stake, or passed for other items
      */
     public static InteractionResult useFireItem(ItemStack stack, Level level, BlockPos main, Player player, InteractionHand hand) {
         BlockState state = level.getBlockState(main);
@@ -129,6 +132,9 @@ public final class BurningStakes {
             return InteractionResult.PASS;
 
         boolean lit = state.getValue(BurningStakeBlock.LIT);
+
+        if (isFireItem(stack) && !mayUseFireItem(player, stack, level, main))
+            return InteractionResult.CONSUME;
 
         if (!lit && stack.is(Items.FLINT_AND_STEEL)) {
             level.playSound(player, main, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, SOUND_VOLUME, level.getRandom().nextFloat() * SOUND_PITCH_SPREAD + SOUND_PITCH);
@@ -151,13 +157,38 @@ public final class BurningStakes {
 
             if (!level.isClientSide)
                 player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.BUCKET)));
-        } else if (stack.is(Items.FLINT_AND_STEEL) || stack.is(Items.FIRE_CHARGE) || stack.is(ItemTags.SHOVELS) || stack.is(Items.WATER_BUCKET)) {
+        } else if (isFireItem(stack)) {
             return InteractionResult.CONSUME;
         } else {
             return InteractionResult.PASS;
         }
 
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * Tells whether an item lights a burning stake or puts it out.
+     *
+     * @param stack the item
+     * @return {@code true} for flint and steel, a fire charge, a shovel or a water bucket
+     */
+    static boolean isFireItem(ItemStack stack) {
+        return stack.is(Items.FLINT_AND_STEEL) || stack.is(Items.FIRE_CHARGE) || stack.is(ItemTags.SHOVELS) || stack.is(Items.WATER_BUCKET);
+    }
+
+    /**
+     * Tells whether a player may light a stake or put it out with an item, by vanilla's rule for items used on blocks: not in
+     * adventure mode, unless the item is allowed on the block ({@code CanPlaceOn}).
+     *
+     * @param player the player
+     * @param stack  the item
+     * @param level  level of the stake
+     * @param main   position of its main part
+     * @return {@code true} if the player may
+     */
+    static boolean mayUseFireItem(Player player, ItemStack stack, Level level, BlockPos main) {
+        return player.mayBuild() || stack.hasAdventureModePlaceTagForBlock(
+                level.registryAccess().registryOrThrow(Registries.BLOCK), new BlockInWorld(level, main, false));
     }
 
     /**

@@ -2,6 +2,7 @@ package dev.artorias.obsidia.siege.entity.siege.base;
 
 import dev.artorias.obsidia.core.api.LockedPassengers;
 import dev.artorias.obsidia.core.api.PassengerSeatVehicle;
+import dev.artorias.obsidia.core.api.PlayerReach;
 import dev.artorias.obsidia.core.config.ConfigFile;
 import dev.artorias.obsidia.core.mixin.ServerEntityAccessor;
 import dev.artorias.obsidia.core.model.ModelAnimation;
@@ -45,7 +46,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
@@ -263,6 +263,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private static final byte REPAIR_EVENT = 61;
     private static final byte FIRE_EVENT = 62;
     private static final int POSE_KEY_SIZE = 3;
+    private static final float FULL_TURN = 360.0F;
+    private static final float RIGHT_ANGLE = 90.0F;
     private static final Map<String, WeaponShape> SHAPES = new HashMap<>();
     private static final float DRAW_SOUND_VOLUME = 1.0F;
     private static final float WHEEL_SOUND_VOLUME = 0.2F;
@@ -272,8 +274,6 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private static final float BREAK_SOUND_PITCH = 0.6F;
     private static final double BREAK_PARTICLE_SPREAD = 0.25;
     private static final double BREAK_REACH_MARGIN = 1.0;
-    private static final double SURVIVAL_ENTITY_REACH = 3.0;
-    private static final double CREATIVE_ENTITY_REACH = 5.0;
     private static final float AMMO_PLACE_SOUND_VOLUME = 1.0F;
     private static final float AMMO_PLACE_SOUND_PITCH = 0.8F;
     private static final float SEAT_SOUND_VOLUME = 1.0F;
@@ -1333,7 +1333,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      */
     @Override
     public void setYRot(float yRot) {
-        super.setYRot(level().isClientSide ? yRot : Mth.positiveModulo(yRot, 360.0F));
+        super.setYRot(level().isClientSide ? yRot : Mth.positiveModulo(yRot, FULL_TURN));
     }
 
     /**
@@ -2147,26 +2147,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      */
     private boolean canKeepBreaking(Player player) {
         return this.breakable && player.isAlive() && !player.isRemoved() && player.level() == level() && !player.isSpectator() && player.mayBuild()
-                && player.getVehicle() != this && isWithinReach(player, BREAK_REACH_MARGIN);
-    }
-
-    /**
-     * Checks whether the weapon's hitbox lies within a player's entity reach plus a margin, measured from the eyes like
-     * the entity reach of later versions: 3 blocks, 5 in creative mode.
-     *
-     * @param player the player
-     * @param margin extra distance allowed, in blocks
-     * @return whether the hitbox is closer than the reach
-     */
-    private boolean isWithinReach(Player player, double margin) {
-        double reach = (player.getAbilities().instabuild ? CREATIVE_ENTITY_REACH : SURVIVAL_ENTITY_REACH) + margin;
-        AABB box = getBoundingBox();
-        Vec3 eye = player.getEyePosition();
-        double dx = Math.max(Math.max(box.minX - eye.x, eye.x - box.maxX), 0.0);
-        double dy = Math.max(Math.max(box.minY - eye.y, eye.y - box.maxY), 0.0);
-        double dz = Math.max(Math.max(box.minZ - eye.z, eye.z - box.maxZ), 0.0);
-
-        return dx * dx + dy * dy + dz * dz < reach * reach;
+                && player.getVehicle() != this && PlayerReach.canReachEntity(player, this, BREAK_REACH_MARGIN);
     }
 
     /**
@@ -3086,7 +3067,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         float yaw = getYRot() + getTurretYaw();
         float pitch = isThrowing() ? 0.0F : getBodyPitch();
         Vec3 forward = Vec3.directionFromRotation(pitch, yaw);
-        Vec3 up = Vec3.directionFromRotation(pitch - 90.0F, yaw);
+        Vec3 up = Vec3.directionFromRotation(pitch - RIGHT_ANGLE, yaw);
         Vec3 back = Vec3.directionFromRotation(0.0F, yaw).scale(-this.properties.pitchPivotBack());
 
         return position()
@@ -3187,7 +3168,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private Vec3 getCameraOffset(Entity gunner, float yaw, float pitch) {
         Vec3 offset = this.properties.cameraOffset();
         Vec3 forward = Vec3.directionFromRotation(0.0F, yaw);
-        Vec3 right = Vec3.directionFromRotation(0.0F, yaw + 90.0F);
+        Vec3 right = Vec3.directionFromRotation(0.0F, yaw + RIGHT_ANGLE);
         Vec3 sideways = right.scale(offset.x);
 
         if (!this.properties.cameraFollowsPitch())
@@ -3197,7 +3178,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         double eyeUp = this.properties.seatHeight() - vehicleAttachmentY(gunner) + gunner.getEyeHeight()
                 - this.properties.pitchPivotHeight();
         Vec3 pitchedForward = Vec3.directionFromRotation(pitch, yaw);
-        Vec3 pitchedUp = Vec3.directionFromRotation(pitch - 90.0F, yaw);
+        Vec3 pitchedUp = Vec3.directionFromRotation(pitch - RIGHT_ANGLE, yaw);
 
         return sideways
                 .add(pitchedForward.scale(eyeForward + offset.z))

@@ -7,7 +7,9 @@ import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.capture.Shackles;
 import dev.artorias.obsidia.torture.client.CageAttackAim;
 import dev.artorias.obsidia.torture.client.ClickAim;
+import dev.artorias.obsidia.torture.client.SackOverlay;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.world.InteractionHand;
@@ -25,8 +27,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * Lets a right click hit the open door of a cage, the fallen stool of a gallows, the winch and lever of a guillotine or
  * a caged prisoner it is meant for ({@link ClickAim}), a left click hit the prisoner of a cage through
- * its bars ({@link CageAttackAim}), lets a captor let go of the prisoner they lead without aiming at it and keeps a
- * shackled player from swinging at the air.
+ * its bars ({@link CageAttackAim}), lets a captor let go of the prisoner they lead without aiming at it, keeps a
+ * shackled player from swinging at the air and frees the blur of a worn sack when the world is left.
  */
 @Mixin(Minecraft.class)
 public abstract class MinecraftMixin {
@@ -134,5 +136,17 @@ public abstract class MinecraftMixin {
 
         if (prisoner != null)
             this.player.connection.send(ServerboundInteractPacket.createInteractionPacket(prisoner, this.player.isShiftKeyDown(), InteractionHand.MAIN_HAND));
+    }
+
+    /**
+     * Frees the blur of a worn sack once the world is left, as the HUD that would free it is not drawn outside a world. The events
+     * of the loaders for leaving are not used: they may come on the network thread, where nothing of the graphics can be freed.
+     *
+     * @param screen screen shown after the world
+     * @param info   callback of the injection, unused
+     */
+    @Inject(method = "clearLevel(Lnet/minecraft/client/gui/screens/Screen;)V", at = @At("TAIL"))
+    private void obsidia$freeSackBlur(Screen screen, CallbackInfo info) {
+        SackOverlay.freeBlur();
     }
 }

@@ -124,6 +124,14 @@ public final class WhipStrikes {
     }
 
     /**
+     * Forgets the hits still on their way, which would keep the players and levels of a stopped server in memory. Called by
+     * the loader part when the server has stopped.
+     */
+    public static void clear() {
+        STRIKES.clear();
+    }
+
+    /**
      * Deals the damage of a hit if the target is still there (not killed or removed during the delay) and can still be
      * reached. The cooldown counts on from the click.
      *

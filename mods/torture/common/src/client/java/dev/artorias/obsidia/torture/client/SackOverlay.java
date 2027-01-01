@@ -122,9 +122,9 @@ public final class SackOverlay {
     }
 
     /**
-     * Frees the blur once the sack is off or the world is left.
+     * Frees the blur once the sack is off or the world is left. Runs on the render thread.
      */
-    private static void freeBlur() {
+    public static void freeBlur() {
         blurFailed = false;
 
         if (blur == null)

@@ -100,7 +100,7 @@ public class WhipItem extends Item {
      * @return the reach in blocks
      */
     public static double getReach(Player player) {
-        return (player.getAbilities().instabuild ? PlayerReach.CREATIVE : PlayerReach.ENTITY) + EXTRA_REACH;
+        return PlayerReach.getEntityReach(player) + EXTRA_REACH;
     }
 
     /**

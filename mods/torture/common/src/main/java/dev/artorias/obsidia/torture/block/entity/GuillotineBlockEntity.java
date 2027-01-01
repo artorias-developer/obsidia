@@ -5,6 +5,8 @@ import dev.artorias.obsidia.torture.block.GuillotineBlock;
 import dev.artorias.obsidia.torture.registry.ModBlockEntities;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -14,7 +16,8 @@ import org.jetbrains.annotations.Nullable;
  * Block entity of the main part of a guillotine: its lock, the movement of its upper board (see
  * {@link PrisonBlockEntity}) and of its blade, both counted by clients. A client notes the game time when the blade starts
  * to rise or falls ({@link #setBlockState}) and plays its sounds then; the end of the rise changes nothing for it, so the
- * blade goes on rising smoothly. The server only keeps, for the few ticks of the fall, who pulled the lever, never
+ * blade goes on rising smoothly. A client that loads the guillotine meanwhile gets that time from the server
+ * ({@link #getUpdateTag}) and joins in. The server only keeps, for the few ticks of the fall, who pulled the lever, never
  * saved or synced.
  */
 public class GuillotineBlockEntity extends PrisonBlockEntity {
@@ -39,6 +42,7 @@ public class GuillotineBlockEntity extends PrisonBlockEntity {
      */
     public static final int DROP_TICKS = 14;
 
+    private static final String BLADE_MOVED_AT_KEY = "blade_moved_at";
     private static final int BOARD_HIT_TICK = 6;
     private static final int BOARD_BOUNCE_TICK = 9;
     private static final int CRANK_INTERVAL = 6;
@@ -90,7 +94,50 @@ public class GuillotineBlockEntity extends PrisonBlockEntity {
         this.bladeMovedAt = this.level.getGameTime();
 
         if (this.level.isClientSide)
-            playBladeSounds(blade);
+            playBladeSounds(blade, 0);
+    }
+
+    /**
+     * Sends with the chunk, besides the lock, the game time the blade started to rise or fall, only while it does. It is
+     * not saved.
+     *
+     * @return the synced data of the block
+     */
+    @Override
+    public CompoundTag getUpdateTag() {
+        CompoundTag tag = super.getUpdateTag();
+
+        if (isBladeRising() || isBladeDropping())
+            tag.putLong(BLADE_MOVED_AT_KEY, this.bladeMovedAt);
+
+        return tag;
+    }
+
+    /**
+     * Reads the lock and, on a client that has not seen the blade start to move, when it did; the sounds still to come are
+     * played then. A client that saw the start keeps its own time, so the blade does not jump.
+     *
+     * @param tag        tag to read from
+     */
+    @Override
+    public void load(CompoundTag tag) {
+        super.load(tag);
+
+        if (this.level == null || !this.level.isClientSide || this.bladeMovedAt != Long.MIN_VALUE || !tag.contains(BLADE_MOVED_AT_KEY))
+            return;
+
+        this.bladeMovedAt = tag.getLong(BLADE_MOVED_AT_KEY);
+        playBladeSounds(getBlade(), (int) getBladeMovedTicks(0.0F));
+    }
+
+    /**
+     * Tells whether the blade is being wound up.
+     *
+     * @return {@code true} while the raising animation lasts
+     */
+    private boolean isBladeRising() {
+        return getBlade() == GuillotineBlade.RAISING && this.level != null && this.bladeMovedAt != Long.MIN_VALUE
+                && this.level.getGameTime() - this.bladeMovedAt < RAISE_TICKS;
     }
 
     /**
@@ -113,13 +160,14 @@ public class GuillotineBlockEntity extends PrisonBlockEntity {
     }
 
     /**
-     * Returns how long ago this side saw the blade start to rise or fall.
+     * Returns how long ago the blade started to rise or fall, as this side saw it or the server told it.
      *
      * @param partialTick fraction of the current tick
      * @return the time in ticks, or {@link #NEVER_MOVED}
      */
     public float getBladeMovedTicks(float partialTick) {
-        return this.level == null || this.bladeMovedAt == Long.MIN_VALUE ? NEVER_MOVED : this.level.getGameTime() - this.bladeMovedAt + partialTick;
+        return this.level == null || this.bladeMovedAt == Long.MIN_VALUE ? NEVER_MOVED
+                : Math.max(0.0F, this.level.getGameTime() - this.bladeMovedAt + partialTick);
     }
 
     /**
@@ -162,21 +210,36 @@ public class GuillotineBlockEntity extends PrisonBlockEntity {
      * the lever is set at the end; falling, the lever is pulled, the blade slides down, hits the stop beam and bounces.
      *
      * @param blade the new state of the blade
+     * @param moved ticks since the movement started; the sounds before are left out
      */
-    private void playBladeSounds(GuillotineBlade blade) {
+    private void playBladeSounds(GuillotineBlade blade, int moved) {
         if (blade == GuillotineBlade.RAISING) {
             for (int tick = 0; tick < LEVER_SET_TICK; tick += CRANK_INTERVAL) {
-                playLater(SoundEvents.CROSSBOW_LOADING_MIDDLE, CRANK_VOLUME, CRANK_PITCH, tick);
+                playBladeSound(SoundEvents.CROSSBOW_LOADING_MIDDLE, CRANK_VOLUME, CRANK_PITCH, tick, moved);
             }
 
-            playLater(SoundEvents.LEVER_CLICK, LEVER_VOLUME, LEVER_PITCH, LEVER_SET_TICK);
+            playBladeSound(SoundEvents.LEVER_CLICK, LEVER_VOLUME, LEVER_PITCH, LEVER_SET_TICK, moved);
             return;
         }
 
-        playLater(SoundEvents.LEVER_CLICK, LEVER_VOLUME, LEVER_PITCH, 0);
-        playLater(SoundEvents.PLAYER_ATTACK_SWEEP, FALL_VOLUME, FALL_PITCH, FALL_TICK);
-        playLater(SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, HIT_VOLUME, HIT_PITCH, HIT_TICKS);
-        playLater(SoundEvents.WOODEN_TRAPDOOR_CLOSE, BOUNCE_VOLUME, BOARD_PITCH, BOUNCE_TICK);
+        playBladeSound(SoundEvents.LEVER_CLICK, LEVER_VOLUME, LEVER_PITCH, 0, moved);
+        playBladeSound(SoundEvents.PLAYER_ATTACK_SWEEP, FALL_VOLUME, FALL_PITCH, FALL_TICK, moved);
+        playBladeSound(SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, HIT_VOLUME, HIT_PITCH, HIT_TICKS, moved);
+        playBladeSound(SoundEvents.WOODEN_TRAPDOOR_CLOSE, BOUNCE_VOLUME, BOARD_PITCH, BOUNCE_TICK, moved);
+    }
+
+    /**
+     * Plays a sound of the blade at its moment of the movement, unless that has passed.
+     *
+     * @param sound  the sound
+     * @param volume its volume
+     * @param pitch  its pitch
+     * @param tick   tick of the movement it belongs to
+     * @param moved  ticks since the movement started
+     */
+    private void playBladeSound(SoundEvent sound, float volume, float pitch, int tick, int moved) {
+        if (tick >= moved)
+            playLater(sound, volume, pitch, tick - moved);
     }
 
     /**
