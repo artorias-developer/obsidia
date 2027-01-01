@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.torture.command;
 
 import com.mojang.authlib.GameProfile;
+import dev.artorias.obsidia.core.platform.ObsidiaPlatform;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelOutboundHandlerAdapter;
 import io.netty.channel.ChannelPromise;
@@ -62,6 +63,7 @@ final class TestPlayers {
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
 
         new EmbeddedChannel(new PacketSink(), connection);
+        ObsidiaPlatform.INSTANCE.prepareTestConnection(connection);
         server.getPlayerList().placeNewPlayer(connection, player, new CommonListenerCookie(profile, 0, information, false));
 
         Entity vehicle = player.getVehicle();

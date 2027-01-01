@@ -20,6 +20,7 @@ import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
+import net.minecraft.network.Connection;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -203,6 +204,15 @@ public final class QuiltPlatform implements ObsidiaPlatform {
     public <T extends CustomPacketPayload> void registerClientbound(CustomPacketPayload.Type<T> type,
                                                                     StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
         PayloadTypeRegistry.playS2C().register(type, codec);
+    }
+
+    /**
+     * Does nothing: a payload can be sent to any connection here.
+     *
+     * @param connection the connection, with its channel open
+     */
+    @Override
+    public void prepareTestConnection(Connection connection) {
     }
 
     /**
