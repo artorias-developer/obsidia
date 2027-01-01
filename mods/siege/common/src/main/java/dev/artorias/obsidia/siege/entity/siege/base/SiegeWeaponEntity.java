@@ -258,6 +258,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private static final byte REPAIR_EVENT = 61;
     private static final byte FIRE_EVENT = 62;
     private static final int POSE_KEY_SIZE = 3;
+    private static final float FULL_TURN = 360.0F;
+    private static final float RIGHT_ANGLE = 90.0F;
     private static final Map<String, WeaponShape> SHAPES = new HashMap<>();
     private static final float DRAW_SOUND_VOLUME = 1.0F;
     private static final float WHEEL_SOUND_VOLUME = 0.2F;
@@ -1328,7 +1330,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      */
     @Override
     public void setYRot(float yRot) {
-        super.setYRot(level().isClientSide ? yRot : Mth.positiveModulo(yRot, 360.0F));
+        super.setYRot(level().isClientSide ? yRot : Mth.positiveModulo(yRot, FULL_TURN));
     }
 
     /**
@@ -3104,7 +3106,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         float yaw = getYRot() + getTurretYaw();
         float pitch = isThrowing() ? 0.0F : getBodyPitch();
         Vec3 forward = Vec3.directionFromRotation(pitch, yaw);
-        Vec3 up = Vec3.directionFromRotation(pitch - 90.0F, yaw);
+        Vec3 up = Vec3.directionFromRotation(pitch - RIGHT_ANGLE, yaw);
         Vec3 back = Vec3.directionFromRotation(0.0F, yaw).scale(-this.properties.pitchPivotBack());
 
         return position()
@@ -3205,7 +3207,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private Vec3 getCameraOffset(Entity gunner, float yaw, float pitch) {
         Vec3 offset = this.properties.cameraOffset();
         Vec3 forward = Vec3.directionFromRotation(0.0F, yaw);
-        Vec3 right = Vec3.directionFromRotation(0.0F, yaw + 90.0F);
+        Vec3 right = Vec3.directionFromRotation(0.0F, yaw + RIGHT_ANGLE);
         Vec3 sideways = right.scale(offset.x);
 
         if (!this.properties.cameraFollowsPitch())
@@ -3215,7 +3217,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         double eyeUp = this.properties.seatHeight() - gunner.getVehicleAttachmentPoint(this).y + gunner.getEyeHeight()
                 - this.properties.pitchPivotHeight();
         Vec3 pitchedForward = Vec3.directionFromRotation(pitch, yaw);
-        Vec3 pitchedUp = Vec3.directionFromRotation(pitch - 90.0F, yaw);
+        Vec3 pitchedUp = Vec3.directionFromRotation(pitch - RIGHT_ANGLE, yaw);
 
         return sideways
                 .add(pitchedForward.scale(eyeForward + offset.z))
