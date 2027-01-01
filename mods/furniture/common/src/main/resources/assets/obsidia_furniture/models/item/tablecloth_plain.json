@@ -1,0 +1,7 @@
+{
+  "parent": "obsidia_furniture:item/cloth/tablecloth_plain",
+  "textures": {
+    "particle": "obsidia_furniture:item/tablecloth_plain",
+    "cloth": "obsidia_furniture:item/tablecloth_plain"
+  }
+}

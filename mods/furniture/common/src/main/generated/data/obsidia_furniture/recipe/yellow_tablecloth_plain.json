@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "tablecloth_plain",
+  "key": {
+    "W": {
+      "item": "minecraft:yellow_wool"
+    }
+  },
+  "pattern": [
+    "WW",
+    "WW"
+  ],
+  "result": {
+    "components": {
+      "minecraft:base_color": "yellow"
+    },
+    "count": 1,
+    "id": "obsidia_furniture:tablecloth_plain"
+  }
+}

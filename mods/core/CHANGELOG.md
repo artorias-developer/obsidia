@@ -3,6 +3,11 @@
 One section per version of the mod (`## <mod_version>`); it becomes the changelog of that version on Modrinth and
 CurseForge.
 
+## 1.2.2
+
+- The mods in the creative tab, its sub-tabs and the controls menu always follow the same order.
+- Items with several colours take one slot in the creative tab: the colours change every second, a right click opens all of them.
+
 ## 1.2.1
 
 - Less work per frame when several weapons or devices with moving ropes are in view.
