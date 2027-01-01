@@ -1,0 +1,8 @@
+{
+  "parent": "obsidia_furniture:block/cloth/tablecloth_form_feast_table_3_joined",
+  "textures": {
+    "particle": "obsidia_furniture:block/cloth/tablecloth_pomegranate_feast_table_joined",
+    "cloth": "obsidia_furniture:block/cloth/tablecloth_pomegranate_feast_table_joined",
+    "pattern": "obsidia_furniture:block/cloth/tablecloth_pomegranate_feast_table_joined_thread"
+  }
+}

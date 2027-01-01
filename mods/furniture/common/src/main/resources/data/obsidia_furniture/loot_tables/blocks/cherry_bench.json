@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "obsidia_furniture:cherry_bench",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "obsidia_furniture:cherry_bench",
+              "properties": {
+                "part": "0"
+              }
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "obsidia_furniture:blocks/cherry_bench"
+}

@@ -1,0 +1,19 @@
+{
+  "type": "obsidia_furniture:crafting_shaped_cloth",
+  "category": "misc",
+  "color": "lime",
+  "group": "runner_plain",
+  "key": {
+    "W": {
+      "item": "minecraft:lime_wool"
+    }
+  },
+  "pattern": [
+    "W",
+    "W"
+  ],
+  "result": {
+    "item": "obsidia_furniture:runner_plain"
+  },
+  "show_notification": true
+}

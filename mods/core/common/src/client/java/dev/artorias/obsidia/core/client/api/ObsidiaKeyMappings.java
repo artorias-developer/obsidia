@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.core.client.api;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.artorias.obsidia.core.api.ModOrder;
 import dev.artorias.obsidia.core.client.mixin.KeyMappingAccessor;
 import dev.artorias.obsidia.core.client.platform.ObsidiaClientPlatform;
 import net.minecraft.client.KeyMapping;
@@ -14,13 +15,14 @@ import java.util.Set;
 
 /**
  * Key mappings of Obsidia mods, shown in the controls menu in one category per mod, the categories of all
- * Obsidia mods one after another.
+ * Obsidia mods one after another in {@link ModOrder}.
  * <p>
  * Mappings registered here may share a key with a vanilla mapping (fire on F, which is also swap hands). Vanilla keeps
  * one mapping per physical key, so the vanilla mapping keeps that key ({@code KeyMappingMixin}) and an Obsidia
  * mapping is read with {@link #isPhysicallyDown} instead of vanilla click handling.
  */
 public final class ObsidiaKeyMappings {
+    private static final String CATEGORY_PREFIX = "key.categories.";
     private static final Set<KeyMapping> MAPPINGS = Collections.newSetFromMap(new IdentityHashMap<>());
 
     /**
@@ -40,7 +42,7 @@ public final class ObsidiaKeyMappings {
      * @return the registered key mapping
      */
     public static KeyMapping register(String modId, String name, int defaultKey) {
-        String category = "key.categories." + modId;
+        String category = CATEGORY_PREFIX + modId;
 
         placeCategory(category);
 
@@ -52,7 +54,7 @@ public final class ObsidiaKeyMappings {
     }
 
     /**
-     * Places a new category right after the last Obsidia one and moves the categories behind it one position down, so
+     * Places a new category among the Obsidia ones by {@link ModOrder} and moves the categories behind it one position down, so
      * categories of other mods registered in between do not separate them. The first Obsidia category is left to the
      * loader, which puts it at the end.
      *
@@ -64,10 +66,24 @@ public final class ObsidiaKeyMappings {
         if (MAPPINGS.isEmpty() || order.containsKey(category))
             return;
 
-        int last = MAPPINGS.stream().mapToInt(mapping -> order.get(mapping.getCategory())).max().getAsInt();
+        int first = MAPPINGS.stream().mapToInt(mapping -> order.get(mapping.getCategory())).min().getAsInt();
+        int place = MAPPINGS.stream()
+                .filter(mapping -> ModOrder.COMPARATOR.compare(getModId(mapping.getCategory()), getModId(category)) < 0)
+                .mapToInt(mapping -> order.get(mapping.getCategory()) + 1)
+                .max().orElse(first);
 
-        order.replaceAll((other, position) -> position > last ? position + 1 : position);
-        order.put(category, last + 1);
+        order.replaceAll((other, position) -> position >= place ? position + 1 : position);
+        order.put(category, place);
+    }
+
+    /**
+     * Returns the mod a category belongs to.
+     *
+     * @param category translation key of the category
+     * @return the mod id
+     */
+    private static String getModId(String category) {
+        return category.substring(CATEGORY_PREFIX.length());
     }
 
     /**

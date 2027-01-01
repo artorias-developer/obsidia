@@ -1,0 +1,21 @@
+{
+  "type": "obsidia_furniture:crafting_shaped_cloth",
+  "category": "misc",
+  "color": "brown",
+  "group": "runner_wreath",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "W": {
+      "item": "minecraft:brown_wool"
+    }
+  },
+  "pattern": [
+    "WSW"
+  ],
+  "result": {
+    "item": "obsidia_furniture:runner_wreath"
+  },
+  "show_notification": true
+}

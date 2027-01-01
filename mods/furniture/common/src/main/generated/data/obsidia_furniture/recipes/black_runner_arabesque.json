@@ -1,0 +1,23 @@
+{
+  "type": "obsidia_furniture:crafting_shaped_cloth",
+  "category": "misc",
+  "color": "black",
+  "group": "runner_arabesque",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "W": {
+      "item": "minecraft:black_wool"
+    }
+  },
+  "pattern": [
+    " W ",
+    "S S",
+    " W "
+  ],
+  "result": {
+    "item": "obsidia_furniture:runner_arabesque"
+  },
+  "show_notification": true
+}

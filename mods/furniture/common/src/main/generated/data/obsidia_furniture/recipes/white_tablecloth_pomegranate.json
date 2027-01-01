@@ -1,0 +1,23 @@
+{
+  "type": "obsidia_furniture:crafting_shaped_cloth",
+  "category": "misc",
+  "color": "white",
+  "group": "tablecloth_pomegranate",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "W": {
+      "item": "minecraft:white_wool"
+    }
+  },
+  "pattern": [
+    "WSW",
+    "S S",
+    "WSW"
+  ],
+  "result": {
+    "item": "obsidia_furniture:tablecloth_pomegranate"
+  },
+  "show_notification": true
+}

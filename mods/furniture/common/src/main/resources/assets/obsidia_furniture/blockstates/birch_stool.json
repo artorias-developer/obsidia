@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "obsidia_furniture:block/birch_stool"
+    },
+    "facing=east": {
+      "model": "obsidia_furniture:block/birch_stool",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "obsidia_furniture:block/birch_stool",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "obsidia_furniture:block/birch_stool",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "obsidia_furniture:crafting_shaped_cloth",
+  "category": "misc",
+  "color": "cyan",
+  "group": "runner_pomegranate",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "W": {
+      "item": "minecraft:cyan_wool"
+    }
+  },
+  "pattern": [
+    "WS",
+    "SW"
+  ],
+  "result": {
+    "item": "obsidia_furniture:runner_pomegranate"
+  },
+  "show_notification": true
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "obsidia_core:wooden_beam"
+    },
+    "P": {
+      "item": "minecraft:cherry_planks"
+    }
+  },
+  "pattern": [
+    "PP",
+    "BB"
+  ],
+  "result": {
+    "item": "obsidia_furniture:cherry_bench"
+  },
+  "show_notification": true
+}

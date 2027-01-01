@@ -1,0 +1,19 @@
+{
+  "type": "obsidia_furniture:crafting_shaped_cloth",
+  "category": "misc",
+  "color": "blue",
+  "group": "runner_plain",
+  "key": {
+    "W": {
+      "item": "minecraft:blue_wool"
+    }
+  },
+  "pattern": [
+    "W",
+    "W"
+  ],
+  "result": {
+    "item": "obsidia_furniture:runner_plain"
+  },
+  "show_notification": true
+}

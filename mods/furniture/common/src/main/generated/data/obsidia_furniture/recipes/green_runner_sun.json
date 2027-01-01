@@ -1,0 +1,23 @@
+{
+  "type": "obsidia_furniture:crafting_shaped_cloth",
+  "category": "misc",
+  "color": "green",
+  "group": "runner_sun",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "W": {
+      "item": "minecraft:green_wool"
+    }
+  },
+  "pattern": [
+    "W",
+    "S",
+    "W"
+  ],
+  "result": {
+    "item": "obsidia_furniture:runner_sun"
+  },
+  "show_notification": true
+}

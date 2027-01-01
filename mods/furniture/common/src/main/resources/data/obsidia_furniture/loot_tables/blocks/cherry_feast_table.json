@@ -1,0 +1,227 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "obsidia_furniture:cherry_feast_table",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "obsidia_furniture:cherry_feast_table",
+              "properties": {
+                "part": "0"
+              }
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "obsidia_furniture:runner_plain",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "obsidia_furniture:cherry_feast_table",
+                  "properties": {
+                    "part": "0",
+                    "cover": "runner_plain"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "obsidia_furniture:runner_border",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "obsidia_furniture:cherry_feast_table",
+                  "properties": {
+                    "part": "0",
+                    "cover": "runner_border"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "obsidia_furniture:runner_wreath",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "obsidia_furniture:cherry_feast_table",
+                  "properties": {
+                    "part": "0",
+                    "cover": "runner_wreath"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "obsidia_furniture:runner_pomegranate",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "obsidia_furniture:cherry_feast_table",
+                  "properties": {
+                    "part": "0",
+                    "cover": "runner_pomegranate"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "obsidia_furniture:runner_arabesque",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "obsidia_furniture:cherry_feast_table",
+                  "properties": {
+                    "part": "0",
+                    "cover": "runner_arabesque"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "obsidia_furniture:runner_sun",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "obsidia_furniture:cherry_feast_table",
+                  "properties": {
+                    "part": "0",
+                    "cover": "runner_sun"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "obsidia_furniture:tablecloth_plain",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "obsidia_furniture:cherry_feast_table",
+                  "properties": {
+                    "part": "0",
+                    "cover": "tablecloth_plain"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "obsidia_furniture:tablecloth_border",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "obsidia_furniture:cherry_feast_table",
+                  "properties": {
+                    "part": "0",
+                    "cover": "tablecloth_border"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "obsidia_furniture:tablecloth_wreath",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "obsidia_furniture:cherry_feast_table",
+                  "properties": {
+                    "part": "0",
+                    "cover": "tablecloth_wreath"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "obsidia_furniture:tablecloth_pomegranate",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "obsidia_furniture:cherry_feast_table",
+                  "properties": {
+                    "part": "0",
+                    "cover": "tablecloth_pomegranate"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "obsidia_furniture:tablecloth_arabesque",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "obsidia_furniture:cherry_feast_table",
+                  "properties": {
+                    "part": "0",
+                    "cover": "tablecloth_arabesque"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "obsidia_furniture:tablecloth_sun",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "obsidia_furniture:cherry_feast_table",
+                  "properties": {
+                    "part": "0",
+                    "cover": "tablecloth_sun"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "function": "minecraft:copy_nbt",
+          "source": "block_entity",
+          "ops": [
+            {
+              "source": "color",
+              "target": "obsidia_furniture:color",
+              "op": "replace"
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "obsidia_furniture:blocks/cherry_feast_table"
+}
