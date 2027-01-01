@@ -2,6 +2,12 @@
 
 One section per release (`## <version>`, the tag `v<version>`); it becomes the notes of the GitHub release.
 
+## 2.2.0
+
+- All mods: NeoForge support on Minecraft 1.21.1, and Forge support on Minecraft 1.20.1 (Forge 47.3.10 or newer).
+- Torture: mobs in a cage no longer stop turning around and walk out after it is opened.
+- Core: the mods in the creative tab, its sub-tabs and the controls menu always follow the same order, items with several colours take one slot in the creative tab, where the colours change every second and a right click opens all of them.
+
 ## 2.1.0
 
 - Torture: the iron maiden, repainted iron on the cage, the pillory, the guillotine and the ball and chain, the hook on the roof of the cage is always visible, a click on a pillory or a guillotine that is still closing no longer lets the prisoner out, leaving the game no longer saves a prisoner from the guillotine, the gallows and the burning stake, the rope of the stake no longer disappears around an invisible prisoner.

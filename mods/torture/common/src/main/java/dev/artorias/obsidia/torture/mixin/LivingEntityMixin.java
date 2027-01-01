@@ -1,16 +1,13 @@
 package dev.artorias.obsidia.torture.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.capture.Shackles;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.material.Fluid;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -19,7 +16,8 @@ import org.spongepowered.asm.mixin.injection.At;
  * an entity before picking it and while keeping it, so a shackled mob picks no target and drops the one it has, melee
  * and ranged alike. Shackled players are held by the shackles' own rules.
  * Also lays the drops of a prisoner dying in a guillotine or an iron maiden inside it
- * ({@link Prisons#dropInPlace}), and keeps a shackled entity from rising in water and lava, so it sinks unless it is led.
+ * ({@link Prisons#dropInPlace}). The mixin of the same name of each loader part keeps a shackled entity from rising in
+ * water and lava.
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
@@ -51,19 +49,5 @@ public abstract class LivingEntityMixin {
     @WrapMethod(method = "dropAllDeathLoot")
     private void obsidia$dropLootInPlace(ServerLevel level, DamageSource source, Operation<Void> original) {
         Prisons.dropInPlace((LivingEntity) (Object) this, () -> original.call(level, source));
-    }
-
-    /**
-     * Skips the rise of a shackled entity in water and lava, players and mobs alike, so it sinks. A led prisoner rides its captor
-     * and never gets here. Only an entity rising in a fluid costs the check.
-     *
-     * @param entity the entity rising
-     * @param fluid  tag of the fluid it rises in, unused
-     * @return {@code false} for a shackled entity, otherwise {@code true}
-     */
-    @WrapWithCondition(method = "aiStep", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/entity/LivingEntity;jumpInLiquid(Lnet/minecraft/tags/TagKey;)V"))
-    private boolean obsidia$sinkShackled(LivingEntity entity, TagKey<Fluid> fluid) {
-        return !Shackles.isShackled(entity);
     }
 }

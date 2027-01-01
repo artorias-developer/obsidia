@@ -9,9 +9,10 @@ Every checkout (``minecraft/1.21.1`` ...) is a built Minecraft version branch. A
 only when its ``gradle.properties`` has ``publish_enabled=true`` and the id of the site (``modrinth_id`` or
 ``curseforge_id``; ``curseforge_slug`` names it in the relations of the mods that depend on it). The changelog of a
 version is the section ``## <mod_version>`` of ``mods/<name>/CHANGELOG.md``. Dependencies come from ``depends``
-(required) and ``suggests`` (optional) of the jar's ``fabric.mod.json``, or from ``depends`` of a Quilt jar's
-``quilt.mod.json`` (optional when marked so), mapped to site projects by ``SLUGS``. The jar's environment (``*``,
-``client``, ``server``) becomes the environment the site requires.
+(required) and ``suggests`` (optional) of the jar's ``fabric.mod.json``, from ``depends`` of a Quilt jar's
+``quilt.mod.json`` (optional when marked so), or from ``dependencies`` of ``META-INF/neoforge.mods.toml`` (NeoForge) or
+``META-INF/mods.toml`` (Forge), mapped to site projects by ``SLUGS``. The jar's environment (``*``, ``client``,
+``server``) becomes the environment the site requires. A Forge jar is published for every loader of ``LOADERS``.
 
 A jar is skipped when the site already has it (Modrinth: a version with its version number, loader and Minecraft
 version; CurseForge: a file with its name, in which CurseForge stores every ``+`` as ``-``, or with its display name) or
@@ -30,6 +31,7 @@ import argparse
 import json
 import os
 import sys
+import tomllib
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -48,13 +50,19 @@ SLUGS = {
 }
 """Site project slugs of the third-party mods Obsidia mods may depend on, by mod id."""
 
-IGNORED = {"minecraft", "fabricloader", "quilt_loader", "java"}
+IGNORED = {"minecraft", "fabricloader", "quilt_loader", "neoforge", "forge", "java"}
 """Mod ids of dependencies that are not site projects."""
 
-LOADER_NAMES = {"fabric": "Fabric", "quilt": "Quilt"}
+LOADER_NAMES = {"fabric": "Fabric", "quilt": "Quilt", "neoforge": "NeoForge", "forge": "Forge"}
 """Display names of the supported loaders, by loader part name."""
 
-CURSEFORGE_LOADER_TYPES = {"fabric": 4, "quilt": 5}
+LOADERS = {"fabric": ["fabric"], "quilt": ["quilt"], "neoforge": ["neoforge"], "forge": ["forge"]}
+"""Loaders that run the jar of a loader part: NeoForge for Minecraft 1.20.1, where the Forge part exists, runs Forge mods."""
+
+TOML_METADATA = {"neoforge": "META-INF/neoforge.mods.toml", "forge": "META-INF/mods.toml"}
+"""Metadata files of the loaders that describe mods in TOML, by loader part name."""
+
+CURSEFORGE_LOADER_TYPES = {"forge": 1, "fabric": 4, "quilt": 5, "neoforge": 6}
 """CurseForge Core API mod loader types, by loader part name."""
 
 MODRINTH_ENVIRONMENTS = {"*": "client_and_server", "client": "client_only", "server": "server_only"}
@@ -169,14 +177,34 @@ def read_changelog(path, version):
     return "\n".join(lines).strip()
 
 
+def read_toml_metadata(toml):
+    """Turns the metadata of a NeoForge or Forge mod into the shape of ``fabric.mod.json``.
+
+    :param toml: the decoded metadata, which describes one mod
+    :return: ``version``, ``name``, ``environment``, ``depends`` and ``suggests`` of the mod
+    """
+    mod = toml["mods"][0]
+    required = {entry["modId"]: entry["type"] == "required" if "type" in entry else entry["mandatory"]
+                for entry in toml.get("dependencies", {}).get(mod["modId"], [])}
+    return {
+        "version": mod["version"],
+        "name": mod["displayName"],
+        "environment": "*",
+        "depends": {dependency: "*" for dependency in required if required[dependency]},
+        "suggests": {dependency: "*" for dependency in required if not required[dependency]},
+    }
+
+
 def read_metadata(jar, loader):
     """Reads the metadata of a mod jar in the shape of ``fabric.mod.json``.
 
     :param jar: the mod jar
-    :param loader: the loader part name, ``fabric`` or ``quilt``
+    :param loader: the loader part name
     :return: ``version``, ``name``, ``environment``, ``depends`` and ``suggests`` of the mod
     """
     with zipfile.ZipFile(jar) as archive:
+        if loader in TOML_METADATA:
+            return read_toml_metadata(tomllib.loads(archive.read(TOML_METADATA[loader]).decode()))
         if loader != "quilt":
             return json.loads(archive.read("fabric.mod.json"))
         quilt = json.loads(archive.read("quilt.mod.json"))
@@ -311,7 +339,7 @@ class Modrinth(Site):
 
     def has(self, upload):
         versions = request("GET", f"{MODRINTH_API}/project/{upload.project}/version", self.headers, {
-            "loaders": json.dumps([upload.loader]),
+            "loaders": json.dumps(LOADERS[upload.loader]),
             "game_versions": json.dumps([upload.minecraft]),
         })
         return any(version["version_number"] == upload.version for version in versions)
@@ -330,7 +358,7 @@ class Modrinth(Site):
                              for target, required in upload.dependencies],
             "game_versions": [upload.minecraft],
             "version_type": "release",
-            "loaders": [upload.loader],
+            "loaders": LOADERS[upload.loader],
             "featured": True,
             "project_id": upload.project,
             "file_parts": ["file"],
@@ -391,15 +419,16 @@ class CurseForge(Site):
                                   for entry in request("GET", f"{CURSEFORGE_UPLOAD_API}/game/versions", self.upload_headers)]
         minecraft = [entry["id"] for entry in self.game_versions
                      if entry["type"].startswith("minecraft-") and entry["name"] == upload.minecraft]
-        loader = [entry["id"] for entry in self.game_versions
-                  if entry["type"] == "modloader" and entry["name"] == LOADER_NAMES[upload.loader]]
+        loader_names = [LOADER_NAMES[loader] for loader in LOADERS[upload.loader]]
+        loaders = [entry["id"] for entry in self.game_versions
+                   if entry["type"] == "modloader" and entry["name"] in loader_names]
         names = CURSEFORGE_ENVIRONMENTS[upload.environment]
         environment = [entry["id"] for entry in self.game_versions
                        if entry["type"] == "environment" and entry["name"] in names]
-        if len(minecraft) != 1 or len(loader) != 1 or len(environment) != len(names):
-            raise PublishError(f"CurseForge has no game version {upload.minecraft}, {LOADER_NAMES[upload.loader]} "
+        if len(minecraft) != 1 or len(loaders) != len(loader_names) or len(environment) != len(names):
+            raise PublishError(f"CurseForge has no game version {upload.minecraft}, {' '.join(loader_names)} "
                                f"or {' '.join(names)}")
-        return minecraft + loader + environment
+        return minecraft + loaders + environment
 
     def payload(self, upload):
         payload = {

@@ -1,0 +1,235 @@
+// NeoForge: sets up the NeoForge part of every mod (mods/<name>/neoforge) and runs the game on NeoForge with every mod
+// (gradlew runNeoforgeClient). Versions live in gradle.properties next to this file.
+
+def loader = project
+def neoforgeProjects = rootProject.subprojects.findAll { it.parent?.parent?.path == ':mods' && it.name == 'neoforge' }
+
+// The common parts are set up before the NeoForge parts read them
+evaluationDependsOn(':loaders:common')
+
+// Sets up a project built with ModDevGradle: Mojang names, the client classes apart from the server ones and Java 21
+def setUpModDev = { Project target ->
+	configure(target) {
+		apply plugin: 'java-library'
+		apply plugin: 'net.neoforged.moddev'
+
+		sourceSets {
+			client {
+				compileClasspath += main.output
+				runtimeClasspath += main.output
+			}
+		}
+
+		configurations {
+			clientImplementation.extendsFrom implementation
+			clientCompileOnly.extendsFrom compileOnly
+			clientRuntimeOnly.extendsFrom runtimeOnly
+		}
+
+		neoForge {
+			version = loader.neoforge_version
+			addModdingDependenciesTo(sourceSets.client)
+		}
+
+		tasks.withType(JavaCompile).configureEach {
+			it.options.encoding = 'UTF-8'
+			it.options.release = 21
+			// NeoForge deprecates vanilla methods in favour of its own, which the common code cannot call; the builds of the other
+			// loaders list the deprecated calls of the common code
+			it.options.compilerArgs << '-Xlint:-deprecation' << '-Xlint:-removal' << '-XDsuppressNotes'
+		}
+
+		java {
+			sourceCompatibility = JavaVersion.VERSION_21
+			targetCompatibility = JavaVersion.VERSION_21
+		}
+	}
+}
+
+// Makes another mod (and its client classes) available to a part of this loader or to this project; the classes of its
+// common part are also compile-only, so the IDE resolves them
+def dependOnMod = { Project target, String path ->
+	def dependency = project(path)
+	def dependencyCommon = project(dependency.parent.path + ':common')
+
+	target.evaluationDependsOn(path)
+	target.evaluationDependsOn(dependencyCommon.path)
+	target.dependencies {
+		compileOnly dependency.sourceSets.main.output
+		clientCompileOnly dependency.sourceSets.client.output
+		compileOnly dependencyCommon.sourceSets.main.output
+		clientCompileOnly dependencyCommon.sourceSets.client.output
+	}
+}
+
+setUpModDev(project)
+neoforgeProjects.each { setUpModDev(it) }
+
+configure([project] + neoforgeProjects) {
+	repositories {
+		maven {
+			name = "AzureLib"
+			url = "https://maven.azuredoom.com/mods"
+			content {
+				includeGroupAndSubgroups("mod.azure")
+			}
+		}
+		maven {
+			name = "TerraformersMC"
+			url = "https://maven.terraformersmc.com/releases/"
+			content {
+				includeGroup("dev.emi")
+			}
+		}
+		maven {
+			name = "Modrinth"
+			url = "https://api.modrinth.com/maven"
+			content {
+				includeGroup("maven.modrinth")
+			}
+		}
+		maven {
+			name = "BlameJared"
+			url = "https://maven.blamejared.com/"
+			content {
+				includeGroup("mezz.jei")
+				includeGroupAndSubgroups("net.mezzdev")
+			}
+		}
+	}
+
+	dependencies {
+		// AzureLib: animated entity/block/item models (Blockbench .geo.json + .animation.json)
+		implementation "mod.azure.azurelib:azurelib-neo-${loader.minecraft_version}:${loader.azurelib_version}"
+
+		// Optional integrations: Jade shows siege weapon health and locks, EMI and JEI show counted recipes
+		compileOnly "maven.modrinth:jade:${loader.jade_version}"
+		compileOnly "dev.emi:emi-neoforge:${loader.emi_version}:api"
+		compileOnly "mezz.jei:jei-${loader.minecraft_version}-common-api:${loader.jei_version}"
+	}
+}
+
+configure(neoforgeProjects) {
+	apply plugin: 'maven-publish'
+
+	// A mod's version is its own mod_version plus the Minecraft version of the branch: 1.2.0+1.21.1
+	version = "${project.parent.mod_version}+${loader.minecraft_version}"
+	// Parts of different mods share their names (common, fabric, quilt, neoforge), so each mod gets its own group to keep
+	// their project dependencies apart
+	group = "${loader.group}.${project.parent.name}"
+
+	def modId = project.parent.mod_id
+	def common = project(project.parent.path + ':common')
+
+	evaluationDependsOn(common.path)
+
+	// The IDE does not see sources added to the compile tasks, so the common classes are also on the compile classpath
+	dependencies {
+		compileOnly common.sourceSets.main.output
+		clientCompileOnly common.sourceSets.client.output
+	}
+
+	tasks.named("compileJava", JavaCompile) { source(common.sourceSets.main.java) }
+	tasks.named("compileClientJava", JavaCompile) { source(common.sourceSets.client.java) }
+	// The cache of the data generator stays out of the jar
+	tasks.named("processResources", ProcessResources) { from(common.sourceSets.main.resources) { exclude '.cache/**' } }
+	tasks.named("processClientResources", ProcessResources) { from(common.sourceSets.client.resources) }
+
+	// The jar name carries the loader: obsidia_siege-neoforge-1.2.0+1.21.1.jar
+	base {
+		archivesName = "${modId}-neoforge"
+	}
+
+	// neoforge.mods.toml gets the mod's version and the core version it depends on at least
+	processResources {
+		def version = project.version
+		def coreVersion = project(':mods:core').property('mod_version')
+		inputs.property "version", version
+		inputs.property "coreVersion", coreVersion
+
+		filesMatching("META-INF/neoforge.mods.toml") {
+			expand "version": version, "core_version": coreVersion
+		}
+	}
+
+	java {
+		withSourcesJar()
+	}
+
+	tasks.named("sourcesJar", Jar) {
+		from(sourceSets.client.allSource)
+		from(common.sourceSets.main.allSource)
+		from(common.sourceSets.client.allSource)
+	}
+
+	jar {
+		inputs.property "modId", modId
+
+		from(sourceSets.client.output)
+		from(rootProject.file("../LICENSE")) {
+			rename { "${it}_${modId}" }
+		}
+	}
+
+	publishing {
+		publications {
+			create("mavenJava", MavenPublication) {
+				groupId = loader.group
+				artifactId = "${modId}-neoforge"
+				from components.java
+			}
+		}
+	}
+}
+
+// Every mod depends on the core and on no other mod
+neoforgeProjects.findAll { it.path != ':mods:core:neoforge' }.each { dependOnMod(it, ':mods:core:neoforge') }
+
+neoforgeProjects.each { evaluationDependsOn(it.path) }
+
+// Jade and the recipe viewer named by recipe_viewer (emi, jei or none) run with the game
+dependencies {
+	runtimeOnly "maven.modrinth:jade:${loader.jade_version}"
+	if (loader.recipe_viewer == 'emi') {
+		runtimeOnly "dev.emi:emi-neoforge:${loader.emi_version}"
+	} else if (loader.recipe_viewer == 'jei') {
+		runtimeOnly("mezz.jei:jei-${loader.minecraft_version}-neoforge:${loader.jei_version}") { transitive = false }
+		runtimeOnly "net.mezzdev.config:mezz_config-${loader.minecraft_version}-neoforge:${loader.mezz_config_version}"
+	}
+}
+
+// The game runs in run/<Minecraft version> next to this file, apart from the runs of the other loaders, so every branch loads
+// the test mods of its own version (run/1.21.1/mods): FML reads no other folder. The runs are named neoforgeClient and
+// neoforgeServer so that gradlew runClient and runServer keep starting only the Fabric ones
+neoForge {
+	mods {
+		neoforgeProjects.each { part ->
+			register(part.parent.mod_id) {
+				sourceSet part.sourceSets.main
+				sourceSet part.sourceSets.client
+			}
+		}
+	}
+
+	runs {
+		configureEach {
+			gameDirectory = file("run/${loader.minecraft_version}")
+		}
+		neoforgeClient {
+			client()
+			programArguments.addAll "--username", "ArtoriasDev"
+			// Lets Java Flight Recorder attribute samples to inlined methods precisely
+			jvmArguments.addAll "-XX:+UnlockDiagnosticVMOptions", "-XX:+DebugNonSafepoints"
+		}
+		neoforgeServer {
+			server()
+			programArgument "--nogui"
+		}
+	}
+}
+
+// The console of the server reads commands from the terminal
+tasks.named("runNeoforgeServer", JavaExec) { standardInput = System.in }
+
+// This project has no sources of its own, so it builds no jar
+tasks.named("jar") { enabled = false }

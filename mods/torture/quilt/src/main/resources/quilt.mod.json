@@ -62,7 +62,9 @@
   },
   "mixin": [
     "obsidia_torture.mixins.json",
-    "obsidia_torture.client.mixins.json"
+    "obsidia_torture.quilt.mixins.json",
+    "obsidia_torture.client.mixins.json",
+    "obsidia_torture.quilt.client.mixins.json"
   ],
   "minecraft": {
     "environment": "*"

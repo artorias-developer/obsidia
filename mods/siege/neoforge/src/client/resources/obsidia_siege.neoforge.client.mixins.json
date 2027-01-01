@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "dev.artorias.obsidia.siege.neoforge.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "LivingEntityRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

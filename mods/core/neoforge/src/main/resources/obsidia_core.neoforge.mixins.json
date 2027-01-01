@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "dev.artorias.obsidia.core.neoforge.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ServerEntityCallbacksMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

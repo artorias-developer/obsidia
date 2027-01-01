@@ -1,0 +1,60 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "AGPL-3.0"
+issueTrackerURL = "https://github.com/artorias-developer/obsidia/issues"
+
+[[mods]]
+modId = "obsidia_core"
+version = "${version}"
+displayName = "Obsidia Core"
+displayURL = "https://github.com/artorias-developer/obsidia"
+logoFile = "assets/obsidia_core/icon.png"
+authors = "artorias-developer"
+description = "The base of the Obsidia collection, required by every other Obsidia mod."
+
+[[mixins]]
+config = "obsidia_core.mixins.json"
+
+[[mixins]]
+config = "obsidia_core.client.mixins.json"
+
+[[mixins]]
+config = "obsidia_core.neoforge.mixins.json"
+
+[[mixins]]
+config = "obsidia_core.neoforge.client.mixins.json"
+
+[[dependencies.obsidia_core]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.obsidia_core]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.obsidia_core]]
+modId = "azurelib"
+type = "required"
+versionRange = "[3.2.8,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.obsidia_core]]
+modId = "emi"
+type = "optional"
+versionRange = "[0,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.obsidia_core]]
+modId = "jei"
+type = "optional"
+versionRange = "[0,)"
+ordering = "NONE"
+side = "CLIENT"

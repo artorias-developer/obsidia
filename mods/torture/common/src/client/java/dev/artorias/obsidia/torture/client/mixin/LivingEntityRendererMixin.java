@@ -4,7 +4,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.artorias.obsidia.torture.capture.Cages;
 import dev.artorias.obsidia.torture.capture.Gallows;
 import dev.artorias.obsidia.torture.capture.Guillotines;
 import dev.artorias.obsidia.torture.capture.IronMaidens;
@@ -25,17 +24,15 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Draws a led prisoner walking and a caged one standing instead of sitting: vanilla gives every rider the sitting pose
- * and still legs. Its body
- * keeps facing where the captor's body faces ({@code LivingEntityMixin}) and only the head turns, while vanilla turns the body
- * of a rider after its head. Also bends an entity held by a pillory into its boards ({@link PilloryPose}), lays one
+ * Keeps the drawn head of a led prisoner within the turn of its body. The mixin of the same name of each loader part draws a
+ * led prisoner walking and a caged one standing, as the loaders change those lines of the method. Also bends an entity held
+ * by a pillory into its boards ({@link PilloryPose}), lays one
  * held by a guillotine on its bench ({@link GuillotinePose}), stands one held by a gallows straight, swinging on the
  * rope ({@link GallowsPose}), ties one held by a burning stake to its post ({@link BurningStakePose}, writhing
  * while it burns), and stands one held by an iron maiden straight ({@link IronMaidenPose}). A hurt prisoner of any of
@@ -56,32 +53,6 @@ public abstract class LivingEntityRendererMixin {
     }
 
     /**
-     * Keeps the model of a led or a caged prisoner out of the sitting pose.
-     *
-     * @param entity   the drawn entity
-     * @param original vanilla's call
-     * @return {@code false} for a led or a caged prisoner, otherwise whether it rides
-     */
-    @WrapOperation(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isPassenger()Z", ordinal = 0))
-    private boolean obsidia$standLedPrisoner(LivingEntity entity, Operation<Boolean> original) {
-        return original.call(entity) && !obsidia$isLed(entity) && !Cages.isCaged(entity);
-    }
-
-    /**
-     * Draws the body of a led prisoner by its own rotation, skipping vanilla's turn of a rider's body after its head.
-     *
-     * @param entity   the drawn entity
-     * @param original vanilla's call
-     * @return {@code false} for a led prisoner, otherwise whether it rides
-     */
-    @WrapOperation(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isPassenger()Z", ordinal = 1))
-    private boolean obsidia$keepLedBody(LivingEntity entity, Operation<Boolean> original) {
-        return original.call(entity) && !obsidia$isLed(entity);
-    }
-
-    /**
      * Keeps the drawn head of a led prisoner within the turn its body allows. Limited when drawn, not in the entity, so
      * every client shows the same head however long it has seen the prisoner.
      *
@@ -95,20 +66,7 @@ public abstract class LivingEntityRendererMixin {
     private float obsidia$limitLedHead(float turn, Operation<Float> original, @Local(argsOnly = true) LivingEntity entity) {
         float wrapped = original.call(turn);
 
-        return obsidia$isLed(entity) ? Leading.limitHeadTurn(wrapped) : wrapped;
-    }
-
-    /**
-     * Lets the legs of a led prisoner follow its walk animation, which vanilla leaves out for riders.
-     *
-     * @param entity   the drawn entity
-     * @param original vanilla's call
-     * @return {@code false} for a led prisoner, otherwise whether it rides
-     */
-    @WrapOperation(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isPassenger()Z", ordinal = 2))
-    private boolean obsidia$walkLedPrisoner(LivingEntity entity, Operation<Boolean> original) {
-        return original.call(entity) && !obsidia$isLed(entity);
+        return Leading.isLed(entity) ? Leading.limitHeadTurn(wrapped) : wrapped;
     }
 
     /**
@@ -226,18 +184,5 @@ public abstract class LivingEntityRendererMixin {
         HurtPose.restore(this.model, entity, partialTick);
         EscapePose.restore(this.model, entity, partialTick);
         SackLayer.restoreHead(this.model, entity);
-    }
-
-    /**
-     * Tells whether a drawn entity is a led prisoner.
-     *
-     * @param entity the drawn entity
-     * @return {@code true} if its vehicle leads it
-     */
-    @Unique
-    private static boolean obsidia$isLed(LivingEntity entity) {
-        Entity vehicle = entity.getVehicle();
-
-        return vehicle != null && Leading.isLedBy(entity, vehicle);
     }
 }

@@ -1,0 +1,57 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "AGPL-3.0"
+issueTrackerURL = "https://github.com/artorias-developer/obsidia/issues"
+
+[[mods]]
+modId = "obsidia_siege"
+version = "${version}"
+displayName = "Obsidia Siege"
+displayURL = "https://github.com/artorias-developer/obsidia"
+logoFile = "assets/obsidia_siege/icon.png"
+authors = "artorias-developer"
+description = "Adds medieval siege weapons for attacking and defending castles."
+
+[[mixins]]
+config = "obsidia_siege.mixins.json"
+
+[[mixins]]
+config = "obsidia_siege.client.mixins.json"
+
+[[mixins]]
+config = "obsidia_siege.neoforge.client.mixins.json"
+
+[[dependencies.obsidia_siege]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.obsidia_siege]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.obsidia_siege]]
+modId = "azurelib"
+type = "required"
+versionRange = "[3.2.8,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.obsidia_siege]]
+modId = "obsidia_core"
+type = "required"
+versionRange = "[${core_version},)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.obsidia_siege]]
+modId = "jade"
+type = "optional"
+versionRange = "[0,)"
+ordering = "NONE"
+side = "CLIENT"

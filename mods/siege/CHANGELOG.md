@@ -3,6 +3,10 @@
 One section per version of the mod (`## <mod_version>`); it becomes the changelog of that version on Modrinth and
 CurseForge.
 
+## 1.3.0
+
+- NeoForge support on Minecraft 1.21.1, and Forge support on Minecraft 1.20.1.
+
 ## 1.2.1
 
 - Repainted iron on all siege weapons and their ammo.
