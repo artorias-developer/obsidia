@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.torture.client.mixin;
 
 import dev.artorias.obsidia.torture.client.render.entity.GallowsPose;
+import dev.artorias.obsidia.torture.entity.GallowsSeatEntity;
 import net.minecraft.client.Camera;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -70,7 +71,7 @@ public abstract class CameraMixin {
 
     /**
      * Turns the first-person camera of a hanging player around the bottom of the beam once vanilla has placed it at the
-     * eyes. Third-person views orbit the player as usual. Other players cost a field read and two type checks per frame.
+     * eyes. Third-person views orbit the player as usual. Other players cost a field read and a type check per frame.
      *
      * @param level       level the camera is in, unused
      * @param entity      entity the camera follows
@@ -81,7 +82,7 @@ public abstract class CameraMixin {
      */
     @Inject(method = "setup", at = @At("TAIL"))
     private void obsidia$swingHanged(BlockGetter level, Entity entity, boolean detached, boolean mirror, float partialTick, CallbackInfo info) {
-        if (detached || !entity.isPassenger())
+        if (detached || !(entity.getVehicle() instanceof GallowsSeatEntity))
             return;
 
         Vec3 feet = new Vec3(Mth.lerp(partialTick, entity.xo, entity.getX()), Mth.lerp(partialTick, entity.yo, entity.getY()),

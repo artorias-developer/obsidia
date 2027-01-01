@@ -17,9 +17,9 @@ import org.jetbrains.annotations.Nullable;
  * share a bone. Every frame the board holds {@value #OPEN_ANIMATION} while the guillotine is open or
  * {@value #CLOSE_ANIMATION} while it closes, at the time since the client saw it open or close
  * ({@link GuillotineBlockEntity#getMovedTicks}); the blade holds {@value #RAISE_ANIMATION} while it rises and stays up,
- * or {@value #DROP_ANIMATION} while it falls, at the time since the client saw that start
- * ({@link GuillotineBlockEntity#getBladeMovedTicks}). A guillotine that comes into view later shows the ends of these
- * animations; a closed board and a fallen blade play nothing and stay in the rest pose.
+ * or {@value #DROP_ANIMATION} while it falls, at the time since that start
+ * ({@link GuillotineBlockEntity#getBladeMovedTicks}). A guillotine that comes into view later shows the end of the
+ * board's animation and the blade where it is for everyone; a closed board and a fallen blade play nothing and stay in the rest pose.
  */
 public class GuillotineAnimator extends AzBlockAnimator<GuillotineBlockEntity> {
     /**

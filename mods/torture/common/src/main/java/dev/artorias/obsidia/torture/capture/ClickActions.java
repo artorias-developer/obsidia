@@ -14,7 +14,6 @@ import dev.artorias.obsidia.torture.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -268,8 +267,9 @@ public final class ClickActions {
                 && (Shackles.isBound(stack) || KeyItem.isKey(stack) && prison.getLock() == null || prison.isLocked()))
             return findWithKey(level, prison, stack);
 
-        if (prison.getBlockState().getBlock() instanceof BurningStakeBlock && isFireItem(stack))
-            return findWithFireItem(prison.getBlockState().getValue(BurningStakeBlock.LIT), stack);
+        if (prison.getBlockState().getBlock() instanceof BurningStakeBlock && BurningStakes.isFireItem(stack))
+            return BurningStakes.mayUseFireItem(player, stack, level, prison.getBlockPos())
+                    ? findWithFireItem(prison.getBlockState().getValue(BurningStakeBlock.LIT), stack) : null;
 
         return findWithoutItem(player, level, prison, block);
     }
@@ -295,16 +295,6 @@ public final class ClickActions {
             return "unlock";
 
         return prison.isOpen() && !Prisons.canClose(level, prison) ? null : "lock";
-    }
-
-    /**
-     * Tells whether an item lights a burning stake or puts it out ({@link BurningStakes#useFireItem}).
-     *
-     * @param stack the item
-     * @return {@code true} if it does either
-     */
-    private static boolean isFireItem(ItemStack stack) {
-        return isLighter(stack) || stack.is(ItemTags.SHOVELS) || stack.is(Items.WATER_BUCKET);
     }
 
     /**

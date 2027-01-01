@@ -23,7 +23,6 @@ import org.jetbrains.annotations.Nullable;
  * walk target says, which it sets; the others are sent by their navigation. Not saved: a mob unloaded on the run stays there.
  */
 final class RunAwayGoal extends Goal {
-    private static final int PRIORITY = -1;
     private static final int DISTANCE = 20;
     private static final int MAX_TICKS = 600;
     private static final int STEP = 12;
@@ -42,6 +41,7 @@ final class RunAwayGoal extends Goal {
     private final boolean hasBrain;
     private final long endAt;
     private @Nullable Vec3 target;
+    private @Nullable WalkTarget walkTarget;
     private long nextPathAt;
 
     /**
@@ -72,7 +72,7 @@ final class RunAwayGoal extends Goal {
             return;
 
         walker.setTarget(null);
-        ((MobAccessor) walker).obsidia$getGoalSelector().addGoal(PRIORITY, new RunAwayGoal(walker, prison, front));
+        LeavingGoals.give(walker, new RunAwayGoal(walker, prison, front));
     }
 
     /**
@@ -112,13 +112,14 @@ final class RunAwayGoal extends Goal {
         if (time >= this.nextPathAt && (arrived || this.mob.getNavigation().isDone())) {
             this.nextPathAt = time + REPATH_TICKS;
             this.target = findPlace();
+            this.walkTarget = this.target == null || !this.hasBrain ? null : new WalkTarget(this.target, BRAIN_SPEED, 1);
 
             if (this.target != null && !this.hasBrain)
                 this.mob.getNavigation().moveTo(this.target.x, this.target.y, this.target.z, SPEED);
         }
 
-        if (this.hasBrain && this.target != null)
-            this.mob.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(this.target, BRAIN_SPEED, 1));
+        if (this.walkTarget != null)
+            this.mob.getBrain().setMemory(MemoryModuleType.WALK_TARGET, this.walkTarget);
     }
 
     /**
