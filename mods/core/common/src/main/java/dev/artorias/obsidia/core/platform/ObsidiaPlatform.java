@@ -4,9 +4,11 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import dev.artorias.obsidia.core.api.EntityAttachment;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
@@ -21,10 +23,13 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Services of the mod loader that the common code of Obsidia mods needs on both sides. Each loader part of the core
@@ -116,6 +121,18 @@ public interface ObsidiaPlatform {
      * @return the attachment
      */
     <T> EntityAttachment<T> entityAttachment(ResourceLocation id, Codec<T> codec);
+
+    /**
+     * Adds the parts of large mobs the loader's own entity search finds besides vanilla's, like those of mobs of other mods on
+     * NeoForge, without the parts of ender dragons. They lie in no entity section, so a walk over the sections misses them.
+     *
+     * @param level  level of the search
+     * @param except entity the search ignores, or null
+     * @param area   area of the search
+     * @param filter condition every found entity has to meet
+     * @param found  list the parts are added to
+     */
+    void addEntityParts(Level level, @Nullable Entity except, AABB area, Predicate<? super Entity> filter, List<Entity> found);
 
     /**
      * Registers a client-to-server play payload: its codec and the handler the server runs when it arrives. The
