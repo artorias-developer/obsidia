@@ -39,3 +39,6 @@ mods/*/common/src/main/generated/.cache/
 # python
 __pycache__/
 *.pyc
+
+# forge (only on 1.20.1; its local output stays after switching branches)
+forge/
