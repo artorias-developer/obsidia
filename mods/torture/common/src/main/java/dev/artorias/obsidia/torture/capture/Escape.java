@@ -40,22 +40,22 @@ public final class Escape {
     }
 
     /**
-     * Tells the clients when the next attempt can start, for the hint on the screen ({@link #canTry}): when the seat is
-     * filled or loaded, when an attempt fails and when a player tries. Vanilla sends it only if it changed.
+     * Tells the clients whether the settings let prisoners get out alone, for the hint on the screen ({@link #canTry}): when the
+     * seat is filled or loaded and when a player tries. Vanilla sends it only if it changed.
      *
      * @param seat the seat
      */
     void sync(PrisonSeatEntity seat) {
-        seat.setEscapeAt(seat.getSettings().escapeTime > 0.0F ? this.nextAt : Long.MAX_VALUE);
+        seat.setEscapable(seat.getSettings().escapeTime > 0.0F);
     }
 
     /**
-     * Tells whether the hint names the sneak key as the way out: it gets the prisoner out now or already does, or the block
-     * is locked, where the key answers that it is. Told from synced state, the same on every side.
+     * Tells whether the hint names the sneak key as the way out: also during the wait after a failed attempt and while the block
+     * is locked, where the key answers so. Told from synced state, the same on every side.
      *
      * @param seat the seat
-     * @return {@code true} during an attempt, while one can start and while the block is locked, never where getting out
-     *         alone is switched off
+     * @return {@code true} during an attempt, while the block is locked and while the seat allows an attempt, never where getting
+     *         out alone is switched off
      */
     public static boolean canTry(PrisonSeatEntity seat) {
         if (seat.isStruggling())
@@ -63,10 +63,7 @@ public final class Escape {
 
         PrisonBlockEntity prison = seat.getPrison();
 
-        if (prison != null && prison.isLocked())
-            return seat.getEscapeAt() != Long.MAX_VALUE;
-
-        return seat.level().getGameTime() >= seat.getEscapeAt() && canGetOut(seat);
+        return seat.isEscapable() && prison != null && (prison.isLocked() || seat.canEscape(prison));
     }
 
     /**
@@ -190,7 +187,6 @@ public final class Escape {
 
         seat.setStruggle(0);
         this.nextAt = seat.level().getGameTime() + wait;
-        sync(seat);
 
         if (wait > 0L && canGetOut(seat))
             showWait(player, wait);
