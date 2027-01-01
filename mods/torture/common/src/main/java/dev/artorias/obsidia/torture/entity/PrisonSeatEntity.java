@@ -52,7 +52,7 @@ public abstract class PrisonSeatEntity extends Entity {
 
     private static final EntityDataAccessor<Long> STRUGGLE_START = SynchedEntityData.defineId(PrisonSeatEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Integer> STRUGGLE_TICKS = SynchedEntityData.defineId(PrisonSeatEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Long> ESCAPE_AT = SynchedEntityData.defineId(PrisonSeatEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Boolean> ESCAPABLE = SynchedEntityData.defineId(PrisonSeatEntity.class, EntityDataSerializers.BOOLEAN);
     private static final float GET_OFF_PITCH = 1.1F;
     private static final float STRENGTH_TICKS = 10.0F;
     private static final float STRUGGLE_EASE_TICKS = 6.0F;
@@ -468,22 +468,21 @@ public abstract class PrisonSeatEntity extends Entity {
     }
 
     /**
-     * Sets the game time from which the prisoner can try to get out, sent to every client when it changes. Called on the
-     * server.
+     * Sets whether the settings let the prisoner get out alone, sent to every client when it changes. Called on the server.
      *
-     * @param time the time, {@link Long#MAX_VALUE} for never
+     * @param escapable {@code true} if they do
      */
-    public void setEscapeAt(long time) {
-        this.entityData.set(ESCAPE_AT, time);
+    public void setEscapable(boolean escapable) {
+        this.entityData.set(ESCAPABLE, escapable);
     }
 
     /**
-     * Returns the game time from which the prisoner can try to get out, on every side.
+     * Tells whether the settings let the prisoner get out alone, on every side.
      *
-     * @return the time, {@link Long#MAX_VALUE} for never
+     * @return {@code true} if they do
      */
-    public long getEscapeAt() {
-        return this.entityData.get(ESCAPE_AT);
+    public boolean isEscapable() {
+        return this.entityData.get(ESCAPABLE);
     }
 
     /**
@@ -554,7 +553,7 @@ public abstract class PrisonSeatEntity extends Entity {
     protected void defineSynchedData() {
         this.entityData.define(STRUGGLE_START, 0L);
         this.entityData.define(STRUGGLE_TICKS, 0);
-        this.entityData.define(ESCAPE_AT, 0L);
+        this.entityData.define(ESCAPABLE, false);
     }
 
     /**
