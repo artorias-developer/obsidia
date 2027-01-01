@@ -3,7 +3,7 @@
 
   [![License](https://img.shields.io/badge/License-AGPL--3.0-blue)](LICENSE)
   [![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1-62B47A)](https://www.minecraft.net/)
-  [![Loaders](https://img.shields.io/badge/Loaders-Fabric%20%7C%20Quilt-DBD0B4)](https://github.com/artorias-developer/obsidia/releases)
+  [![Loaders](https://img.shields.io/badge/Loaders-Fabric%20%7C%20Quilt%20%7C%20Forge-DBD0B4)](https://github.com/artorias-developer/obsidia/releases)
 </div>
 
 ---
@@ -59,26 +59,26 @@ Download:
 <details>
 <summary>Which Minecraft versions and loaders are supported?</summary>
 
-| Minecraft | Fabric | Quilt |
-|---|---|---|
-| 1.21.1 | ✅ | ✅ |
-| 1.20.1 | ✅ | ✅ |
+| Minecraft | Fabric | Quilt | NeoForge | Forge |
+|---|---|---|---|---|
+| 1.21.1 | ✅ | ✅ | ✅ | ❌ |
+| 1.20.1 | ✅ | ✅ | ❌ | ✅ |
 
 </details>
 
 <details>
 <summary>Is there a Forge or NeoForge version?</summary>
 
-Not yet. Support for other loaders is planned.
+Yes. NeoForge is supported on Minecraft 1.21.1, Forge (47.3.10 or newer) on 1.20.1. NeoForge for 1.20.1 is not supported, because AzureLib does not start on it.
 
 </details>
 
 <details>
 <summary>What do I need to install?</summary>
 
-Fabric Loader or Quilt Loader, and these mods:
+Fabric Loader, Quilt Loader, NeoForge or Forge, and these mods:
 
-- Fabric API
+- Fabric API (only on Fabric and Quilt)
 - AzureLib
 - Obsidia Core
 - Any Obsidia mods you want to play with
