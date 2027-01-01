@@ -3,6 +3,7 @@ package dev.artorias.obsidia.core.api;
 import dev.artorias.obsidia.core.ObsidiaCore;
 import dev.artorias.obsidia.core.platform.ObsidiaPlatform;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -16,7 +17,7 @@ import net.minecraft.world.level.ItemLike;
 /**
  * The single Obsidia creative mode tab shared by all Obsidia mods. Mods do not register tabs of their own; they put
  * their items here with {@link #add}, each into its {@link Section}. The tab shows the sections in their declaration
- * order whatever order the mods load in.
+ * order and the mods within a section in {@link ModOrder}, whatever order the mods load in.
  */
 public final class ObsidiaCreativeTab {
     /**
@@ -40,9 +41,9 @@ public final class ObsidiaCreativeTab {
                     .title(Component.translatable("itemGroup." + ObsidiaCore.MOD_ID))
                     .displayItems((parameters, output) -> {
                         for (Section section : Section.values()) {
-                            for (ItemLike item : ITEMS.getOrDefault(section, List.of())) {
-                                output.accept(item);
-                            }
+                            ITEMS.getOrDefault(section, List.of()).stream()
+                                    .sorted(Comparator.comparing(ObsidiaCreativeTab::getModId, ModOrder.COMPARATOR))
+                                    .forEach(output::accept);
                         }
                     })
                     .build());
@@ -80,8 +81,18 @@ public final class ObsidiaCreativeTab {
     }
 
     /**
-     * Adds items to the end of a section of the tab. Within a section items keep the order of the calls and of the
-     * arguments.
+     * Returns the mod an item belongs to.
+     *
+     * @param item the item
+     * @return namespace of its id
+     */
+    private static String getModId(ItemLike item) {
+        return BuiltInRegistries.ITEM.getKey(item.asItem()).getNamespace();
+    }
+
+    /**
+     * Adds items to the end of a section of the tab. Within a section the items of one mod keep the order of the
+     * calls and of the arguments.
      *
      * @param section section the items belong to
      * @param items   items to show in the tab
