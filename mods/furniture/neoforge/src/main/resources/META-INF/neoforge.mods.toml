@@ -1,0 +1,34 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "AGPL-3.0"
+issueTrackerURL = "https://github.com/artorias-developer/obsidia/issues"
+
+[[mods]]
+modId = "obsidia_furniture"
+version = "${version}"
+displayName = "Obsidia Furniture"
+displayURL = "https://github.com/artorias-developer/obsidia"
+logoFile = "assets/obsidia_furniture/icon.png"
+authors = "artorias-developer"
+description = "Adds medieval furniture and decorations for castles, taverns and houses."
+
+[[dependencies.obsidia_furniture]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.obsidia_furniture]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.obsidia_furniture]]
+modId = "obsidia_core"
+type = "required"
+versionRange = "[${core_version},)"
+ordering = "AFTER"
+side = "BOTH"

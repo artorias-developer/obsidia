@@ -1,4 +1,4 @@
-package dev.artorias.obsidia.core.client.mixin;
+package dev.artorias.obsidia.core.fabric.client.mixin;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.artorias.obsidia.core.client.api.ObsidiaKeyMappings;

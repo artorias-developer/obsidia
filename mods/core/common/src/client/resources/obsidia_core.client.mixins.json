@@ -13,7 +13,6 @@
     "GuiAccessor",
     "GuiMixin",
     "KeyMappingAccessor",
-    "KeyMappingMixin",
     "LocalPlayerMixin",
     "ModelPartAccessor"
   ],

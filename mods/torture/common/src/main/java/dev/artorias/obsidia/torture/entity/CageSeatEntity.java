@@ -11,6 +11,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -69,6 +70,18 @@ public class CageSeatEntity extends PrisonSeatEntity {
     @Override
     public boolean letsRainIn() {
         return false;
+    }
+
+    /**
+     * Also lets a mob stand on the floor while it thinks, which comes after the tick of its seat. Vanilla holds a passenger
+     * for falling: a slime would not turn, and a jump of a mob that tries to walk would never end, which keeps its body stuck.
+     */
+    @Override
+    public void tick() {
+        super.tick();
+
+        if (!level().isClientSide && getFirstPassenger() instanceof Mob mob)
+            mob.setOnGround(true);
     }
 
     /**
