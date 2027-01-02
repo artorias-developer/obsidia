@@ -3,6 +3,16 @@
 One section per version of the mod (`## <mod_version>`); it becomes the changelog of that version on Modrinth and
 CurseForge.
 
+## 1.3.0
+
+- A guide book in the creative tab, with models of the devices, recipes, the current keys and all mechanics.
+- The gallows and the burning stake take a share of the health the prisoner had at the start, so a weakened prisoner no longer dies too soon.
+- Devices no longer open by themselves after the prisoner dies.
+- A click with a led prisoner on a closed device opens it first.
+- A target entangled by a bola can be shackled at any health.
+- The hint for getting out says that the key has to be held.
+- Repainted lockpicking tools.
+
 ## 1.2.0
 
 - NeoForge support on Minecraft 1.21.1, and Forge support on Minecraft 1.20.1.
