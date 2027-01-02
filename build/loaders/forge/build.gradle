@@ -10,7 +10,7 @@ def forgeProjects = rootProject.subprojects.findAll { it.parent?.parent?.path ==
 evaluationDependsOn(':loaders:common')
 
 // Sets up a project built with ModDevGradle: Mojang names, the client classes apart from the server ones and Java 17
-def setUpModDev = { Project target, String forgeVersion ->
+def setUpModDev = { Project target ->
 	configure(target) {
 		apply plugin: 'java-library'
 		apply plugin: 'net.neoforged.moddev.legacyforge'
@@ -29,7 +29,7 @@ def setUpModDev = { Project target, String forgeVersion ->
 		}
 
 		legacyForge {
-			version = "${loader.minecraft_version}-${forgeVersion}"
+			version = "${loader.minecraft_version}-${loader.forge_version}"
 			addModdingDependenciesTo(sourceSets.client)
 		}
 
@@ -78,8 +78,8 @@ def findMixinConfigs = { List<Project> parts ->
 	}.sort()
 }
 
-setUpModDev(project, loader.forge_run_version)
-forgeProjects.each { setUpModDev(it, loader.forge_version) }
+setUpModDev(project)
+forgeProjects.each { setUpModDev(it) }
 
 configure([project] + forgeProjects) {
 	repositories {
