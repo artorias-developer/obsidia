@@ -5,6 +5,7 @@
   "client": [
     "AbstractContainerScreenMixin",
     "AgeableListModelAccessor",
+    "CameraMixin",
     "ClientPacketListenerMixin",
     "CreativeModeInventoryScreenMixin",
     "CreativeVariantsMixin",

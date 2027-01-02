@@ -10,6 +10,7 @@ CurseForge.
   to fire. Drawing stops when you look away and goes on from the same point. The cloud ladder moves the same way.
 - Right click with ammo or gunpowder loads a drawn weapon, sneak and right click with an empty hand takes them out.
 - A player who takes the gunner seat looks where the weapon is aimed, so it stays still until the player turns.
+- The view moves smoothly to the gunner seat, and a weapon no longer shifts a little when another player gets on or off.
 
 ## 1.3.0
 
