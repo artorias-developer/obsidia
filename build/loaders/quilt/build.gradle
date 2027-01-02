@@ -147,6 +147,9 @@ configure(quiltProjects) {
 		clientCompileOnly common.sourceSets.client.output
 	}
 
+	// The common classes are sources here and on the classpath too, and with both Gradle's incremental compilation leaves
+	// classes out when the core changes: the game then crashes with a NoSuchMethodError
+	tasks.withType(JavaCompile).configureEach { options.incremental = false }
 	tasks.named("compileJava", JavaCompile) { source(common.sourceSets.main.java) }
 	tasks.named("compileClientJava", JavaCompile) { source(common.sourceSets.client.java) }
 	// The cache of the data generator stays out of the jar. quilt.mod.json cannot limit a mixin config to the client,

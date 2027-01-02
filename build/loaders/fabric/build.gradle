@@ -137,6 +137,9 @@ configure(fabricProjects) {
 		clientCompileOnly common.sourceSets.client.output
 	}
 
+	// The common classes are sources here and on the classpath too, and with both Gradle's incremental compilation leaves
+	// classes out when the core changes: the game then crashes with a NoSuchMethodError
+	tasks.withType(JavaCompile).configureEach { options.incremental = false }
 	tasks.named("compileJava", JavaCompile) { source(common.sourceSets.main.java) }
 	tasks.named("compileClientJava", JavaCompile) { source(common.sourceSets.client.java) }
 	tasks.named("processResources", ProcessResources) { from(common.sourceSets.main.resources) }
