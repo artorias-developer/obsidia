@@ -26,6 +26,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.boss.EnderDragonPart;
@@ -44,6 +46,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.entity.PartEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -289,6 +292,20 @@ public final class NeoforgePlatform implements ObsidiaPlatform {
     public void sendToPlayer(ServerPlayer player, CustomPacketPayload payload) {
         if (player.connection.hasChannel(payload))
             PacketDistributor.sendToPlayer(player, payload);
+    }
+
+    /**
+     * Posts the event of a click on an entity; a cancelled one refuses it unless a mod says it handled the click.
+     *
+     * @param player the player
+     * @param entity the entity
+     * @return {@code false} if a mod refuses the click
+     */
+    @Override
+    public boolean mayUseEntity(ServerPlayer player, Entity entity) {
+        InteractionResult cancelled = CommonHooks.onInteractEntity(player, entity, InteractionHand.OFF_HAND);
+
+        return cancelled == null || cancelled.consumesAction();
     }
 
     /**

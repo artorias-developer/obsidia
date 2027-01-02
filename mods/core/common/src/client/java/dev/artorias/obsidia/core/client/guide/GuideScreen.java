@@ -214,7 +214,7 @@ public class GuideScreen extends Screen {
             placed.block().render(view, x + TEXT_MARGIN, PAGE_TOP + TEXT_MARGIN + placed.y());
         }
 
-        Component number = Component.literal(Integer.toString(index + 1));
+        String number = this.pages.getNumber(index);
 
         if (index > 0)
             graphics.drawString(this.font, number, x + (PAGE_WIDTH - this.font.width(number)) / 2, FOOTER_Y, NUMBER_COLOR, false);
@@ -264,7 +264,7 @@ public class GuideScreen extends Screen {
             int shift = lit ? TAB_LIT_SHIFT : 0;
             int x = leftSide ? -TAB_VISIBLE - shift : BOOK_WIDTH + TAB_VISIBLE + shift - TAB_WIDTH;
             int y = getTabY(tab);
-            int itemX = leftSide ? x + TAB_ITEM_MARGIN : x + TAB_WIDTH - TAB_ITEM_MARGIN - 16;
+            int itemX = leftSide ? x + TAB_ITEM_MARGIN : x + TAB_WIDTH - TAB_ITEM_MARGIN - GuideStyle.ITEM_SIZE;
 
             graphics.blit(this.guide.getTexture(), x, y, lit ? TAB_LIT_U : TAB_U, leftSide ? TAB_LEFT_V : 0, TAB_WIDTH, TAB_HEIGHT, TEXTURE_WIDTH,
                     TEXTURE_HEIGHT);

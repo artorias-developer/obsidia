@@ -25,6 +25,9 @@ final class ModelBlock extends GuideBlock {
     private static final float DEGREES_PER_PIXEL = 2.0F;
     private static final int SHADOW_COLOR = 0x30402810;
     private static final int SHADOW_STEPS = 6;
+    private static final float SHADOW_SHARE = 0.9F;
+    private static final int TOP_COLOR = 0xFFEBD8AE;
+    private static final int BOTTOM_COLOR = 0xFFD6BA86;
     private static final float MAX_BLOCK_PIXELS = 46.0F;
 
     private final GuideStyle style;
@@ -94,7 +97,7 @@ final class ModelBlock extends GuideBlock {
         int width = this.style.width();
 
         graphics.fill(x, y, x + width, y + this.pictureHeight, GuideStyle.LINE_COLOR);
-        graphics.fillGradient(x + 1, y + 1, x + width - 1, y + this.pictureHeight - 1, 0xFFEBD8AE, 0xFFD6BA86);
+        graphics.fillGradient(x + 1, y + 1, x + width - 1, y + this.pictureHeight - 1, TOP_COLOR, BOTTOM_COLOR);
         turn();
         drawModel(graphics, this.models.get(this.selection.get()), x, y);
 
@@ -174,7 +177,7 @@ final class ModelBlock extends GuideBlock {
     private static void drawShadow(GuiGraphics graphics, float x, float y, float width, float height) {
         for (int step = -SHADOW_STEPS; step < SHADOW_STEPS; step++) {
             float share = (step + 0.5F) / SHADOW_STEPS;
-            int half = Math.round(width * Mth.sqrt(1.0F - share * share) * 0.9F);
+            int half = Math.round(width * Mth.sqrt(1.0F - share * share) * SHADOW_SHARE);
             int top = Math.round(y + height * step / SHADOW_STEPS);
             int bottom = Math.round(y + height * (step + 1) / SHADOW_STEPS);
 

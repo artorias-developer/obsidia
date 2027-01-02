@@ -11,6 +11,7 @@ import dev.artorias.obsidia.core.model.ModelShape;
 import dev.artorias.obsidia.core.model.ModelSkeleton;
 import dev.artorias.obsidia.core.model.ShapedEntities;
 import dev.artorias.obsidia.core.model.ShapedEntity;
+import dev.artorias.obsidia.core.platform.ObsidiaPlatform;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 import dev.artorias.obsidia.siege.config.base.ArmedWeaponConfig;
 import dev.artorias.obsidia.siege.config.base.RollingConfig;
@@ -283,6 +284,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private static final double BREAK_PARTICLE_SPREAD = 0.25;
     private static final double BREAK_REACH_MARGIN = 1.0;
     private static final double OPERATE_REACH_MARGIN = 1.0;
+    private static final int PERMISSION_TICKS = 20;
     private static final float AMMO_PLACE_SOUND_VOLUME = 1.0F;
     private static final float AMMO_PLACE_SOUND_PITCH = 0.8F;
     private static final float SEAT_SOUND_VOLUME = 1.0F;
@@ -385,6 +387,9 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private Player queuedReloader;
     @Nullable
     private Player outsideReloader;
+    private int permissionPlayer = NO_SEAT;
+    private int permissionTick;
+    private boolean permitted;
     private int lastFireAttemptTick = -1;
     private final List<Breaker> breakers = new ArrayList<>(1);
     private int lastHurtTick = -HURT_FLASH_TICKS;
@@ -2445,21 +2450,45 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     }
 
     /**
+     * Tells whether other mods, such as those that protect claimed land, let a player use the weapon from outside. They see
+     * the click that mounts or loads a weapon, but not the keys, so they are asked as if the player clicked it. Asked only
+     * when a key would do something; the answer is kept for {@value #PERMISSION_TICKS} ticks, so spammed packets do not
+     * repeat the question. The gunner was asked when mounting. Called on the server.
+     *
+     * @param player player who may operate the weapon ({@link #canOperate})
+     * @return whether no mod refuses it
+     */
+    protected boolean isPermitted(Player player) {
+        if (getGunner() == player || !(player instanceof ServerPlayer operator))
+            return true;
+
+        if (this.permissionPlayer != player.getId() || this.tickCount - this.permissionTick >= PERMISSION_TICKS) {
+            this.permissionPlayer = player.getId();
+            this.permissionTick = this.tickCount;
+            this.permitted = ObsidiaPlatform.INSTANCE.mayUseEntity(operator, this);
+        }
+
+        return this.permitted;
+    }
+
+    /**
      * Starts or goes on drawing the weapon for a player who stands next to it and holds the reload key aiming at it. It
      * continues from where drawing stopped before, whoever drew. Called on the server when the key is pressed and now
      * and then while it is held, so drawing also starts once a shot has ended or another player has stopped.
      *
-     * @param player player holding the key; ignored unless {@link #canOperateFromOutside}
+     * @param player player holding the key; ignored unless {@link #canOperateFromOutside} and {@link #isPermitted}
      */
     public void startOutsideReload(Player player) {
         if (level().isClientSide || this.outsideReloader != null || !this.properties.armed() || !canOperateFromOutside(player))
             return;
 
+        if (getState() != STATE_UNLOADED && getState() != STATE_RELOADING || !isPermitted(player))
+            return;
+
         if (getState() == STATE_UNLOADED)
             setState(STATE_RELOADING);
 
-        if (getState() == STATE_RELOADING)
-            setOutsideReloader(player);
+        setOutsideReloader(player);
     }
 
     /**
@@ -2564,7 +2593,6 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
 
     /**
      * Takes one item from the selected ammo bar cell and puts it on the weapon. Creative players do not spend ammo.
-     * The sound plays at most once per {@link #SWAP_SOUND_COOLDOWN} ticks, so fast swapping cannot spam nearby players.
      *
      * @param gunner gunner whose inventory provides the ammo
      */
@@ -2579,11 +2607,21 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         if (!gunner.getAbilities().instabuild)
             stack.shrink(1);
 
-        if (this.tickCount - this.lastSwapSoundTick >= SWAP_SOUND_COOLDOWN) {
-            this.lastSwapSoundTick = this.tickCount;
-            level().playSound(null, getX(), getY(), getZ(), SoundEvents.CHISELED_BOOKSHELF_INSERT, SoundSource.PLAYERS, AMMO_PLACE_SOUND_VOLUME,
-                    AMMO_PLACE_SOUND_PITCH);
-        }
+        playAmmoSound(SoundEvents.CHISELED_BOOKSHELF_INSERT);
+    }
+
+    /**
+     * Plays the sound of ammo put on or taken from the weapon to everyone near, at most once per
+     * {@link #SWAP_SOUND_COOLDOWN} ticks, so fast swapping or clicking cannot spam nearby players.
+     *
+     * @param sound the sound
+     */
+    private void playAmmoSound(SoundEvent sound) {
+        if (this.tickCount - this.lastSwapSoundTick < SWAP_SOUND_COOLDOWN)
+            return;
+
+        this.lastSwapSoundTick = this.tickCount;
+        level().playSound(null, getX(), getY(), getZ(), sound, SoundSource.PLAYERS, AMMO_PLACE_SOUND_VOLUME, AMMO_PLACE_SOUND_PITCH);
     }
 
     /**
@@ -2711,8 +2749,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         if (!creative)
             stack.shrink(count);
 
-        level().playSound(null, getX(), getY(), getZ(), SoundEvents.CHISELED_BOOKSHELF_INSERT, SoundSource.PLAYERS, AMMO_PLACE_SOUND_VOLUME,
-                AMMO_PLACE_SOUND_PITCH);
+        playAmmoSound(SoundEvents.CHISELED_BOOKSHELF_INSERT);
     }
 
     /**
@@ -2731,8 +2768,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         if (propellant != null && count > 0)
             giveBack(player, new ItemStack(propellant, count));
 
-        level().playSound(null, getX(), getY(), getZ(), SoundEvents.CHISELED_BOOKSHELF_PICKUP, SoundSource.PLAYERS, AMMO_PLACE_SOUND_VOLUME,
-                AMMO_PLACE_SOUND_PITCH);
+        playAmmoSound(SoundEvents.CHISELED_BOOKSHELF_PICKUP);
     }
 
     /**
@@ -2959,7 +2995,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      * ({@link SiegeWeaponProperties#armed()} false) never fires. An attempt on an undrawn or still drawing weapon only
      * tells the gunner that it is not loaded ({@link #reportNotLoaded}).
      *
-     * @param gunner player who pressed the fire key; ignored unless {@link #canOperate}
+     * @param gunner player who pressed the fire key; ignored unless {@link #canOperate} and {@link #isPermitted}
      * @return whether firing started
      */
     public boolean tryFire(Player gunner) {
@@ -2975,7 +3011,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
             return false;
         }
 
-        if (!prepareShot(gunner))
+        if (!isPermitted(gunner) || !prepareShot(gunner))
             return false;
 
         this.firingGunner = gunner;

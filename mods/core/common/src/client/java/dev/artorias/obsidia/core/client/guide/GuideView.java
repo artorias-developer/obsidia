@@ -74,7 +74,7 @@ public final class GuideView {
     public void drawItem(ItemStack stack, int x, int y) {
         this.graphics.renderFakeItem(stack, x, y);
 
-        if (!stack.isEmpty() && isOver(x, y, 16, 16))
+        if (!stack.isEmpty() && isOver(x, y, GuideStyle.ITEM_SIZE, GuideStyle.ITEM_SIZE))
             this.item = stack;
     }
 

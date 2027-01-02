@@ -38,6 +38,9 @@ public final class ConfigFile<T extends ModConfig> {
     private final Supplier<T> defaults;
     private volatile T current;
     private volatile int version;
+    @Nullable
+    private String json;
+    private int jsonVersion;
 
     /**
      * Creates the file with default settings in effect; {@link #load()} reads it.
@@ -191,12 +194,20 @@ public final class ConfigFile<T extends ModConfig> {
     }
 
     /**
-     * Writes the current settings as text, to be sent to a client.
+     * Writes the current settings as text, to be sent to a client. The text is kept until the settings change. Called on
+     * the server thread only.
      *
      * @return the settings as JSON
      */
     public String toJson() {
-        return NETWORK_GSON.toJson(this.current);
+        int wanted = this.version;
+
+        if (this.json == null || this.jsonVersion != wanted) {
+            this.json = NETWORK_GSON.toJson(this.current);
+            this.jsonVersion = wanted;
+        }
+
+        return this.json;
     }
 
     /**

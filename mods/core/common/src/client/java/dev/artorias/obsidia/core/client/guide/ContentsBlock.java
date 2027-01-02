@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.core.client.guide;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.IntConsumer;
 import net.minecraft.client.gui.Font;
@@ -27,6 +28,7 @@ final class ContentsBlock extends GuideBlock {
     private final IntConsumer opener;
     private final int rowHeight;
     private final int[] rows;
+    private final String[] numbers;
 
     /**
      * Creates the contents.
@@ -48,6 +50,7 @@ final class ContentsBlock extends GuideBlock {
 
         this.rowHeight = Math.min(MAX_ROW_HEIGHT, (height - gaps) / Math.max(1, chapters.size()));
         this.rows = new int[chapters.size()];
+        this.numbers = new String[chapters.size()];
 
         for (int index = 0, rowY = 0; index < this.rows.length; index++, rowY += this.rowHeight) {
             if (chapters.get(index).isFirstOfGroup())
@@ -71,12 +74,15 @@ final class ContentsBlock extends GuideBlock {
         int left = x - EDGE;
         int width = this.style.width() + 2 * EDGE;
 
+        if (this.numbers.length > 0 && this.numbers[0] == null)
+            Arrays.setAll(this.numbers, index -> Integer.toString(this.pages[index] + 1));
+
         for (int index = 0; index < this.chapters.size(); index++) {
             GuideChapter chapter = this.chapters.get(index);
             int rowY = y + this.rows[index];
             int textY = rowY + (this.rowHeight - TEXT_HEIGHT) / 2;
             int color = view.isOver(left, rowY, width, this.rowHeight) ? this.style.accent() : GuideStyle.TEXT_COLOR;
-            Component page = Component.literal(Integer.toString(this.pages[index] + 1));
+            String page = this.numbers[index];
             int pageX = left + width - font.width(page);
 
             drawIcon(graphics, chapter, left, rowY + (this.rowHeight - ICON_SIZE) / 2);

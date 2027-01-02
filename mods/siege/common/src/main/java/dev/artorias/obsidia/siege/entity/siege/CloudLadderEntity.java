@@ -160,7 +160,7 @@ public class CloudLadderEntity extends SiegeWeaponEntity implements AdjustableWe
      * second player outside do nothing while the first one changes it. A direction towards a limit already reached does
      * nothing.
      *
-     * @param player    player who pressed or released the keys; ignored unless {@link #canOperate}
+     * @param player    player who pressed or released the keys; ignored unless {@link #canOperate} and {@link #isPermitted}
      * @param direction 1 to slide the upper part out, -1 to slide it in, 0 to stop
      */
     @Override
@@ -171,6 +171,9 @@ public class CloudLadderEntity extends SiegeWeaponEntity implements AdjustableWe
         int wanted = Integer.signum(direction);
 
         if (wanted > 0 && this.extension >= 1.0F || wanted < 0 && this.extension <= 0.0F)
+            wanted = 0;
+
+        if (wanted != 0 && !isPermitted(player))
             wanted = 0;
 
         this.adjustingPlayer = wanted != 0 ? player : null;

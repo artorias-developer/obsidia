@@ -1,10 +1,9 @@
 package dev.artorias.obsidia.core.api;
 
-import net.minecraft.world.entity.player.Player;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * Tells mods which players cannot use their hands, without depending on the mod that binds them (shackles, a pillory).

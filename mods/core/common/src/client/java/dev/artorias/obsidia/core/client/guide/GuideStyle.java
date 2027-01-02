@@ -26,4 +26,8 @@ public record GuideStyle(Font font, int width, int accent) {
      * Height of a line of text with the space below it.
      */
     public static final int LINE_HEIGHT = 10;
+    /**
+     * Width and height of an item drawn like in a slot.
+     */
+    public static final int ITEM_SIZE = 16;
 }
