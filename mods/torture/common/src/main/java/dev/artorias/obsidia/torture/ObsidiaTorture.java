@@ -1,9 +1,11 @@
 package dev.artorias.obsidia.torture;
 
+import dev.artorias.obsidia.core.api.BoundHands;
 import dev.artorias.obsidia.core.api.ModRegistrar;
 import dev.artorias.obsidia.torture.capture.Leading;
 import dev.artorias.obsidia.torture.capture.Prisons;
 import dev.artorias.obsidia.torture.capture.Seats;
+import dev.artorias.obsidia.torture.capture.Shackles;
 import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.registry.ModAttachments;
 import dev.artorias.obsidia.torture.registry.ModBlockEntities;
@@ -56,5 +58,6 @@ public final class ObsidiaTorture {
         Leading.init();
         Seats.init();
         Prisons.init();
+        BoundHands.register(player -> Prisons.isHeld(player) || Shackles.isShackled(player));
     }
 }

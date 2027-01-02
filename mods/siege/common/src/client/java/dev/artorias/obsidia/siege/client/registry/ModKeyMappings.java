@@ -10,11 +10,11 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class ModKeyMappings {
     /**
-     * Starts drawing the operated weapon, R by default.
+     * Starts drawing the operated weapon, or draws the aimed one nobody sits at while held, R by default.
      */
     public static final KeyMapping RELOAD = ObsidiaKeyMappings.register(ObsidiaSiege.MOD_ID, "reload", GLFW.GLFW_KEY_R);
     /**
-     * Fires the operated weapon, F by default.
+     * Fires the operated weapon or the aimed one nobody sits at, F by default.
      */
     public static final KeyMapping FIRE = ObsidiaKeyMappings.register(ObsidiaSiege.MOD_ID, "fire", GLFW.GLFW_KEY_F);
     /**
@@ -28,12 +28,12 @@ public final class ModKeyMappings {
      */
     public static final KeyMapping SEAT_RIGHT = ObsidiaKeyMappings.register(ObsidiaSiege.MOD_ID, "seat_right", GLFW.GLFW_KEY_D);
     /**
-     * Increases the adjustable part of the operated weapon while held (lengthens the cloud ladder), E by default
+     * Increases the adjustable part of the operated or aimed weapon while held (lengthens the cloud ladder), E by default
      * (shared with the inventory, which does not open while it adjusts a weapon).
      */
     public static final KeyMapping INCREASE = ObsidiaKeyMappings.register(ObsidiaSiege.MOD_ID, "increase", GLFW.GLFW_KEY_E);
     /**
-     * Decreases the adjustable part of the operated weapon while held (shortens the cloud ladder), Q by default (shared
+     * Decreases the adjustable part of the operated or aimed weapon while held (shortens the cloud ladder), Q by default (shared
      * with dropping the held item, which does nothing while it adjusts a weapon).
      */
     public static final KeyMapping DECREASE = ObsidiaKeyMappings.register(ObsidiaSiege.MOD_ID, "decrease", GLFW.GLFW_KEY_Q);

@@ -15,7 +15,7 @@ public class GallowsConfig extends PrisonBreakConfig {
      */
     public static final float MAX_CHOKE_DAMAGE_PERCENT = 100.0F;
     /**
-     * Default {@link #chokeDamagePercent}, a heart of a player.
+     * Default {@link #chokeDamagePercent}, death after ten hits.
      */
     public static final float DEFAULT_CHOKE_DAMAGE_PERCENT = 10.0F;
     /**
@@ -32,7 +32,8 @@ public class GallowsConfig extends PrisonBreakConfig {
     public static final float DEFAULT_CHOKE_DELAY = 3.0F;
 
     /**
-     * Damage of one hit of choking, once a second, in percent of the maximum health of the hanged prisoner.
+     * Damage of one hit of choking, once a second, in percent of the health the hanged prisoner had when it
+     * started to choke.
      */
     public float chokeDamagePercent = DEFAULT_CHOKE_DAMAGE_PERCENT;
     /**

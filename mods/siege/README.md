@@ -35,9 +35,11 @@ There are currently 11 types of ammo available for 4 weapons.
 
 - Real hitboxes that let arrows, cannon balls and your aim hit the actual parts of each weapon, and let you walk on weapons that carry you when they turn or roll.
 - A gunner seat to aim with your view and reload and fire with your own keys, with wheels on some weapons to roll them and an extra seat on some.
+- Reloading, loading, firing and moving the ladder also work without sitting at the weapon: aim at it and use the same keys.
 - An ammo bar that replaces the hotbar while you ride and lets you choose the loaded ammo from your inventory.
 - Weapon health, so weapons take damage, can be destroyed and can be fixed with the Repair Hammer.
 - Animations, sounds and effects that look the same for every player, including players who arrive in the middle of a shot.
+- A guide book in the creative tab that describes every weapon and its ammo, with models, recipes and your current keys.
 - Settings for health, reload time, damage, spread, crater size, smoke radius, bee count and much more for each weapon in an in-game settings screen.
 
 ## Compatibility

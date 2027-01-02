@@ -29,6 +29,7 @@ import java.util.function.Supplier;
  */
 public final class ConfigFile<T extends ModConfig> {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Gson NETWORK_GSON = new Gson();
 
     private final Path path;
     @Nullable
@@ -187,6 +188,36 @@ public final class ConfigFile<T extends ModConfig> {
      */
     public T copy() {
         return GSON.fromJson(GSON.toJsonTree(this.current), this.type);
+    }
+
+    /**
+     * Writes the current settings as text, to be sent to a client.
+     *
+     * @return the settings as JSON
+     */
+    public String toJson() {
+        return NETWORK_GSON.toJson(this.current);
+    }
+
+    /**
+     * Reads settings written by {@link #toJson()} without making them current.
+     *
+     * @param json the settings as JSON
+     * @return the validated settings, those of this game if the text cannot be read
+     */
+    public T fromJson(String json) {
+        try {
+            T config = GSON.fromJson(json, this.type);
+
+            if (config != null) {
+                config.validate();
+                return config;
+            }
+        } catch (JsonParseException exception) {
+            ObsidiaCore.LOGGER.error("Failed to read received settings of {}", this.path.getFileName(), exception);
+        }
+
+        return this.current;
     }
 
     /**

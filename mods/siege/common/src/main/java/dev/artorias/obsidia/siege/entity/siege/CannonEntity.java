@@ -185,18 +185,18 @@ public class CannonEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * Fires only with both a ball and powder inside. Whatever is missing is first taken as in {@link #loadMissing}: a
+     * Fires only with both a ball and powder inside. Whatever the gunner misses is first taken as in {@link #loadForShot}: a
      * ball from the selected ammo bar cell, powder from the inventory (creative players need them there too but do not
      * spend them). If either is still missing the shot does not happen, the cannon stays loaded with what it holds and
      * the gunner sees what is missing above the hotbar ({@link #reportMissing}): no balls at all, a selected cell
      * without a ball, no gunpowder, or a ball problem together with no gunpowder.
      *
-     * @param gunner player who pressed the fire key, riding this cannon
+     * @param gunner player who pressed the fire key, from the gunner seat or from outside
      * @return whether both are inside and the shot goes ahead
      */
     @Override
     protected boolean prepareShot(Player gunner) {
-        loadMissing(gunner);
+        loadForShot(gunner);
 
         boolean missingBall = getLoadedAmmo().isEmpty();
         boolean missingPowder = !isPropellantLoaded();

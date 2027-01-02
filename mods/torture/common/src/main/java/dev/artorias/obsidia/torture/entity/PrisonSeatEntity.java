@@ -62,7 +62,13 @@ public abstract class PrisonSeatEntity extends Entity {
     private static final float STRUGGLE_PITCH_STEP = 0.1F;
     private static final long STRUGGLE_PITCHES = 3L;
 
+    private static final String EXECUTION_START_TAG = "ExecutionStart";
+    private static final String EXECUTION_HEALTH_TAG = "ExecutionHealth";
+
     private final Escape escape = new Escape();
+    private long executionStart = Long.MIN_VALUE;
+    private float executionHealth;
+    private boolean prisonerDied;
     private float struggle;
     private double struggleTime;
     private float strength = -1.0F;
@@ -170,6 +176,21 @@ public abstract class PrisonSeatEntity extends Entity {
     }
 
     /**
+     * Returns the health the damage of a slow execution is a share of: what the prisoner had at its first hit, or more if
+     * it was healed above that since, so a weakened prisoner dies as slowly as a healthy one. Another execution starts
+     * anew. Called on the server before every hit.
+     *
+     * @param prisoner the prisoner
+     * @param start    game time the execution started at, which tells it from an earlier one
+     * @return the health in health points
+     */
+    public float getExecutionHealth(LivingEntity prisoner, long start) {
+        this.executionHealth = this.executionStart == start ? Math.max(this.executionHealth, prisoner.getHealth()) : prisoner.getHealth();
+        this.executionStart = start;
+        return this.executionHealth;
+    }
+
+    /**
      * Returns the settings of the block of the seat, read on the server.
      *
      * @return the current settings
@@ -255,7 +276,7 @@ public abstract class PrisonSeatEntity extends Entity {
 
         if (getPassengers().isEmpty() && !isClosing()) {
             discard();
-            Prisons.onLeft(this);
+            Prisons.onLeft(this, this.prisonerDied);
         }
     }
 
@@ -394,7 +415,7 @@ public abstract class PrisonSeatEntity extends Entity {
     }
 
     /**
-     * Lets everyone near hear a living prisoner get off on the server ({@link #isHeardGettingOff}).
+     * Notes whether the prisoner died and lets everyone near hear a living one get off on the server ({@link #isHeardGettingOff}).
      * Silent when the block is gone, the seat is unloaded or the prisoner died or left the game.
      *
      * @param passenger the prisoner
@@ -402,6 +423,7 @@ public abstract class PrisonSeatEntity extends Entity {
     @Override
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
+        this.prisonerDied = passenger instanceof LivingEntity rider && rider.isDeadOrDying();
 
         if (level().isClientSide || isRemoved() || passenger.isRemoved() || !(passenger instanceof LivingEntity prisoner) || !prisoner.isAlive()
                 || prisoner instanceof ServerPlayer player && player.hasDisconnected())
@@ -551,23 +573,33 @@ public abstract class PrisonSeatEntity extends Entity {
     }
 
     /**
-     * Reads the wait for the next attempt to get out; vanilla reads the place and rotation.
+     * Reads the wait for the next attempt to get out and the health a running execution goes by; vanilla reads the place and rotation.
      *
      * @param tag data of the seat
      */
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         this.escape.load(this, tag);
+
+        if (tag.contains(EXECUTION_START_TAG)) {
+            this.executionStart = tag.getLong(EXECUTION_START_TAG);
+            this.executionHealth = tag.getFloat(EXECUTION_HEALTH_TAG);
+        }
     }
 
     /**
-     * Saves the wait for the next attempt to get out; vanilla writes the place and rotation.
+     * Saves the wait for the next attempt to get out and the health a running execution goes by; vanilla writes the place and rotation.
      *
      * @param tag data of the seat
      */
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         this.escape.save(this, tag);
+
+        if (this.executionHealth > 0.0F) {
+            tag.putLong(EXECUTION_START_TAG, this.executionStart);
+            tag.putFloat(EXECUTION_HEALTH_TAG, this.executionHealth);
+        }
     }
 
     /**

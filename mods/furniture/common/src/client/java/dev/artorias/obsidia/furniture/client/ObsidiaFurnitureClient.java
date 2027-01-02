@@ -2,6 +2,7 @@ package dev.artorias.obsidia.furniture.client;
 
 import dev.artorias.obsidia.core.client.api.ActionHints;
 import dev.artorias.obsidia.core.client.api.EntityRendererSink;
+import dev.artorias.obsidia.core.client.api.GuideBooks;
 import dev.artorias.obsidia.core.client.config.ClientConfig;
 import dev.artorias.obsidia.core.config.ConfigFile;
 import dev.artorias.obsidia.furniture.ObsidiaFurniture;
@@ -9,6 +10,7 @@ import dev.artorias.obsidia.furniture.block.ClothAction;
 import dev.artorias.obsidia.furniture.block.ClothedTableBlock;
 import dev.artorias.obsidia.furniture.block.Seat;
 import dev.artorias.obsidia.furniture.registry.ModEntities;
+import dev.artorias.obsidia.furniture.registry.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.NoopRenderer;
@@ -36,11 +38,12 @@ public final class ObsidiaFurnitureClient {
     }
 
     /**
-     * Loads the client settings and registers the hint. Called once by the loader part of the mod.
+     * Loads the client settings and registers the hint and the guide book. Called once by the loader part of the mod.
      */
     public static void init() {
         CONFIG.load();
         ActionHints.register(CONFIG, ObsidiaFurnitureClient::collectHints);
+        GuideBooks.register(ModItems.GUIDE, FurnitureGuide::create);
     }
 
     /**

@@ -233,35 +233,44 @@ public class MultiBarrelCannonEntity extends SiegeWeaponEntity {
      * Loads the empty barrels: as many as both the selected ammo bar cell and the gunpowder in the inventory last for,
      * at most {@link #BARREL_COUNT}, one ball and one gunpowder each, the gunpowder taken from the stacks in inventory
      * order. Creative players load every barrel without spending anything, but need both items. Nothing is loaded
-     * while charges are left, so the barrels are filled only once per reload.
+     * while charges are left, so the barrels are filled only once per reload. Balls or gunpowder put in by hand without
+     * the other are completed: balls get the gunpowder they lack, gunpowder already inside is not taken again.
      *
      * @param gunner gunner whose inventory provides the balls and the gunpowder
      */
     @Override
     protected void loadMissing(Player gunner) {
-        if (!getLoadedAmmo().isEmpty())
-            return;
+        int loadedBalls = getLoadedAmmo().getCount();
+        int loadedPowder = getLoadedPropellantCount();
 
-        ItemStack balls = getSelectedAmmoStack(gunner);
-        Inventory inventory = gunner.getInventory();
-        int powder = countPropellant(inventory);
-
-        if (balls.isEmpty() || powder == 0)
+        if (loadedBalls > 0 && loadedPowder > 0)
             return;
 
         boolean creative = gunner.getAbilities().instabuild;
-        int charges = creative ? BARREL_COUNT : Math.min(BARREL_COUNT, Math.min(balls.getCount(), powder));
+        ItemStack balls = loadedBalls > 0 ? ItemStack.EMPTY : getSelectedAmmoStack(gunner);
+        Inventory inventory = gunner.getInventory();
+        int carriedPowder = countPropellant(inventory);
+        int powder = creative && carriedPowder > 0 ? BARREL_COUNT : loadedPowder + carriedPowder;
+        int ballCount = loadedBalls > 0 ? loadedBalls : creative && !balls.isEmpty() ? BARREL_COUNT : balls.getCount();
+        int charges = Math.min(BARREL_COUNT, Math.min(ballCount, powder));
 
-        setLoadedAmmo(balls.copyWithCount(charges));
-        setPropellantLoaded(true);
+        if (charges == 0)
+            return;
+
+        if (loadedBalls == 0)
+            setLoadedAmmo(balls.copyWithCount(charges));
+
+        setLoadedPropellant(Math.max(loadedPowder, charges));
         level().playSound(null, getX(), getY(), getZ(), SoundEvents.CHISELED_BOOKSHELF_INSERT, SoundSource.PLAYERS, LOAD_SOUND_VOLUME,
                 LOAD_SOUND_PITCH);
 
         if (creative)
             return;
 
-        balls.shrink(charges);
-        spendPropellant(inventory.offhand, spendPropellant(inventory.items, charges));
+        if (loadedBalls == 0)
+            balls.shrink(charges);
+
+        spendPropellant(inventory.offhand, spendPropellant(inventory.items, Math.max(0, charges - loadedPowder)));
     }
 
     /**
@@ -313,49 +322,43 @@ public class MultiBarrelCannonEntity extends SiegeWeaponEntity {
     }
 
     /**
-     * Fires only with a loaded charge. Empty barrels are first loaded as in {@link #loadMissing}; if they stay empty the
-     * shot does not happen and the gunner sees what is missing above the hotbar ({@link #reportMissing}): no balls,
-     * a selected cell without balls, no gunpowder, or both.
+     * Fires only with a loaded charge, a ball and its gunpowder. Empty barrels are first loaded from the gunner's
+     * inventory as in {@link #loadForShot}; if a charge is still missing the shot does not happen and the player sees
+     * what is missing above the hotbar ({@link #reportMissing}): no balls, a selected cell without balls, no gunpowder,
+     * or both.
      *
-     * @param gunner player who pressed the fire key, riding this cannon
+     * @param gunner player who pressed the fire key, from the gunner seat or from outside
      * @return whether a charge is loaded and the shot goes ahead
      */
     @Override
     protected boolean prepareShot(Player gunner) {
-        loadMissing(gunner);
+        loadForShot(gunner);
 
-        if (!getLoadedAmmo().isEmpty())
+        boolean missingBalls = getLoadedAmmo().isEmpty();
+        boolean missingPowder = !isPropellantLoaded();
+
+        if (!missingBalls && !missingPowder)
             return true;
 
-        reportMissing(gunner, getSelectedAmmoStack(gunner).isEmpty(), findPropellant(gunner.getInventory()).isEmpty());
+        if (getGunner() == gunner) {
+            missingBalls = missingBalls && getSelectedAmmoStack(gunner).isEmpty();
+            missingPowder = missingPowder && findPropellant(gunner.getInventory()).isEmpty();
+        }
+
+        reportMissing(gunner, missingBalls, missingPowder);
 
         return false;
     }
 
     /**
-     * Spends one charge: the loaded stack, which counts the charges left, loses one ball; the last shot empties the
-     * barrels and the gunpowder.
+     * Spends one charge, one ball and one gunpowder. Balls or gunpowder left without the other stay inside.
      */
     @Override
     protected void spendLoadedShot() {
         ItemStack loaded = getLoadedAmmo();
 
-        if (loaded.getCount() <= 1) {
-            super.spendLoadedShot();
-            return;
-        }
-
-        setLoadedAmmo(loaded.copyWithCount(loaded.getCount() - 1));
-    }
-
-    /**
-     * One gunpowder lies in every loaded barrel.
-     *
-     * @return the charges left while gunpowder is loaded, otherwise 0
-     */
-    @Override
-    protected int getLoadedPropellantCount() {
-        return isPropellantLoaded() ? Math.max(1, getLoadedAmmo().getCount()) : 0;
+        setLoadedAmmo(loaded.getCount() <= 1 ? ItemStack.EMPTY : loaded.copyWithCount(loaded.getCount() - 1));
+        setLoadedPropellant(Math.max(0, getLoadedPropellantCount() - 1));
     }
 
     /**

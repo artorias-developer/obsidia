@@ -1,6 +1,5 @@
 package dev.artorias.obsidia.siege.client.siege;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import dev.artorias.obsidia.core.client.api.ObsidiaKeyMappings;
 import dev.artorias.obsidia.core.client.platform.ObsidiaClientPlatform;
 import dev.artorias.obsidia.siege.client.registry.ModKeyMappings;
@@ -20,7 +19,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Client controls of the operated siege weapon: ammo bar selection, the reload and fire keys, the seat keys, and the
- * ammo slots and propellant count cached once per tick for the HUD.
+ * ammo slots and propellant count cached once per tick for the HUD. The keys for a weapon nobody sits at are in
+ * {@link OutsideControls}.
  */
 public final class SiegeWeaponControls {
     private static int selectedAmmo;
@@ -118,7 +118,7 @@ public final class SiegeWeaponControls {
     }
 
     /**
-     * While riding a weapon:
+     * While riding no weapon the keys are handled by {@link OutsideControls#tick}. While riding one:
      * <ul>
      *     <li>right after taking the gunner seat the current selection is sent to the server;</li>
      *     <li>hotbar keys 1-4 select an ammo bar cell, the other hotbar keys and swap-hands are swallowed;</li>
@@ -152,8 +152,11 @@ public final class SiegeWeaponControls {
             lastWeapon = null;
             ammoSlotCount = 0;
             propellantCount = 0;
+            OutsideControls.tick(minecraft);
             return;
         }
+
+        OutsideControls.release();
 
         Item propellant = weapon.getPropellant();
 
@@ -189,10 +192,10 @@ public final class SiegeWeaponControls {
         boolean armedGunner = gunner && weapon.getProperties().armed();
 
         if (armedGunner && reloadDown && !reloadWasDown)
-            ObsidiaClientPlatform.INSTANCE.sendToServer(ReloadSiegeWeaponPayload.INSTANCE);
+            ObsidiaClientPlatform.INSTANCE.sendToServer(new ReloadSiegeWeaponPayload(weapon.getId(), true));
 
         if (armedGunner && fireDown && !fireWasDown)
-            ObsidiaClientPlatform.INSTANCE.sendToServer(FireSiegeWeaponPayload.INSTANCE);
+            ObsidiaClientPlatform.INSTANCE.sendToServer(new FireSiegeWeaponPayload(weapon.getId()));
 
         tickAdjusting(minecraft, weapon, gunner, inGame);
 
@@ -225,30 +228,43 @@ public final class SiegeWeaponControls {
             return;
         }
 
-        discardSharedClicks(minecraft.options.keyInventory);
-        discardSharedClicks(minecraft.options.keyDrop);
+        adjustSent = sendAdjusting(minecraft, weapon, inGame, adjustSent);
+    }
+
+    /**
+     * Reads the increase and the decrease key and sends the held direction to an adjustable weapon when it changed.
+     * Drops the presses of the vanilla inventory and drop keys when they share a key with them.
+     *
+     * @param minecraft the client instance
+     * @param weapon    the adjustable weapon
+     * @param inGame    whether no screen is open
+     * @param sent      direction sent last
+     * @return the direction held now
+     */
+    static int sendAdjusting(Minecraft minecraft, SiegeWeaponEntity weapon, boolean inGame, int sent) {
+        discardSharedClicks(minecraft.options.keyInventory, ModKeyMappings.INCREASE);
+        discardSharedClicks(minecraft.options.keyInventory, ModKeyMappings.DECREASE);
+        discardSharedClicks(minecraft.options.keyDrop, ModKeyMappings.INCREASE);
+        discardSharedClicks(minecraft.options.keyDrop, ModKeyMappings.DECREASE);
 
         boolean increase = inGame && ObsidiaKeyMappings.isPhysicallyDown(minecraft, ModKeyMappings.INCREASE);
         boolean decrease = inGame && ObsidiaKeyMappings.isPhysicallyDown(minecraft, ModKeyMappings.DECREASE);
         int direction = (increase ? 1 : 0) - (decrease ? 1 : 0);
 
-        if (direction != adjustSent)
-            ObsidiaClientPlatform.INSTANCE.sendToServer(new AdjustSiegeWeaponPayload((byte) direction));
+        if (direction != sent)
+            ObsidiaClientPlatform.INSTANCE.sendToServer(new AdjustSiegeWeaponPayload(weapon.getId(), (byte) direction));
 
-        adjustSent = direction;
+        return direction;
     }
 
     /**
-     * Drops the queued presses of a vanilla key mapping when it is bound to the same key as the increase or the
-     * decrease key.
+     * Drops the queued presses of a vanilla key mapping when it is bound to the same key as a mapping of the mod.
      *
      * @param key vanilla key mapping
+     * @param own mapping of the mod
      */
-    private static void discardSharedClicks(KeyMapping key) {
-        InputConstants.Key bound = ObsidiaClientPlatform.INSTANCE.getBoundKey(key);
-
-        if (bound.equals(ObsidiaClientPlatform.INSTANCE.getBoundKey(ModKeyMappings.INCREASE))
-                || bound.equals(ObsidiaClientPlatform.INSTANCE.getBoundKey(ModKeyMappings.DECREASE)))
+    static void discardSharedClicks(KeyMapping key, KeyMapping own) {
+        if (ObsidiaClientPlatform.INSTANCE.getBoundKey(key).equals(ObsidiaClientPlatform.INSTANCE.getBoundKey(own)))
             discardClicks(key);
     }
 

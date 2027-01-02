@@ -1,6 +1,6 @@
 # Obsidia Furniture
 
-Adds medieval furniture for castles, taverns and houses.
+Adds medieval furniture for castles, taverns and houses. A guide book in the creative tab shows all of it with models and recipes.
 
 ## Armchairs
 

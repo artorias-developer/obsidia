@@ -38,8 +38,8 @@ import org.jetbrains.annotations.Nullable;
  * ({@link BurningStakeSeatEntity}) and never gets off by itself; the stake has no lock. It is lit like a campfire, with
  * flint and steel, a fire charge or a burning projectile, and put out with a shovel or a water bucket. After the
  * {@code burningStake.igniteDelay} setting the fire reaches the prisoner: it catches fire and takes the
- * {@code burningStake.fireDamagePercent} setting of its maximum health as fire damage every second until it dies or the fire is put out, credited to
- * whoever lit the stake; whoever else stands in the fire takes the same share of its own health like in a fire block. The server does it
+ * {@code burningStake.fireDamagePercent} setting of the health it had then ({@link PrisonSeatEntity#getExecutionHealth}) as fire damage every second until it dies or the fire is put out, credited to
+ * whoever lit the stake; whoever else stands in the fire takes the same share of its maximum health like in a fire block. The server does it
  * all in scheduled ticks of the block, one per second while a prisoner burns; clients draw the fire from the synced
  * state.
  */
@@ -287,7 +287,7 @@ public final class BurningStakes {
                     continue;
 
                 if (!prisoner.isDeadOrDying() && wait <= 0)
-                    burning |= burn(level, prisoner, stake.getLighter());
+                    burning |= burn(level, prisoner, seat.getExecutionHealth(prisoner, stake.getFireChangedAt()), stake.getLighter());
 
                 if (prisoner.isDeadOrDying()) {
                     died = true;
@@ -319,14 +319,13 @@ public final class BurningStakes {
     }
 
     /**
-     * Returns the damage of one hit of the fire: the {@code burningStake.fireDamagePercent} setting of the maximum health
-     * of the entity.
+     * Returns the damage of one hit of the fire: the {@code burningStake.fireDamagePercent} setting of a health.
      *
-     * @param entity the prisoner or whoever stands in the fire
+     * @param health health of the prisoner when it started to burn, or maximum health of whoever else stands in the fire
      * @return the damage in health points
      */
-    private static float getFireDamage(LivingEntity entity) {
-        return entity.getMaxHealth() * TortureConfig.get().burningStake.fireDamagePercent / PERCENT;
+    private static float getFireDamage(float health) {
+        return health * TortureConfig.get().burningStake.fireDamagePercent / PERCENT;
     }
 
     /**
@@ -339,11 +338,12 @@ public final class BurningStakes {
      *
      * @param level    level of the stake
      * @param prisoner the prisoner
+     * @param health   health the damage is a share of ({@link PrisonSeatEntity#getExecutionHealth})
      * @param lighter  id of the player who lit the stake, or {@code null}
      * @return {@code true} if the fire hurts it, {@code false} if it is protected or the setting is 0
      */
-    private static boolean burn(ServerLevel level, LivingEntity prisoner, @Nullable UUID lighter) {
-        float damage = getFireDamage(prisoner);
+    private static boolean burn(ServerLevel level, LivingEntity prisoner, float health, @Nullable UUID lighter) {
+        float damage = getFireDamage(health);
 
         if (damage <= 0.0F)
             return false;
@@ -397,7 +397,7 @@ public final class BurningStakes {
         if (!(entity instanceof LivingEntity living) || isHeld(entity))
             return;
 
-        float damage = getFireDamage(living);
+        float damage = getFireDamage(living.getMaxHealth());
 
         if (damage <= 0.0F)
             return;

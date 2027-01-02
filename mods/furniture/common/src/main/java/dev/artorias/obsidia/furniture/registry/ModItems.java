@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.furniture.registry;
 
+import dev.artorias.obsidia.core.api.GuideBookItem;
 import dev.artorias.obsidia.core.api.ItemVariants;
 import dev.artorias.obsidia.core.api.ObsidiaCreativeTab;
 import dev.artorias.obsidia.furniture.ObsidiaFurniture;
@@ -17,6 +18,12 @@ import net.minecraft.world.level.block.Block;
  */
 public final class ModItems {
     /**
+     * Guide book of the mod, only in the creative tab.
+     */
+    public static final GuideBookItem GUIDE = ObsidiaFurniture.REGISTRAR.item("guide",
+            new GuideBookItem(new Item.Properties().stacksTo(1), null));
+
+    /**
      * The runners and tablecloths by what they look like on a table, in the order of the creative tab.
      */
     public static final Map<TableCover, TableClothItem> CLOTHS = new EnumMap<>(TableCover.class);
@@ -31,6 +38,7 @@ public final class ModItems {
      * Registers the item of every block and the cloths and adds them to the Obsidia tab, each cloth as one slot with all its colours. Called by {@code ObsidiaFurniture.init()} after the blocks.
      */
     public static void init() {
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.GUIDES, GUIDE);
         for (Block block : ModBlocks.getAll()) {
             ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.BLOCKS, ObsidiaFurniture.REGISTRAR.item(
                     BuiltInRegistries.BLOCK.getKey(block).getPath(), new BlockItem(block, new Item.Properties())));
