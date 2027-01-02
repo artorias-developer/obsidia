@@ -18,6 +18,7 @@ final class GuidePages {
     private final int height;
     private final List<List<Placed>> pages = new ArrayList<>();
     private final int[] starts;
+    private final String[] numbers;
     private int used;
     private boolean headed;
 
@@ -57,6 +58,12 @@ final class GuidePages {
 
         if (this.pages.size() % 2 != 0)
             startPage();
+
+        this.numbers = new String[this.pages.size()];
+
+        for (int page = 0; page < this.numbers.length; page++) {
+            this.numbers[page] = Integer.toString(page + 1);
+        }
     }
 
     /**
@@ -119,6 +126,16 @@ final class GuidePages {
      */
     int size() {
         return this.pages.size();
+    }
+
+    /**
+     * Returns the number printed on a page.
+     *
+     * @param page index of the page
+     * @return the number, counted from 1
+     */
+    String getNumber(int page) {
+        return this.numbers[page];
     }
 
     /**

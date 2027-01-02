@@ -13,6 +13,7 @@ final class TitleBlock extends GuideBlock {
     private static final int ORNAMENT_HEIGHT = 11;
     private static final int DIAMOND_SIZE = 2;
     private static final int DIAMOND_GAP = 3;
+    private static final int OPAQUE = 0xFF000000;
 
     private final GuideStyle style;
     private final List<FormattedCharSequence> lines;
@@ -79,7 +80,7 @@ final class TitleBlock extends GuideBlock {
         for (int row = -size; row <= size; row++) {
             int half = size - Math.abs(row);
 
-            graphics.fill(x - half, y + row, x + half + 1, y + row + 1, 0xFF000000 | color);
+            graphics.fill(x - half, y + row, x + half + 1, y + row + 1, OPAQUE | color);
         }
     }
 }

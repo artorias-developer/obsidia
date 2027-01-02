@@ -2,6 +2,7 @@ package dev.artorias.obsidia.core.client.guide;
 
 import dev.artorias.obsidia.core.recipe.CountedShapedRecipe;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -9,6 +10,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.NonNullList;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
@@ -39,7 +41,7 @@ final class RecipeBlock extends GuideBlock {
     private static final long MILLIS_PER_ITEM = 1000L;
 
     private final GuideStyle style;
-    private final List<@Nullable Recipe<?>> recipes;
+    private final List<@Nullable Shown> recipes;
     private final GuideSelection selection;
     private final List<List<FormattedCharSequence>> names;
     private final int nameHeight;
@@ -55,7 +57,7 @@ final class RecipeBlock extends GuideBlock {
      * @param names     lines of the names shown above, one entry for each recipe, empty for none
      * @param choosable whether the results are shown below to choose the recipe
      */
-    private RecipeBlock(GuideStyle style, List<@Nullable Recipe<?>> recipes, GuideSelection selection,
+    private RecipeBlock(GuideStyle style, List<@Nullable Shown> recipes, GuideSelection selection,
                         List<List<FormattedCharSequence>> names, boolean choosable) {
         super(getNameHeight(names) + GRID * SLOT + (choosable ? CHOICE_GAP + Mth.positiveCeilDiv(recipes.size(), style.width() / SLOT) * SLOT : 0) + SPACE_BELOW);
         this.style = style;
@@ -75,7 +77,7 @@ final class RecipeBlock extends GuideBlock {
      * @return the block, empty if the world has none of the recipes
      */
     static Optional<GuideBlock> choice(GuideStyle style, List<ResourceLocation> ids) {
-        List<@Nullable Recipe<?>> recipes = new ArrayList<>(ids.stream().<Recipe<?>>map(RecipeBlock::find).filter(Objects::nonNull).toList());
+        List<@Nullable Shown> recipes = new ArrayList<>(ids.stream().map(RecipeBlock::find).filter(Objects::nonNull).toList());
 
         if (recipes.isEmpty())
             return Optional.empty();
@@ -95,7 +97,7 @@ final class RecipeBlock extends GuideBlock {
      * @return the block, empty if the world has none of the recipes
      */
     static Optional<GuideBlock> following(GuideStyle style, List<ResourceLocation> ids, GuideSelection selection) {
-        List<@Nullable Recipe<?>> recipes = new ArrayList<>();
+        List<@Nullable Shown> recipes = new ArrayList<>();
 
         for (ResourceLocation id : ids) {
             recipes.add(find(id));
@@ -111,8 +113,8 @@ final class RecipeBlock extends GuideBlock {
      * @param recipe the recipe
      * @return the lines
      */
-    private static List<FormattedCharSequence> splitName(GuideStyle style, @Nullable Recipe<?> recipe) {
-        return style.font().split(getResult(recipe).getHoverName().copy().withStyle(ChatFormatting.BOLD), style.width());
+    private static List<FormattedCharSequence> splitName(GuideStyle style, Shown recipe) {
+        return style.font().split(recipe.result().getHoverName().copy().withStyle(ChatFormatting.BOLD), style.width());
     }
 
     /**
@@ -126,15 +128,28 @@ final class RecipeBlock extends GuideBlock {
     }
 
     /**
-     * Looks a recipe up in the world.
+     * Looks a recipe up in the world and prepares what is drawn of it, so that a frame creates no stacks.
      *
      * @param id id of the recipe
      * @return the recipe, or null if there is none
      */
-    private static @Nullable Recipe<?> find(ResourceLocation id) {
-        Minecraft minecraft = Minecraft.getInstance();
+    private static @Nullable Shown find(ResourceLocation id) {
+        ClientLevel level = Minecraft.getInstance().level;
+        Recipe<?> recipe = level == null ? null : level.getRecipeManager().byKey(id).orElse(null);
 
-        return minecraft.level == null ? null : minecraft.level.getRecipeManager().byKey(id).orElse(null);
+        if (recipe == null)
+            return null;
+
+        NonNullList<Ingredient> ingredients = recipe.getIngredients();
+        List<ItemStack[]> cells = new ArrayList<>(ingredients.size());
+
+        for (int index = 0; index < ingredients.size(); index++) {
+            int count = recipe instanceof CountedShapedRecipe counted ? counted.getCount(index) : 1;
+
+            cells.add(Arrays.stream(ingredients.get(index).getItems()).map(item -> item.copyWithCount(count)).toArray(ItemStack[]::new));
+        }
+
+        return new Shown(recipe.getResultItem(level.registryAccess()), recipe instanceof ShapedRecipe shaped ? shaped.getWidth() : GRID, cells);
     }
 
     /**
@@ -146,13 +161,13 @@ final class RecipeBlock extends GuideBlock {
      */
     @Override
     public void render(GuideView view, int x, int y) {
-        Recipe<?> recipe = this.recipes.get(this.selection.get());
+        Shown recipe = this.recipes.get(this.selection.get());
 
         if (recipe == null)
             return;
 
         GuiGraphics graphics = view.getGraphics();
-        ItemStack result = getResult(recipe);
+        ItemStack result = recipe.result();
         int left = x + (this.style.width() - WIDTH) / 2;
         int top = y + this.nameHeight;
 
@@ -167,8 +182,8 @@ final class RecipeBlock extends GuideBlock {
 
         drawArrow(graphics, arrow, middle);
         ItemBlock.drawSlot(graphics, resultX, middle - RESULT / 2, RESULT);
-        view.drawItem(result, resultX + (RESULT - 16) / 2, middle - 8);
-        graphics.renderItemDecorations(this.style.font(), result, resultX + (RESULT - 16) / 2, middle - 8);
+        view.drawItem(result, resultX + (RESULT - GuideStyle.ITEM_SIZE) / 2, middle - GuideStyle.ITEM_SIZE / 2);
+        graphics.renderItemDecorations(this.style.font(), result, resultX + (RESULT - GuideStyle.ITEM_SIZE) / 2, middle - GuideStyle.ITEM_SIZE / 2);
 
         if (this.choosable)
             drawChoices(view, x + getChoicesX(), top + GRID * SLOT + CHOICE_GAP);
@@ -215,20 +230,8 @@ final class RecipeBlock extends GuideBlock {
             if (index == this.selection.get())
                 ItemBlock.drawSlot(view.getGraphics(), itemX, itemY, SLOT);
 
-            view.drawItem(getResult(this.recipes.get(index)), itemX + 1, itemY + 1);
+            view.drawItem(this.recipes.get(index).result(), itemX + 1, itemY + 1);
         }
-    }
-
-    /**
-     * Returns the result of a recipe.
-     *
-     * @param recipe the recipe, or null if the world does not have it
-     * @return the result, empty without a recipe
-     */
-    private static ItemStack getResult(@Nullable Recipe<?> recipe) {
-        Minecraft minecraft = Minecraft.getInstance();
-
-        return recipe == null || minecraft.level == null ? ItemStack.EMPTY : recipe.getResultItem(minecraft.level.registryAccess());
     }
 
     /**
@@ -263,24 +266,20 @@ final class RecipeBlock extends GuideBlock {
      * @param left   left edge of the grid
      * @param top    top edge of the grid
      */
-    private void drawGrid(GuideView view, Recipe<?> recipe, int left, int top) {
-        NonNullList<Ingredient> ingredients = recipe.getIngredients();
-        int columns = recipe instanceof ShapedRecipe shaped ? shaped.getWidth() : GRID;
-
+    private void drawGrid(GuideView view, Shown recipe, int left, int top) {
         for (int cell = 0; cell < GRID * GRID; cell++) {
             ItemBlock.drawSlot(view.getGraphics(), left + cell % GRID * SLOT, top + cell / GRID * SLOT, SLOT);
         }
 
-        for (int index = 0; index < ingredients.size(); index++) {
-            ItemStack[] items = ingredients.get(index).getItems();
+        for (int index = 0; index < recipe.cells().size(); index++) {
+            ItemStack[] items = recipe.cells().get(index);
 
             if (items.length == 0)
                 continue;
 
-            int count = recipe instanceof CountedShapedRecipe counted ? counted.getCount(index) : 1;
-            ItemStack shown = items[(int) (Util.getMillis() / MILLIS_PER_ITEM % items.length)].copyWithCount(count);
-            int cellX = left + index % columns * SLOT + 1;
-            int cellY = top + index / columns * SLOT + 1;
+            ItemStack shown = items[(int) (Util.getMillis() / MILLIS_PER_ITEM % items.length)];
+            int cellX = left + index % recipe.columns() * SLOT + 1;
+            int cellY = top + index / recipe.columns() * SLOT + 1;
 
             view.drawItem(shown, cellX, cellY);
             view.getGraphics().renderItemDecorations(this.style.font(), shown, cellX, cellY);
@@ -301,5 +300,15 @@ final class RecipeBlock extends GuideBlock {
             graphics.fill(x + ARROW_LENGTH - ARROW_HEAD + step, y - ARROW_HEAD + step, x + ARROW_LENGTH - ARROW_HEAD + step + 1, y + ARROW_HEAD - step,
                     ARROW_COLOR);
         }
+    }
+
+    /**
+     * What is drawn of a recipe.
+     *
+     * @param result  its result
+     * @param columns cells in a row of the recipe
+     * @param cells   items every cell accepts, with the needed count, none for an empty cell
+     */
+    private record Shown(ItemStack result, int columns, List<ItemStack[]> cells) {
     }
 }

@@ -12,6 +12,7 @@ import net.minecraft.util.FormattedCharSequence;
 final class KeyBlock extends GuideBlock {
     private static final int CAP_HEIGHT = 13;
     private static final int CAP_PADDING = 4;
+    private static final int CAP_EDGE = 3;
     private static final int PLUS_WIDTH = 9;
     private static final int TEXT_GAP = 5;
     private static final int TEXT_TOP = 2;
@@ -123,7 +124,7 @@ final class KeyBlock extends GuideBlock {
             graphics.fill(capX + 1, y, capX + width - 1, y + CAP_HEIGHT, CAP_BORDER);
             graphics.fill(capX, y + 1, capX + width, y + CAP_HEIGHT - 1, CAP_BORDER);
             graphics.fill(capX + 1, y + 1, capX + width - 1, y + CAP_HEIGHT - 1, CAP_SIDE);
-            graphics.fill(capX + 1, y + 1, capX + width - 1, y + CAP_HEIGHT - 3, CAP_FACE);
+            graphics.fill(capX + 1, y + 1, capX + width - 1, y + CAP_HEIGHT - CAP_EDGE, CAP_FACE);
             graphics.drawString(font, key, capX + (width - font.width(key) + 1) / 2, y + TEXT_TOP, this.style.accent(), false);
             capX += width;
         }
