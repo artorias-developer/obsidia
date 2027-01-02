@@ -10,12 +10,18 @@ import net.minecraft.world.entity.Entity;
  */
 public interface EasedSeat {
     /**
-     * Tells whether a passenger sits where the camera is eased to. Asked on the client every frame.
+     * Seat of a passenger whose camera is not eased.
+     */
+    int NO_EASED_SEAT = -1;
+
+    /**
+     * Returns the seat a passenger sits in; the camera is eased whenever it changes, also within one vehicle. Asked on the
+     * client every frame.
      *
      * @param passenger the passenger
-     * @return {@code true} if the camera is eased to its seat
+     * @return the number of the seat, not negative, or {@link #NO_EASED_SEAT}
      */
-    boolean easesView(Entity passenger);
+    int getEasedSeat(Entity passenger);
 
     /**
      * Tells a player that they ride a vehicle, ahead of the position and rotation vanilla sends when they get on. The
