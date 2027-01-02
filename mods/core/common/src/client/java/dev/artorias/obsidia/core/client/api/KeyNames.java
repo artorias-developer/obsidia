@@ -21,6 +21,8 @@ public final class KeyNames {
 
     /**
      * Returns the name of the key bound to a mapping, short for the two main mouse buttons, whose vanilla names are long.
+     * A letter of another script than Latin gives way to the one of the same key on the English layout: the game keeps
+     * the letter of the layout that was on when a key was first shown, so the names would be a mix of both.
      *
      * @param mapping the mapping
      * @return the name
@@ -36,6 +38,21 @@ public final class KeyNames {
                 return LEFT_MOUSE;
         }
 
-        return mapping.getTranslatedKeyMessage();
+        Component name = mapping.getTranslatedKeyMessage();
+
+        return key.getType() == InputConstants.Type.KEYSYM && isForeignLetter(name.getString())
+                && key.getValue() > GLFW.GLFW_KEY_SPACE && key.getValue() <= GLFW.GLFW_KEY_GRAVE_ACCENT
+                ? Component.literal(Character.toString(key.getValue())) : name;
+    }
+
+    /**
+     * Checks whether a key name is a single letter of another script than Latin.
+     *
+     * @param name the name
+     * @return whether it is such a letter
+     */
+    private static boolean isForeignLetter(String name) {
+        return name.length() == 1 && Character.isLetter(name.charAt(0))
+                && Character.UnicodeScript.of(name.charAt(0)) != Character.UnicodeScript.LATIN;
     }
 }

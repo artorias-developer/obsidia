@@ -11,6 +11,7 @@ CurseForge.
 - A click with a led prisoner on a closed device opens it first.
 - A target entangled by a bola can be shackled at any health.
 - The hint for getting out says that the key has to be held.
+- The view of a player put into a cage or another device moves there smoothly.
 - Repainted lockpicking tools.
 
 ## 1.2.0

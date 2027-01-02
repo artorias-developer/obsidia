@@ -7,7 +7,9 @@ CurseForge.
 
 - Hints on the screen no longer cover other parts of the interface; a long one goes on in a new line.
 - Guide books for the mods in the API.
+- Letter keys in hints and guide books are always named in Latin letters, not in a mix with those of another keyboard layout.
 - Players with bound hands in the API.
+- Seats in the API that the view of a player moves to smoothly.
 
 ## 1.3.0
 
