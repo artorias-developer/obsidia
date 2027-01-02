@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.siege.entity.siege.base;
 
 import dev.artorias.obsidia.core.api.BoundHands;
+import dev.artorias.obsidia.core.api.EasedSeat;
 import dev.artorias.obsidia.core.api.LockedPassengers;
 import dev.artorias.obsidia.core.api.PassengerSeatVehicle;
 import dev.artorias.obsidia.core.api.PlayerReach;
@@ -30,6 +31,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.ChatFormatting;
@@ -96,7 +98,7 @@ import java.util.function.Predicate;
  * The weapon is a {@link ShapedEntity}: projectiles, the aim and moving entities meet the hitboxes of its model, posed
  * from the synced aim and drawing on the server and on every client alike (see {@link #poseModel}).
  */
-public abstract class SiegeWeaponEntity extends ShapedEntity implements PassengerSeatVehicle {
+public abstract class SiegeWeaponEntity extends ShapedEntity implements PassengerSeatVehicle, EasedSeat {
     /**
      * How far a player's feet lie below the point the player rides at, in blocks: the value of later versions, which
      * the seat heights are tuned to; see {@link #vehicleAttachmentY}.
@@ -262,15 +264,20 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
 
     /**
      * How long other clients wait at most for the view of a player who has just become the gunner to arrive turned to
-     * the aim, in ticks: the two ticks between two rotation packets of a player and the three its turn is spread over,
-     * see {@link #tickClientAim()}.
+     * the aim, in ticks: the two ticks between two rotation packets of a player, the three its turn is spread over and
+     * one to see that it has stopped, see {@link #tickClientAim()}.
      */
-    public static final int GUNNER_VIEW_SETTLE_TICKS = 5;
+    public static final int GUNNER_VIEW_SETTLE_TICKS = 6;
     /**
      * Largest difference between the view of a new gunner and the aim at which other clients take the view as arrived,
      * in degrees, above the 1.4 degrees a rotation packet is rounded to.
      */
     public static final float GUNNER_VIEW_TOLERANCE = 2.0F;
+    /**
+     * Time in which clients bring the aim they followed to the published one once the gunner has left, in ticks, see
+     * {@link #tickAimRest()}.
+     */
+    public static final int AIM_REST_TICKS = 20;
 
     private static final byte HURT_EVENT = 2;
     private static final byte POOF_EVENT = 60;
@@ -424,6 +431,11 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private boolean clientShowsFire;
     private boolean clientAimFollowing;
     private int clientAimHeldTicks = -1;
+    private int clientAimRestTicks;
+    private float clientViewYaw;
+    private float clientViewPitch;
+    private float clientYawOffset;
+    private float clientPitchOffset;
     private float clientTurretYaw;
     private float clientTurretYawO;
     private float clientBodyPitch;
@@ -906,6 +918,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         if (!(player instanceof ServerPlayer serverPlayer))
             return;
 
+        sendSeat(serverPlayer);
         positionRider(serverPlayer);
         serverPlayer.connection.teleport(serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(), serverPlayer.getYRot(),
                 serverPlayer.getXRot());
@@ -1262,7 +1275,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      * @return the new turret yaw relative to the base, in degrees
      */
     private float followYaw(float current, Entity gunner, int ticks) {
-        float target = Mth.wrapDegrees(gunner.getYRot() - getYRot());
+        float target = Mth.wrapDegrees(gunner.getYRot() + this.clientYawOffset - getYRot());
         float speed = this.properties.yawSpeed();
 
         return speed > 0.0F ? Mth.wrapDegrees(Mth.approachDegrees(current, target, speed * ticks)) : target;
@@ -1278,7 +1291,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      * @return the new body pitch in degrees
      */
     private float followPitch(float current, Entity gunner, int ticks) {
-        float target = clampPitch(gunner.getXRot());
+        float target = clampPitch(gunner.getXRot() + this.clientPitchOffset);
         float speed = this.properties.pitchSpeed();
 
         return speed > 0.0F ? Mth.approach(current, target, speed * ticks) : target;
@@ -1291,30 +1304,26 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      * delayed turning costs no packets; once the gunner stops, both sides end on the same aim.
      * <p>
      * The server turns a new gunner to the aim ({@link #alignView}), but other clients still see the old view for a
-     * few ticks. A client that sees another player take the seat holds the aim until that view has arrived
-     * ({@link #GUNNER_VIEW_TOLERANCE}), at most {@link #GUNNER_VIEW_SETTLE_TICKS}, and then makes up for the ticks it
-     * waited. A weapon that has just come into view starts at once from the aim it was sent with.
+     * few ticks. A client that sees another player take the seat holds the aim until that view has settled
+     * ({@link #isViewSettled}), at most {@link #GUNNER_VIEW_SETTLE_TICKS}, and then makes up for the ticks it
+     * waited. A weapon that has just come into view starts at once from the aim it was sent with. Without a gunner
+     * the aim comes to rest, see {@link #tickAimRest()}.
      */
     private void tickClientAim() {
         Entity gunner = getGunner();
 
         if (gunner == null) {
-            this.clientAimFollowing = false;
-            this.clientAimHeldTicks = -1;
+            tickAimRest();
             return;
         }
 
-        if (!this.clientAimFollowing) {
-            this.clientTurretYaw = Mth.wrapDegrees(this.entityData.get(DATA_TURRET_YAW) - getYRot());
-            this.clientBodyPitch = this.entityData.get(DATA_BODY_PITCH);
-            this.clientAimFollowing = true;
-            this.clientAimHeldTicks = this.tickCount > 1 && !(gunner instanceof Player player && player.isLocalPlayer()) ? 0 : -1;
-        }
+        if (!this.clientAimFollowing || this.clientAimRestTicks > 0)
+            startClientAim(gunner);
 
         this.clientTurretYawO = this.clientTurretYaw;
         this.clientBodyPitchO = this.clientBodyPitch;
 
-        if (this.clientAimHeldTicks >= 0 && this.clientAimHeldTicks < GUNNER_VIEW_SETTLE_TICKS && !isViewAligned(gunner)) {
+        if (this.clientAimHeldTicks >= 0 && this.clientAimHeldTicks < GUNNER_VIEW_SETTLE_TICKS && !isViewSettled(gunner)) {
             this.clientAimHeldTicks++;
             return;
         }
@@ -1324,6 +1333,91 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         this.clientAimHeldTicks = -1;
         this.clientTurretYaw = followYaw(this.clientTurretYaw, gunner, ticks);
         this.clientBodyPitch = followPitch(this.clientBodyPitch, gunner, ticks);
+    }
+
+    /**
+     * Starts following a new gunner from the aim the weapon is drawn with now, see {@link #tickClientAim()}.
+     *
+     * @param gunner the new gunner
+     */
+    private void startClientAim(Entity gunner) {
+        this.clientTurretYaw = getTurretYaw();
+        this.clientBodyPitch = getBodyPitch();
+        this.clientAimFollowing = true;
+        this.clientAimRestTicks = 0;
+        this.clientAimHeldTicks = this.tickCount > 1 && !(gunner instanceof Player player && player.isLocalPlayer()) ? 0 : -1;
+        this.clientViewYaw = Float.NaN;
+        this.clientViewPitch = Float.NaN;
+    }
+
+    /**
+     * Brings the aim a client followed to the one the server published when the gunner left. The two differ a little,
+     * because clients get the view of other players rounded to 1.4 degrees, so the weapon is moved over
+     * {@value #AIM_REST_TICKS} ticks instead of jumping.
+     */
+    private void tickAimRest() {
+        this.clientAimHeldTicks = -1;
+        this.clientYawOffset = 0.0F;
+        this.clientPitchOffset = 0.0F;
+
+        if (!this.clientAimFollowing)
+            return;
+
+        if (this.clientAimRestTicks == 0) {
+            this.clientAimRestTicks = AIM_REST_TICKS;
+        } else if (--this.clientAimRestTicks == 0) {
+            this.clientAimFollowing = false;
+            return;
+        }
+
+        float yawLeft = Mth.wrapDegrees(this.entityData.get(DATA_TURRET_YAW) - getYRot() - this.clientTurretYaw);
+        float pitchLeft = this.entityData.get(DATA_BODY_PITCH) - this.clientBodyPitch;
+
+        this.clientTurretYawO = this.clientTurretYaw;
+        this.clientBodyPitchO = this.clientBodyPitch;
+        this.clientTurretYaw = Mth.wrapDegrees(this.clientTurretYaw + yawLeft / this.clientAimRestTicks);
+        this.clientBodyPitch += pitchLeft / this.clientAimRestTicks;
+    }
+
+    /**
+     * Checks on a client whether the view of a new gunner has arrived turned to the aim and stopped. While it is near
+     * the aim, what the rounding of the rotation packets leaves between the two is kept as an offset of the view
+     * ({@link #getYawOffset()}, {@link #getPitchOffset()}), so the weapon does not move when it starts following.
+     *
+     * @param gunner the gunner
+     * @return whether the view is at the aim and the same as a tick ago
+     */
+    private boolean isViewSettled(Entity gunner) {
+        boolean still = gunner.getYRot() == this.clientViewYaw && gunner.getXRot() == this.clientViewPitch;
+
+        this.clientViewYaw = gunner.getYRot();
+        this.clientViewPitch = gunner.getXRot();
+
+        if (!isViewAligned(gunner))
+            return false;
+
+        this.clientYawOffset = Mth.wrapDegrees(this.clientTurretYaw + getYRot() - gunner.getYRot());
+        this.clientPitchOffset = this.properties.armed() ? this.clientBodyPitch - clampPitch(gunner.getXRot()) : 0.0F;
+
+        return still;
+    }
+
+    /**
+     * Returns what a client adds to the yaw of a gunner's view to get the aim, see {@link #isViewSettled}.
+     *
+     * @return the offset in degrees, 0 on the server and for the local player
+     */
+    public float getYawOffset() {
+        return this.clientYawOffset;
+    }
+
+    /**
+     * Returns what a client adds to the pitch of a gunner's view to get the aim, see {@link #isViewSettled}.
+     *
+     * @return the offset in degrees, 0 on the server and for the local player
+     */
+    public float getPitchOffset() {
+        return this.clientPitchOffset;
     }
 
     /**
@@ -2840,9 +2934,44 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         }
 
         if (isSeatFree(SEAT_GUNNER))
-            setGunner(player);
+            seatGunner(player);
         else
             takeAmmoSeat(player, player);
+    }
+
+    /**
+     * Puts a mounting player into the gunner seat and tells their client at once, see {@link #sendSeat}.
+     *
+     * @param player the mounting player
+     */
+    private void seatGunner(Player player) {
+        setGunner(player);
+
+        if (player instanceof ServerPlayer serverPlayer)
+            sendSeat(serverPlayer);
+    }
+
+    /**
+     * Tells a new gunner that they ride the weapon and sit in the gunner seat, ahead of the position and rotation that
+     * follow, see {@link EasedSeat#announce}.
+     *
+     * @param player the new gunner
+     */
+    private void sendSeat(ServerPlayer player) {
+        if (EasedSeat.announce(this, player))
+            player.connection.send(new ClientboundSetEntityDataPacket(getId(),
+                    List.of(SynchedEntityData.DataValue.create(DATA_GUNNER, player.getId()))));
+    }
+
+    /**
+     * The view of a new gunner is eased to the gunner seat; the ammo seat does not turn it.
+     *
+     * @param passenger the passenger
+     * @return whether the passenger is the gunner
+     */
+    @Override
+    public boolean easesView(Entity passenger) {
+        return getGunner() == passenger;
     }
 
     /**
@@ -3624,7 +3753,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private float getSeatYaw(Entity passenger) {
         boolean held = level().isClientSide && this.clientAimHeldTicks >= 0;
 
-        return this.properties.yawSpeed() > 0.0F || held ? getYRot() + getTurretYaw() : passenger.getYRot();
+        return this.properties.yawSpeed() > 0.0F || held ? getYRot() + getTurretYaw() : passenger.getYRot() + this.clientYawOffset;
     }
 
     /**

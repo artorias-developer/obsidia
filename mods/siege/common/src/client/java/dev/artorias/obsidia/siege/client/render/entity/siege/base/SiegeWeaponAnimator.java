@@ -205,10 +205,10 @@ public class SiegeWeaponAnimator<T extends SiegeWeaponEntity> extends AzEntityAn
         Entity gunner = weapon.getGunner();
         boolean followsView = gunner != null && weapon.isFollowingView();
         float turretYaw = followsView && properties.yawSpeed() <= 0.0F
-                ? Mth.wrapDegrees(gunner.getViewYRot(partialTick) - weapon.getViewYRot(partialTick))
+                ? Mth.wrapDegrees(gunner.getViewYRot(partialTick) + weapon.getYawOffset() - weapon.getViewYRot(partialTick))
                 : weapon.getTurretYaw(partialTick);
         float bodyPitch = followsView && properties.pitchSpeed() <= 0.0F
-                ? weapon.clampPitch(gunner.getViewXRot(partialTick))
+                ? weapon.clampPitch(gunner.getViewXRot(partialTick) + weapon.getPitchOffset())
                 : weapon.getBodyPitch(partialTick);
 
         if (this.cachedYawBone != null)
