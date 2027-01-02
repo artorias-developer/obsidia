@@ -28,7 +28,7 @@
     "depends": [
       {
         "id": "quilt_loader",
-        "versions": ">=0.30.2"
+        "versions": ">=0.26.4"
       },
       {
         "id": "minecraft",
@@ -40,7 +40,7 @@
       },
       {
         "id": "fabric-api",
-        "versions": "*"
+        "versions": ">=0.92.0"
       },
       {
         "id": "azurelib",

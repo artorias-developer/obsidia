@@ -10,6 +10,8 @@ CurseForge.
 - Letter keys in hints and guide books are always named in Latin letters, not in a mix with those of another keyboard layout.
 - Players with bound hands in the API.
 - Seats in the API that the view of a player moves to smoothly.
+- Forge 1.20.1: the game no longer crashes on start on Forge older than 47.4.
+- The oldest supported loaders are checked: NeoForge 21.1.166, Forge 47.3.10, Fabric Loader 0.17.3 (1.21.1) and 0.16.0 (1.20.1), Quilt Loader 0.30.0 (1.21.1) and 0.26.4 (1.20.1).
 
 ## 1.3.0
 
