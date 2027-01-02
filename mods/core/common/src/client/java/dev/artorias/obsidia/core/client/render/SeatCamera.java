@@ -14,14 +14,14 @@ public final class SeatCamera {
     private static final float EASE_TICKS = 6.0F;
     private static final float MAX_FRAME_GAP = 2.0F;
     private static final double MAX_DISTANCE_SQR = 64.0;
-    private static final int NO_SEAT = Integer.MIN_VALUE;
 
     private static Vec3 lastPosition = Vec3.ZERO;
     private static float lastYaw;
     private static float lastPitch;
     private static float lastTime;
     private static int lastEntity;
-    private static int lastSeat = NO_SEAT;
+    private static int lastVehicle;
+    private static int lastSeat = EasedSeat.NO_EASED_SEAT;
 
     private static Vec3 startPosition = Vec3.ZERO;
     private static float startYaw;
@@ -46,12 +46,13 @@ public final class SeatCamera {
      */
     public static float advance(Entity entity, Vec3 position, float partialTick) {
         float time = entity.tickCount + partialTick;
-        int seat = entity.getVehicle() instanceof EasedSeat eased && eased.easesView(entity) ? entity.getVehicle().getId() : NO_SEAT;
+        Entity vehicle = entity.getVehicle();
+        int seat = vehicle instanceof EasedSeat eased ? eased.getEasedSeat(entity) : EasedSeat.NO_EASED_SEAT;
         boolean continued = entity.getId() == lastEntity && Math.abs(time - lastTime) <= MAX_FRAME_GAP;
 
-        if (seat == NO_SEAT || !continued) {
+        if (seat == EasedSeat.NO_EASED_SEAT || !continued) {
             easing = false;
-        } else if (seat != lastSeat && position.distanceToSqr(lastPosition) <= MAX_DISTANCE_SQR) {
+        } else if ((seat != lastSeat || vehicle.getId() != lastVehicle) && position.distanceToSqr(lastPosition) <= MAX_DISTANCE_SQR) {
             easing = true;
             startPosition = lastPosition;
             startYaw = lastYaw;
@@ -60,6 +61,7 @@ public final class SeatCamera {
         }
 
         lastEntity = entity.getId();
+        lastVehicle = vehicle != null ? vehicle.getId() : 0;
         lastSeat = seat;
         lastTime = time;
 
