@@ -2923,6 +2923,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
 
         if (this.seatingPlayer != null) {
             takeAmmoSeat(passenger, this.seatingPlayer);
+            sendSeat(passenger);
             return;
         }
 
@@ -2934,44 +2935,35 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         }
 
         if (isSeatFree(SEAT_GUNNER))
-            seatGunner(player);
+            setGunner(player);
         else
             takeAmmoSeat(player, player);
+
+        sendSeat(player);
     }
 
     /**
-     * Puts a mounting player into the gunner seat and tells their client at once, see {@link #sendSeat}.
+     * Tells a player who has just taken a seat that they ride the weapon and who sits where, ahead of the position and
+     * rotation that follow, see {@link EasedSeat#announce}.
      *
-     * @param player the mounting player
+     * @param passenger the new passenger, nothing is sent unless it is a player
      */
-    private void seatGunner(Player player) {
-        setGunner(player);
-
-        if (player instanceof ServerPlayer serverPlayer)
-            sendSeat(serverPlayer);
+    private void sendSeat(Entity passenger) {
+        if (passenger instanceof ServerPlayer player && EasedSeat.announce(this, player))
+            player.connection.send(new ClientboundSetEntityDataPacket(getId(), List.of(
+                    SynchedEntityData.DataValue.create(DATA_GUNNER, this.entityData.get(DATA_GUNNER)),
+                    SynchedEntityData.DataValue.create(DATA_AMMO_SEAT_PASSENGER, this.entityData.get(DATA_AMMO_SEAT_PASSENGER)))));
     }
 
     /**
-     * Tells a new gunner that they ride the weapon and sit in the gunner seat, ahead of the position and rotation that
-     * follow, see {@link EasedSeat#announce}.
-     *
-     * @param player the new gunner
-     */
-    private void sendSeat(ServerPlayer player) {
-        if (EasedSeat.announce(this, player))
-            player.connection.send(new ClientboundSetEntityDataPacket(getId(),
-                    List.of(SynchedEntityData.DataValue.create(DATA_GUNNER, player.getId()))));
-    }
-
-    /**
-     * The view of a new gunner is eased to the gunner seat; the ammo seat does not turn it.
+     * The view of a passenger is eased to either seat, also when they move to the other one.
      *
      * @param passenger the passenger
-     * @return whether the passenger is the gunner
+     * @return the seat, see {@link #getSeat}
      */
     @Override
-    public boolean easesView(Entity passenger) {
-        return getGunner() == passenger;
+    public int getEasedSeat(Entity passenger) {
+        return getSeat(passenger);
     }
 
     /**
