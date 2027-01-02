@@ -8,6 +8,7 @@ One section per release (`## <version>`, the tag `v<version>`); it becomes the n
 - Siege: siege weapons can be reloaded, loaded, unloaded and fired and the cloud ladder moved without sitting at them, a player who sits down looks where the weapon is aimed, so it no longer turns away.
 - Torture: the gallows and the burning stake take a share of the health the prisoner had at the start, so a weakened prisoner no longer dies too soon, devices no longer open by themselves after the prisoner dies, a click with a led prisoner on a closed device opens it first, a target entangled by a bola can be shackled at any health, the hint for getting out says that the key has to be held, repainted lockpicking tools.
 - Core: hints on the screen no longer cover other parts of the interface, a long one goes on in a new line.
+- All mods: the game no longer crashes on start on Forge 1.20.1 older than 47.4, and NeoForge has to be 21.1.166 or newer.
 
 ## 2.2.0
 

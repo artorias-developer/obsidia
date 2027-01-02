@@ -27,7 +27,7 @@ config = "obsidia_torture.neoforge.client.mixins.json"
 [[dependencies.obsidia_torture]]
 modId = "neoforge"
 type = "required"
-versionRange = "[21.1.0,)"
+versionRange = "[21.1.166,)"
 ordering = "NONE"
 side = "BOTH"
 

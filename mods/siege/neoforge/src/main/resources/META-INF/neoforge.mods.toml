@@ -24,7 +24,7 @@ config = "obsidia_siege.neoforge.client.mixins.json"
 [[dependencies.obsidia_siege]]
 modId = "neoforge"
 type = "required"
-versionRange = "[21.1.0,)"
+versionRange = "[21.1.166,)"
 ordering = "NONE"
 side = "BOTH"
 

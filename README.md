@@ -69,7 +69,7 @@ Download:
 <details>
 <summary>Is there a Forge or NeoForge version?</summary>
 
-Yes. NeoForge is supported on Minecraft 1.21.1, Forge (47.3.10 or newer) on 1.20.1. NeoForge for 1.20.1 is not supported, because AzureLib does not start on it.
+Yes. NeoForge (21.1.166 or newer) is supported on Minecraft 1.21.1, Forge (47.3.10 or newer) on 1.20.1. NeoForge for 1.20.1 is not supported, because AzureLib does not start on it.
 
 </details>
 
