@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.torture.entity;
 
+import dev.artorias.obsidia.core.api.EasedSeat;
 import dev.artorias.obsidia.core.api.Easing;
 import dev.artorias.obsidia.torture.block.entity.PrisonBlockEntity;
 import dev.artorias.obsidia.torture.capture.Escape;
@@ -40,7 +41,7 @@ import org.jetbrains.annotations.Nullable;
  * body turned to the front. It exists only while somebody rides it; the server does nothing for it per tick but a look at
  * its passengers and at the sneak key of a player ({@link Escape}). The rules around it are in {@link Prisons}.
  */
-public abstract class PrisonSeatEntity extends Entity {
+public abstract class PrisonSeatEntity extends Entity implements EasedSeat {
     /**
      * Length of one heave of a prisoner getting out alone, in ticks; its moves and sounds repeat with it.
      */
@@ -420,6 +421,30 @@ public abstract class PrisonSeatEntity extends Entity {
     @Override
     protected boolean canAddPassenger(Entity passenger) {
         return getPassengers().isEmpty();
+    }
+
+    /**
+     * Seats the prisoner and tells a player at once, so its view is eased to the seat ({@link EasedSeat#announce}).
+     *
+     * @param passenger the prisoner
+     */
+    @Override
+    protected void addPassenger(Entity passenger) {
+        super.addPassenger(passenger);
+
+        if (passenger instanceof ServerPlayer player)
+            EasedSeat.announce(this, player);
+    }
+
+    /**
+     * The view of a new prisoner is eased to the place the block holds it in.
+     *
+     * @param passenger the prisoner
+     * @return always {@code true}
+     */
+    @Override
+    public boolean easesView(Entity passenger) {
+        return true;
     }
 
     /**
