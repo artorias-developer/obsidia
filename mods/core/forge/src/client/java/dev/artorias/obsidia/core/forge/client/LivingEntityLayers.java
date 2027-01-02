@@ -1,12 +1,11 @@
 package dev.artorias.obsidia.core.forge.client;
 
+import dev.artorias.obsidia.core.forge.client.mixin.EntityRenderDispatcherAccessor;
 import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -20,15 +19,17 @@ public final class LivingEntityLayers {
     }
 
     /**
-     * Passes every renderer of a living entity to a mod.
+     * Passes every renderer of a living entity to a mod. The renderers of entities are not asked from the event: before
+     * Forge 47.4 it crashes on one that does not draw a living entity.
      *
      * @param event the event in which layers are added
      * @param adder adds the layers of the mod to a renderer
      */
-    @SuppressWarnings("unchecked")
     public static void forEach(EntityRenderersEvent.AddLayers event, Consumer<LivingEntityRenderer<?, ?>> adder) {
-        for (EntityType<?> type : ForgeRegistries.ENTITY_TYPES) {
-            accept(event.getRenderer((EntityType<LivingEntity>) type), adder);
+        EntityRenderDispatcherAccessor dispatcher = (EntityRenderDispatcherAccessor) Minecraft.getInstance().getEntityRenderDispatcher();
+
+        for (EntityRenderer<?> renderer : dispatcher.obsidia$getRenderers().values()) {
+            accept(renderer, adder);
         }
 
         for (String model : event.getSkins()) {

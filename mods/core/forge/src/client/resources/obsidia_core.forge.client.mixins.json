@@ -4,6 +4,7 @@
   "compatibilityLevel": "JAVA_17",
   "client": [
     "ClientEntityCallbacksMixin",
+    "EntityRenderDispatcherAccessor",
     "KeyMappingMixin"
   ],
   "injectors": {
