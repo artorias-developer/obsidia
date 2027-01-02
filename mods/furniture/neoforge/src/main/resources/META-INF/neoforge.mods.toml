@@ -15,7 +15,7 @@ description = "Adds medieval furniture and decorations for castles, taverns and 
 [[dependencies.obsidia_furniture]]
 modId = "neoforge"
 type = "required"
-versionRange = "[21.1.0,)"
+versionRange = "[21.1.166,)"
 ordering = "NONE"
 side = "BOTH"
 
