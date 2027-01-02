@@ -2,6 +2,13 @@
 
 One section per release (`## <version>`, the tag `v<version>`); it becomes the notes of the GitHub release.
 
+## 2.3.0
+
+- Siege, Torture: a guide book in the creative tab, with models, recipes, the current keys and everything the mod can do.
+- Siege: siege weapons can be reloaded, loaded, unloaded and fired and the cloud ladder moved without sitting at them, a player who sits down looks where the weapon is aimed, so it no longer turns away.
+- Torture: the gallows and the burning stake take a share of the health the prisoner had at the start, so a weakened prisoner no longer dies too soon, devices no longer open by themselves after the prisoner dies, a click with a led prisoner on a closed device opens it first, a target entangled by a bola can be shackled at any health, the hint for getting out says that the key has to be held, repainted lockpicking tools.
+- Core: hints on the screen no longer cover other parts of the interface, a long one goes on in a new line.
+
 ## 2.2.0
 
 - All mods: NeoForge support on Minecraft 1.21.1, and Forge support on Minecraft 1.20.1 (Forge 47.3.10 or newer).

@@ -3,6 +3,12 @@
 One section per version of the mod (`## <mod_version>`); it becomes the changelog of that version on Modrinth and
 CurseForge.
 
+## 1.4.0
+
+- Hints on the screen no longer cover other parts of the interface; a long one goes on in a new line.
+- Guide books for the mods in the API.
+- Players with bound hands in the API.
+
 ## 1.3.0
 
 - NeoForge support on Minecraft 1.21.1, and Forge support on Minecraft 1.20.1.

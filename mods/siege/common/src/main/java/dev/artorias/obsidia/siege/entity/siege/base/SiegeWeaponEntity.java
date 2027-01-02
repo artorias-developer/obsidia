@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.entity.siege.base;
 
+import dev.artorias.obsidia.core.api.BoundHands;
 import dev.artorias.obsidia.core.api.LockedPassengers;
 import dev.artorias.obsidia.core.api.PassengerSeatVehicle;
 import dev.artorias.obsidia.core.config.ConfigFile;
@@ -10,6 +11,7 @@ import dev.artorias.obsidia.core.model.ModelShape;
 import dev.artorias.obsidia.core.model.ModelSkeleton;
 import dev.artorias.obsidia.core.model.ShapedEntities;
 import dev.artorias.obsidia.core.model.ShapedEntity;
+import dev.artorias.obsidia.core.platform.ObsidiaPlatform;
 import dev.artorias.obsidia.siege.ObsidiaSiege;
 import dev.artorias.obsidia.siege.config.base.ArmedWeaponConfig;
 import dev.artorias.obsidia.siege.config.base.RollingConfig;
@@ -100,8 +102,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      */
     public static final byte STATE_UNLOADED = 0;
     /**
-     * State: being drawn, lasts {@link #getReloadTicks()} ticks with a gunner on it; drawing pauses
-     * while nobody is in the gunner seat, see {@link #isDrawingPaused()}.
+     * State: being drawn, lasts {@link #getReloadTicks()} ticks with a gunner on it or a player drawing it from
+     * outside ({@link #startOutsideReload}); drawing pauses while there is neither, see {@link #isDrawingPaused()}.
      */
     public static final byte STATE_RELOADING = 1;
     /**
@@ -253,6 +255,18 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      */
     public static final int REPAIR_PARTICLES = 8;
 
+    /**
+     * How long other clients wait at most for the view of a player who has just become the gunner to arrive turned to
+     * the aim, in ticks: the two ticks between two rotation packets of a player and the three its turn is spread over,
+     * see {@link #tickClientAim()}.
+     */
+    public static final int GUNNER_VIEW_SETTLE_TICKS = 5;
+    /**
+     * Largest difference between the view of a new gunner and the aim at which other clients take the view as arrived,
+     * in degrees, above the 1.4 degrees a rotation packet is rounded to.
+     */
+    public static final float GUNNER_VIEW_TOLERANCE = 2.0F;
+
     private static final byte HURT_EVENT = 2;
     private static final byte POOF_EVENT = 60;
     private static final byte REPAIR_EVENT = 61;
@@ -269,6 +283,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private static final float BREAK_SOUND_PITCH = 0.6F;
     private static final double BREAK_PARTICLE_SPREAD = 0.25;
     private static final double BREAK_REACH_MARGIN = 1.0;
+    private static final double OPERATE_REACH_MARGIN = 1.0;
+    private static final int PERMISSION_TICKS = 20;
     private static final float AMMO_PLACE_SOUND_VOLUME = 1.0F;
     private static final float AMMO_PLACE_SOUND_PITCH = 0.8F;
     private static final float SEAT_SOUND_VOLUME = 1.0F;
@@ -319,6 +335,10 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
             SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Byte> DATA_AUTOPILOT =
             SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Boolean> DATA_OUTSIDE_RELOAD =
+            SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Byte> DATA_PROPELLANT =
+            SynchedEntityData.defineId(SiegeWeaponEntity.class, EntityDataSerializers.BYTE);
     /**
      * Autopilot mode: off, the weapon waits for a gunner, see {@link #setAutopilot}.
      */
@@ -340,6 +360,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private static final String DRAW_TICKS_TAG = "DrawTicks";
     private static final String AMMO_TAG = "Ammo";
     private static final String PROPELLANT_TAG = "Propellant";
+    private static final String PROPELLANT_COUNT_TAG = "PropellantCount";
     private static final String TURRET_YAW_TAG = "TurretYaw";
     private static final String BODY_PITCH_TAG = "BodyPitch";
     private static final String WHEEL_ANGLE_TAG = "WheelAngle";
@@ -353,7 +374,6 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private final WeaponShape weaponShape;
 
     private int stateTicks;
-    private boolean propellantLoaded;
     private boolean launchPending;
     private boolean launchingPassenger;
     private int selectedCell = -1;
@@ -365,6 +385,11 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private Player firingGunner;
     @Nullable
     private Player queuedReloader;
+    @Nullable
+    private Player outsideReloader;
+    private int permissionPlayer = NO_SEAT;
+    private int permissionTick;
+    private boolean permitted;
     private int lastFireAttemptTick = -1;
     private final List<Breaker> breakers = new ArrayList<>(1);
     private int lastHurtTick = -HURT_FLASH_TICKS;
@@ -393,6 +418,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private int clientShots;
     private boolean clientShowsFire;
     private boolean clientAimFollowing;
+    private int clientAimHeldTicks = -1;
     private float clientTurretYaw;
     private float clientTurretYawO;
     private float clientBodyPitch;
@@ -586,7 +612,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      * health, maximum health and reload length (the server's settings may differ from the client's), the ticks already
      * drawn (see {@link #syncDrawTicks()}), whether the weapon is dying, the ammo currently lying on the weapon, the
      * breaking stage, the entity ids of the passengers in the gunner seat and in the ammo seat ({@link #NO_SEAT} when
-     * empty), whether the ammo seat is enabled and the wheel angle (see {@link #syncWheelAngle()}). All of it changes
+     * empty), whether the ammo seat is enabled, the wheel angle (see {@link #syncWheelAngle()}), whether a player draws
+     * the weapon from outside ({@link #startOutsideReload}) and how much propellant lies in it. All of it changes
      * rarely, so with vanilla's change-only syncing these cost almost no bandwidth.
      *
      * @param builder synced data builder the entries are added to
@@ -608,6 +635,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         builder.define(DATA_AMMO_SEAT, false);
         builder.define(DATA_WHEEL_ANGLE, 0.0F);
         builder.define(DATA_AUTOPILOT, AUTOPILOT_OFF);
+        builder.define(DATA_OUTSIDE_RELOAD, false);
+        builder.define(DATA_PROPELLANT, (byte) 0);
     }
 
     /**
@@ -815,6 +844,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         if (seat == SEAT_GUNNER) {
             this.entityData.set(DATA_AMMO_SEAT_PASSENGER, NO_SEAT);
             setGunner(player);
+            sendView(player);
         } else {
             takeAmmoSeat(player, player);
         }
@@ -825,8 +855,9 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
 
     /**
      * Puts a passenger into the gunner seat, or empties it. The ammo bar selection is forgotten (see
-     * {@link #selectAmmoCell}) and, when the seat becomes empty, the final aim is published, since clients stop
-     * following the gunner's rotation now.
+     * {@link #selectAmmoCell}). A new gunner is turned to the aim ({@link #alignView}). When the seat becomes empty, the
+     * final aim is published, since clients stop following the gunner's rotation now, and so are the ticks drawn, where
+     * drawing pauses.
      *
      * @param gunner the new gunner, or null to empty the seat
      */
@@ -835,8 +866,46 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         this.selectedCell = -1;
         this.ammoSwapPending = false;
 
-        if (gunner == null)
-            syncAim();
+        if (gunner != null) {
+            alignView(gunner);
+            return;
+        }
+
+        syncAim();
+
+        if (getState() == STATE_RELOADING)
+            syncDrawTicks();
+    }
+
+    /**
+     * Turns a new gunner to where the weapon is aimed, so the weapon does not move until the gunner turns the view. A
+     * mounting player gets the rotation with the position vanilla sends when it starts riding, and the server ignores
+     * the rotations of its client until the client has taken it, so an old view still on its way never turns the
+     * weapon. The view of the gunner of an unarmed weapon keeps its pitch, which moves nothing there.
+     *
+     * @param gunner the new gunner
+     */
+    private void alignView(Entity gunner) {
+        gunner.setYRot(Mth.wrapDegrees(getYRot() + this.turretYaw));
+        gunner.setYHeadRot(gunner.getYRot());
+
+        if (this.properties.armed())
+            gunner.setXRot(this.bodyPitch);
+    }
+
+    /**
+     * Sends a player who already rides the weapon its position and rotation, as vanilla does when a player starts
+     * riding, see {@link #alignView}.
+     *
+     * @param player player who moved to the gunner seat
+     */
+    private void sendView(Player player) {
+        if (!(player instanceof ServerPlayer serverPlayer))
+            return;
+
+        positionRider(serverPlayer);
+        serverPlayer.connection.teleport(serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(), serverPlayer.getYRot(),
+                serverPlayer.getXRot());
     }
 
     /**
@@ -867,13 +936,14 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     }
 
     /**
-     * Checks whether drawing is paused because the gunner left the gunner seat in the middle of it. Derived from the
-     * synced state and seats, so clients freeze the animation and the drawing sounds without extra packets.
+     * Checks whether drawing is paused because the gunner left the gunner seat in the middle of it, or the player
+     * drawing the weapon from outside stopped. Derived from the synced state, seats and outside drawing, so clients
+     * freeze the animation and the drawing sounds without extra packets.
      *
-     * @return whether the weapon is being drawn and nobody is in the gunner seat
+     * @return whether the weapon is being drawn, nobody is in the gunner seat and nobody draws it from outside
      */
     public boolean isDrawingPaused() {
-        return getState() == STATE_RELOADING && getGunner() == null && !isAutopilot();
+        return getState() == STATE_RELOADING && getGunner() == null && !this.entityData.get(DATA_OUTSIDE_RELOAD) && !isAutopilot();
     }
 
     /**
@@ -894,7 +964,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     /**
      * Publishes how many ticks the weapon has been in its current state. Clients count the drawing themselves from the
      * synced state (see {@link #tickClientState()}) and read this value only on the tick they first see the weapon
-     * drawing, so it is sent when the state changes (zero) and refreshed for a player who starts tracking the weapon
+     * drawing and while drawing is paused, so it is sent when the state changes (zero), when drawing pauses and refreshed for a player who starts tracking the weapon
      * in the middle of drawing or firing ({@link #getAddEntityPacket}); the reload ring, the drawing sounds, the reload
      * animation and anything a subclass shows while firing (see {@link #getSyncedStateTicks()}) of that player then
      * match everyone else's.
@@ -931,31 +1001,31 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     }
 
     /**
-     * Tells whether the weapon holds the propellant for its next shot. Known only on the server.
+     * Tells whether the weapon holds the propellant for its next shot.
      *
      * @return {@code true} for a weapon without a {@link #getPropellant() propellant}, otherwise whether one was loaded
      * and not yet fired
      */
     protected boolean isPropellantLoaded() {
-        return getPropellant() == null || this.propellantLoaded;
+        return getPropellant() == null || getLoadedPropellantCount() > 0;
     }
 
     /**
-     * Sets whether the weapon holds the propellant of its next shot, for subclasses that load it themselves.
+     * Sets how many propellant items lie in the weapon.
      *
-     * @param loaded whether propellant lies in the weapon
+     * @param count number of propellant items, 0 to {@link #getChargeCapacity()}
      */
-    protected void setPropellantLoaded(boolean loaded) {
-        this.propellantLoaded = loaded;
+    protected void setLoadedPropellant(int count) {
+        this.entityData.set(DATA_PROPELLANT, (byte) count);
     }
 
     /**
-     * Returns how many propellant items the weapon holds, dropped when it is destroyed.
+     * Returns how many propellant items the weapon holds, synced to clients; dropped when it is destroyed.
      *
-     * @return 1 when the propellant of the next shot is loaded, otherwise 0, unless a subclass holds several charges
+     * @return number of propellant items in the weapon, 0 to {@link #getChargeCapacity()}
      */
-    protected int getLoadedPropellantCount() {
-        return this.propellantLoaded ? 1 : 0;
+    public int getLoadedPropellantCount() {
+        return this.entityData.get(DATA_PROPELLANT);
     }
 
     /**
@@ -1185,13 +1255,14 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      *
      * @param current turret yaw relative to the base, in degrees
      * @param gunner  gunner whose view yaw is followed
+     * @param ticks   ticks of turning made at once
      * @return the new turret yaw relative to the base, in degrees
      */
-    private float followYaw(float current, Entity gunner) {
+    private float followYaw(float current, Entity gunner, int ticks) {
         float target = Mth.wrapDegrees(gunner.getYRot() - getYRot());
         float speed = this.properties.yawSpeed();
 
-        return speed > 0.0F ? Mth.wrapDegrees(Mth.approachDegrees(current, target, speed)) : target;
+        return speed > 0.0F ? Mth.wrapDegrees(Mth.approachDegrees(current, target, speed * ticks)) : target;
     }
 
     /**
@@ -1200,13 +1271,14 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      *
      * @param current body pitch in degrees
      * @param gunner  gunner whose view pitch is followed
+     * @param ticks   ticks of tilting made at once
      * @return the new body pitch in degrees
      */
-    private float followPitch(float current, Entity gunner) {
+    private float followPitch(float current, Entity gunner, int ticks) {
         float target = clampPitch(gunner.getXRot());
         float speed = this.properties.pitchSpeed();
 
-        return speed > 0.0F ? Mth.approach(current, target, speed) : target;
+        return speed > 0.0F ? Mth.approach(current, target, speed * ticks) : target;
     }
 
     /**
@@ -1214,12 +1286,18 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      * {@link #followPitch}) from the gunner's rotation, which every client already has, starting from the synced
      * resting aim when the gunner mounts. A weapon that turns at a limited speed is drawn from these values, so its
      * delayed turning costs no packets; once the gunner stops, both sides end on the same aim.
+     * <p>
+     * The server turns a new gunner to the aim ({@link #alignView}), but other clients still see the old view for a
+     * few ticks. A client that sees another player take the seat holds the aim until that view has arrived
+     * ({@link #GUNNER_VIEW_TOLERANCE}), at most {@link #GUNNER_VIEW_SETTLE_TICKS}, and then makes up for the ticks it
+     * waited. A weapon that has just come into view starts at once from the aim it was sent with.
      */
     private void tickClientAim() {
         Entity gunner = getGunner();
 
         if (gunner == null) {
             this.clientAimFollowing = false;
+            this.clientAimHeldTicks = -1;
             return;
         }
 
@@ -1227,12 +1305,44 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
             this.clientTurretYaw = Mth.wrapDegrees(this.entityData.get(DATA_TURRET_YAW) - getYRot());
             this.clientBodyPitch = this.entityData.get(DATA_BODY_PITCH);
             this.clientAimFollowing = true;
+            this.clientAimHeldTicks = this.tickCount > 1 && !(gunner instanceof Player player && player.isLocalPlayer()) ? 0 : -1;
         }
 
         this.clientTurretYawO = this.clientTurretYaw;
         this.clientBodyPitchO = this.clientBodyPitch;
-        this.clientTurretYaw = followYaw(this.clientTurretYaw, gunner);
-        this.clientBodyPitch = followPitch(this.clientBodyPitch, gunner);
+
+        if (this.clientAimHeldTicks >= 0 && this.clientAimHeldTicks < GUNNER_VIEW_SETTLE_TICKS && !isViewAligned(gunner)) {
+            this.clientAimHeldTicks++;
+            return;
+        }
+
+        int ticks = Math.max(this.clientAimHeldTicks, 0) + 1;
+
+        this.clientAimHeldTicks = -1;
+        this.clientTurretYaw = followYaw(this.clientTurretYaw, gunner, ticks);
+        this.clientBodyPitch = followPitch(this.clientBodyPitch, gunner, ticks);
+    }
+
+    /**
+     * Checks on a client whether the view of a new gunner has arrived turned to the aim, see {@link #tickClientAim()}.
+     *
+     * @param gunner the gunner
+     * @return whether the view is within {@link #GUNNER_VIEW_TOLERANCE} of the aim; the pitch counts only for an armed
+     *         weapon
+     */
+    private boolean isViewAligned(Entity gunner) {
+        return Mth.degreesDifferenceAbs(gunner.getYRot() - getYRot(), this.clientTurretYaw) <= GUNNER_VIEW_TOLERANCE
+                && (!this.properties.armed() || Math.abs(clampPitch(gunner.getXRot()) - this.clientBodyPitch) <= GUNNER_VIEW_TOLERANCE);
+    }
+
+    /**
+     * Tells whether a weapon that follows the view at once may be drawn straight from the gunner's view. Not while this
+     * client still holds the aim for a new gunner, see {@link #tickClientAim()}. Only meaningful on clients.
+     *
+     * @return whether the aim follows the view of a gunner now
+     */
+    public boolean isFollowingView() {
+        return this.clientAimFollowing && this.clientAimHeldTicks < 0 && getGunner() != null;
     }
 
     /**
@@ -1260,7 +1370,9 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
 
         if (isLiveAutopilot() && ammoTag != null && getLoadedAmmo().isEmpty()) {
             loadRandomAmmo(ammoTag);
-            this.propellantLoaded = true;
+
+            if (getPropellant() != null)
+                setLoadedPropellant(1);
         }
 
         if (this.stateTicks < AUTOPILOT_HOLD_TICKS)
@@ -1416,7 +1528,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      * the aim, the wheel angle, the autopilot of a load test and a death in progress, so the weapon looks and behaves
      * as before: a weapon saved while
      * dying goes on dying and drops its loaded ammo when it ends. Missing keys of older saves leave the defaults: full
-     * health, not drawn, no reload in progress, wheels at rest, alive.
+     * health, not drawn, no reload in progress, wheels at rest, alive. Older saves tell only whether propellant is loaded;
+     * it is then taken as one item per charge.
      *
      * @param tag saved entity data
      */
@@ -1429,7 +1542,12 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         boolean reloading = !drawn && tag.contains(DRAW_TICKS_TAG);
 
         setLoadedAmmo(drawn ? ItemStack.parseOptional(registryAccess(), tag.getCompound(AMMO_TAG)) : ItemStack.EMPTY);
-        this.propellantLoaded = drawn && tag.getBoolean(PROPELLANT_TAG);
+
+        if (tag.contains(PROPELLANT_COUNT_TAG))
+            setLoadedPropellant(Mth.clamp(tag.getInt(PROPELLANT_COUNT_TAG), 0, getChargeCapacity()));
+        else
+            setLoadedPropellant(drawn && tag.getBoolean(PROPELLANT_TAG) ? Math.max(1, getLoadedAmmo().getCount()) : 0);
+
         this.entityData.set(DATA_STATE, drawn ? STATE_LOADED : reloading ? STATE_RELOADING : STATE_UNLOADED);
         this.stateTicks = reloading ? Math.max(0, tag.getInt(DRAW_TICKS_TAG)) : 0;
         syncDrawTicks();
@@ -1469,7 +1587,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
             tag.putInt(DRAW_TICKS_TAG, this.stateTicks);
 
         tag.put(AMMO_TAG, getLoadedAmmo().saveOptional(registryAccess()));
-        tag.putBoolean(PROPELLANT_TAG, this.propellantLoaded);
+        tag.putInt(PROPELLANT_COUNT_TAG, getLoadedPropellantCount());
         tag.putFloat(TURRET_YAW_TAG, getTurretYaw());
         tag.putFloat(BODY_PITCH_TAG, getBodyPitch());
         tag.putFloat(WHEEL_ANGLE_TAG, this.wheelAngle);
@@ -1503,7 +1621,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      *     <li>Applies at most one ammo swap per tick, however many selection packets arrived.</li>
      *     <li>With auto reload on ({@link ArmedWeaponConfig#autoReload}) an unloaded weapon with a player gunner starts reloading
      *     by itself, as if the gunner pressed the reload key: after every shot and when a player mounts it unloaded.</li>
-     *     <li>Reloading draws the weapon empty, pausing while nobody rides it; after
+     *     <li>Reloading draws the weapon empty, pausing while nobody rides it or draws it from outside
+     *     ({@link #tickOutsideReload}); after
      *     {@link #getReloadTicks()} ticks of drawing it is drawn
      *     ({@link #STATE_LOADED}) and, if it {@link #loadsAmmoWhenDrawn()}, the ammo from the gunner's selected ammo bar
      *     cell is put on it.</li>
@@ -1580,8 +1699,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         boolean onAutopilot = autopilot != AUTOPILOT_OFF;
 
         if (gunner != null) {
-            this.turretYaw = followYaw(this.turretYaw, gunner);
-            this.bodyPitch = followPitch(this.bodyPitch, gunner);
+            this.turretYaw = followYaw(this.turretYaw, gunner, 1);
+            this.bodyPitch = followPitch(this.bodyPitch, gunner, 1);
         } else if (onAutopilot) {
             tickAutopilotAim();
         }
@@ -1593,9 +1712,11 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
                 swapToSelectedAmmo(player);
         }
 
+        tickOutsideReload();
+
         byte state = getState();
 
-        if (state != STATE_RELOADING || gunner != null || onAutopilot)
+        if (!isDrawingPaused())
             this.stateTicks++;
 
         switch (state) {
@@ -1969,15 +2090,22 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      * sound when the state switches from drawing to drawn. Drawing seen from its middle (the weapon came into view)
      * continues from the ticks the server has already drawn ({@link #syncDrawTicks()}), so it looks and sounds the same
      * as for everyone else; only the network delay may shift it. While drawing is paused (see
-     * {@link #isDrawingPaused()}) the counter stands still and no sound plays. When the client sees drawing start it
+     * {@link #isDrawingPaused()}) the counter stands still at the ticks the server published, so drawing in many short
+     * goes never drifts apart between clients, and no sound plays. When the client sees drawing start it
      * releases the held last frame of the previous shot, so the state-driven reload animation takes over (see
      * {@link #showsFireAnimation()}); derived from the synced state, this needs no packet from the server.
      */
     private void tickClientState() {
         byte state = getState();
 
-        if (state == STATE_RELOADING && this.lastClientState == STATE_RELOADING && isDrawingPaused())
+        if (state == STATE_RELOADING && this.lastClientState == STATE_RELOADING && isDrawingPaused()) {
+            int drawn = this.entityData.get(DATA_DRAW_TICKS);
+
+            if (drawn > 0)
+                this.clientReloadTicks = drawn;
+
             return;
+        }
 
         if (state == STATE_RELOADING && this.lastClientState != STATE_RELOADING)
             this.clientShowsFire = false;
@@ -2296,6 +2424,107 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     }
 
     /**
+     * Tells whether a player can reload, fire or adjust the weapon now: its gunner, or anyone who may do so from outside
+     * ({@link #canOperateFromOutside}).
+     *
+     * @param player the player
+     * @return whether the player operates the weapon
+     */
+    public boolean canOperate(Player player) {
+        return getGunner() == player || canOperateFromOutside(player);
+    }
+
+    /**
+     * Tells whether a player can reload, fire or adjust the weapon without sitting at it: nobody is in the gunner seat,
+     * the weapon is not dying and the player is alive, in reach, rides no siege weapon and has free hands. Turning and
+     * rolling the weapon needs the gunner seat. The same on both sides; the client also checks that the player aims at
+     * the weapon.
+     *
+     * @param player the player
+     * @return whether the player may operate the weapon from outside
+     */
+    public boolean canOperateFromOutside(Player player) {
+        return getGunner() == null && !isDying() && player.isAlive() && !player.isRemoved() && !player.isSpectator()
+                && player.level() == level() && !(player.getVehicle() instanceof SiegeWeaponEntity) && !LockedPassengers.isLocked(player)
+                && !BoundHands.isBound(player) && player.canInteractWithEntity(this, OPERATE_REACH_MARGIN);
+    }
+
+    /**
+     * Tells whether other mods, such as those that protect claimed land, let a player use the weapon from outside. They see
+     * the click that mounts or loads a weapon, but not the keys, so they are asked as if the player clicked it. Asked only
+     * when a key would do something; the answer is kept for {@value #PERMISSION_TICKS} ticks, so spammed packets do not
+     * repeat the question. The gunner was asked when mounting. Called on the server.
+     *
+     * @param player player who may operate the weapon ({@link #canOperate})
+     * @return whether no mod refuses it
+     */
+    protected boolean isPermitted(Player player) {
+        if (getGunner() == player || !(player instanceof ServerPlayer operator))
+            return true;
+
+        if (this.permissionPlayer != player.getId() || this.tickCount - this.permissionTick >= PERMISSION_TICKS) {
+            this.permissionPlayer = player.getId();
+            this.permissionTick = this.tickCount;
+            this.permitted = ObsidiaPlatform.INSTANCE.mayUseEntity(operator, this);
+        }
+
+        return this.permitted;
+    }
+
+    /**
+     * Starts or goes on drawing the weapon for a player who stands next to it and holds the reload key aiming at it. It
+     * continues from where drawing stopped before, whoever drew. Called on the server when the key is pressed and now
+     * and then while it is held, so drawing also starts once a shot has ended or another player has stopped.
+     *
+     * @param player player holding the key; ignored unless {@link #canOperateFromOutside} and {@link #isPermitted}
+     */
+    public void startOutsideReload(Player player) {
+        if (level().isClientSide || this.outsideReloader != null || !this.properties.armed() || !canOperateFromOutside(player))
+            return;
+
+        if (getState() != STATE_UNLOADED && getState() != STATE_RELOADING || !isPermitted(player))
+            return;
+
+        if (getState() == STATE_UNLOADED)
+            setState(STATE_RELOADING);
+
+        setOutsideReloader(player);
+    }
+
+    /**
+     * Pauses drawing when the player drawing the weapon from outside releases the key or looks away.
+     *
+     * @param player player who stopped; ignored unless they draw the weapon
+     */
+    public void stopOutsideReload(Player player) {
+        if (this.outsideReloader == player)
+            setOutsideReloader(null);
+    }
+
+    /**
+     * Remembers who draws the weapon from outside and publishes whether anyone does, and the ticks drawn when drawing
+     * stops, so every client pauses at the same point.
+     *
+     * @param player the player, or null when nobody draws it from outside any more
+     */
+    private void setOutsideReloader(@Nullable Player player) {
+        this.outsideReloader = player;
+        this.entityData.set(DATA_OUTSIDE_RELOAD, player != null);
+
+        if (player == null && getState() == STATE_RELOADING)
+            syncDrawTicks();
+    }
+
+    /**
+     * Ends the drawing from outside once the weapon is drawn, somebody sits at it or the player may no longer operate
+     * it. Costs one comparison while nobody draws the weapon from outside.
+     */
+    private void tickOutsideReload() {
+        if (this.outsideReloader != null && (getState() != STATE_RELOADING || !canOperateFromOutside(this.outsideReloader)))
+            setOutsideReloader(null);
+    }
+
+    /**
      * Remembers which ammo bar cell the gunner selected. On a drawn weapon the ammo is swapped on the next tick, without
      * the reload animation: the current ammo goes back to the inventory and one item from the new cell takes its place
      * (an empty cell leaves the weapon drawn but empty). Deferring to the tick coalesces a burst of selection packets
@@ -2364,7 +2593,6 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
 
     /**
      * Takes one item from the selected ammo bar cell and puts it on the weapon. Creative players do not spend ammo.
-     * The sound plays at most once per {@link #SWAP_SOUND_COOLDOWN} ticks, so fast swapping cannot spam nearby players.
      *
      * @param gunner gunner whose inventory provides the ammo
      */
@@ -2379,11 +2607,21 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         if (!gunner.getAbilities().instabuild)
             stack.shrink(1);
 
-        if (this.tickCount - this.lastSwapSoundTick >= SWAP_SOUND_COOLDOWN) {
-            this.lastSwapSoundTick = this.tickCount;
-            level().playSound(null, getX(), getY(), getZ(), SoundEvents.CHISELED_BOOKSHELF_INSERT, SoundSource.PLAYERS, AMMO_PLACE_SOUND_VOLUME,
-                    AMMO_PLACE_SOUND_PITCH);
-        }
+        playAmmoSound(SoundEvents.CHISELED_BOOKSHELF_INSERT);
+    }
+
+    /**
+     * Plays the sound of ammo put on or taken from the weapon to everyone near, at most once per
+     * {@link #SWAP_SOUND_COOLDOWN} ticks, so fast swapping or clicking cannot spam nearby players.
+     *
+     * @param sound the sound
+     */
+    private void playAmmoSound(SoundEvent sound) {
+        if (this.tickCount - this.lastSwapSoundTick < SWAP_SOUND_COOLDOWN)
+            return;
+
+        this.lastSwapSoundTick = this.tickCount;
+        level().playSound(null, getX(), getY(), getZ(), sound, SoundSource.PLAYERS, AMMO_PLACE_SOUND_VOLUME, AMMO_PLACE_SOUND_PITCH);
     }
 
     /**
@@ -2405,10 +2643,132 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         if (propellant.isEmpty())
             return;
 
-        this.propellantLoaded = true;
+        setLoadedPropellant(1);
 
         if (!gunner.getAbilities().instabuild)
             propellant.shrink(1);
+    }
+
+    /**
+     * Takes what a shot still lacks from the inventory of the player who fires, see {@link #loadMissing}. Only the
+     * gunner's inventory is used; a player firing from outside loads the weapon by hand ({@link #loadFrom}).
+     *
+     * @param player player who pressed the fire key
+     */
+    protected void loadForShot(Player player) {
+        if (getGunner() == player)
+            loadMissing(player);
+    }
+
+    /**
+     * Tells how many items of a stack a right click puts into the weapon at most. Told from synced state, so a client
+     * answers the same as the server.
+     *
+     * @param stack the clicking item
+     * @return free places for it: ammo and propellant go only into a drawn weapon, ammo only next to the same ammo and
+     *         not while somebody sits in the ammo seat; 0 for any other item
+     */
+    public int getLoadRoom(ItemStack stack) {
+        if (stack.isEmpty() || !isLoaded() || isDying())
+            return 0;
+
+        if (isAmmo(stack)) {
+            ItemStack loaded = getLoadedAmmo();
+
+            if (getAmmoSeatPassenger() != null || !loaded.isEmpty() && !ItemStack.isSameItemSameComponents(loaded, stack))
+                return 0;
+
+            return Math.max(0, getChargeCapacity() - loaded.getCount());
+        }
+
+        Item propellant = getPropellant();
+
+        return propellant != null && stack.is(propellant) ? Math.max(0, getChargeCapacity() - getLoadedPropellantCount()) : 0;
+    }
+
+    /**
+     * Finds the hand whose item a right click puts into the weapon, the main hand first. A player leading a prisoner
+     * loads a weapon with a passenger seat only from the main hand, since any other click seats the prisoner.
+     *
+     * @param player the player
+     * @return the hand, or null when neither item can be loaded now
+     */
+    @Nullable
+    private InteractionHand getLoadingHand(Player player) {
+        if (getLoadRoom(player.getMainHandItem()) > 0)
+            return InteractionHand.MAIN_HAND;
+
+        boolean seatsPrisoner = player.isVehicle() && hasPassengerSeat() && !player.isSecondaryUseActive();
+
+        return !seatsPrisoner && getLoadRoom(player.getOffhandItem()) > 0 ? InteractionHand.OFF_HAND : null;
+    }
+
+    /**
+     * Tells whether a right click takes the ammo and the propellant out of the weapon: the player sneaks with an empty
+     * main hand, something lies in the weapon, it is not firing and nobody sits at it. The same on both sides.
+     *
+     * @param player the player
+     * @return whether the click unloads the weapon
+     */
+    public boolean canUnload(Player player) {
+        return player.isSecondaryUseActive() && player.getMainHandItem().isEmpty() && getGunner() == null && !isDying()
+                && !(player.getVehicle() instanceof SiegeWeaponEntity) && getState() != STATE_FIRING
+                && (!getLoadedAmmo().isEmpty() || getLoadedPropellantCount() > 0);
+    }
+
+    /**
+     * Tells whether a right click puts an item of the player's hands into the weapon. The same on both sides.
+     *
+     * @param player the player
+     * @return whether the click loads the weapon; not for a player who rides a siege weapon or repairs this one with a
+     *         hammer
+     */
+    public boolean canLoad(Player player) {
+        return !(player.getVehicle() instanceof SiegeWeaponEntity)
+                && !(player.getMainHandItem().getItem() instanceof RepairHammerItem && RepairHammerItem.needsRepair(this, player))
+                && getLoadingHand(player) != null;
+    }
+
+    /**
+     * Puts as many items of a stack into the weapon as fit ({@link #getLoadRoom}), heard by everyone near. Creative
+     * players fill it without spending anything. Called on the server.
+     *
+     * @param player player who loads the weapon
+     * @param stack  ammo or propellant in the player's hand
+     */
+    private void loadFrom(Player player, ItemStack stack) {
+        boolean creative = player.getAbilities().instabuild;
+        int room = getLoadRoom(stack);
+        int count = creative ? room : Math.min(room, stack.getCount());
+
+        if (isAmmo(stack))
+            setLoadedAmmo(stack.copyWithCount(getLoadedAmmo().getCount() + count));
+        else
+            setLoadedPropellant(getLoadedPropellantCount() + count);
+
+        if (!creative)
+            stack.shrink(count);
+
+        playAmmoSound(SoundEvents.CHISELED_BOOKSHELF_INSERT);
+    }
+
+    /**
+     * Gives the ammo and the propellant in the weapon to a player, heard by everyone near. The weapon stays drawn.
+     * Creative players get nothing, as in {@link #returnLoadedAmmo}. Called on the server.
+     *
+     * @param player player who unloads the weapon
+     */
+    private void unload(Player player) {
+        Item propellant = getPropellant();
+        int count = getLoadedPropellantCount();
+
+        returnLoadedAmmo(player);
+        setLoadedPropellant(0);
+
+        if (propellant != null && count > 0)
+            giveBack(player, new ItemStack(propellant, count));
+
+        playAmmoSound(SoundEvents.CHISELED_BOOKSHELF_PICKUP);
     }
 
     /**
@@ -2450,7 +2810,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
             spawnAtLocation(new ItemStack(propellant, propellantCount));
 
         setLoadedAmmo(ItemStack.EMPTY);
-        this.propellantLoaded = false;
+        setLoadedPropellant(0);
     }
 
     /**
@@ -2466,9 +2826,24 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
             return;
 
         setLoadedAmmo(ItemStack.EMPTY);
+        giveBack(gunner, ammo.copy());
+    }
 
-        if (!gunner.getAbilities().instabuild && !gunner.getInventory().add(ammo.copy()))
-            gunner.drop(ammo.copy(), false);
+    /**
+     * Puts items taken out of the weapon into a player's inventory and drops what does not fit. Creative players get
+     * nothing.
+     *
+     * @param player player who gets the items
+     * @param stack  the items, emptied by this call
+     */
+    private void giveBack(Player player, ItemStack stack) {
+        if (player.getAbilities().instabuild)
+            return;
+
+        player.getInventory().add(stack);
+
+        if (!stack.isEmpty())
+            player.drop(stack, false);
     }
 
     /**
@@ -2541,14 +2916,14 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     }
 
     /**
-     * A click with the repair hammer repairs the weapon.
+     * A click with the repair hammer repairs the weapon, one with ammo or propellant it lacks loads it.
      *
      * @param stack the clicking item
-     * @return whether it is a repair hammer
+     * @return whether it is a repair hammer or can be loaded now
      */
     @Override
     public boolean isUsedWith(ItemStack stack) {
-        return stack.getItem() instanceof RepairHammerItem;
+        return stack.getItem() instanceof RepairHammerItem || getLoadRoom(stack) > 0;
     }
 
     /**
@@ -2614,17 +2989,17 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      * Starts the fire animation if the weapon is drawn and {@link #prepareShot} allows the shot. The projectile stays
      * on the weapon until the animation releases it ({@link SiegeWeaponProperties#launchTicks()}) and is then launched
      * by {@link #tick()}. The fire animation is triggered only for a weapon that {@link #playsFireAnimation()}. Called
-     * on the server when the gunner presses the fire key; only the first attempt in a tick is handled, so spammed fire
+     * on the server when the gunner, or a player aiming at the weapon from outside while nobody sits at it, presses the
+     * fire key; only the first attempt in a tick is handled, so spammed fire
      * packets do not repeat the inventory search of {@link #prepareShot}. An unarmed weapon
      * ({@link SiegeWeaponProperties#armed()} false) never fires. An attempt on an undrawn or still drawing weapon only
      * tells the gunner that it is not loaded ({@link #reportNotLoaded}).
      *
-     * @param gunner player who pressed the fire key; must be in the gunner seat
+     * @param gunner player who pressed the fire key; ignored unless {@link #canOperate} and {@link #isPermitted}
      * @return whether firing started
      */
     public boolean tryFire(Player gunner) {
-        if (level().isClientSide || getGunner() != gunner || this.lastFireAttemptTick == this.tickCount
-                || !this.properties.armed())
+        if (level().isClientSide || this.lastFireAttemptTick == this.tickCount || !this.properties.armed() || !canOperate(gunner))
             return false;
 
         this.lastFireAttemptTick = this.tickCount;
@@ -2636,7 +3011,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
             return false;
         }
 
-        if (!prepareShot(gunner))
+        if (!isPermitted(gunner) || !prepareShot(gunner))
             return false;
 
         this.firingGunner = gunner;
@@ -2650,17 +3025,17 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
 
     /**
      * Makes the ammo ready right before a shot of a drawn weapon. A drawn weapon without ammo first takes it from the
-     * selected cell (and a missing propellant from the inventory, see {@link #loadMissing}), so firing between two
+     * selected cell (and a missing propellant from the inventory, see {@link #loadForShot}), so firing between two
      * refill attempts ({@link #AMMO_REFILL_INTERVAL}) still launches it. A passenger in the ammo seat is launched instead
      * of ammo. If there is still neither, firing is a dry shot: the animation plays, the weapon ends up undrawn, the gunner sees what is
      * missing above the hotbar ({@link #reportMissing}) and the dry shot sound plays ({@link #playDryShotSound()}). Weapons that take their ammo at the shot override this to take
      * it and put it on the weapon with {@link #setLoadedAmmo}, or to refuse the shot.
      *
-     * @param gunner player who pressed the fire key, riding this weapon
+     * @param gunner player who pressed the fire key
      * @return whether the shot goes ahead; always {@code true} here, dry shots included
      */
     protected boolean prepareShot(Player gunner) {
-        loadMissing(gunner);
+        loadForShot(gunner);
 
         if (getLoadedAmmo().isEmpty() && getAmmoSeatPassenger() == null) {
             reportMissing(gunner, true, false);
@@ -2690,8 +3065,9 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     /**
      * Tells the gunner what is missing for a shot, in red above the hotbar with a failure click, both only for the
      * gunner and at most once per {@link #MISSING_FEEDBACK_COOLDOWN} ticks. The ammo messages are shared by every
-     * weapon: {@code message.obsidia_siege.no_ammo} (no accepted ammo in the inventory at all) and
-     * {@code message.obsidia_siege.ammo_not_selected} (the selected ammo bar cell is empty); the propellant ones belong
+     * weapon: {@code message.obsidia_siege.no_ammo} (no accepted ammo in the inventory at all),
+     * {@code message.obsidia_siege.ammo_not_selected} (the selected ammo bar cell is empty) and, for a player firing from
+     * outside, {@code message.obsidia_siege.ammo_not_loaded}; the propellant ones belong
      * to the weapon: {@code message.obsidia_siege.<name>.no_propellant} and {@code .missing_both} (an ammo message and
      * the propellant message joined), where {@code <name>} is {@link SiegeWeaponProperties#name()}.
      *
@@ -2705,7 +3081,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         MutableComponent message = null;
 
         if (missingAmmo)
-            message = Component.translatable(shared + (hasAnyAmmo(gunner.getInventory()) ? "ammo_not_selected" : "no_ammo"));
+            message = Component.translatable(shared + (getGunner() != gunner ? "ammo_not_loaded"
+                    : hasAnyAmmo(gunner.getInventory()) ? "ammo_not_selected" : "no_ammo"));
 
         if (missingPropellant) {
             MutableComponent propellant = Component.translatable(prefix + "no_propellant");
@@ -2811,7 +3188,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      */
     protected void spendLoadedShot() {
         setLoadedAmmo(ItemStack.EMPTY);
-        this.propellantLoaded = false;
+        setLoadedPropellant(0);
     }
 
     /**
@@ -2913,14 +3290,15 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      * and the body pitch, which follows the view within its limits) is traced once up to
      * {@link #getAimDistance} against blocks and then against pickable entities other than the weapon and the
      * gunner, see {@link #traceCrosshair}. For a weapon turning with a delay this is where the crosshair will be once
-     * the weapon has caught up.
+     * the weapon has caught up. For a player who fired from outside the line starts where their camera would be at the
+     * weapon, so the throw lands where the weapon was left aimed.
      *
      * @param gunner the player who fired, may be null
-     * @return the nearest hit or the end of the line, or null without a gunner in the gunner seat
+     * @return the nearest hit or the end of the line, or null without a player
      */
     @Nullable
     protected Vec3 getThrowTarget(@Nullable Player gunner) {
-        if (gunner == null || getGunner() != gunner)
+        if (gunner == null)
             return null;
 
         Vec3 view = Vec3.directionFromRotation(getBodyPitch(), getYRot() + getTurretYaw());
@@ -2934,8 +3312,8 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      * turning with a delay, where the crosshair will be once the weapon has caught up) is traced once, see
      * {@link #traceCrosshair}; the projectile is aimed from the slot straight at the nearest hit, or at the end of the
      * line ({@link #getAimDistance}), without allowing for its fall, like a vanilla arrow: it leaves on the crosshair,
-     * never rises above it and sinks below it with distance, a weak gravity keeping that drop small. Without a gunner in the
-     * gunner seat, or when the point lies less than {@link #MIN_CONVERGENCE_AHEAD} in front of the slot, it leaves
+     * never rises above it and sinks below it with distance, a weak gravity keeping that drop small. A shot fired from
+     * outside flies the same way, as if the player sat at the weapon. Without a player, or when the point lies less than {@link #MIN_CONVERGENCE_AHEAD} in front of the slot, it leaves
      * along the aim. A throwing weapon
      * ({@link #isThrowing()}) gets the aim too and aims at {@link #getThrowTarget} by itself in
      * {@link #launch}.
@@ -2947,7 +3325,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     private Vec3 getLaunchDirection(@Nullable Player gunner, Vec3 slot) {
         Vec3 aim = getAimDirection();
 
-        if (gunner == null || getGunner() != gunner || isThrowing())
+        if (gunner == null || isThrowing())
             return aim;
 
         Vec3 target = traceCrosshair(gunner, aim, getAimDistance());
@@ -2999,7 +3377,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      * the current aim instead of the gunner's position: on the server the gunner is moved around the weapon only after
      * the weapon ticks, so while the gunner turns that position still belongs to the previous yaw.
      *
-     * @param gunner    the riding gunner
+     * @param gunner    the player who fired, in the gunner seat or outside; only their size matters
      * @param direction normalized direction of the line
      * @param distance  length of the line, in blocks
      * @return the nearest hit, or the end of the line
@@ -3009,7 +3387,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         Vec3 camera = position()
                 .add(getSeatOffset(seatYaw))
                 .subtract(gunner.getVehicleAttachmentPoint(this))
-                .add(0, gunner.getEyeHeight(), 0)
+                .add(0, gunner.getEyeHeight(Pose.STANDING), 0)
                 .add(getCameraOffset(gunner, seatYaw, getBodyPitch()));
         Vec3 end = clipToLoadedChunks(camera, camera.add(direction.scale(distance)));
         HitResult blockHit = level().clip(new ClipContext(camera, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, gunner));
@@ -3128,13 +3506,15 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
 
     /**
      * Right click with a {@link RepairHammerItem} repairs a damaged weapon, also while sneaking
-     * ({@link RepairHammerItem#repair}). Otherwise right click mounts the weapon, see {@link #addPassenger} for the
+     * ({@link RepairHammerItem#repair}). Ammo or propellant in a hand goes into a drawn weapon that lacks it
+     * ({@link #canLoad}), and sneaking with an empty hand takes both out ({@link #canUnload}). Otherwise right click mounts the weapon, see {@link #addPassenger} for the
      * seat. Sneaking players, a weapon without a free seat and a dying weapon are ignored; a player who finds only the
      * empty ammo seat of an undrawn weapon is told so, see {@link #reportAmmoSeatNotReady}.
      *
      * @param player player who right clicked the weapon
      * @param hand   hand used for the click, the hammer is looked for in it
-     * @return the result of the repair when the hammer repaired or waits for its cooldown, otherwise {@code PASS}
+     * @return the result of the repair when the hammer repaired or waits for its cooldown, success when the weapon was
+     * loaded or unloaded, otherwise {@code PASS}
      * when ignored or mounting failed, {@code CONSUME} when mounted on the server, {@code SUCCESS} on the client
      */
     @Override
@@ -3144,6 +3524,13 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
 
             if (result != InteractionResult.PASS)
                 return result;
+        }
+
+        if (hand == InteractionHand.MAIN_HAND && (canUnload(player) || canLoad(player))) {
+            if (!level().isClientSide)
+                loadOrUnload(player);
+
+            return InteractionResult.sidedSuccess(level().isClientSide);
         }
 
         if (!canMount(player)) {
@@ -3160,8 +3547,22 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
     }
 
     /**
-     * Tells whether a right click of a player who does not hold the repair hammer mounts the weapon. The same on every
-     * side.
+     * Carries out a click that loads or unloads the weapon. Called on the server.
+     *
+     * @param player player for whom {@link #canUnload} or {@link #canLoad} is true
+     */
+    private void loadOrUnload(Player player) {
+        InteractionHand hand = canUnload(player) ? null : getLoadingHand(player);
+
+        if (hand == null)
+            unload(player);
+        else
+            loadFrom(player, player.getItemInHand(hand));
+    }
+
+    /**
+     * Tells whether a right click of a player who neither holds the repair hammer nor loads the weapon mounts it. The
+     * same on every side.
      *
      * @param player the player
      * @return whether the player neither sneaks nor rides the weapon and a seat is free
@@ -3214,7 +3615,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
             return sideways.add(0, offset.y, 0).add(forward.scale(offset.z));
 
         double eyeForward = this.properties.pitchPivotBack() - this.properties.seatDistance();
-        double eyeUp = this.properties.seatHeight() - gunner.getVehicleAttachmentPoint(this).y + gunner.getEyeHeight()
+        double eyeUp = this.properties.seatHeight() - gunner.getVehicleAttachmentPoint(this).y + gunner.getEyeHeight(Pose.STANDING)
                 - this.properties.pitchPivotHeight();
         Vec3 pitchedForward = Vec3.directionFromRotation(pitch, yaw);
         Vec3 pitchedUp = Vec3.directionFromRotation(pitch - RIGHT_ANGLE, yaw);
@@ -3260,7 +3661,9 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
      * @return yaw in degrees the seat is placed behind
      */
     private float getSeatYaw(Entity passenger) {
-        return this.properties.yawSpeed() > 0.0F ? getYRot() + getTurretYaw() : passenger.getYRot();
+        boolean held = level().isClientSide && this.clientAimHeldTicks >= 0;
+
+        return this.properties.yawSpeed() > 0.0F || held ? getYRot() + getTurretYaw() : passenger.getYRot();
     }
 
     /**
@@ -3597,7 +4000,7 @@ public abstract class SiegeWeaponEntity extends ShapedEntity implements Passenge
         }
 
         setLoadedAmmo(ItemStack.EMPTY);
-        this.propellantLoaded = false;
+        setLoadedPropellant(0);
 
         ejectPassengers();
         discard();

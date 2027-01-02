@@ -15,7 +15,7 @@ public class BurningStakeConfig extends PrisonBreakConfig {
      */
     public static final float MAX_FIRE_DAMAGE_PERCENT = 100.0F;
     /**
-     * Default {@link #fireDamagePercent}, a heart of a player.
+     * Default {@link #fireDamagePercent}, death after ten hits.
      */
     public static final float DEFAULT_FIRE_DAMAGE_PERCENT = 10.0F;
     /**
@@ -32,8 +32,8 @@ public class BurningStakeConfig extends PrisonBreakConfig {
     public static final float DEFAULT_IGNITE_DELAY = 3.0F;
 
     /**
-     * Damage of fire to the prisoner each second and to whoever stands in the fire, in percent of their
-     * maximum health.
+     * Damage of fire each second, in percent of the health the prisoner had when it started to burn, or of the maximum
+     * health of whoever else stands in the fire.
      */
     public float fireDamagePercent = DEFAULT_FIRE_DAMAGE_PERCENT;
     /**

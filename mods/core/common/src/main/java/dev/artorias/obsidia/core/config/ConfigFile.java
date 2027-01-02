@@ -29,6 +29,7 @@ import java.util.function.Supplier;
  */
 public final class ConfigFile<T extends ModConfig> {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Gson NETWORK_GSON = new Gson();
 
     private final Path path;
     @Nullable
@@ -37,6 +38,9 @@ public final class ConfigFile<T extends ModConfig> {
     private final Supplier<T> defaults;
     private volatile T current;
     private volatile int version;
+    @Nullable
+    private String json;
+    private int jsonVersion;
 
     /**
      * Creates the file with default settings in effect; {@link #load()} reads it.
@@ -187,6 +191,44 @@ public final class ConfigFile<T extends ModConfig> {
      */
     public T copy() {
         return GSON.fromJson(GSON.toJsonTree(this.current), this.type);
+    }
+
+    /**
+     * Writes the current settings as text, to be sent to a client. The text is kept until the settings change. Called on
+     * the server thread only.
+     *
+     * @return the settings as JSON
+     */
+    public String toJson() {
+        int wanted = this.version;
+
+        if (this.json == null || this.jsonVersion != wanted) {
+            this.json = NETWORK_GSON.toJson(this.current);
+            this.jsonVersion = wanted;
+        }
+
+        return this.json;
+    }
+
+    /**
+     * Reads settings written by {@link #toJson()} without making them current.
+     *
+     * @param json the settings as JSON
+     * @return the validated settings, those of this game if the text cannot be read
+     */
+    public T fromJson(String json) {
+        try {
+            T config = GSON.fromJson(json, this.type);
+
+            if (config != null) {
+                config.validate();
+                return config;
+            }
+        } catch (JsonParseException exception) {
+            ObsidiaCore.LOGGER.error("Failed to read received settings of {}", this.path.getFileName(), exception);
+        }
+
+        return this.current;
     }
 
     /**

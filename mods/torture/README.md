@@ -25,7 +25,7 @@ There are currently 8 items for capturing and guarding prisoners.
 
 | Item | Description |
 |---|---|
-| Ball and Chain | Shackles for a weakened mob or player. They slow the prisoner down and take away jumping and attacks. |
+| Ball and Chain | Shackles for a mob or player that is weakened or entangled by a bola. They slow the prisoner down and take away jumping and attacks. |
 | Copper Key, Iron Key, Golden Key | Lock and unlock the shackles or the device they are bound to. The metal decides how hard the lock is to pick: copper is easy, iron is medium, gold is hard. |
 | Key Ring | Holds up to 8 keys and opens every lock they open. |
 | Lockpick | Picks the locks of shackles and devices in a small minigame. Breaks if forced too long. |
@@ -40,6 +40,7 @@ There are currently 8 items for capturing and guarding prisoners.
 - Locks with names of your choice, each with its own key.
 - Escaping from a device that is not locked by holding Sneak, with a chance for mobs to break free too.
 - Animations, sounds and effects that look the same for every player, including players who arrive in the middle of an execution.
+- A guide book in the creative tab that describes every device and item, with models, recipes and your current keys.
 - Settings for capturing, breaking, escaping, damage and much more for each device in an in-game settings screen.
 
 ## Compatibility

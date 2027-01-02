@@ -369,17 +369,6 @@ public class IronMaidenBlock extends HorizontalDirectionalBlock implements Entit
     }
 
     /**
-     * A click with a led prisoner on closed doors opens them, the next one puts the prisoner in.
-     *
-     * @param prison block entity of the iron maiden
-     * @return {@code true} while the doors are closed
-     */
-    @Override
-    public boolean mustOpenFirst(PrisonBlockEntity prison) {
-        return !prison.isOpen();
-    }
-
-    /**
      * Returns the position of the lowest part, which holds the block entity.
      *
      * @param pos   position of any part

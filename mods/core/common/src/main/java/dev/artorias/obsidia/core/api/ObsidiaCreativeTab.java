@@ -53,6 +53,10 @@ public final class ObsidiaCreativeTab {
      */
     public enum Section {
         /**
+         * Guide books, the first item of every mod.
+         */
+        GUIDES,
+        /**
          * Crafting materials and parts.
          */
         MATERIALS,
