@@ -432,11 +432,11 @@ public abstract class PrisonSeatEntity extends Entity implements EasedSeat {
      * The view of a new prisoner is eased to the place the block holds it in.
      *
      * @param passenger the prisoner
-     * @return always {@code true}
+     * @return always 0, its only seat
      */
     @Override
-    public boolean easesView(Entity passenger) {
-        return true;
+    public int getEasedSeat(Entity passenger) {
+        return 0;
     }
 
     /**
