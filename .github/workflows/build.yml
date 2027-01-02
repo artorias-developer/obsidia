@@ -25,6 +25,13 @@ jobs:
             21
             25
           distribution: 'microsoft'
+      # Kept from the last successful build, so a build downloads only what has changed
+      - name: Cache the dependencies
+        uses: actions/cache@v6
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: dependencies-1.21.1-${{ hashFiles('build/**/*.gradle', 'build/**/gradle.properties', 'build/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: dependencies-1.21.1-
       - name: Make Gradle wrapper executable
         run: chmod +x build/gradlew
       - name: Build

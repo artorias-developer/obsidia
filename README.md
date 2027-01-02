@@ -113,6 +113,13 @@ Yes. Obsidia does not change world generation, so you can add it at any time. If
 </details>
 
 <details>
+<summary>How do I learn to play with the mods?</summary>
+
+Read the guide book of the mod, the first item in its tab of the creative inventory. It describes every item and mechanic, with models, recipes and your current keys. In the game, hints on the screen show what each key does.
+
+</details>
+
+<details>
 <summary>How do I craft the items?</summary>
 
 All recipes are in the recipe book, EMI and JEI. Some slots ask for several items at once, the number is shown in the slot.
@@ -172,180 +179,6 @@ Yes, in the client settings of each mod.
 <summary>The keys conflict with another mod. What can I do?</summary>
 
 Rebind them in the controls menu. Each mod has its own category there: Obsidia Siege and Obsidia Torture.
-
-</details>
-
-### Obsidia Siege
-
-<details>
-<summary>How do I use a siege weapon?</summary>
-
-1. Place the weapon and right click it to take the gunner seat.
-2. Select the ammo with the mouse wheel or keys 1-4.
-3. Press R to draw the weapon.
-4. Aim and press F to fire.
-
-Sneak to get off.
-
-</details>
-
-<details>
-<summary>Can I use a siege weapon without sitting at it?</summary>
-
-Yes, while nobody sits at it. Aim at the weapon and use the same keys:
-
-- Hold R to draw it. It stops when you look away and goes on from the same point.
-- Right click a drawn weapon with ammo or gunpowder to load it.
-- Sneak and right click with an empty hand to unload it.
-- Press F to fire.
-- Hold E or Q to move the cloud ladder.
-
-You can only turn and move the weapon from the gunner seat.
-
-</details>
-
-<details>
-<summary>Why does my weapon not fire?</summary>
-
-Draw it with R first and wait until the ring around the crosshair is full. The ammo must be in your inventory, and both cannons also need gunpowder for every shot. A red message above the hotbar says what is missing.
-
-</details>
-
-<details>
-<summary>How do I move a siege weapon?</summary>
-
-Hold W or S in the gunner seat and turn with the mouse. The ballista has no wheels: break it and place it somewhere else.
-
-</details>
-
-<details>
-<summary>How do I pick a siege weapon up?</summary>
-
-Hold the attack button on it, an axe is faster. It drops as an item together with the loaded ammo. It takes much longer while someone sits on it, and the settings can forbid it.
-
-</details>
-
-<details>
-<summary>How do I repair a siege weapon?</summary>
-
-Right click it with the Repair Hammer. By default each use restores 15 health. A weapon destroyed by damage does not drop, only its loaded ammo does.
-
-</details>
-
-<details>
-<summary>How do I throw a player with the catapult?</summary>
-
-Draw the catapult with R, then the second player right clicks it to sit in the cup. Press F to throw. Landing costs half of the current health by default; landing in water does no damage.
-
-</details>
-
-<details>
-<summary>How do I use the battering ram?</summary>
-
-Roll it to the wall with W, draw it with R and strike with F. It needs no ammo. By default a block breaks after three strikes.
-
-</details>
-
-<details>
-<summary>How do I use the cloud ladder?</summary>
-
-Take the gunner seat, roll the cart to the wall and hold E to extend the ladder or Q to retract it. Then get off and climb up.
-
-</details>
-
-### Obsidia Torture
-
-<details>
-<summary>How do I capture someone?</summary>
-
-1. Hold an empty key in one hand and the Ball and Chain in the other, right click and name the lock.
-2. Weaken the target to 25% of its health or less, or entangle it with a bola of the ballista.
-3. Right click it with the Ball and Chain.
-
-The health limit can be changed in the settings.
-
-</details>
-
-<details>
-<summary>Who can be captured?</summary>
-
-Players and humanoid mobs: zombies, skeletons, piglins, villagers, wandering traders, illagers, witches and their kinds, and also creepers. Endermen can be shackled, but do not fit into the devices. Players can be captured only where PvP is allowed, and never in creative mode.
-
-</details>
-
-<details>
-<summary>How do I put a prisoner into a device?</summary>
-
-Right click a shackled prisoner to lead them, then right click the cage, pillory, guillotine, gallows, burning stake or iron maiden. If the doors of the iron maiden are closed, the first click opens them. Another right click lets the prisoner go.
-
-</details>
-
-<details>
-<summary>How do I lock a cage, a pillory, a guillotine or an iron maiden?</summary>
-
-Right click it with an empty key and name the lock. After that a right click with this key locks and unlocks it. The gallows and the burning stake have no lock.
-
-</details>
-
-<details>
-<summary>What is the difference between the keys?</summary>
-
-The metal decides how hard the lock is to pick: copper is easy, iron is medium, gold is hard.
-
-</details>
-
-<details>
-<summary>I lost the key. What now?</summary>
-
-Pick the lock with a lockpick. A cage, pillory, guillotine or iron maiden can also be broken from outside, unless the settings forbid it.
-
-</details>
-
-<details>
-<summary>How does lockpicking work?</summary>
-
-Right click a lock with a lockpick. Move the mouse to tilt the pick and hold W to turn the lock. The closer you are to the right angle, the farther it turns. If it gets stuck, let go and try another angle: forcing it wears the pick out until it breaks.
-
-</details>
-
-<details>
-<summary>I was captured. How do I get out?</summary>
-
-- Hold Sneak for 10 seconds in a device that is not locked. On the gallows it works only until the stool is kicked away, at the stake only until it is lit.
-- Pick your shackles or the lock of your cage if you have a lockpick. It does not work while your hands are held.
-- Any damage or letting go of the key ends the attempt, and the next one has to wait 30 seconds.
-
-The times can be changed in the settings.
-
-</details>
-
-<details>
-<summary>Can a captured player leave the game to escape?</summary>
-
-No. The shackles stay on, and a player held in a device is still in it after coming back. Only a prisoner who is being led is let go.
-
-</details>
-
-<details>
-<summary>Can a prisoner be saved from an execution?</summary>
-
-- A totem of undying in a hand saves from every device.
-- Gallows: set the stool up again.
-- Burning stake: put the fire out with a shovel or a water bucket. Fire resistance protects from it too.
-
-</details>
-
-<details>
-<summary>How do I search a prisoner?</summary>
-
-Aim at a prisoner who is shackled or held in a device and press R. You can take and put items.
-
-</details>
-
-<details>
-<summary>Can I use prisoners with siege weapons?</summary>
-
-Yes, with Obsidia Siege installed. Lead a prisoner to a drawn catapult, right click it to put them into the cup and fire.
 
 </details>
 
