@@ -1,9 +1,8 @@
 package dev.artorias.obsidia.core.client.api;
 
-import com.mojang.blaze3d.platform.InputConstants;
+import dev.artorias.obsidia.core.client.HintLayout;
 import dev.artorias.obsidia.core.client.config.ClientConfig;
 import dev.artorias.obsidia.core.client.config.HintPosition;
-import dev.artorias.obsidia.core.client.platform.ObsidiaClientPlatform;
 import dev.artorias.obsidia.core.config.ConfigFile;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -15,32 +14,35 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * White lines on the screen saying which key does what right now ({@code [R] Search}). Each mod registers a
  * {@link Source} that names the actions possible at the moment; they are asked once per client tick, the player switches the lines of each mod off or
  * moves them ({@link ClientConfig}), and the lines are
- * built again only when the actions change, so a frame only draws finished text. Not shown while a screen is open or the
+ * built again only when the actions change, so a frame only draws finished text. A line that would reach another part of the HUD goes on in a new one
+ * ({@link HintLayout}). Not shown while a screen is open or the
  * HUD is hidden.
  */
 public final class ActionHints {
     private static final int MAX_LINES = 6;
     private static final int LINE_HEIGHT = 11;
+    private static final int MARGIN = 4;
+    private static final int SUBTITLES_BOTTOM = 30;
     private static final int COLOR = 0xFFFFFF;
-    private static final Component RIGHT_MOUSE = Component.translatable("hint.obsidia_core.right_mouse");
-    private static final Component LEFT_MOUSE = Component.translatable("hint.obsidia_core.left_mouse");
 
     private static final List<Source> SOURCES = new ArrayList<>();
     private static final List<ConfigFile<ClientConfig>> CONFIGS = new ArrayList<>();
     private static final Collector COLLECTOR = new Collector();
     private static final KeyMapping[] KEYS = new KeyMapping[MAX_LINES];
     private static final String[] ACTIONS = new String[MAX_LINES];
-    private static final FormattedCharSequence[] LINES = new FormattedCharSequence[MAX_LINES];
-    private static final int[] WIDTHS = new int[MAX_LINES];
+    private static final int[] ROOMS = new int[MAX_LINES];
+    private static final FormattedCharSequence[][] LINES = new FormattedCharSequence[MAX_LINES][];
+    private static final int[][] WIDTHS = new int[MAX_LINES][];
     private static final HintPosition[] POSITIONS = new HintPosition[MAX_LINES];
     private static final int[] RANKS = new int[MAX_LINES];
-    private static final int[] TOTALS = new int[HintPosition.values().length];
+    private static final HintPosition[] PLACES = HintPosition.values();
+    private static final int[] TOTALS = new int[PLACES.length];
+    private static final int[] TOPS = new int[PLACES.length];
     private static int count;
 
     /**
@@ -89,64 +91,56 @@ public final class ActionHints {
             SOURCES.get(i).collect(minecraft, player, COLLECTOR);
 
             if (COLLECTOR.size > first)
-                place(first, COLLECTOR.size, config.hintsPosition);
-        }
-
-        for (int i = 0; i < COLLECTOR.size; i++) {
-            if (i >= count || KEYS[i] != COLLECTOR.keys[i] || !ACTIONS[i].equals(COLLECTOR.actions[i]))
-                build(minecraft.font, i, COLLECTOR.keys[i], COLLECTOR.actions[i]);
+                place(minecraft, player, first, COLLECTOR.size, config.hintsPosition);
         }
 
         count = COLLECTOR.size;
-    }
 
-    /**
-     * Places the lines of a source below those other sources have put at the same position.
-     *
-     * @param from     index of its first line
-     * @param to       index after its last line
-     * @param position position chosen for its mod
-     */
-    private static void place(int from, int to, HintPosition position) {
-        for (int i = from; i < to; i++) {
-            POSITIONS[i] = position;
-            RANKS[i] = TOTALS[position.ordinal()]++;
+        for (HintPosition position : PLACES) {
+            if (TOTALS[position.ordinal()] > 0)
+                TOPS[position.ordinal()] = HintLayout.getTop(minecraft, player, position, TOTALS[position.ordinal()] * LINE_HEIGHT);
         }
     }
 
     /**
-     * Builds one line.
+     * Places the hints of a source below those other sources have put at the same position, building those that changed
+     * or have another room now.
+     *
+     * @param minecraft the client instance
+     * @param player    the own player
+     * @param from      index of its first hint
+     * @param to        index after its last hint
+     * @param position  position chosen for its mod
+     */
+    private static void place(Minecraft minecraft, LocalPlayer player, int from, int to, HintPosition position) {
+        int room = HintLayout.getRoom(minecraft, player, position);
+
+        for (int i = from; i < to; i++) {
+            if (i >= count || KEYS[i] != COLLECTOR.keys[i] || !ACTIONS[i].equals(COLLECTOR.actions[i]) || ROOMS[i] != room)
+                build(minecraft.font, i, COLLECTOR.keys[i], COLLECTOR.actions[i], room);
+
+            POSITIONS[i] = position;
+            RANKS[i] = TOTALS[position.ordinal()];
+            TOTALS[position.ordinal()] += LINES[i].length;
+        }
+    }
+
+    /**
+     * Builds one hint, broken between words into as many lines as it needs.
      *
      * @param font   font of the HUD
-     * @param index  index of the line
+     * @param index  index of the hint
      * @param key    key of the action
      * @param action translation key of the action
+     * @param room   greatest width of a line
      */
-    private static void build(Font font, int index, KeyMapping key, String action) {
+    private static void build(Font font, int index, KeyMapping key, String action, int room) {
         KEYS[index] = key;
         ACTIONS[index] = action;
-        LINES[index] = Component.literal("[").append(getKeyName(key)).append("] ").append(Component.translatable(action)).getVisualOrderText();
-        WIDTHS[index] = font.width(LINES[index]);
-    }
-
-    /**
-     * Returns the name of the key bound to a mapping, short for the two main mouse buttons, whose vanilla names are long.
-     *
-     * @param mapping the mapping
-     * @return the name
-     */
-    private static Component getKeyName(KeyMapping mapping) {
-        InputConstants.Key key = ObsidiaClientPlatform.INSTANCE.getBoundKey(mapping);
-
-        if (key.getType() == InputConstants.Type.MOUSE) {
-            if (key.getValue() == GLFW.GLFW_MOUSE_BUTTON_RIGHT)
-                return RIGHT_MOUSE;
-
-            if (key.getValue() == GLFW.GLFW_MOUSE_BUTTON_LEFT)
-                return LEFT_MOUSE;
-        }
-
-        return mapping.getTranslatedKeyMessage();
+        ROOMS[index] = room;
+        LINES[index] = font.split(Component.literal("[").append(KeyNames.get(key)).append("] ").append(Component.translatable(action)), room)
+                .toArray(FormattedCharSequence[]::new);
+        WIDTHS[index] = Arrays.stream(LINES[index]).mapToInt(font::width).toArray();
     }
 
     /**
@@ -162,11 +156,21 @@ public final class ActionHints {
 
         for (int i = 0; i < count; i++) {
             HintPosition position = POSITIONS[i];
-            int x = position.getLeft(graphics.guiWidth(), WIDTHS[i]);
-            int y = position.getTop(graphics.guiHeight(), TOTALS[position.ordinal()] * LINE_HEIGHT) + RANKS[i] * LINE_HEIGHT;
+            int top = TOPS[position.ordinal()] + RANKS[i] * LINE_HEIGHT;
 
-            graphics.drawString(font, LINES[i], x, y, COLOR, true);
+            for (int line = 0; line < LINES[i].length; line++) {
+                graphics.drawString(font, LINES[i][line], position.getLeft(graphics.guiWidth(), WIDTHS[i][line]), top + line * LINE_HEIGHT, COLOR, true);
+            }
         }
+    }
+
+    /**
+     * Returns how far the subtitles in the lower right corner have to move up to stay above the hints there.
+     *
+     * @return the distance in GUI pixels, 0 when nothing is in their way
+     */
+    public static int getSubtitleLift() {
+        return count == 0 ? 0 : Math.max(0, TOTALS[HintPosition.BOTTOM_RIGHT.ordinal()] * LINE_HEIGHT + MARGIN - SUBTITLES_BOTTOM);
     }
 
     /**

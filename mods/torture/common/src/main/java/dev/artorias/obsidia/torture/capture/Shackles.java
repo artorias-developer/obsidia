@@ -35,6 +35,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -551,7 +552,7 @@ public final class Shackles {
 
     /**
      * Tells why the server does not let a player shackle a target: its health must be at most the configured share of
-     * its maximum, unless it is already held on the seat of a prison block, and a player only if the captor could hurt them (PvP on, teams allowing it).
+     * its maximum, unless it is already held on the seat of a prison block or its legs are bound ({@link #hasBoundLegs}), and a player only if the captor could hurt them (PvP on, teams allowing it).
      *
      * @param player the captor
      * @param target the target
@@ -559,10 +560,27 @@ public final class Shackles {
      * @return the name of the failure message, or {@code null} if the target can be shackled now
      */
     private static @Nullable String getCaptureFailure(Player player, LivingEntity target, ShacklesConfig config) {
-        if (!(target.getVehicle() instanceof PrisonSeatEntity) && target.getHealth() > target.getMaxHealth() * (float) (config.captureHealthPercent / PERCENT))
+        if (target.getHealth() > target.getMaxHealth() * (float) (config.captureHealthPercent / PERCENT)
+                && !(target.getVehicle() instanceof PrisonSeatEntity) && !hasBoundLegs(target))
             return "too_healthy";
 
         return target instanceof Player targetPlayer && !player.canHarmPlayer(targetPlayer) ? "cannot_harm" : null;
+    }
+
+    /**
+     * Tells whether an effect binds the legs of a target ({@link CoreTags#LEG_BINDINGS}), like the ropes of a siege bola.
+     * Looked up on the server only when a healthy target is clicked with shackles.
+     *
+     * @param target the target
+     * @return {@code true} if its legs are bound
+     */
+    private static boolean hasBoundLegs(LivingEntity target) {
+        for (MobEffectInstance effect : target.getActiveEffects()) {
+            if (BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect.getEffect()).is(CoreTags.LEG_BINDINGS))
+                return true;
+        }
+
+        return false;
     }
 
     /**

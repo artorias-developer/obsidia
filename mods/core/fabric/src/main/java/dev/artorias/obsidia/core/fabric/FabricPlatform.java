@@ -14,6 +14,7 @@ import java.util.function.BiFunction;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -24,6 +25,8 @@ import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -219,6 +222,18 @@ public final class FabricPlatform implements ObsidiaPlatform {
 
         payload.write(buf);
         ServerPlayNetworking.send(player, payload.type().id(), buf);
+    }
+
+    /**
+     * Posts the event Fabric API posts for a click on an entity.
+     *
+     * @param player the player
+     * @param entity the entity
+     * @return {@code false} if a mod refuses the click
+     */
+    @Override
+    public boolean mayUseEntity(ServerPlayer player, Entity entity) {
+        return UseEntityCallback.EVENT.invoker().interact(player, player.serverLevel(), InteractionHand.OFF_HAND, entity, null) != InteractionResult.FAIL;
     }
 
     /**

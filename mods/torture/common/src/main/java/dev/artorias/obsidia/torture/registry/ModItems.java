@@ -1,8 +1,10 @@
 package dev.artorias.obsidia.torture.registry;
 
+import dev.artorias.obsidia.core.api.GuideBookItem;
 import dev.artorias.obsidia.core.api.ObsidiaCreativeTab;
 import dev.artorias.obsidia.torture.ObsidiaTorture;
 import dev.artorias.obsidia.torture.capture.LockDifficulty;
+import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.item.CageItem;
 import dev.artorias.obsidia.torture.item.KeyItem;
 import dev.artorias.obsidia.torture.item.KeyRingItem;
@@ -18,6 +20,12 @@ import net.minecraft.world.item.Item;
  * Registry of the mod's items.
  */
 public final class ModItems {
+    /**
+     * Guide book of the mod, only in the creative tab.
+     */
+    public static final GuideBookItem GUIDE = ObsidiaTorture.REGISTRAR.item("guide",
+            new GuideBookItem(new Item.Properties().stacksTo(1), TortureConfig.FILE));
+
     /**
      * Shackles, bound to their own key before they can be put on. They do not stack, so binding never binds several
      * pairs to one lock.
@@ -92,6 +100,7 @@ public final class ModItems {
      * {@code ObsidiaTorture.init()} after the blocks.
      */
     public static void init() {
+        ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.GUIDES, GUIDE);
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.TOOLS, COPPER_KEY, IRON_KEY, GOLDEN_KEY, KEY_RING, LOCKPICK, WHIP);
         ObsidiaCreativeTab.add(ObsidiaCreativeTab.Section.BLOCKS, SHACKLES, SACK, CAGE, PILLORY, GUILLOTINE, GALLOWS, BURNING_STAKE,
                 IRON_MAIDEN);

@@ -23,6 +23,8 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.entity.player.Inventory;
@@ -37,6 +39,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.entity.PartEntity;
 import net.minecraftforge.fml.ModList;
@@ -252,6 +255,20 @@ public final class ForgePlatform implements ObsidiaPlatform {
 
         payload.write(buf);
         player.connection.send(new ClientboundCustomPayloadPacket(payload.type().id(), buf));
+    }
+
+    /**
+     * Posts the event of a click on an entity; a cancelled one refuses it unless a mod says it handled the click.
+     *
+     * @param player the player
+     * @param entity the entity
+     * @return {@code false} if a mod refuses the click
+     */
+    @Override
+    public boolean mayUseEntity(ServerPlayer player, Entity entity) {
+        InteractionResult cancelled = ForgeHooks.onInteractEntity(player, entity, InteractionHand.OFF_HAND);
+
+        return cancelled == null || cancelled.consumesAction();
     }
 
     /**

@@ -188,7 +188,8 @@ public class SiegeWeaponAnimator<T extends SiegeWeaponEntity> extends AzEntityAn
      * bone tilted back against a tilted parent (the cannon barrel on its carriage) stays level at zero pitch.
      * While a gunner rides a weapon that follows the view instantly, the gunner's interpolated rotation is used, so the
      * turret moves smoothly with every frame; a weapon turning at a limited speed uses its own aim interpolated between
-     * ticks ({@link SiegeWeaponEntity#getTurretYaw(float)}); without a gunner the last synced aim is kept.
+     * ticks ({@link SiegeWeaponEntity#getTurretYaw(float)}); without a gunner, and until the view of a new one has
+     * arrived ({@link SiegeWeaponEntity#isFollowingView()}), the last synced aim is kept.
      * Angles are negated because the bones face -Z. A model without a pitch bone does not tilt. The wheel bones the
      * model has turn by the wheel angle interpolated between ticks ({@link SiegeWeaponEntity#getWheelAngle(float)}),
      * their tops moving forward while the weapon rolls forward.
@@ -202,10 +203,11 @@ public class SiegeWeaponAnimator<T extends SiegeWeaponEntity> extends AzEntityAn
 
         SiegeWeaponProperties properties = weapon.getProperties();
         Entity gunner = weapon.getGunner();
-        float turretYaw = gunner != null && properties.yawSpeed() <= 0.0F
+        boolean followsView = gunner != null && weapon.isFollowingView();
+        float turretYaw = followsView && properties.yawSpeed() <= 0.0F
                 ? Mth.wrapDegrees(gunner.getViewYRot(partialTick) - weapon.getViewYRot(partialTick))
                 : weapon.getTurretYaw(partialTick);
-        float bodyPitch = gunner != null && properties.pitchSpeed() <= 0.0F
+        float bodyPitch = followsView && properties.pitchSpeed() <= 0.0F
                 ? weapon.clampPitch(gunner.getViewXRot(partialTick))
                 : weapon.getBodyPitch(partialTick);
 

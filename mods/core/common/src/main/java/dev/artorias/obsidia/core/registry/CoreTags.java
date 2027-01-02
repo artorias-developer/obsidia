@@ -16,7 +16,8 @@ public final class CoreTags {
     public static final TagKey<Block> NO_OUTLINE = ObsidiaCore.REGISTRAR.blockTag("no_outline");
     /**
      * Effects that bind the legs, like the ropes of a siege bola ({@code obsidia_core:leg_bindings}); they are removed
-     * when the legs get bound another way, like shackles of the torture mod.
+     * when the legs get bound another way, like shackles of the torture mod, which fit such a
+     * target at any health.
      */
     public static final TagKey<MobEffect> LEG_BINDINGS = ObsidiaCore.REGISTRAR.mobEffectTag("leg_bindings");
 

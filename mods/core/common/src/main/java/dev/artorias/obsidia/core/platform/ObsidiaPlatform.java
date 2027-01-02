@@ -172,4 +172,14 @@ public interface ObsidiaPlatform {
      * @param payload the payload
      */
     void sendToPlayer(ServerPlayer player, ObsidiaPayload payload);
+
+    /**
+     * Asks the other mods, such as those that protect claimed land, whether a player may use an entity, for an action that
+     * does not go through a click on it. The event of a click with the offhand is posted, which every protection listens to.
+     *
+     * @param player the player
+     * @param entity the entity
+     * @return {@code false} if a mod refuses the click
+     */
+    boolean mayUseEntity(ServerPlayer player, Entity entity);
 }

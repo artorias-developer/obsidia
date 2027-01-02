@@ -67,10 +67,10 @@ public interface PrisonBlock {
      * Tells whether a captor's click only opens the block, and the prisoner goes in with the next one.
      *
      * @param prison block entity of the block
-     * @return {@code false} by default
+     * @return {@code true} while a block with a moving part is closed
      */
     default boolean mustOpenFirst(PrisonBlockEntity prison) {
-        return false;
+        return prison.hasMoveSounds() && !prison.isOpen();
     }
 
     /**

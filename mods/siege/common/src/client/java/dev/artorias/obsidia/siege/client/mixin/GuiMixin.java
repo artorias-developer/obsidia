@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.siege.client.mixin;
 
 import dev.artorias.obsidia.siege.client.hud.SiegeWeaponHud;
+import dev.artorias.obsidia.siege.client.siege.OutsideControls;
 import dev.artorias.obsidia.siege.client.siege.SiegeWeaponControls;
 import dev.artorias.obsidia.siege.entity.siege.base.SiegeWeaponEntity;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -52,7 +53,8 @@ public abstract class GuiMixin {
 
     /**
      * Replaces the vanilla crosshair with the reload crosshair while operating an armed siege weapon; an unarmed one
-     * (the mantlet) keeps the vanilla crosshair. Like vanilla, it is drawn only in first person.
+     * (the mantlet) keeps the vanilla crosshair. Without operating one, it is shown while aiming at a weapon that is being
+     * drawn ({@link OutsideControls#getDrawingWeapon()}). Like vanilla, it is drawn only in first person.
      *
      * @param graphics GUI graphics to draw with
      * @param info     callback used to cancel the vanilla crosshair
@@ -60,6 +62,9 @@ public abstract class GuiMixin {
     @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
     private void obsidia$renderReloadCrosshair(GuiGraphics graphics, CallbackInfo info) {
         SiegeWeaponEntity weapon = SiegeWeaponControls.getOperatedWeapon();
+
+        if (weapon == null)
+            weapon = OutsideControls.getDrawingWeapon();
 
         if (weapon == null || !weapon.getProperties().armed())
             return;

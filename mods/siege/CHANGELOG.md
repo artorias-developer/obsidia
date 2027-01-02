@@ -3,6 +3,14 @@
 One section per version of the mod (`## <mod_version>`); it becomes the changelog of that version on Modrinth and
 CurseForge.
 
+## 1.4.0
+
+- A guide book in the creative tab, with models of the siege weapons, recipes, the current keys and all mechanics.
+- Siege weapons can be used without sitting at them: aim at the weapon and hold the reload key to draw it, press the fire key
+  to fire. Drawing stops when you look away and goes on from the same point. The cloud ladder moves the same way.
+- Right click with ammo or gunpowder loads a drawn weapon, sneak and right click with an empty hand takes them out.
+- A player who takes the gunner seat looks where the weapon is aimed, so it stays still until the player turns.
+
 ## 1.3.0
 
 - NeoForge support on Minecraft 1.21.1, and Forge support on Minecraft 1.20.1.
