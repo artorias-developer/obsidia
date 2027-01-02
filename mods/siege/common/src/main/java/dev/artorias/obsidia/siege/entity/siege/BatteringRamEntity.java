@@ -210,7 +210,7 @@ public class BatteringRamEntity extends SiegeWeaponEntity {
     /**
      * A drawn ram always swings: it needs no ammo, so nothing is reported missing.
      *
-     * @param gunner player who pressed the fire key, riding this ram
+     * @param gunner player who pressed the fire key
      * @return always {@code true}
      */
     @Override

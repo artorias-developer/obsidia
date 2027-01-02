@@ -14,7 +14,8 @@
     "GuiMixin",
     "KeyMappingAccessor",
     "LocalPlayerMixin",
-    "ModelPartAccessor"
+    "ModelPartAccessor",
+    "SubtitleOverlayMixin"
   ],
   "injectors": {
     "defaultRequire": 1

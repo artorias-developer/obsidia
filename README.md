@@ -190,6 +190,21 @@ Sneak to get off.
 </details>
 
 <details>
+<summary>Can I use a siege weapon without sitting at it?</summary>
+
+Yes, while nobody sits at it. Aim at the weapon and use the same keys:
+
+- Hold R to draw it. It stops when you look away and goes on from the same point.
+- Right click a drawn weapon with ammo or gunpowder to load it.
+- Sneak and right click with an empty hand to unload it.
+- Press F to fire.
+- Hold E or Q to move the cloud ladder.
+
+You can only turn and move the weapon from the gunner seat.
+
+</details>
+
+<details>
 <summary>Why does my weapon not fire?</summary>
 
 Draw it with R first and wait until the ring around the crosshair is full. The ammo must be in your inventory, and both cannons also need gunpowder for every shot. A red message above the hotbar says what is missing.
@@ -244,7 +259,7 @@ Take the gunner seat, roll the cart to the wall and hold E to extend the ladder 
 <summary>How do I capture someone?</summary>
 
 1. Hold an empty key in one hand and the Ball and Chain in the other, right click and name the lock.
-2. Weaken the target to 25% of its health or less.
+2. Weaken the target to 25% of its health or less, or entangle it with a bola of the ballista.
 3. Right click it with the Ball and Chain.
 
 The health limit can be changed in the settings.

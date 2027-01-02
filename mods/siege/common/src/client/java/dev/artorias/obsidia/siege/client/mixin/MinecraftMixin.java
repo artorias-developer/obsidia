@@ -1,5 +1,6 @@
 package dev.artorias.obsidia.siege.client.mixin;
 
+import dev.artorias.obsidia.siege.client.siege.OutsideControls;
 import dev.artorias.obsidia.siege.client.siege.SiegeWeaponControls;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
@@ -10,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Client mixin into {@code Minecraft} that disables attacking with the hand while the local player operates a siege
- * weapon.
+ * weapon, and lets a click that loads a weapon count once.
  */
 @Mixin(Minecraft.class)
 public abstract class MinecraftMixin {
@@ -41,6 +42,18 @@ public abstract class MinecraftMixin {
     @Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
     private void obsidia$noContinuedAttackAtSiegeWeapon(boolean leftClick, CallbackInfo info) {
         if (SiegeWeaponControls.getOperatedWeapon() != null)
+            info.cancel();
+    }
+
+    /**
+     * Skips the repeated uses of a key still held from a click that loaded or unloaded a siege weapon, see
+     * {@link OutsideControls#skipsUse}.
+     *
+     * @param info callback used to cancel the use
+     */
+    @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
+    private void obsidia$loadSiegeWeaponOnce(CallbackInfo info) {
+        if (OutsideControls.skipsUse((Minecraft) (Object) this))
             info.cancel();
     }
 }

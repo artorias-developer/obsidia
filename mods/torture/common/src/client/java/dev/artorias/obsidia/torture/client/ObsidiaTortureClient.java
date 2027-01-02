@@ -1,6 +1,7 @@
 package dev.artorias.obsidia.torture.client;
 
 import dev.artorias.obsidia.core.client.api.ActionHints;
+import dev.artorias.obsidia.core.client.api.GuideBooks;
 import dev.artorias.obsidia.core.client.config.ClientConfig;
 import dev.artorias.obsidia.core.client.platform.ObsidiaClientPlatform;
 import dev.artorias.obsidia.core.config.ConfigFile;
@@ -13,9 +14,11 @@ import dev.artorias.obsidia.torture.client.render.item.WhipRenderer;
 import dev.artorias.obsidia.torture.client.screen.LockNameScreen;
 import dev.artorias.obsidia.torture.client.screen.LockpickScreen;
 import dev.artorias.obsidia.torture.client.screen.SearchScreen;
+import dev.artorias.obsidia.torture.config.TortureConfig;
 import dev.artorias.obsidia.torture.item.KeyItem;
-import dev.artorias.obsidia.torture.network.s2c.PrisonHardnessPayload;
 import dev.artorias.obsidia.torture.network.s2c.LockpickResultPayload;
+import dev.artorias.obsidia.torture.network.s2c.PrisonHardnessPayload;
+import dev.artorias.obsidia.torture.registry.ModItems;
 import dev.artorias.obsidia.torture.registry.ModMenus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -44,7 +47,7 @@ public final class ObsidiaTortureClient {
     /**
      * Loads the client settings, gives the key what opens {@link LockNameScreen}, the prison blocks what releases the use key and lockpicking
      * what opens {@link LockpickScreen} and passes it the server's answers, receives the break hardness of the prison blocks from a remote server, gives them what plays their sounds later and
-     * gives the search menus their screen ({@link SearchScreen}), registers the key mappings and the hints on the screen ({@link CaptureHints}) and loads the motion of the whip.
+     * gives the search menus their screen ({@link SearchScreen}), registers the key mappings and the hints on the screen ({@link CaptureHints}), the guide book and loads the motion of the whip.
      * Called once by the loader part of the mod.
      */
     public static void init() {
@@ -60,6 +63,7 @@ public final class ObsidiaTortureClient {
         PrisonBlockEntity.setDelayedSound(ObsidiaTortureClient::playDelayed);
         ModKeyMappings.init();
         ActionHints.register(CONFIG, CaptureHints::collect);
+        GuideBooks.register(ModItems.GUIDE, TortureConfig.FILE, TortureGuide::create);
         WhipRenderer.init();
     }
 

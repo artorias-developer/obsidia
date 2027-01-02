@@ -154,14 +154,16 @@ public class CloudLadderEntity extends SiegeWeaponEntity implements AdjustableWe
     }
 
     /**
-     * Starts or stops changing the length for the gunner. A direction towards a limit already reached does nothing.
+     * Starts or stops changing the length for the gunner or a player operating the ladder from outside; the keys of a
+     * second player outside do nothing while the first one changes it. A direction towards a limit already reached does
+     * nothing.
      *
-     * @param player    player who pressed or released the keys; ignored unless it is the gunner
+     * @param player    player who pressed or released the keys; ignored unless {@link #canOperate}
      * @param direction 1 to slide the upper part out, -1 to slide it in, 0 to stop
      */
     @Override
     public void adjust(Player player, int direction) {
-        if (player != getGunner() || isDying())
+        if (isDying() || !canOperate(player) || this.adjustingPlayer != null && this.adjustingPlayer != player && getGunner() != player)
             return;
 
         int wanted = Integer.signum(direction);
@@ -198,8 +200,8 @@ public class CloudLadderEntity extends SiegeWeaponEntity implements AdjustableWe
     }
 
     /**
-     * Runs the base tick, then changes the length: on the server while the gunner who started the change still rides
-     * in the gunner seat (for a change of the autopilot: while nobody does) and the ladder is alive, stopping at the
+     * Runs the base tick, then changes the length: on the server while the player who started the change may still
+     * operate the ladder ({@link #canOperate}; for a change of the autopilot: while nobody does) and the ladder is alive, stopping at the
      * limits, and slides a resting ladder on autopilot ({@link #tickAutopilotLength()}); on a client by the synced direction and
      * speed alone, stopping at the limits too, and playing the sliding sounds ({@link #playSlideSounds()}). A changed speed in the settings is applied on the server once it
      * changes, comparing one number per tick.
@@ -226,7 +228,7 @@ public class CloudLadderEntity extends SiegeWeaponEntity implements AdjustableWe
             return;
         }
 
-        if (isDying() || getGunner() != this.adjustingPlayer) {
+        if (isDying() || (this.adjustingPlayer != null ? !canOperate(this.adjustingPlayer) : getGunner() != null)) {
             this.adjustingPlayer = null;
             setLengthChange(0);
             return;

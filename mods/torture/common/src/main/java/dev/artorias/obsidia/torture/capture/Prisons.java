@@ -279,21 +279,23 @@ public final class Prisons {
 
     /**
      * Opens the block whose prisoner has left its seat by itself or with a captor, unless it is locked (the prisoner
-     * died or was teleported away) or holds somebody else. Runs on the server once per prisoner.
+     * was teleported away) or holds somebody else. After a death nothing opens by itself; only a block without a moving
+     * part (a gallows, a burning stake) is marked free again. Runs on the server once per prisoner.
      *
      * @param seat the removed seat
+     * @param died whether its prisoner died
      */
-    public static void onLeft(PrisonSeatEntity seat) {
+    public static void onLeft(PrisonSeatEntity seat, boolean died) {
         PrisonBlockEntity prison = seat.getPrison();
 
-        if (prison != null && !prison.isLocked() && getSeats(seat.level(), prison.getBlockPos()).isEmpty())
+        if (prison != null && !(died && prison.hasMoveSounds()) && !prison.isLocked() && getSeats(seat.level(), prison.getBlockPos()).isEmpty())
             setOpen(seat.level(), prison, null, true);
     }
 
     /**
      * Finishes on the server the execution of a player who leaves the game while the blade falls or the doors shut
      * ({@link PrisonSeatEntity#finishExecution}): its scheduled tick would find nobody. A dead one gets off, so the seat is
-     * not saved with the player and the block opens as after any death. Called before vanilla saves the player; others cost
+     * not saved with the player and the block is left as after any death. Called before vanilla saves the player; others cost
      * a field read and a type check.
      *
      * @param player the player who logs out

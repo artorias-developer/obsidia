@@ -6,6 +6,7 @@ Shared library behind every Obsidia mod. It holds the code, items and features t
 
 - One creative tab that gathers the items of all installed Obsidia mods.
 - Shared items that several Obsidia mods use in their recipes.
+- Guide books that the Obsidia mods fill with their own pages.
 - An in-game settings screen for every Obsidia mod in Mod Menu, which follows the server's settings when you play on a server.
 - Precise hitboxes that let you hit, aim at, walk on and bump into large models by their real shape instead of one big box.
 - Block damage that lets blocks take several hits before breaking and shows the cracks to every nearby player.

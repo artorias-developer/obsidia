@@ -2,6 +2,7 @@ package dev.artorias.obsidia.core;
 
 import dev.artorias.obsidia.core.api.ModRegistrar;
 import dev.artorias.obsidia.core.api.ObsidiaCreativeTab;
+import dev.artorias.obsidia.core.api.ObsidiaNetworking;
 import dev.artorias.obsidia.core.registry.CoreItems;
 import dev.artorias.obsidia.core.registry.CoreRecipeSerializers;
 import org.slf4j.Logger;
@@ -34,7 +35,7 @@ public final class ObsidiaCore {
 
     /**
      * Registers the creative tab, then the core items, which put themselves at the start of the tab, then the recipe
-     * serializers. Called once by the loader part of the core.
+     * serializers and the payload that opens the guide books. Called once by the loader part of the core.
      */
     public static void init() {
         ObsidiaCreativeTab.init();
